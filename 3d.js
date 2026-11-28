@@ -60,9 +60,17 @@ function senModel(d){
   if(!drop)keep.push(i);}
   bp=keep.map(i=>bp[i]);bt=keep.map(i=>bt[i]);}
  const balls=bp?[{at:f=>(!six&&f>=.96)?null:ballAt(bp,bt,f)}]:[];
+ // hulplijnen voor de stap die nu speelt: de boog van de bal met een landingsring, en de looproutes op de vloer
+ const guides=[];
+ if(bp)for(let i=0;i<bp.length-1;i++){const t0=bt[i],t1=bt[i+1];if(t0>=.82-1e-6)break;
+  const a=bp[i],c=bp[i+1];if(Math.hypot(c[0]-a[0],c[2]-a[2])<.35)continue;
+  const pts=[];for(let k=1;k<=22;k++)pts.push(ballAt(bp,bt,t0+(t1-t0)*k/22));
+  guides.push({kind:'bal',t0,t1,pts,end:[c[0],c[2]]});}
+ people.forEach((p,j)=>{const tr=tracks[j];for(let k=0;k<5;k++){const a=tr[k],c=tr[k+1];if(Math.hypot(c[0]-a[0],c[1]-a[1])<22)continue;
+  guides.push({kind:'loop',t0:kt[k],t1:kt[k+1],color:p[1],from:[MX(a[0]),MZ(a[1])],to:[MX(c[0]),MZ(c[1])]});}});
  const st=(d.stappen||[]).slice(0,4);
  const cap=f=>{for(let i=1;i<STB.length;i++)if(f<STB[i])return i<=st.length?'Stap '+i+': '+st[i-1]:'';return six?'Stap 5: '+(d.stappen[d.stappen.length-1]||''):'Terug naar de beginopstelling';};
- return {title:d.t,dur:9,items,balls,cap};
+ return {title:d.t,dur:9,items,balls,cap,guides};
 }
 // 5-1 rotaties: vier fases (service, pass naar SV, set-up en aanloop, punt en wie er serveert), zoals op het tabblad 5-1 rotaties
 function rotModel(n){
@@ -386,6 +394,21 @@ function build(model){
   const idx=[];for(let i=0;i<TR-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}tg.setIndex(idx);
   const trail=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({vertexColors:true,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,side:THREE.DoubleSide}));trail.frustumCulled=false;scene.add(trail);
   return {b,m,sh,ring,trail,hist:[]};});
+ // hulplijnen (Jeugd & Senioren): bolletjes langs de baan van de bal en een ring waar hij aankomt; pijl op de vloer voor wie loopt
+ const gd=[];
+ if(model.guides&&model.guides.length){const dotG=new THREE.SphereGeometry(.045,8,6),dotM=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.9,depthWrite:false});
+  const endG=new THREE.RingGeometry(.32,.42,32),endM=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide});
+  const flG=new THREE.CircleGeometry(.07,10),coneG=new THREE.ConeGeometry(.17,.42,14);
+  model.guides.forEach(g=>{const grp=new THREE.Group();
+   if(g.kind==='bal'){g.pts.forEach(q=>{const m=new THREE.Mesh(dotG,dotM);m.position.set(q[0],q[1],q[2]);grp.add(m);});
+    const r=new THREE.Mesh(endG,endM);r.rotation.x=-Math.PI/2;r.position.set(g.end[0],.025,g.end[1]);grp.add(r);}
+   else{let col=String(g.color||'#ffd100').toLowerCase();col=BRIGHT[col]||col;const fm=basic(col);
+    const dx=g.to[0]-g.from[0],dz=g.to[1]-g.from[1],L=Math.hypot(dx,dz),n=Math.max(2,Math.floor(L/.32));
+    for(let k=1;k<n;k++){const u=k/n;if(u*L>L-.45)break;const m=new THREE.Mesh(flG,fm);m.rotation.x=-Math.PI/2;m.position.set(g.from[0]+dx*u,.03,g.from[1]+dz*u);grp.add(m);}
+    const c=new THREE.Mesh(coneG,fm);c.position.set(g.to[0]-dx/L*.3,.05,g.to[1]-dz/L*.3);c.rotation.set(Math.PI/2,0,0);c.rotation.z=0;
+    // kegel ligt plat op de vloer en wijst in de looprichting
+    c.lookAt(g.to[0],.05,g.to[1]);c.rotateX(Math.PI/2);grp.add(c);}
+   grp.visible=false;scene.add(grp);gd.push({g,grp});});}
  const near=z=>{let best=nets[0]||0;nets.forEach(n=>{if(Math.abs(n-z)<Math.abs(best-z))best=n;});return best;};
  const turn=(a,b,t)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*t;};
  const V1=new THREE.Vector3(),V2=new THREE.Vector3(),V3=new THREE.Vector3();
@@ -423,6 +446,7 @@ function build(model){
    o.m.position.set(q[0],q[1],q[2]);const sz=Math.max(.3,1-q[1]/6);o.sh.position.set(q[0],.012,q[2]);o.sh.scale.setScalar(br*4.5*(1.3-sz*.3));o.sh.material.opacity=sz;
    if(o.ring){o.ring.position.copy(o.m.position);o.ring.lookAt(camera.position);}}
   for(const P of polys)if(P.p.vis)P.m.visible=P.p.vis(f);
+  for(const G of gd)G.grp.visible=f>=G.g.t0-.004&&f<G.g.t1+.012;
  }
  function dispose(){scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});}
  return {scene,update,dispose};

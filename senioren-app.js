@@ -126,16 +126,31 @@ function plan(d){
 const ZONES=[[4,165,412],[3,280,412],[2,395,412],[5,165,560],[6,280,560],[1,395,560],[2,165,290],[3,280,290],[4,395,290],[1,165,140],[6,280,140],[5,395,140]]
  .map(([n,x,y])=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="44" font-weight="800" fill="#fff" fill-opacity=".13">'+n+'</text>').join('');
 // Balbaan: pijl per balbeweging met het nummer van de stap erbij
+// Balbaan: witte stippellijn met boog en pijlpunt per balbeweging, met het stapnummer erop.
+// De baan van de stap die nu speelt is fel, de andere zijn gedimd (zo zie je in één oogopslag waar de bal nu heen gaat).
+// Spelers lopen met een doorgetrokken lijn in hun eigen kleur (zie anim), zodat bal en looproute niet door elkaar lopen.
+const STW=[0,.15,.3,.45,.6,.82];
+function hiAnim(n,lo,hi){const a=STW[n-1],b=STW[n];if(b==null)return '';
+ return '<animate attributeName="opacity" calcMode="discrete" values="'+(a?lo+';'+hi+';'+lo:hi+';'+lo)+'" keyTimes="'+(a?'0;'+a+';'+b:'0;'+b)+'" dur="9s" repeatCount="indefinite"/>';}
 function balBaan(d,b){
  const segs=b.slice(1).map((v,i)=>[b[i],v,i+1]).filter(([a,c])=>Math.hypot(c[0]-a[0],c[1]-a[1])>8);
  if(!segs.length)return '';
- let o='<defs><marker id="bp'+d.id+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#fde047"/></marker></defs><g class="bbaan">';
- segs.forEach(([a,c,n])=>{const L=Math.hypot(c[0]-a[0],c[1]-a[1]),k=Math.min(14,L/3)/L,ex=c[0]-(c[0]-a[0])*k,ey=c[1]-(c[1]-a[1])*k;
-  o+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+ex.toFixed(1)+'" y2="'+ey.toFixed(1)+'" stroke="#fde047" stroke-width="2.5" stroke-dasharray="7 5" opacity=".85" marker-end="url(#bp'+d.id+')"/>';});
- if(!d.baan)segs.forEach(([a,c,n])=>{const mx=(a[0]+c[0])/2,my=(a[1]+c[1])/2,L=Math.hypot(c[0]-a[0],c[1]-a[1]),ox=-(c[1]-a[1])/L*13,oy=(c[0]-a[0])/L*13;
-  o+='<g><circle cx="'+(mx+ox).toFixed(1)+'" cy="'+(my+oy).toFixed(1)+'" r="10" fill="#1d1d1b" stroke="#fde047" stroke-width="2"/><text x="'+(mx+ox).toFixed(1)+'" y="'+(my+oy+4).toFixed(1)+'" text-anchor="middle" font-size="12" font-weight="900" fill="#fde047">'+n+'</text></g>';});
+ let o='<defs><marker id="bp'+d.id+'" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0,0L10,5L0,10z" fill="#fff"/></marker></defs><g class="bbaan">';
+ const nr=[];
+ segs.forEach(([a,c,n])=>{const L=Math.hypot(c[0]-a[0],c[1]-a[1]),k=Math.min(16,L/3)/L,ex=c[0]-(c[0]-a[0])*k,ey=c[1]-(c[1]-a[1])*k;
+  // boog: controlepunt links van de vliegrichting (korte ballen bijna recht)
+  const bend=L<40?0:Math.min(.16,.06+L/3000),cx=(a[0]+ex)/2+(ey-a[1])*bend,cy=(a[1]+ey)/2-(ex-a[0])*bend;
+  const mx=.25*a[0]+.5*cx+.25*ex,my=.25*a[1]+.5*cy+.25*ey;nr.push([mx,my,n]);
+  o+='<path d="M'+a[0]+' '+a[1]+' Q'+cx.toFixed(1)+' '+cy.toFixed(1)+' '+ex.toFixed(1)+' '+ey.toFixed(1)+'" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" marker-end="url(#bp'+d.id+')" opacity=".4">'+hiAnim(n,.4,1)+'</path>';});
+ if(!d.baan)nr.forEach(([x,y,n])=>{
+  o+='<g opacity=".55">'+hiAnim(n,.55,1)+'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="11" fill="#1d1d1b" stroke="#fff" stroke-width="2"/><text x="'+x.toFixed(1)+'" y="'+(y+4.5).toFixed(1)+'" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">'+n+'</text></g>';});
  return o+'</g>';
 }
+// Aanraking: een ring die even opflitst op de plek waar de bal aankomt (bij de speler die hem raakt of waar hij landt)
+function raakFlits(b){const six=b.length===6,T=six?[0,.15,.3,.45,.6,.82]:[0,.15,.3,.45,.6];let o='';
+ for(let i=1;i<b.length&&i<T.length;i++){const a=b[i-1],c=b[i];if(Math.hypot(c[0]-a[0],c[1]-a[1])<=8)continue;const t=T[i],t1=Math.min(.999,t+.07);
+  o+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r="12" fill="none" stroke="#fff" stroke-width="3" opacity="0"><animate attributeName="opacity" values="0;0;.95;0;0" keyTimes="0;'+(t-.001).toFixed(3)+';'+t.toFixed(3)+';'+t1.toFixed(3)+';1" dur="9s" repeatCount="indefinite"/><animate attributeName="r" values="12;12;12;30;30" keyTimes="0;'+(t-.001).toFixed(3)+';'+t.toFixed(3)+';'+t1.toFixed(3)+';1" dur="9s" repeatCount="indefinite"/></circle>';}
+ return o;}
 // tekening per soort materiaal (veld 560x680)
 function objSvg(k,x,y){
  const t=(tx,yy)=>'<text x="'+x+'" y="'+(yy==null?y+5:yy)+'" text-anchor="middle" font-size="12" font-weight="800" fill="#1d1d1b">'+tx+'</text>';
@@ -184,7 +199,13 @@ function anim(d){
  const isObj=p=>!!objOf(d,p);
  d.p.filter(isObj).forEach(p=>{o+=objSvg(objOf(d,p),p[2][0][0],p[2][0][1]);});
  const i0=o.length;
- d.p.forEach(p=>{const q=p[2];if(q.some((v,i)=>i&&Math.hypot(v[0]-q[i-1][0],v[1]-q[i-1][1])>4))o+='<polyline points="'+q.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="'+p[1]+'" stroke-width="2.5" stroke-dasharray="6 5" opacity=".8"/>';});
+ const lk={};d.p.forEach(p=>{const q=p[2];if(isObj(p)||!q.some((v,i)=>i&&Math.hypot(v[0]-q[i-1][0],v[1]-q[i-1][1])>4))return;
+  const c=S2D.bright(p[1]),id='lm'+d.id+String(c).replace('#','');
+  if(!lk[id]){lk[id]=1;o+='<defs><marker id="'+id+'" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0L10,5L0,10z" fill="'+c+'"/></marker></defs>';}
+  // laatste punt iets inkorten zodat de pijlpunt naast de speler valt en niet eronder
+  const pts=q.filter((v,i)=>!i||Math.hypot(v[0]-q[i-1][0],v[1]-q[i-1][1])>2),z=pts[pts.length-1],y=pts[pts.length-2],L=Math.hypot(z[0]-y[0],z[1]-y[1])||1,k=Math.min(L*.5,15)/L;
+  const end=[z[0]-(z[0]-y[0])*k,z[1]-(z[1]-y[1])*k];
+  o+='<polyline points="'+pts.slice(0,-1).concat([end]).map(v=>v.map(n=>+(+n).toFixed(1)).join(',')).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity=".75" marker-end="url(#'+id+')"/>';});
  const b=d.bal;o+=balBaan(d,b);
  const rm=rolMap(d);
  d.p.filter(p=>!isObj(p)).forEach(p=>{const q=p[2],to=dest[p[0]]||q[0],vs=q.length===7?[...q,q[6]]:[...q,q[3],to,to,q[0]],vx=vs.map(v=>v[0]).join(';'),vy=vs.map(v=>v[1]).join(';');
@@ -193,12 +214,12 @@ function anim(d){
    +(rm[p[0]]?'<text font-size="18" font-weight="900" text-anchor="middle" fill="#fff" stroke="#1d1d1b" stroke-width="6" stroke-linejoin="round" paint-order="stroke" x="'+q[0][0]+'" y="'+(q[0][1]+40)+'"><animate attributeName="x" values="'+vx+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="y" values="'+vs.map(v=>v[1]+40).join(';')+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>'+rm[p[0]]+'</text>':'')+'</g>';});
  const still=b.every(x=>x[0]===b[0][0]&&x[1]===b[0][1]);if(still)return o+'</svg>';
  const bs=b.length===6?[...b,b[5],b[5]]:[...b,b[4],b[4],b[0]];
- o+='<circle r="10" fill="#ffd60a" stroke="#1f5fd1" stroke-width="2.5" cx="'+b[0][0]+'" cy="'+b[0][1]+'"><animate attributeName="cx" values="'+bs.map(v=>v[0]).join(';')+'" keyTimes="'+(b.length===6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+bs.map(v=>v[1]).join(';')+'" keyTimes="'+(b.length===6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/></circle>';
+ o+=raakFlits(b)+'<circle r="9" fill="#ffd60a" stroke="#1f5fd1" stroke-width="2.5" transform="translate(11 -11)" cx="'+b[0][0]+'" cy="'+b[0][1]+'"><animate attributeName="cx" values="'+bs.map(v=>v[0]).join(';')+'" keyTimes="'+(b.length===6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+bs.map(v=>v[1]).join(';')+'" keyTimes="'+(b.length===6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/></circle>';
  if(d.baan){const G=Math.min(4,Math.max(1,v.groepen)),grp=o.slice(i0);o=o.slice(0,i0);
   for(let g=0;g<G;g++){o+='<g transform="translate('+((g-(G-1)/2)*85)+',0)">'+grp+'</g>';if(g<G-1)o+='<line x1="'+(280+(g-(G-1)/2)*85+42.5)+'" y1="40" x2="'+(280+(g-(G-1)/2)*85+42.5)+'" y2="640" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 7"/>';}}
  return o+'</svg>';
 }
-const LEGS='<p class="leg"><span><i style="background:#ffd60a;box-shadow:inset 0 0 0 2px #1f5fd1"></i>bal</span><span><i style="background:#ffcc00"></i>eigen team</span><span><i style="background:#c084fc"></i>spelverdeler</span><span><i style="background:#34d399"></i>libero of verdediger</span><span><i style="background:#fb923c"></i>blok</span><span><i style="background:#f87171"></i>overkant</span><span><i style="background:#2dd4bf"></i>trainer</span><span><i class="ln"></i>looplijn</span></p>';
+const LEGS='<p class="leg"><span><i style="background:#ffd60a;box-shadow:inset 0 0 0 2px #1f5fd1"></i>bal</span><span><i style="background:#ffcc00"></i>eigen team</span><span><i style="background:#c084fc"></i>spelverdeler</span><span><i style="background:#34d399"></i>libero of verdediger</span><span><i style="background:#fb923c"></i>blok</span><span><i style="background:#f87171"></i>overkant</span><span><i style="background:#2dd4bf"></i>trainer</span><span><i class="lr"></i>looproute speler</span><span><i class="bl"></i>baan van de bal (fel = deze stap)</span></p>';
 const LEGP='<p class="leg"><span>Onder elke speler staat zijn positie uit jouw groep (SV, DIA, PL, MID, LIB).</span></p>';
 const ROLT={
  warming:{sv:'Warm je handen en vingers op en let tijdens het lopen al op de plek van je teamgenoten.',dia:'Warm je schouder en sprongen op en maak lange loopbewegingen vanaf de buitenkant.',pl:'Beweeg veel: versnel en rem af, praat en neem de bal aan met stabiele armen.',mid:'Werk aan snelle voeten langs het net: sluit aan, spring en land stevig.',lib:'Blijf laag en beweeglijk en train je eerste aanraking.'},
