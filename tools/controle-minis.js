@@ -39,7 +39,7 @@ function check(x){
   if(/tweetal|paren|groepjes van 2|groepjes van twee/.test(m)&&!['pairs','netpairs','cross','feed','sideline','vs','relay','queue','tag','circuit','serve','wall','scatter','script'].includes(form))Q.push('"'+m+'" in tekst, tekening is "'+form+'"');
   if(/drietal|groepjes van 3|groepjes van drie/.test(m)&&!['triples','vs','queue','relay','tag','circuit','cross','feed','scatter','wall','serve','script'].includes(form))Q.push('"'+m+'" in tekst, tekening is "'+form+'"');}
  // materiaal
- const kinds={hoepel:/hoepel/,pylon:/pylon|pion|hoedje|dopje|kegel/,mat:/\bmat(ten|je|jes)?\b/,kast:/kast|\bbok\b/,korf:/korf|korv|basket/,bank:/\bbank/,kar:/ballenkar|emmer|\bbak\b/,muur:/wandrek|muur|wand\b/,doel:/\bdoel(tje|en)?\b/,stoel:/stoel/,koord:/\blint|elastiek|touw/};
+ const kinds={hoepel:/hoepel/,pylon:/pylon|pion|hoedje|dopje|kegel/,mat:/\bmat(ten|je|jes)?\b/,kast:/kast|\bbok\b/,korf:/korf|korv|basket/,bank:/\bbank/,kar:/ballenkar|emmer|\bbak\b/,muur:/wandrek|muur|wand\b/,doel:/\bdoel(tje|en)?\b/,stoel:/stoel/,koord:/\blint|elastiek|touw|handdoek|\bstok|ladder/};
  const have=new Set((sp.objs||[]).map(o=>o.t));
  for(const [k,re] of Object.entries(kinds)){
   const inB=(x.b||[]).some(b=>re.test(lc(Array.isArray(b)?b[0]:b)));
