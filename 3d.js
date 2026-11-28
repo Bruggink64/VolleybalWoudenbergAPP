@@ -151,8 +151,8 @@ function miniModel(svg){
     const op=+getComputedStyle(c).opacity*(par&&par.nodeName==='g'?+getComputedStyle(par).opacity:1);if(op<.5)return null;
     const r=c.r.animVal.value,h=r<2.8?.12+Math.max(0,r-1.5)/1.3*.78:.9+(r-2.8)/1.8*2.1;const m=toM(q.x,q.y);return [m[0],h,m[1]];}});}});
  svg.querySelectorAll('ellipse').forEach(e=>{if(e.getAttribute('rx')!=='5.6')return;const g=e.parentNode,col=e.getAttribute('fill');
-  let last=null;
-  items.push({kind:'player',color:col,kid:true,
+  let last=null;const tx=g.querySelector(':scope>text'),tag=tx?tx.textContent.trim():'';
+  items.push({kind:'player',color:col,kid:true,tag,
    pos:()=>{const q=loc(g,0,0);last=q;return q?toM(q.x,q.y):null;},
    lift:()=>last?Math.max(0,last.s-1)/.35*.5:0,
    tilt:()=>last&&Math.abs(last.r)>.5?last.r:0});});
@@ -160,7 +160,10 @@ function miniModel(svg){
  const W=Math.max(...xs.map(c=>c.x+c.w/2))-Math.min(...xs.map(c=>c.x-c.w/2)),D=Math.max(...xs.map(c=>c.d));
  const card=svg.closest('.dr,.owdetail,details,.card,.hall,#hallBody'),hd=card&&card.querySelector('h3,h2,summary b');
  const title=(hd&&hd.textContent.trim())||svg.getAttribute('aria-label')||'Animatie';
- return {title,dur:1e9,view:'zij',fit:asp=>D*Math.max(1.05,1.45*asp)+Math.max(0,W-4.5)*.6,items,balls,cap:()=>'',mini:{courts,nets,lines},tick,k:Math.max(.45,D/20,W/14),
+ // stapzin van een eigen mini-animatie (minis-script.js) ook onder de 3D-weergave
+ const caps=[...svg.querySelectorAll('text.mcap')];
+ const cap=()=>{const t=caps.find(e=>+getComputedStyle(e).opacity>.5);return t?t.textContent:'';};
+ return {title,dur:1e9,view:'zij',fit:asp=>D*Math.max(1.05,1.45*asp)+Math.max(0,W-4.5)*.6,items,balls,cap,mini:{courts,nets,lines},tick,k:Math.max(.45,D/20,W/14),
   seek:t=>{try{svg.pauseAnimations();svg.setCurrentTime(t);}catch(e){}},
   release:()=>{try{svg.unpauseAnimations();}catch(e){}},
   now:()=>{try{return svg.getCurrentTime();}catch(e){return 0;}}};
@@ -374,7 +377,7 @@ function build(model){
   const arms=[-1,1].map(s=>M(R.arm,vcol,s*.26,1.38,0));arms.forEach((a,i)=>{a.rotation.z=(i?1:-1)*.08;});
   const legs=[-1,1].map(s=>M(R.leg,vcol,s*.105,.76,0));
   fig.scale.setScalar(k);body.add(fig);g.add(body);
-  if(it.label){const lb=label(THREE,it.label,it.color);lb.position.y=2.12*k;g.add(lb);}
+  if(it.label||it.tag){const lb=label(THREE,it.label||it.tag,it.tag?'#ffffff':it.color);lb.position.y=2.12*k;g.add(lb);}
   const ring=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({map:ringT,color:it.color,transparent:true,depthWrite:false}));ring.position.y=.018;ring.scale.setScalar(k);scene.add(ring);
   let hl=null;if(it.ring){hl=new THREE.Mesh(new THREE.RingGeometry(.55,.62,40),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.9,depthWrite:false}));hl.rotation.x=-Math.PI/2;hl.position.y=.02;scene.add(hl);}
   scene.add(g);actors.push({it,g,body,fig,legs,arms,ring,hl,k,ang:null,amp:0,dist:0,prev:null});
@@ -663,6 +666,9 @@ function loop(ts){
   h.B.update(frameOf(h),h.cam);
   R.setViewport(0,0,w,hh);R.setScissor(0,0,w,hh);R.render(h.B.scene,h.cam);
   h.ctx.drawImage(R.domElement,0,H-hh,w,hh,0,0,w,hh);
+  // eigen mini-animatie: de stapzin onderin over het 3D-beeld (de 2D-tekening met de zin is in 3D verborgen)
+  if(h.kind==='mini'&&h.model.cap){const c=h.model.cap();if(c){const g=h.ctx,fs=Math.max(11,Math.round(hh*.05));g.font='800 '+fs+'px Poppins,system-ui,sans-serif';
+   const tw=Math.min(w-16,g.measureText(c).width+fs*1.2);g.fillStyle='rgba(10,12,18,.78)';g.fillRect((w-tw)/2,hh-fs*2.1,tw,fs*1.7);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(c,w/2,hh-fs*1.25,w-24);}}
   }catch(e){ // deze animatie lukt niet in 3D: toon 2D en ga door met de rest
    h.err=true;h.B=null;h.wrap.classList.remove('a3on');btns(h);if(window.console)console.warn('3D',e);}
  }

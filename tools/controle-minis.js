@@ -16,7 +16,7 @@ function check(x){
   ['relay',/estafette/],['tag',/tikkertje|\btikkers?\b|jager|tikspel/],['wall',/tegen de muur|smash tegen de muur|muur\b/],
   ['circle',/\bkring\b|\bcirkel\b/],['circuit',/circuit|\bstations?\b|parcours/]];
  for(const [f,re] of rules){
-  if(re.test(all)&&form!==f){
+  if(re.test(all)&&form!==f&&form!=='script'){
    // alleen als het in de oefening zelf (titel of uitvoering) staat
    if(re.test(t)||re.test(u))Q.push('tekst wijst op "'+f+'", tekening is "'+form+'"');
   }
@@ -27,17 +27,17 @@ function check(x){
  if(form==='circle'&&!/kring|cirkel|rond/.test(all))Q.push('tekening is kring, tekst niet');
  if(form==='serve'&&!/serv|opslag|service/.test(all))F.push('tekening is serveren, tekst niet');
  if(sp.net===false&&/over het net|over de lijn van het net|net\b.*(over|heen)/.test(u)&&!/zonder net|geen net/.test(u))Q.push('tekst noemt het net, tekening toont geen net');
- if(sp.net&&sp.form!=='vs'&&!/net|over de lijn|netpaal/.test(all)&&x.c!=='blokkeren')Q.push('tekening toont een net, tekst noemt het niet');
+ if(sp.net&&sp.form!=='vs'&&sp.form!=='script'&&!/net|over de lijn|netpaal/.test(all)&&x.c!=='blokkeren')Q.push('tekening toont een net, tekst noemt het niet');
  // N tegen M
  const vs=u.match(/\b(\d+|twee|drie|vier|vijf|zes)\s*(?:tegen|vs\.?|teg\.)\s*(\d+|twee|drie|vier|vijf|zes)\b/);
  if(vs){const a=num(vs[1]),b=num(vs[2]);
   if(form==='vs'&&Array.isArray(sp.teams)){if(sp.teams[0]!==a||sp.teams[1]!==b)F.push(vs[0]+' in tekst, tekening '+sp.teams.join(' tegen '));}
-  else if(form!=='vs')Q.push(vs[0]+' in tekst, tekening is "'+form+'"');}
+  else if(form!=='vs'&&form!=='script')Q.push(vs[0]+' in tekst, tekening is "'+form+'"');}
  // groepsgrootte
  const gr=u.match(/\b(twee|drie|vier|vijf)tallen?\b|groepjes? van (\d|twee|drie|vier|vijf)|in groepen van (\d|twee|drie|vier|vijf)|\b(twee|drie|vier)\s+teams\b/);
  if(gr){const m=gr[0];
-  if(/tweetal|paren|groepjes van 2|groepjes van twee/.test(m)&&!['pairs','netpairs','cross','feed','sideline','vs','relay','queue','tag','circuit','serve','wall','scatter'].includes(form))Q.push('"'+m+'" in tekst, tekening is "'+form+'"');
-  if(/drietal|groepjes van 3|groepjes van drie/.test(m)&&!['triples','vs','queue','relay','tag','circuit','cross','feed','scatter','wall','serve'].includes(form))Q.push('"'+m+'" in tekst, tekening is "'+form+'"');}
+  if(/tweetal|paren|groepjes van 2|groepjes van twee/.test(m)&&!['pairs','netpairs','cross','feed','sideline','vs','relay','queue','tag','circuit','serve','wall','scatter','script'].includes(form))Q.push('"'+m+'" in tekst, tekening is "'+form+'"');
+  if(/drietal|groepjes van 3|groepjes van drie/.test(m)&&!['triples','vs','queue','relay','tag','circuit','cross','feed','scatter','wall','serve','script'].includes(form))Q.push('"'+m+'" in tekst, tekening is "'+form+'"');}
  // materiaal
  const kinds={hoepel:/hoepel/,pylon:/pylon|pion|hoedje|dopje|kegel/,mat:/\bmat(ten|je|jes)?\b/,kast:/kast|\bbok\b/,korf:/korf|korv|basket/,bank:/\bbank/,kar:/ballenkar|emmer|\bbak\b/,muur:/wandrek|muur|wand\b/,doel:/\bdoel(tje|en)?\b/,stoel:/stoel/,koord:/\blint|elastiek|touw/};
  const have=new Set((sp.objs||[]).map(o=>o.t));
@@ -66,7 +66,10 @@ function check(x){
  const alles=process.argv.includes('--alles');
  const br=await chromium.launch();const pg=await br.newPage();
  await pg.goto('http://localhost:8765/index.html');await pg.waitForTimeout(800);
- const res=await pg.evaluate(()=>D.map(d=>{const x=window.VWX[d[3]];return {id:d[3],lvl:d[0],t:d[1],c:x.c,i:x.i,b:x.b,u:x.u.map(s=>Array.isArray(s)?s.join(' '):s),a:x.a,spec:window.sceneSpec(d)};}));
+ const res=await pg.evaluate(()=>D.map(d=>{const x=window.VWX[d[3]];return {id:d[3],lvl:d[0],t:d[1],c:x.c,i:x.i,b:x.b,u:x.u.map(s=>Array.isArray(s)?s.join(' '):s),a:x.a,spec:(sp=>{if(sp&&sp.form==='script'&&sp.s){const q=sp.s;sp=Object.assign({},sp);
+   // eigen animatie (minis-script.js): materiaal en trainer staan in het draaiboek
+   sp.objs=[...(q.o||[]),...(q.mo||[])].map(o=>({t:o[0]==='grootbal'?'bal':o[0]})).filter(o=>o.t!=='vak');
+   sp.trainer=q.p.some(p=>p[1]==='t');sp.scriptN=q.p.length;}return sp;})(window.sceneSpec(d))};}));
  let nF=0,nQ=0,nOk=0;const bad=[];
  for(const x of res){const r=check(x);
   if(!r.F.length&&!r.Q.length)nOk++;else if(r.F.length){nF++;bad.push(x.id);}else{nQ++;bad.push(x.id);}
