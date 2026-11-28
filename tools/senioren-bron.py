@@ -1341,6 +1341,8 @@ for d in sen:
         d['zb'] = True
 # 23-11-2026: controle van alle animaties tegen de omschrijving (tools/fix-animaties.py)
 exec((pathlib.Path(__file__).resolve().parent / 'fix-animaties.py').read_text())
+# 28-11-2026: animaties duidelijker (kleur overkant, losse balcorrecties)
+exec((pathlib.Path(__file__).resolve().parent / 'duidelijk-2811.py').read_text())
 # Inspelen is een eigen blok na de warming-up. Warming-up en Inspelen zijn ook thema's.
 LEN = {'wu': 10, 'insp': 10, 'tech': 20, 'spel': 20, 'zes': 20, 'eind': 10}
 NAAR_INSP = {'s2', 's7', 's11', 'n1'}
