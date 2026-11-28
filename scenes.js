@@ -612,6 +612,7 @@ function formation(F,spec,k,fi){
    {const q=P(.5,.07);o+='<text x="'+n2(q[0])+'" y="'+n2(q[1])+'" text-anchor="middle" fill="#fff" font-size="6.5" font-weight="800"><animate attributeName="opacity" calcMode="discrete" values="0;1;0;1" keyTimes="0;'+n3(9/T)+';'+n3(13/T)+';'+n3(22/T)+'" dur="'+T+'s" repeatCount="indefinite"/>3 keer gelukt: wissel van rol</text>';}
    break;
   }
+  case 'script':return window.miniScript?window.miniScript(F,spec,k,fi):formationOld(F,spec,k,fi);
   default:return formationOld(F,spec,k,fi);
  }
  return o;
@@ -622,11 +623,11 @@ window.scene=function(d,n,courts){
  const spec=derive(d);
  if(!spec)return null;
  n=Math.max(1,n|0);courts=Math.max(1,courts|0);
- const one=['tag','scatter','circle','relay','circuit','wall','solo','cross','sideline','lanes','netrun','hoopcatch'].includes(spec.form)||spec.teams==='half';
+ const one=['script','tag','scatter','circle','relay','circuit','wall','solo','cross','sideline','lanes','netrun','hoopcatch'].includes(spec.form)||spec.teams==='half';
  const grp=spec.form==='vs'?(Array.isArray(spec.teams)?spec.teams:[2,2]).reduce((a,b)=>a+b):spec.form==='triples'?3:spec.form==='feed'?4:spec.form==='queue'?6:spec.form==='serve'?6:2;
  const f=one?1:Math.max(1,Math.min(courts,Math.ceil(n/grp)));
  const per=distribute(n,f);
- const FH=fieldHeight(spec),VB_H=FH*f;
+ const FH=fieldHeight(spec),VB_H=FH*f+(spec.form==='script'&&spec.s&&spec.s.cap?16:0); // eigen animatie: ruimte voor de stapzin
  let o='';
  for(let i=0;i<f;i++){
   const F=makeField(i*FH,spec);F.ctx={};
@@ -640,6 +641,7 @@ window.scene=function(d,n,courts){
  return '<svg class="scn" viewBox="0 0 '+VB_W+' '+n2(VB_H)+'" role="img" aria-label="'+String(spec.title||'').replace(/[<>&"]/g,'')+'"><rect width="'+VB_W+'" height="'+n2(VB_H)+'" fill="#7fb2a3"/>'+o+(label?'<text x="4" y="'+n2(VB_H-5)+'" fill="#fff" font-size="7" font-weight="800">'+label+'</text>':'')+'</svg>';
 };
 window.sceneSpec=derive;
+window.__scn={player,obj,mball,tl,vis,C,n2,n3}; // gebruikt door minis-script.js
 
 // ---------- handmatige correcties per oefening (id uit VolleyWijzer) ----------
 // Velden: form (pairs|netpairs|triples|vs|queue|serve|relay|tag|scatter|circle|wall|circuit|solo|cross|sideline|lanes|feed|netrun),
