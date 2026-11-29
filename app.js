@@ -249,7 +249,7 @@ function rotP4(n,k,lt){
  if(lt<.4)return b;
  const s=e((lt-.4)/.45);return [lerp(b[0],c[0],s),lerp(b[1],c[1],s)];
 }
-const rotCap4=n=>'Fase 4: punt gescoord! Het team draait een positie door: '+rotSrv(n)+' (Pos 2) loopt naar Pos 1 en serveert';
+const rotCap4=n=>'Fase 4: punt gescoord! Volgende serveerder: '+rotSrv(n)+'. Het team draait een positie door: '+rotSrv(n)+' (Pos 2) loopt naar Pos 1 en serveert';
 let rotN=1,rotF=0,rotPlay=true;
 function setView(v){if(v==='gen'&&S.later){S.later=false;gen();}document.querySelector('header h1').textContent=v==='home'?'Trainersapp':v==='sen'?'Trainingsgenerator Jeugd & Senioren':v==='aanval'?'Aanval: codes en combinaties':'Trainingsgenerator Mini’s';document.title='VV Woudenberg: '+({home:'Trainersapp',gen:'Mini’s',sen:'Jeugd & Senioren',rot:'5-1 rotaties',def:'Verdediging',aanval:'Aanval'}[v]||'Trainersapp');['home','gen','sen','rot','def','aanval'].forEach(k=>{$('v_'+k).style.display=k===v?'':'none';$('t_'+k).className=k===v?'on':'';});if(v==='sen')senView();if(v==='rot')rotView();if(v==='def')defView();if(window.aanvalView)aanvalView(v==='aanval');}
 function rotView(){
@@ -273,7 +273,7 @@ function rotDraw(){
    if(lt>=.3&&lt<.9)ps+='<line x1="'+b0[0]+'" y1="'+mapY(b0[1])+'" x2="'+c0[0]+'" y2="'+mapY(c0[1])+'" stroke="'+o.c+'" stroke-width="2.4" stroke-dasharray="5,4" opacity=".7"/>';
    ps+=S2D.tok(px,py,k,o.c,16,{fs:10.5});
    if(isS&&lt>=.4)ps+='<circle cx="'+px+'" cy="'+py+'" r="22" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 3"/>'+S2D.ball(px+21,py-14);
-   if(isS&&lt>=.85)ps+='<rect x="'+(px-36)+'" y="'+(py+25)+'" width="72" height="15" rx="3" fill="#1d1d1b" fill-opacity=".9" stroke="#fde047"/><text x="'+px+'" y="'+(py+36)+'" fill="#fde047" font-size="8.5" font-weight="900" text-anchor="middle">SERVEERT</text>';
+   if(isS){const tw=lt>=.85?72:112;ps+='<rect x="'+(px-tw/2)+'" y="'+(py+25)+'" width="'+tw+'" height="15" rx="3" fill="#1d1d1b" fill-opacity=".9" stroke="#fde047"/><text x="'+px+'" y="'+(py+36)+'" fill="#fde047" font-size="8.5" font-weight="900" text-anchor="middle">'+(lt>=.85?'SERVEERT':'SERVEERT ALS VOLGENDE')+'</text>';}
    return;}
   const a=o.kf[seg],b=o.kf[seg+1]||a,ax=a[0],ay=mapY(a[1]),bx=b[0],by=mapY(b[1]);
   let x=lerp(ax,bx,st),y=lerp(ay,by,st),g='';
@@ -285,7 +285,7 @@ function rotDraw(){
  });
  const rv=R.players[R.recv].kf[0],pass=[rv[0],mapY(rv[1])],sv=[336,mapY(188)],srv=[280,48];
  let bs='';
- if(seg===3){if(lt<.4)bs='<rect x="150" y="318" width="260" height="20" rx="4" fill="#1d1d1b" fill-opacity=".9" stroke="#fde047"/><text x="280" y="332" fill="#fde047" font-size="10.5" font-weight="900" text-anchor="middle">PUNT GESCOORD!</text>';}
+ if(seg===3){if(lt<.4)bs='<rect x="140" y="312" width="280" height="34" rx="4" fill="#1d1d1b" fill-opacity=".9" stroke="#fde047"/><text x="280" y="326" fill="#fde047" font-size="10.5" font-weight="900" text-anchor="middle">PUNT GESCOORD!</text><text x="280" y="340" fill="#fff" font-size="9.5" font-weight="900" text-anchor="middle">VOLGENDE SERVEERDER: '+rotSrv(rotN)+'</text>';}
  else if(seg===0)bs='<line x1="'+srv[0]+'" y1="'+srv[1]+'" x2="'+pass[0]+'" y2="'+pass[1]+'" stroke="#fde047" stroke-width="2" stroke-dasharray="5,4" opacity=".75"/>'+S2D.ball(lerp(srv[0],pass[0],lt),lerp(srv[1],pass[1],lt));
  else if(seg===1)bs='<line x1="'+pass[0]+'" y1="'+pass[1]+'" x2="'+sv[0]+'" y2="'+sv[1]+'" stroke="#34d399" stroke-width="2.2" stroke-dasharray="5,4" opacity=".8"/>'+S2D.ball(lerp(pass[0],sv[0],lt),lerp(pass[1],sv[1],lt)-Math.sin(lt*Math.PI)*24);
  else if(seg===2)bs=R.tg.map(t=>{const tx=t.to[0],ty=mapY(t.to[1]);return '<line x1="'+sv[0]+'" y1="'+sv[1]+'" x2="'+tx+'" y2="'+ty+'" stroke="'+t.col+'" stroke-width="2.2" stroke-dasharray="4,3" opacity=".85"/>'+S2D.ball(lerp(sv[0],tx,lt),lerp(sv[1],ty,lt)-Math.sin(lt*Math.PI)*18,8.5)+'<rect x="'+(tx-32)+'" y="'+(ty-30)+'" width="64" height="14" rx="3" fill="#1d1d1b" fill-opacity=".88" stroke="'+t.col+'"/><text x="'+tx+'" y="'+(ty-20)+'" fill="#fff" font-size="7.5" font-weight="900" text-anchor="middle">'+t.label+'</text>';}).join('');
