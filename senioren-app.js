@@ -212,6 +212,8 @@ function anim(d){
   const ty=S2D.tdy(p[0],17,11),an=(n,v)=>'<animate attributeName="'+n+'" values="'+v+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>';
   o+='<g>'+S2D.tok(q[0][0],q[0][1],p[0],p[1],17,{fs:11,a:an('cx',vx)+an('cy',vy),ta:an('x',vx)+an('y',vs.map(v=>v[1]+ty).join(';'))})
    +(rm[p[0]]?'<text font-size="18" font-weight="900" text-anchor="middle" fill="#fff" stroke="#1d1d1b" stroke-width="6" stroke-linejoin="round" paint-order="stroke" x="'+q[0][0]+'" y="'+(q[0][1]+40)+'"><animate attributeName="x" values="'+vx+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="y" values="'+vs.map(v=>v[1]+40).join(';')+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>'+rm[p[0]]+'</text>':'')+'</g>';});
+ // extra ballen (d.eb): ballen die spelers in de hand houden of naar elkaar gooien; 7 plekken, zelfde tijden als de spelers
+ (d.eb||[]).forEach(t=>{const vs=[...t,t[t.length-1]];o+='<circle r="7" fill="#ffd60a" stroke="#fff" stroke-width="2" class="eb" cx="'+t[0][0]+'" cy="'+t[0][1]+'"><animate attributeName="cx" values="'+vs.map(v=>v[0]).join(';')+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+vs.map(v=>v[1]).join(';')+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/></circle>';});
  const still=b.every(x=>x[0]===b[0][0]&&x[1]===b[0][1]);if(still)return o+'</svg>';
  const bs=b.length===6?[...b,b[5],b[5]]:[...b,b[4],b[4],b[0]];
  o+=raakFlits(b)+'<circle r="9" fill="#ffd60a" stroke="#1f5fd1" stroke-width="2.5" transform="translate(11 -11)" cx="'+b[0][0]+'" cy="'+b[0][1]+'"><animate attributeName="cx" values="'+bs.map(v=>v[0]).join(';')+'" keyTimes="'+(b.length===6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+bs.map(v=>v[1]).join(';')+'" keyTimes="'+(b.length===6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/></circle>';
@@ -254,7 +256,7 @@ function render(){
    +'<button class="'+(pinned?'on':'')+'" aria-pressed="'+pinned+'" onclick="senPin(\''+d.id+'\')">'+(pinned?'Vastgezet':'Vastzetten')+'</button>'
    +'<button onclick="senSwap('+b+','+i+')">Wissel</button><button onclick="senPick('+b+','+i+')">Kies zelf</button>'
    +'<button aria-label="Verwijder '+esc(d.t)+'" onclick="senDel('+b+','+i+')">Verwijder</button></div></div>'
-   +'<div class="meta">'+chips(d)+'</div><div class="body"><div>'+badge(d)+stpWrap(d,anim(d))+LEGS+(T.pm?LEGP:'')+'</div><div><p class="plan">'+esc(plan(d))+'</p>'+detail(d,false)+'</div></div></div>';}).join('')
+   +'<div class="meta">'+chips(d)+'</div><div class="body"><div>'+badge(d)+stpWrap(d,anim(d))+(d.eb?LEGS.replace('</span><span><i style="background:#ffcc00">','</span><span><i style="background:#ffd60a;box-shadow:inset 0 0 0 2px #fff;transform:scale(.8)"></i>extra bal in de hand</span><span><i style="background:#ffcc00">'):LEGS)+(T.pm?LEGP:'')+'</div><div><p class="plan">'+esc(plan(d))+'</p>'+detail(d,false)+'</div></div></div>';}).join('')
   +'<button class="noprint add" onclick="senPick('+b+',-1)">Oefening toevoegen aan '+BNAAM[b].toLowerCase()+'</button></div></section>';}).join('');
  $('s_info').textContent=T.n+' spelers • 90 minuten op 1 veld.';
  $('s_lib').innerHTML=BLOK.map((k,b)=>'<h4>'+BNAAM[b]+'</h4><ul>'+SEN.filter(d=>d.blok===k).map(d=>'<li>'+esc(d.t)+' <span class="note">('+d.thema.map(t=>THEMA[t]).join(', ')+')</span></li>').join('')+'</ul>').join('');
