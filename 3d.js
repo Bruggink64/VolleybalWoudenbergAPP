@@ -60,6 +60,8 @@ function senModel(d){
   if(!drop)keep.push(i);}
   bp=keep.map(i=>bp[i]);bt=keep.map(i=>bt[i]);}
  const balls=bp?[{at:f=>(!six&&f>=.96)?null:ballAt(bp,bt,f)}]:[];
+ // extra ballen (d.eb): 7 plekken op de spelertijden; een punt met een derde waarde 1 is een worp (boog), anders in de hand
+ (d.eb||[]).forEach(t=>{const tr=[...t,t[t.length-1]];balls.push({at:f=>{let i=0;while(i<kt.length-2&&f>=kt[i+1])i++;const a=tr[i],c=tr[i+1],u=Math.max(0,Math.min(1,(f-kt[i])/((kt[i+1]-kt[i])||1)));const w=c[2]===1,e=w?u:ease(u),L=Math.hypot(MX(c[0])-MX(a[0]),MZ(c[1])-MZ(a[1])),h=w?Math.min(1.8,.4+L*.22)*4*u*(1-u):0;return [MX(a[0]+(c[0]-a[0])*e),1.15+h,MZ(a[1]+(c[1]-a[1])*e)];}});});
  // hulplijnen voor de stap die nu speelt: de boog van de bal met een landingsring, en de looproutes op de vloer
  const guides=[];
  if(bp)for(let i=0;i<bp.length-1;i++){const t0=bt[i],t1=bt[i+1];if(t0>=.82-1e-6)break;

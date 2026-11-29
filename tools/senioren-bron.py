@@ -1274,6 +1274,9 @@ N += NIEUW_2311
 # 25-11-2026: 3 oefeningen uit de nieuwsbrief van yoursportplanner (tools/extra-2511.py)
 exec((pathlib.Path(__file__).resolve().parent / 'extra-2511.py').read_text())
 N += NIEUW_2511
+# 29-11-2026: oefeningen van Yannick (warming-up en inspelen) en pepper-varianten (tools/extra-2911.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-2911.py').read_text())
+N += NIEUW_2911
 
 # Titels en niveaus van de oude oefeningen opschonen
 OUD = {
