@@ -24,7 +24,7 @@ E(ex(206, 'Gooien over het net en achter je bal aan', 'wu', ['warming'], A,
  'Iedereen heeft een bal. De helft van de groep staat in een rij rechtsachter op het eigen veld, de andere helft rechtsachter aan de overkant. '
  'Je gooit de bal vanaf rechtsachter schuin over het net, sprint om de netpaal naar de overkant, pakt je eigen bal en doet daar hetzelfde: '
  'vanaf rechtsachter weer over het net en om de andere netpaal terug. Wissel om de 2 minuten van manier: 1) gooien met rechts, 2) gooien met links, '
- '3) met beide handen boven het hoofd, 4) de bal uit de hand over het net slaan, 5) de bal onderhands onder het net door slaan.',
+ '3) met beide handen boven het hoofd, 4) de bal uit de hand over het net slaan, 5) vanaf de achterlijn de bal slaan als een service, maar dan met topspin onder het net door naar de andere kant.',
  'Warmlopen met bal: sprinten, afremmen en draaien, en tegelijk de schouder- en slagarm opwarmen met gooien en slaan.',
  ['A gooit vanaf rechtsachter de bal schuin over het net en sprint om de netpaal naar de overkant. B doet aan de overkant precies hetzelfde.',
   'A pakt zijn eigen bal rechtsachter aan de overkant; B pakt de zijne rechtsachter op ons veld.',
@@ -67,24 +67,25 @@ E(ex(208, '4 tegen 4 diagonaal met doordraaien', 'insp', ['inspelen', 'sideout',
  'Twee teams van vier, diagonaal tegenover elkaar: elk team speelt op zijn eigen linkerhelft, zodat de bal steeds schuin over het net gaat. '
  'Per team een spelverdeler aan het net en drie spelers op positie 4, 5 en 6. Het doel is de bal zo lang mogelijk in het spel te houden. '
  'Na elke bal die je team over het net speelt, draaien de drie spelers één plek door (4 naar 6, 6 naar 5, 5 naar 4); de spelverdeler blijft staan. '
- 'Let op de uitgangsposities: 1e uitgangspositie als de bal aan de overkant is (pos 4 van het net op de 3-meterlijn, pos 5 en 6 achterin), '
- '2e uitgangspositie zodra jullie de bal krijgen (pos 4 haalt uit naar de aanloopplek buiten het veld, pos 5 en 6 dekken de aanval).',
- 'Rustig inspelen met pass, set en een gecontroleerde aanval, en ondertussen elke keer de juiste uitgangspositie kiezen, ook na het doordraaien.',
- ['De overkant speelt de bal diagonaal over het net naar pos 5. Jullie gaan van de 1e naar de 2e uitgangspositie: pos 4 haalt uit naar buiten.',
-  'Pos 5 passt de bal naar de spelverdeler. De overkant draait intussen door en staat in zijn 1e uitgangspositie.',
-  'De spelverdeler zet op naar pos 4; pos 5 en 6 dekken de aanval.',
-  'Pos 4 speelt de bal diagonaal over het net (rustige slag of plaatsbal). Daarna draait het team door: 4 naar 6, 6 naar 5, 5 naar 4. De spelverdeler blijft staan en iedereen staat weer in de 1e uitgangspositie.'],
- ['Na elke bal over het net eerst doordraaien en dan pas kijken: sta op tijd in je 1e uitgangspositie.', 'Pos 4: haal ver genoeg uit naar buiten, zodat je met een echte aanloop kunt aanvallen.', 'Speel naar elkaar, niet tegen elkaar: tel hoeveel ballen het lukt.'],
+ 'De uitgangsposities zijn dezelfde als op het tabblad Verdediging (aanval van hun pos 4 op de diagonaal): '
+ '1e uitgangspositie terwijl de overkant de bal naar hun spelverdeler speelt (pos 4 aan het net, pos 5 linksachter, pos 6 midachter diep); '
+ '2e uitgangspositie zodra hun spelverdeler opzet (pos 4 net-off naar de 3-meterlijn, pos 5 schuift naar binnen op de diagonaal, pos 6 diep naast de blokschaduw).',
+ 'Rustig inspelen met pass, set en een gecontroleerde aanval, en ondertussen elke keer op tijd van de 1e naar de 2e uitgangspositie gaan, ook na het doordraaien.',
+ ['Jullie staan in de 1e uitgangspositie. Hun spelverdeler zet op naar hun pos 4: jullie gaan naar de 2e uitgangspositie (pos 4 net-off naar de 3-meterlijn, pos 5 naar de diagonaal, pos 6 diep).',
+  'Hun pos 4 speelt de bal diagonaal over het net naar pos 5. Pos 5 verdedigt.',
+  'Pos 5 speelt de bal naar de spelverdeler; pos 4 haalt uit voor de aanloop. De overkant draait intussen door.',
+  'De spelverdeler zet op naar pos 4 en pos 4 speelt de bal diagonaal over het net (rustige slag of plaatsbal). Daarna draait het team door: 4 naar 6, 6 naar 5, 5 naar 4. De spelverdeler blijft staan en iedereen staat weer in de 1e uitgangspositie.'],
+ ['Kijk naar hun spelverdeler: zodra hij opzet, ga je van de 1e naar de 2e uitgangspositie en sta je stil op het moment van de slag.', 'Na elke bal over het net eerst doordraaien: sta op tijd in je nieuwe 1e uitgangspositie.', 'Speel naar elkaar, niet tegen elkaar: tel hoeveel ballen het lukt.'],
  'Bouw op: eerst alleen boven- en onderhands, dan een slag uit stand, daarna een slag met aanloop. Moeilijker: de aanval gaat afwisselend naar pos 5 en pos 6, of na 10 goede ballen wisselt de spelverdeler. Met meer dan 8 spelers: de wachtende spelers wisselen na elke 5 ballen in op pos 4.',
- [['SV', SV, (292, 378), (292, 376), (292, 375), (292, 378), (292, 378), (292, 378), (292, 378)],
-  ['A', Y, (165, 420), (125, 462), (125, 455), (150, 366), (165, 400), (230, 520), (265, 580)],
-  ['B', Y, (165, 578), (165, 574), (165, 565), (170, 525), (165, 500), (165, 455), (165, 420)],
-  ['C', Y, (265, 580), (265, 575), (250, 555), (235, 540), (210, 560), (185, 572), (165, 578)],
+ [['SV', SV, (292, 378)],
+  ['A', Y, (152, 368), (147, 458), (147, 458), (118, 452), (150, 364), (215, 500), (280, 608)],
+  ['B', Y, (127, 515), (167, 525), (167, 522), (165, 515), (160, 480), (155, 420), (152, 368)],
+  ['C', Y, (280, 608), (240, 621), (240, 615), (220, 560), (210, 545), (165, 530), (127, 515)],
   ['S', OPP, (268, 304)],
-  ['D', OPP, (395, 296), (370, 220), (330, 140), (295, 102), (295, 102), (298, 110), (300, 115)],
-  ['F', OPP, (395, 102), (395, 150), (395, 220), (395, 260), (395, 262), (430, 230), (435, 225)],
-  ['G', OPP, (295, 102), (330, 102), (370, 105), (395, 108), (395, 110), (395, 112), (392, 118)]],
- [(395, 290), (165, 568), (292, 370), (150, 358), (395, 104), (268, 298)], need=8))
+  ['D', OPP, (430, 245), (395, 296), (395, 292), (350, 180), (300, 110), (295, 102), (295, 102)],
+  ['F', OPP, (395, 102), (395, 104), (395, 110), (395, 180), (395, 250), (395, 270), (395, 270)],
+  ['G', OPP, (295, 102), (300, 102), (310, 102), (350, 104), (390, 106), (395, 110), (395, 110)]],
+ [(268, 298), (395, 288), (167, 516), (292, 370), (150, 356), (395, 104)], need=8))
 
 # Pepper-varianten (2 of 3 spelers)
 E(ex(209, 'Pepper: drie keer zelf spelen', 'insp', ['inspelen', 'verdediging', 'aanval'], A,
