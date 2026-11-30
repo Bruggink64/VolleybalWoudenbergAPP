@@ -201,3 +201,4 @@ header.kop-home .vv2::after{content:"";display:block;width:46px;height:4px;borde
 @media (min-width:701px) and (max-width:1100px){.tabs button{padding:9px 7px;font-size:13.5px}header .sugg{padding:7px 9px;font-size:13px}}
 @media (max-width:420px){header .sugg{white-space:normal;line-height:1.1;max-width:92px;text-align:center}}
 @media (min-width:701px) and (max-width:980px){header{flex-wrap:wrap}header .tabs{order:30;width:100%;margin:6px 0 0}header .sugg{margin-left:auto}}
+@media (max-width:340px){header.kop-home .vv1{font-size:6.5px;letter-spacing:.06em}header.kop-home .vv2{font-size:14.5px}header .sugg{max-width:74px;font-size:11px;padding:6px 7px}}
