@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Volleybalvereniging Woudenberg: Trainersapp</title>
+<title>Volleybalvereniging Woudenberg</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -190,6 +190,11 @@ header .sugg{order:19}
  <nav class="noprint tabs"><button id="t_home" onclick="setView('home')">Home</button><button id="t_gen" class="on" onclick="setView('gen')">Mini’s</button><button id="t_sen" onclick="setView('sen')">Jeugd &amp; Senioren</button><button id="t_rot" onclick="setView('rot')">5-1 rotaties</button><button id="t_def" onclick="setView('def')">Verdediging</button><button id="t_aanval" onclick="setView('aanval')">Aanval</button></nav>
 </header>
 <script>
+// kop: op Home de clubnaam als woordmerk, op de andere tabbladen de naam van het tabblad
+function kopNaam(home){var hd=document.querySelector('header');if(!hd)return;hd.classList.toggle('kop-home',!!home);
+ if(home)hd.querySelector('h1').innerHTML='<span class="vv1">Volleybalvereniging</span> <span class="vv2">Woudenberg</span>';}
+</script>
+<script>
 // knop in de kop om het thema te kiezen: Automatisch / Licht / Donker
 (function(){var hd=document.querySelector('header');if(!hd)return;
  var K='vvw.thema',root=document.documentElement,
@@ -291,7 +296,7 @@ header .sugg{order:19}
 // snel starten: zonder link naar een training of tabblad direct de homepagina tonen, nog voordat de rest geladen is
 (function(){if(location.hash.slice(1))return;var g=function(i){return document.getElementById(i);};
  g('v_home').style.display='';g('v_gen').style.display='none';g('t_gen').className='';g('t_home').className='on';
- document.querySelector('header h1').textContent='Trainersapp';})();
+ kopNaam(true);})();
 // tot de app geladen is: een gekozen tabblad onthouden en daarna openen
 window.setView=function(v){window.__wilView=v;if(v==='home')return;var t=document.getElementById('toast');if(t){t.textContent='Even laden...';t.className='show';}};
 </script>
