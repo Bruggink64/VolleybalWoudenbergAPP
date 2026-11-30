@@ -1278,6 +1278,9 @@ N += NIEUW_2511
 exec((pathlib.Path(__file__).resolve().parent / 'extra-2911.py').read_text())
 N += NIEUW_2911
 
+exec((pathlib.Path(__file__).resolve().parent / 'extra-3011.py').read_text())
+N += NIEUW_3011
+
 # Titels en niveaus van de oude oefeningen opschonen
 OUD = {
  's1': ('Vlinder: service, pass en doorlopen', None), 's2': ('Driehoeks-pepper over het net', None),
