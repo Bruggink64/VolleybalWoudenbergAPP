@@ -1,4 +1,4 @@
-// minis-extra.js – extra mini-oefeningen (m1-m44), in eigen woorden geschreven met yoursportplanner.com
+// minis-extra.js – extra mini-oefeningen (m1-m48), in eigen woorden geschreven met yoursportplanner.com
 // (niveaus CMV 1-5) als inspiratie. Gecontroleerd tegen de VolleyWijzer-oefeningen in data.js: geen dubbelen.
 // Wordt na data.js en scenes.js geladen; de app voegt elk item uit window.VWX vanzelf toe aan de lijst.
 (function(){
@@ -7,7 +7,7 @@ const BMO='Fysiek: Breed Motorische Ontwikkeling (BMO)';
 const SAM='BMO (Bewegen met oog voor motoriek, oriëntatie en samenspel)';
 const STAP={
  aanvallen:{1:'Stap 1: Met een hand de bal bovenhands naar de grond gooien en slaan.',3:'Stap 3: Smash, tip- en pushbal vanuit een aangooi van dichtbij.',4:'Stap 4: Aanvallen met een aanloop.'},
- bovenhands:{2:'Stap 2: Voor jezelf opgooien en de bal bovenhands spelen + bounce set.'},
+ bovenhands:{3:'Stap 3: Bovenhands spelen van een aangooi, met verplaatsing en richting.',2:'Stap 2: Voor jezelf opgooien en de bal bovenhands spelen + bounce set.'},
  onderarms:{2:'Stap 2: Onderarms voor jezelf omhoog spelen.',5:'Stap 5: Onderarms spelen van korte en diepe ballen met hoeken en achterover.'},
  serveren:{2:'Stap 2: Met één hand onderhands gooien met verschillende snelheden en richtingen.',4:'Stap 4: Bovenhands serveren.',5:'Stap 5: Bovenhands serveren met verschillende snelheden: topspin (uit stand) en float serve.'},
  verdedigen:{1:'Stap 1: Balgevoel en balbaan inschatten.',2:'Stap 2: Vloervrij bewegen: opvangen, liggen en opstaan.'},
@@ -236,7 +236,27 @@ const E=[
  ['Een mat ligt aan de andere kant van het net. De trainer staat bij het net als spelverdeler.','De speler gooit de bal naar de trainer, die hem hoog langs het net aanbiedt.','De speler slaat de bal over het net en probeert de mat te raken.','Wie de mat raakt, gaat zelf op de mat staan. Wie op de mat stond, pakt de bal en gaat achteraan in de rij.'],
  ['Net lager of aangooien van dichterbij.','Mat dichter bij het net.'],
  ['Met aanloop aanvallen.','Mat kleiner maken of twee matten.'],
- ['Kijk waar de mat ligt voordat je slaat.','Sla de bal van boven naar beneden.']]
+ ['Kijk waar de mat ligt voordat je slaat.','Sla de bal van boven naar beneden.']],
+['m45','warming',1,5,SAM,'Tikkertje: wie heeft geen bal?',[['Volleyballen of zachte ballen','1 per 3 spelers']],
+ ['Een derde van de groep heeft een bal, de rest niet. Eén speler is de tikker.','De tikker mag alleen spelers tikken die géén bal hebben.','Een speler met een bal gooit hem snel naar een speler die bijna getikt wordt. Zo is hij veilig: nu heeft die speler de bal.','Wordt iemand getikt, dan wisselt hij van rol met de tikker.'],
+ ['Een groter veld en een langzame tikker.','Ballen mogen gerold worden.'],
+ ['Twee tikkers.','De bal mag alleen met een bovenhandse worp overgegeven worden.'],
+ ['Kijk om je heen: wie wordt bijna getikt?','Gooi rustig en laag, zodat de ander hem kan vangen.']],
+['m46','bovenhands',3,10,STAP.bovenhands[3],'In de korf toetsen en gooien',[['Korf of doel','1'],['Volleyballen','6-8']],
+ ['De trainer staat bij het net en gooit de bal aan naar de mini. De mini toetst de bal bovenhands in de korf.','Zet daarna de korf op de buitenpositie. De mini gooit de bal in de korf.','Daarna toetst de mini de bal naar de midden-voor-speler, die de bal in de korf op de buitenpositie gooit.','Na 3 minuten wisselen de rollen.'],
+ ['Korf dichterbij of een grotere korf.','De mini mag de bal eerst vangen.'],
+ ['Korf verder weg of kleiner.','De trainer gooit hard of laag aan.'],
+ ['Duimen en wijsvingers vormen een driehoek, de bal komt boven het voorhoofd.','Voeten verplaatsen, dan toetsen.']],
+['m47','tactiek_team',3,10,STAP.tactiek_team[3],'Tien keer over, onderscheppen toegestaan',[['Volleybal of zachte bal','1 per veld']],
+ ['Twee teams van 3 spelers, met een net of lijn ertussen. Team 1 begint met de bal.','Team 1 probeert de bal tien keer over het net te gooien en te vangen zonder dat hij valt of wordt onderschept.','Team 2 mag de bal onderscheppen als hij te laag of te dicht bij het net komt.','Valt of wordt de bal onderschept, dan begint team 1 weer bij 0 en wisselen de rollen. Een geslaagde reeks van tien is 1 punt.'],
+ ['Reeks van vijf in plaats van tien.','Bal mag één keer stuiteren.'],
+ ['Ook onderhands spelen in plaats van gooien.','Vijftien keer over.'],
+ ['Praat met je team: wie neemt de bal?','Gooi hoog, zodat de ander hem niet kan onderscheppen.']],
+['m48','warming',1,5,SAM,'Ster-loop',[['Pylonen','6-8'],['Paal of stoel','1']],
+ ['Zet pylonen in een grote cirkel en zet in het midden een paal of stoel, zodat het een ster is.','Twee spelers lopen tegelijk: van een pylon naar de paal, dan naar de volgende pylon, weer naar de paal enzovoort.','De spelers lopen in de tegenovergestelde richting rond, zodat ze elkaar kruisen.','Na een minuut van richting of van loopwijze wisselen (zijwaarts, achteruit, huppelen).'],
+ ['Eén speler tegelijk, rustiger tempo.'],
+ ['Met een bal in de hand of drie ballen op de paal.','Wedstrijdje: wie loopt de meeste rondjes in een minuut?'],
+ ['Kijk om je heen en ontwijk elkaar.','Maak korte, snelle stappen.']]
 ];
 const V=window.VWX||(window.VWX={});
 E.forEach(e=>{const [id,c,l,min,i,t,b,u,m,h,a]=e;V[id]={c,t,l,min,i,b,u,m,h,a,bron:'yoursportplanner'};});
@@ -287,6 +307,10 @@ Object.assign(O,{
  m41:{form:'vs',teams:[3,3],action:'throw',net:true,objs:[{t:'pylon',at:[[0.15,0.25],[0.3,0.5],[0.15,0.75]]}]},
  m42:{form:'vs',teams:[3,3],action:'throw',net:true,objs:[{t:'kast',at:[[0.3,0.3],[0.7,0.7]]}]},
  m43:{trainer:false,form:'circle',action:'overhead',net:false,objs:[]},
- m44:{form:'queue',action:'smash',trainer:true,over:true,objs:[{t:'mat',at:[[0.8,0.5]]}]}
+ m44:{form:'queue',action:'smash',trainer:true,over:true,objs:[{t:'mat',at:[[0.8,0.5]]}]},
+ m45:{trainer:false,form:'tag',action:'throw',net:false,objs:[]},
+ m46:{form:'feed',over:false,net:false,trainer:true,action:'throw',recv:3,objs:[{t:'doel',at:[[0.5,0.1]]}]},
+ m47:{form:'vs',teams:[3,3],action:'throw',net:true,objs:[]},
+ m48:{trainer:false,form:'tag',action:'run',net:false,objs:[{t:'pylon',at:[[0.5,0.12],[0.88,0.3],[0.88,0.7],[0.5,0.88],[0.12,0.7],[0.12,0.3]]},{t:'stoel',at:[[0.5,0.5]]}]}
 });
 })();
