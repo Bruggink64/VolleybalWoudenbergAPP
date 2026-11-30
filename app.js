@@ -212,14 +212,14 @@ const ROT={
  PL1:P('#ffd100',[[276,268],[276,268],[280,272],[280,224]],"Pos 6 (Midachter): passt midachter en loopt daarna vol aan voor de Pijp-aanval!"),
  LIB:P('#34d399',[[390,258],[390,258],[136,246],[136,246]],"Pos 1 (Rechtsachter): passt rechtsachter en steekt na zijn pass direct over naar zijn 1e uitgangspositie op Linksachter.")},
  tg:[T('POS 4 (PL2)',130,182,'#fbbf24'),T('1e-TEMPO (MID)',276,180,'#c084fc'),T('PIJP (PL1)',280,224,'#ffd100'),T('DIA (POS 2)',428,182,'#fb7185')]},
-4:{title:"Rotatie 4: Spelverdeler op Positie 4 (Linksvoor)",summary:"SV staat links aan het net en MID1 staat aan het net direct rechts naast SV. In de passlijn staat PL1 Linksachter (valt aan op Pos 4), PL2 Midachter (valt aan op de Pijp) en LIB Rechtsachter (gaat na de pass naar zijn 1e uitgangspositie op Linksachter). DIA staat Rechtsachter achter de passers voor de 3-meter aanval.",recv:'PL2',
+4:{title:"Rotatie 4: Spelverdeler op Positie 4 (Linksvoor)",summary:"SV staat links aan het net en MID1 (Pos 3) staat aan het net direct rechts naast SV. In de passlijn staat PL2 (Pos 2) links (valt aan op Pos 4), PL1 Midachter (valt aan op de Pijp) en LIB Rechtsachter (gaat na de pass naar zijn 1e uitgangspositie op Linksachter). DIA staat Rechtsachter achter de passers voor de 3-meter aanval.",recv:'PL1',
  players:{SV:P('#38bdf8',[[132,182],...SVK],"Pos 4 (Linksvoor): staat links aan het net en sprint op de service direct naar Zone 2/3."),
- MID1:P('#c084fc',[[176,184],[276,216],[276,216],[276,180]],"Pos 2 (Rechts naast SV aan het net): haalt op de service uit naar de 3m-lijn en loopt aan op 1e-tempo!"),
- PL1:P('#ffd100',[[164,252],[164,252],[112,218],[130,182]],"Pos 3 (Linksachter in passlijn): passt links, haalt buiten de antenne uit en loopt aan op Pos 4!"),
- PL2:P('#fbbf24',[[276,268],[276,268],[280,272],[280,224]],"Pos 5 (Midachter in passlijn): passt midachter en loopt aan voor de Pijp-aanval!"),
+ MID1:P('#c084fc',[[168,190],[276,216],[276,216],[276,180]],"Pos 3 (Middenvoor, direct rechts naast SV aan het net): haalt op de service uit naar de 3m-lijn en loopt aan op 1e-tempo!"),
+ PL2:P('#fbbf24',[[200,252],[200,252],[112,218],[130,182]],"Pos 2 (Rechtsvoor, teruggezakt links in de passlijn): passt links, haalt buiten de antenne uit en loopt aan op Pos 4!"),
+ PL1:P('#ffd100',[[276,268],[276,268],[280,272],[280,224]],"Pos 5 (Midachter in passlijn): passt midachter en loopt aan voor de Pijp-aanval!"),
  LIB:P('#34d399',[[384,256],[384,256],[136,246],[136,246]],"Pos 6 (Rechtsachter in passlijn): passt rechts en verplaatst direct naar zijn 1e uitgangspositie op Linksachter."),
  DIA:P('#fb7185',[[428,294],[434,276],[434,276],[418,224]],"Pos 1 (Rechtsachter): staat rechtsachter achter de passers en loopt op de set vol aan achter de 3-meterlijn!")},
- tg:[T('POS 4 (PL1)',130,182,'#ffd100'),T('1e-TEMPO (MID)',276,180,'#c084fc'),T('PIJP (PL2)',280,224,'#fbbf24'),T('DIA (3M POS 1)',418,224,'#fb7185')]},
+ tg:[T('POS 4 (PL2)',130,182,'#fbbf24'),T('1e-TEMPO (MID)',276,180,'#c084fc'),T('PIJP (PL1)',280,224,'#ffd100'),T('DIA (3M POS 1)',418,224,'#fb7185')]},
 5:{title:"Rotatie 5: Spelverdeler op Positie 3 (Middenvoor)",summary:"MID1 (Pos 2) start rechts aan de zijlijn op de 3-meterlijn. DIA (Pos 6) staat diep linksachter PL2 (Pos 1), loopt op de service achter de passers langs naar rechtsachter en valt aan achter de 3m-lijn. PL1 staat links in de passlijn (valt aan op Pos 4), LIB staat midden en PL2 staat rechts (valt aan op de Pijp).",recv:'LIB',
  players:{SV:P('#38bdf8',[[276,182],...SVK],"Pos 3 (Middenvoor): stapt op de service direct naar Zone 2/3."),
  MID1:P('#c084fc',[[442,221],[276,216],[276,216],[276,180]],"Pos 2 (Rechts aan de lijn op 3 meter): schuift op de service naar het midden en loopt aan op 1e-tempo!"),
@@ -249,7 +249,7 @@ function rotP4(n,k,lt){
  if(lt<.4)return b;
  const s=e((lt-.4)/.45);return [lerp(b[0],c[0],s),lerp(b[1],c[1],s)];
 }
-const rotCap4=n=>'Fase 4: punt gescoord! Het team draait een positie door: '+rotSrv(n)+' (Pos 2) loopt naar Pos 1 en serveert';
+const rotCap4=n=>'Fase 4: punt gescoord! Volgende serveerder: '+rotSrv(n)+'. Het team draait een positie door: '+rotSrv(n)+' (Pos 2) loopt naar Pos 1 en serveert';
 let rotN=1,rotF=0,rotPlay=true;
 function setView(v){if(v==='gen'&&S.later){S.later=false;gen();}document.querySelector('header h1').textContent=v==='home'?'Trainersapp':v==='sen'?'Trainingsgenerator Jeugd & Senioren':v==='aanval'?'Aanval: codes en combinaties':'Trainingsgenerator Mini’s';document.title='Volleybalvereniging Woudenberg: '+({home:'Trainersapp',gen:'Mini’s',sen:'Jeugd & Senioren',rot:'5-1 rotaties',def:'Verdediging',aanval:'Aanval'}[v]||'Trainersapp');['home','gen','sen','rot','def','aanval'].forEach(k=>{$('v_'+k).style.display=k===v?'':'none';$('t_'+k).className=k===v?'on':'';});if(v==='sen')senView();if(v==='rot')rotView();if(v==='def')defView();if(window.aanvalView)aanvalView(v==='aanval');}
 function rotView(){
@@ -273,7 +273,7 @@ function rotDraw(){
    if(lt>=.3&&lt<.9)ps+='<line x1="'+b0[0]+'" y1="'+mapY(b0[1])+'" x2="'+c0[0]+'" y2="'+mapY(c0[1])+'" stroke="'+o.c+'" stroke-width="2.4" stroke-dasharray="5,4" opacity=".7"/>';
    ps+=S2D.tok(px,py,k,o.c,16,{fs:10.5});
    if(isS&&lt>=.4)ps+='<circle cx="'+px+'" cy="'+py+'" r="22" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 3"/>'+S2D.ball(px+21,py-14);
-   if(isS&&lt>=.85)ps+='<rect x="'+(px-36)+'" y="'+(py+25)+'" width="72" height="15" rx="3" fill="#1d1d1b" fill-opacity=".9" stroke="#fde047"/><text x="'+px+'" y="'+(py+36)+'" fill="#fde047" font-size="8.5" font-weight="900" text-anchor="middle">SERVEERT</text>';
+   if(isS){const tw=lt>=.85?72:112;ps+='<rect x="'+(px-tw/2)+'" y="'+(py+25)+'" width="'+tw+'" height="15" rx="3" fill="#1d1d1b" fill-opacity=".9" stroke="#fde047"/><text x="'+px+'" y="'+(py+36)+'" fill="#fde047" font-size="8.5" font-weight="900" text-anchor="middle">'+(lt>=.85?'SERVEERT':'SERVEERT ALS VOLGENDE')+'</text>';}
    return;}
   const a=o.kf[seg],b=o.kf[seg+1]||a,ax=a[0],ay=mapY(a[1]),bx=b[0],by=mapY(b[1]);
   let x=lerp(ax,bx,st),y=lerp(ay,by,st),g='';
@@ -283,13 +283,15 @@ function rotDraw(){
   else if(Math.hypot(bx-ax,by-ay)>5)g='<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke="'+o.c+'" stroke-width="2.4" stroke-dasharray="5,4" opacity=".75"/>';
   ps+=g+S2D.tok(x,y,k,o.c,16,{fs:10.5});
  });
- const rv=R.players[R.recv].kf[0],pass=[rv[0],mapY(rv[1])],sv=[336,mapY(188)],srv=[280,48];
+ const rv=R.players[R.recv].kf[0],pass=[rv[0],mapY(rv[1])],sv=[336,mapY(188)],srv=[296,26];
  let bs='';
- if(seg===3){if(lt<.4)bs='<rect x="150" y="318" width="260" height="20" rx="4" fill="#1d1d1b" fill-opacity=".9" stroke="#fde047"/><text x="280" y="332" fill="#fde047" font-size="10.5" font-weight="900" text-anchor="middle">PUNT GESCOORD!</text>';}
+ if(seg===3){if(lt<.4)bs='<rect x="140" y="312" width="280" height="34" rx="4" fill="#1d1d1b" fill-opacity=".9" stroke="#fde047"/><text x="280" y="326" fill="#fde047" font-size="10.5" font-weight="900" text-anchor="middle">PUNT GESCOORD!</text><text x="280" y="340" fill="#fff" font-size="9.5" font-weight="900" text-anchor="middle">VOLGENDE SERVEERDER: '+rotSrv(rotN)+'</text>';}
  else if(seg===0)bs='<line x1="'+srv[0]+'" y1="'+srv[1]+'" x2="'+pass[0]+'" y2="'+pass[1]+'" stroke="#fde047" stroke-width="2" stroke-dasharray="5,4" opacity=".75"/>'+S2D.ball(lerp(srv[0],pass[0],lt),lerp(srv[1],pass[1],lt));
  else if(seg===1)bs='<line x1="'+pass[0]+'" y1="'+pass[1]+'" x2="'+sv[0]+'" y2="'+sv[1]+'" stroke="#34d399" stroke-width="2.2" stroke-dasharray="5,4" opacity=".8"/>'+S2D.ball(lerp(pass[0],sv[0],lt),lerp(pass[1],sv[1],lt)-Math.sin(lt*Math.PI)*24);
  else if(seg===2)bs=R.tg.map(t=>{const tx=t.to[0],ty=mapY(t.to[1]);return '<line x1="'+sv[0]+'" y1="'+sv[1]+'" x2="'+tx+'" y2="'+ty+'" stroke="'+t.col+'" stroke-width="2.2" stroke-dasharray="4,3" opacity=".85"/>'+S2D.ball(lerp(sv[0],tx,lt),lerp(sv[1],ty,lt)-Math.sin(lt*Math.PI)*18,8.5)+'<rect x="'+(tx-32)+'" y="'+(ty-30)+'" width="64" height="14" rx="3" fill="#1d1d1b" fill-opacity=".88" stroke="'+t.col+'"/><text x="'+tx+'" y="'+(ty-20)+'" fill="#fff" font-size="7.5" font-weight="900" text-anchor="middle">'+t.label+'</text>';}).join('');
- $('rotSvg').innerHTML='<svg viewBox="0 0 560 680" class="tac" style="max-height:560px" role="img" aria-label="5-1 rotatie '+rotN+'">'+S2D.court560()+ps+bs+'</svg>';
+ // de serveerder van de tegenstander staat achter de achterlijn; in fase 1 komt de bal bij hem vandaan
+ const tg=S2D.tok(280,20,'TEG','#ef4444',15,{fs:9})+(seg===0&&lt<.15?'<text x="318" y="24" fill="#fca5a5" font-size="9" font-weight="900">SERVEERT</text>':'');
+ $('rotSvg').innerHTML='<svg viewBox="0 0 560 680" class="tac" style="max-height:560px" role="img" aria-label="5-1 rotatie '+rotN+'">'+S2D.court560()+tg+ps+bs+'</svg>';
 }
 function scrubRot(v){rotPlay=false;rotF=parseFloat(v);$('rotPlay').textContent='Afspelen';rotDraw();}
 function toggleRot(){rotPlay=!rotPlay;$('rotPlay').textContent=rotPlay?'Pauzeer':'Afspelen';}

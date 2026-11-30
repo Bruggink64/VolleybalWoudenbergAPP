@@ -19,21 +19,21 @@ def _spiegel(q):
     return [[560 - x, 680 - y] for x, y in q]
 
 # ------------------------------------------------------------ WARMING-UP
-_A = [(395, 580), (468, 342), (178, 122), (130, 205), (92, 342), (300, 505), (395, 580)]
+_A = [(395, 580), (468, 342), (395, 124), (398, 138), (468, 342), (430, 505), (395, 580)]  # recht over het net, om de paal aan je eigen kant
 E(ex(206, 'Gooien over het net en achter je bal aan', 'wu', ['warming'], A,
  'Iedereen heeft een bal. De helft van de groep staat in een rij rechtsachter op het eigen veld, de andere helft rechtsachter aan de overkant. '
- 'Je gooit de bal vanaf rechtsachter schuin over het net, sprint om de netpaal naar de overkant, pakt je eigen bal en doet daar hetzelfde: '
- 'vanaf rechtsachter weer over het net en om de andere netpaal terug. Wissel om de 2 minuten van manier: 1) gooien met rechts, 2) gooien met links, '
+ 'Je gooit de bal vanaf rechtsachter recht over het net (niet schuin), sprint om de netpaal aan jouw kant naar de overkant, pakt je eigen bal en gooit hem daar weer recht over het net terug. '
+ 'Daarna sprint je om dezelfde netpaal terug. Wissel om de 2 minuten van manier: 1) gooien met rechts, 2) gooien met links, '
  '3) met beide handen boven het hoofd, 4) de bal uit de hand over het net slaan, 5) vanaf de achterlijn de bal slaan als een service, maar dan met topspin onder het net door naar de andere kant.',
  'Warmlopen met bal: sprinten, afremmen en draaien, en tegelijk de schouder- en slagarm opwarmen met gooien en slaan.',
- ['A gooit vanaf rechtsachter de bal schuin over het net en sprint om de netpaal naar de overkant. B doet aan de overkant precies hetzelfde.',
-  'A pakt zijn eigen bal rechtsachter aan de overkant; B pakt de zijne rechtsachter op ons veld.',
-  'Vanaf die plek gooit iedereen de bal weer schuin over het net terug.',
-  'Daarna sprint je om de andere netpaal terug naar je bal en sluit je achter in de rij aan. Zo gaat het rond.'],
+ ['A gooit vanaf rechtsachter de bal recht over het net en sprint om de netpaal aan zijn kant naar de overkant. B doet aan de overkant precies hetzelfde.',
+  'A pakt zijn eigen bal aan de overkant, recht tegenover waar hij gooide; B pakt de zijne op ons veld.',
+  'Vanaf die plek gooit iedereen de bal weer recht over het net terug.',
+  'Daarna sprint je om dezelfde netpaal terug naar je bal en sluit je achter in de rij aan. Zo gaat het rond.'],
  ['Gooi hoog en rustig, zodat niemand de bal van een ander krijgt; roep als je bal naar een ander gaat.', 'Bij gooien met één hand: elleboog hoog en een lange armzwaai, net als bij de slag.'],
  'Moeilijker: vang je bal aan de overkant na precies één stuit. Gooi dus zo hoog dat je op tijd om de paal bent. Of: wie zijn bal na één stuit niet vangt, doet 3 squats. Met veel spelers: om de beurt gooien, de volgende gaat als de vorige om de paal is.',
  [['A', Y, *_A], ['B', OPP, *_spiegel(_A)]],
- [(395, 575), (176, 118), (172, 112), (385, 562), (390, 570), (392, 574)], need=2))
+ [(395, 575), (395, 118), (398, 132), (395, 562), (393, 570), (394, 574)], need=2))
 _d = NIEUW_2911[-1]
 _d['eb'] = [[[560 - x, 680 - y] + ([1] if k in (1, 3) else []) for k, (x, y) in enumerate(_d['bal'] + [_d['bal'][5]])]]
 
