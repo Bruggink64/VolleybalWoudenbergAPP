@@ -1280,6 +1280,9 @@ N += NIEUW_2911
 
 exec((pathlib.Path(__file__).resolve().parent / 'extra-3011.py').read_text())
 N += NIEUW_3011
+# 30-11-2026: verdubbeling ronde 1, zes tegen zes en eindspel (tools/extra-verdub1.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-verdub1.py').read_text())
+N += NIEUW_V1
 
 # Titels en niveaus van de oude oefeningen opschonen
 OUD = {
