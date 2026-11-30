@@ -1283,6 +1283,21 @@ N += NIEUW_3011
 # 30-11-2026: verdubbeling ronde 1, zes tegen zes en eindspel (tools/extra-verdub1.py)
 exec((pathlib.Path(__file__).resolve().parent / 'extra-verdub1.py').read_text())
 N += NIEUW_V1
+# 30-11-2026: verdubbeling ronde 2, spelsituatie en inspelen (tools/extra-verdub2.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-verdub2.py').read_text())
+N += NIEUW_V2A + NIEUW_R2B + NIEUW_R2C
+# 30-11-2026: verdubbeling ronde 3, techniek (tools/extra-verdub3.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-verdub3.py').read_text())
+N += NIEUW_R3_TECH
+# 30-11-2026: verdubbeling ronde 4, warming-up (tools/extra-verdub4.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-verdub4.py').read_text())
+N += NIEUW_R4E
+# 30-11-2026: verdubbeling ronde 5, 5-1 systeem en rotaties (tools/extra-verdub5.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-verdub5.py').read_text())
+N += NIEUW_R5F
+# 30-11-2026: verdubbeling ronde 6, blok en verdediging (tools/extra-verdub6.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-verdub6.py').read_text())
+N += NIEUW_R6G
 
 # Titels en niveaus van de oude oefeningen opschonen
 OUD = {
