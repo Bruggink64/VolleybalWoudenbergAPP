@@ -192,7 +192,13 @@ header .sugg{order:19}
 <script>
 // kop: op Home de clubnaam als woordmerk, op de andere tabbladen de naam van het tabblad
 function kopNaam(home){var hd=document.querySelector('header');if(!hd)return;hd.classList.toggle('kop-home',!!home);
- if(home)hd.querySelector('h1').innerHTML='<span class="vv1">Volleybalvereniging</span> <span class="vv2">Woudenberg</span>';}
+ if(home){hd.querySelector('h1').innerHTML='<span class="vv1">Volleybalvereniging</span> <span class="vv2">Woudenberg</span>';kopPas();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(kopPas);}}
+// "Volleybalvereniging" precies even breed als "Woudenberg"
+function kopPas(){var a=document.querySelector('header .vv1'),b=document.querySelector('header .vv2');if(!a||!b)return;
+ a.style.fontSize='';a.style.letterSpacing='0';a.style.marginRight='';var w=function(e){return e.getBoundingClientRect().width;},wa=w(a),wb=w(b);if(!wa||!wb)return;
+ var n=a.textContent.length;if(wa>wb){a.style.fontSize=(parseFloat(getComputedStyle(a).fontSize)*wb/wa)+'px';wa=w(a);}
+ var ls=(wb-wa)/(n-1);a.style.letterSpacing=ls+'px';a.style.marginRight=(-ls)+'px';}
+addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kopPas,600);setTimeout(kopPas,2000);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(kopPas);
 </script>
 <script>
 // knop in de kop om het thema te kiezen: Automatisch / Licht / Donker
