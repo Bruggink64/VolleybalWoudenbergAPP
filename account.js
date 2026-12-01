@@ -7,6 +7,9 @@
 (function(){
 const COL='trainersopslag',VLAG='vvw.account',VUIL='vvw.account.nietbewaard';
 const NAAMK='vvw.account.naam'; // voornaam voor de welkomsttitel op Home
+// rol voor de Leerlijn (leerlijn.js, home.js): 'beheerder', 'trainer' (officiële trainer, aangewezen door de beheerder) of leeg.
+// Alleen een weergave-vlag: wat online staat (spelervolgkaarten) wordt beschermd door de Firestore-regels.
+const ROLK='vvw.rol',AANK='vvw.aanmelding';
 const LIJST={minis:{k:'vvw.trainingen',max:50},senioren:{k:'vvw.senioren.bewaard',max:20},teams:{k:'vvw.favteams',max:10}};
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
@@ -44,6 +47,7 @@ async function start(inloggen){
   user=u;aan.set(true);
   try{localStorage.setItem(NAAMK,voornaam(u));}catch(e){}
   if(extra||vuil.get())await schrijf();
+  await rol(u,inloggen);
   herteken();
   if(inloggen)melding(extra?'Ingelogd. '+extra+(extra===1?' training van dit apparaat staat':' trainingen van dit apparaat staan')+' nu ook in je account':'Ingelogd: je trainingen staan nu online');
  }catch(e){
@@ -51,6 +55,22 @@ async function start(inloggen){
   if(e&&(e.status===401||e.status===403)){aan.set(false);if(e.status===403)fout='Online bewaren lukt niet met dit account.';}
   else if(!/popup|cancel/i.test(String(e&&(e.code||e.message))))fout='Je online trainingen ophalen lukt nu niet (geen internet?). De trainingen op dit apparaat werken gewoon.';
  }finally{bezig=false;ui();}
+}
+// aanmelding bijhouden (naam, e-mail, laatste keer) zodat de beheerder je als officiële trainer kan aanwijzen,
+// en daarna je rol ophalen. Eén keer per 12 uur, of direct bij inloggen.
+async function rol(u,inloggen){
+ const F=window.vvwFire;if(!F)return;
+ try{const st=JSON.parse(localStorage.getItem(AANK)||'{}');
+  if(inloggen||st.uid!==u.uid||Date.now()-(st.t||0)>12*3600e3){
+   await F.schrijf('aanmeldingen',u.uid,{naam:{stringValue:String(u.naam||voornaam(u)).slice(0,80)},email:{stringValue:String(u.email||'').slice(0,200)},tijd:{timestampValue:new Date().toISOString()}});
+   localStorage.setItem(AANK,JSON.stringify({uid:u.uid,t:Date.now()}));}
+ }catch(e){}
+ let r='';
+ try{if(F.lijst){await F.lijst('aanmeldingen',1);r='beheerder';}}catch(e){} // alleen de beheerder mag de lijst lezen
+ try{if(!r&&localStorage.getItem('sgAdmin')==='1')r='beheerder';}catch(e){}
+ if(!r){try{const d=await F.lees('rollen',u.uid);if(d&&d.fields&&d.fields.officieel&&d.fields.officieel.booleanValue===true)r='trainer';}catch(e){}}
+ try{if(r)localStorage.setItem(ROLK,r);else localStorage.removeItem(ROLK);}catch(e){}
+ try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
 }
 async function schrijf(){
  const F=window.vvwFire;if(!F||!user)return false;
@@ -61,7 +81,7 @@ async function schrijf(){
 }
 async function uitloggen(){
  try{await window.vvwFire.logout();}catch(e){}
- user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);}catch(e){}herteken();
+ user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
  melding('Uitgelogd. De trainingen blijven op dit apparaat staan');
 }
 async function wissen(btn){
@@ -69,6 +89,7 @@ async function wissen(btn){
  const F=window.vvwFire;if(!F||!user)return;
  try{await F.wis(COL,user.uid);}catch(e){if(!e||e.status!==404){melding('Wissen lukt nu niet, probeer het later opnieuw');return;}}
  try{await F.wis('spelervolg',user.uid);}catch(e){} // ook de online spelervolgkaarten (leerlijn.js)
+ try{await F.wis('aanmeldingen',user.uid);}catch(e){} // en je naam in de trainerslijst van de beheerder
  await uitloggen();melding('Je online gegevens zijn gewist. Ze staan nog wel op dit apparaat');
 }
 
@@ -101,7 +122,7 @@ function html(home){
  if(user){
   h+='<p class="note acc-on">&#9729; Ingelogd als '+esc(user.email)+'. Je favoriete teams en bewaarde trainingen staan in je account; je ziet ze op elk apparaat waar je inlogt.</p>'
    +'<div class="row"><button type="button" data-a="uit">Uitloggen</button><button type="button" data-a="info">'+(open?'Minder':'Wat wordt er bewaard?')+'</button></div>';
-  if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De opslag staat bij Google Firebase in Nederland.</p>'
+  if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
    +'<div class="row"><button type="button" data-a="wis">Mijn online gegevens wissen</button></div></div>';
  }else{
   h+='<div class="row"><button type="button" data-a="in">Inloggen met Google</button><button type="button" data-a="mail" aria-expanded="'+mailOpen+'">'+(mailOpen?'Sluiten':'Geen Google? Met e-mail')+'</button></div>'
