@@ -110,6 +110,18 @@ async function list(){
 const setFields=(id,o)=>authed(DB+'/suggesties/'+id+KEY+Object.keys(o).map(k=>'&updateMask.fieldPaths='+k).join(''),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,str(v)]))})});
 const setStatus=(id,s)=>setFields(id,{status:s});
 const remove=id=>authed(DB+'/suggesties/'+id+KEY,{method:'DELETE'});
+// trainers: iedereen die in de app heeft ingelogd (aanmeldingen/<uid>, account.js) met zijn rol (rollen/<uid>).
+// Alleen de beheerder mag deze lijsten lezen en rollen toekennen (tools/firestore.rules).
+async function trainers(){
+ const docs=async c=>{let out=[],pt='';do{const j=await authed(DB+'/'+c+KEY+'&pageSize=300'+(pt?'&pageToken='+encodeURIComponent(pt):''));out=out.concat(j.documents||[]);pt=j.nextPageToken||'';}while(pt&&out.length<3000);return out;};
+ const [A,R]=await Promise.all([docs('aanmeldingen'),docs('rollen')]);const rol={};
+ R.forEach(d=>{const f=d.fields||{};rol[d.name.split('/').pop()]=!!(f.officieel&&f.officieel.booleanValue);});
+ return A.map(d=>{const f=d.fields||{},id=d.name.split('/').pop();return {id,naam:val(f.naam),email:val(f.email),tijd:val(f.tijd),officieel:!!rol[id]};})
+  .sort((a,b)=>(b.officieel-a.officieel)||String(a.naam||a.email).localeCompare(String(b.naam||b.email),'nl'));
+}
+const setRol=(t,aan)=>authed(DB+'/rollen/'+encodeURIComponent(t.id)+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({fields:{officieel:{booleanValue:!!aan},naam:str(String(t.naam||t.email).slice(0,80)),tijd:{timestampValue:new Date().toISOString()}}})});
+async function trainerWeg(t){await authed(DB+'/aanmeldingen/'+encodeURIComponent(t.id)+KEY,{method:'DELETE'});try{await authed(DB+'/rollen/'+encodeURIComponent(t.id)+KEY,{method:'DELETE'});}catch(e){}}
 
 // ---------- venster ----------
 let dlg=null;
@@ -151,7 +163,7 @@ function form(oef){
 }
 
 // beheer: inloggen en de lijst
-let filt='nieuw',items=[],AP={},PR={};
+let filt='nieuw',items=[],AP={},PR={},TR=[],trFout='',ikUid='';
 async function admin(stil){
  if(!(await AUTH.token()))return login();
  if(!stil){show('<div class="sgb"><h2>Suggesties <button type="button" data-x>Sluiten</button></h2><p class="sgsub">Laden...</p></div>');
@@ -167,6 +179,8 @@ async function admin(stil){
     PR[m[1]]={number:p.number,url:p.html_url,open:p.state==='open',merged:!!p.merged_at,sha:p.head.sha,tekst:t?t[1].trim():'',body:p.body||'',datum:p.merged_at||p.updated_at};});}catch(e){}
   // live gezet (pull request gemerged) of oude aanpassing: dan staat de suggestie op Verwerkt
   for(const i of items)if((PR[i.id]&&PR[i.id].merged&&BEZIG.includes(i.status))||(AP[i.id]&&i.status==='goedgekeurd')){try{await setStatus(i.id,'verwerkt');i.status='verwerkt';}catch(e){}}
+  try{const {auth}=await fb();ikUid=(auth.currentUser&&auth.currentUser.uid)||'';}catch(e){}
+  try{TR=await trainers();trFout='';}catch(e){trFout=e.status===403?'De trainerslijst staat nog niet aan (Firestore-regels).':'Trainerslijst laden lukte niet: '+e.message;}
   try{localStorage.setItem('sgAdmin','1');}catch(e){}
   const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;badge();if(stil===true)msg('Vernieuwd');}
  catch(e){if(stil){if(stil===true)msg('Vernieuwen lukte niet');return;}if(e.status===403){try{localStorage.removeItem('sgAdmin');}catch(x){}AUTH.logout();login('Dit Google-account heeft geen toegang tot de suggesties.');}else if(e.status===401){login();}
@@ -199,9 +213,17 @@ function kader(i){const p=PR[i.id],a=AP[i.id];
  if(i.status==='live')h+='<p><small>Je hebt op Live zetten gedrukt. Wordt binnen een uur verwerkt.</small></p>';
  else if(i.status==='aanpassen')h+='<p><small>Jouw aanpassing: '+esc(i.opmerking)+'</small></p>';
  return h+'</div>';}
+function trHtml(){
+ return '<p class="sgsub">Iedereen die in de app heeft ingelogd. Vink aan wie officiële trainer is: alleen zij (en jij) zien de Leerlijn en kunnen spelervolgkaarten bewaren. Komt iemand er pas bij? Vraag hem eerst één keer in te loggen op Home (Mijn account).</p>'
+  +(trFout?'<p class="err">'+esc(trFout)+'</p>':'')
+  +(TR.length?TR.map(t=>t.id===ikUid?'<div class="sgi sgtr"><p style="margin:0"><b>'+esc(t.naam||'(geen naam)')+'</b> <small>'+esc(t.email)+'</small></p><div class="sgr"><span class="pill verwerkt">Beheerder (altijd toegang)</span></div></div>':'<div class="sgi sgtr"><label style="display:flex;gap:10px;align-items:center;margin:0;font-weight:600"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+' style="width:20px;height:20px">'
+   +'<span>'+esc(t.naam||'(geen naam)')+'<br><small style="font-weight:400">'+esc(t.email)+' · laatst ingelogd '+esc(when(t.tijd))+'</small></span></label>'
+   +'<div class="sgr"><span class="pill '+(t.officieel?'verwerkt':'nieuw')+'">'+(t.officieel?'Officiële trainer':'Geen toegang')+'</span><button type="button" data-trw="'+esc(t.id)+'">Verwijderen</button></div></div>').join('')
+   :(trFout?'':'<p class="sgsub">Nog niemand heeft ingelogd.</p>'));
+}
 function draw(){
  const n=s=>items.filter(i=>inTab(i,s)).length;
- const tabs=['nieuw','bezig','verwerkt','afgewezen','alles'];
+ const tabs=['nieuw','bezig','verwerkt','afgewezen','alles','trainers'];
  const rows=items.filter(i=>inTab(i,filt));
  const act=i=>{const b=[],p=PR[i.id],vs=BEZIG.includes(i.status)&&p&&p.open;
   if(i.status==='nieuw'||i.status==='afgewezen')b.push('<button type="button" class="sgo" data-a="goedgekeurd" title="Claude werkt de suggestie uit tot een voorstel">Goedkeuren</button>');
@@ -210,8 +232,8 @@ function draw(){
   if(i.status!=='nieuw')b.push('<button type="button" data-a="nieuw">Terug naar nieuw</button>');
   b.push('<button type="button" data-a="weg">Verwijderen</button>');return b.join('');};
  show('<div class="sgb"><h2>Suggesties <span><button type="button" data-rt>Vernieuwen</button> <button type="button" data-x>Sluiten</button></span></h2>'
-  +'<div class="sgtabs">'+tabs.map(t=>'<button type="button" data-f="'+t+'" class="'+(t===filt?'on':'')+'">'+(ST[t]||'Alles')+' ('+n(t)+')</button>').join('')+'</div>'
-  +(rows.length?rows.map(i=>'<div class="sgi" data-id="'+esc(i.id)+'"><h3>'+esc(i.oefening||'Algemeen')+'<span class="pill '+esc(i.status)+'">'+esc(stand(i))+'</span></h3>'
+  +'<div class="sgtabs">'+tabs.map(t=>'<button type="button" data-f="'+t+'" class="'+(t===filt?'on':'')+'">'+(t==='trainers'?'Trainers ('+TR.filter(x=>x.officieel&&x.id!==ikUid).length+'/'+TR.filter(x=>x.id!==ikUid).length+')':(ST[t]||'Alles')+' ('+n(t)+')')+'</button>').join('')+'</div>'
+  +(filt==='trainers'?trHtml():rows.length?rows.map(i=>'<div class="sgi" data-id="'+esc(i.id)+'"><h3>'+esc(i.oefening||'Algemeen')+'<span class="pill '+esc(i.status)+'">'+esc(stand(i))+'</span></h3>'
     +'<p class="m">'+esc(i.soort)+' · '+esc(i.naam||'zonder naam')+' · '+esc(when(i.tijd))+'</p>'
     +'<p class="t">'+esc(i.tekst)+'</p>'+kader(i)
     +'<div class="sgo2" hidden><label>Wat moet er anders?</label><textarea maxlength="1000"></textarea><div class="sgr" style="margin-top:6px"><button type="button" class="sgo" data-a="opmsend">Versturen</button><button type="button" data-a="opmx">Annuleren</button></div></div>'
@@ -223,6 +245,12 @@ function draw(){
  d.querySelector('[data-out]').onclick=async()=>{await AUTH.logout();close();msg('Uitgelogd');};
  d.querySelector('[data-r]').onclick=()=>admin(true);d.querySelector('[data-rt]').onclick=()=>admin(true);
  d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filt=b.dataset.f;draw();});
+ d.querySelectorAll('[data-tr]').forEach(c=>c.onchange=async()=>{const t=TR.find(x=>x.id===c.dataset.tr);if(!t)return;c.disabled=true;
+  try{await setRol(t,c.checked);t.officieel=c.checked;msg(c.checked?(t.naam||t.email)+' is nu officiële trainer':(t.naam||t.email)+' is geen officiële trainer meer');}
+  catch(e){c.checked=!c.checked;msg(e.status===403?'Opslaan mag niet (Firestore-regels).':'Opslaan lukte niet');}
+  c.disabled=false;const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;});
+ d.querySelectorAll('[data-trw]').forEach(b=>b.onclick=async()=>{if(!(await sure(b)))return;const t=TR.find(x=>x.id===b.dataset.trw);if(!t)return;
+  try{await trainerWeg(t);TR=TR.filter(x=>x!==t);msg('Uit de lijst gehaald');draw();}catch(e){msg('Verwijderen lukte niet');}});
  d.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
   const card=b.closest('.sgi'),id=card.dataset.id,a=b.dataset.a,it=items.find(x=>x.id===id),box=card.querySelector('.sgo2');
   if(a==='prev'){preview(it);return;}
@@ -338,7 +366,8 @@ if(ON)window.vvwFire={
  async user(){try{const {auth}=await fb();const u=auth.currentUser;return u?{uid:u.uid,email:u.email||'',naam:u.displayName||''}:null;}catch(e){return null;}},
  async lees(col,id){try{return await authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY);}catch(e){if(e.status===404)return null;throw e;}},
  schrijf:(col,id,fields)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})}),
- wis:(col,id)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY,{method:'DELETE'})
+ wis:(col,id)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY,{method:'DELETE'}),
+ lijst:(col,n)=>authed(DB+'/'+col+KEY+'&pageSize='+(n||300))
 };
 // beheer direct openen met #beheer achter de link
 const hash=()=>{if(ON&&location.hash==='#beheer')admin();};
