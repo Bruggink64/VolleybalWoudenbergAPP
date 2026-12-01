@@ -33,6 +33,16 @@ service cloud.firestore {
         && (!('teams' in request.resource.data) || (request.resource.data.teams is string && request.resource.data.teams.size() <= 2000))
         && request.resource.data.tijd is timestamp;
     }
+    // spelervolgkaarten van een trainer (leerlijn.js): elke ingelogde trainer (Google of e-mail) heeft één eigen document
+    // (document-id = zijn Firebase-uid) met alleen de velden kaarten (JSON-tekst, max 500.000 tekens) en tijd.
+    // Per kaart alleen voornaam, team, datum, trainer, niveau en beoordelingen. Alleen hij zelf mag lezen, wijzigen of wissen.
+    match /spelervolg/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['kaarten','tijd'])
+        && request.resource.data.kaarten is string && request.resource.data.kaarten.size() <= 500000
+        && request.resource.data.tijd is timestamp;
+    }
     // aanvalscombinaties van de beheerder (tabblad Aanval): alleen de beheerder, alleen zijn eigen document
     // (document-id = zijn Firebase-uid), met alleen de velden lijst (tekst, max 50.000 tekens) en tijd
     match /aanvalcombis/{uid} {

@@ -68,6 +68,7 @@ async function wissen(btn){
  if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Zeker weten? Wis online';return;}
  const F=window.vvwFire;if(!F||!user)return;
  try{await F.wis(COL,user.uid);}catch(e){if(!e||e.status!==404){melding('Wissen lukt nu niet, probeer het later opnieuw');return;}}
+ try{await F.wis('spelervolg',user.uid);}catch(e){} // ook de online spelervolgkaarten (leerlijn.js)
  await uitloggen();melding('Je online gegevens zijn gewist. Ze staan nog wel op dit apparaat');
 }
 
@@ -100,7 +101,7 @@ function html(home){
  if(user){
   h+='<p class="note acc-on">&#9729; Ingelogd als '+esc(user.email)+'. Je favoriete teams en bewaarde trainingen staan in je account; je ziet ze op elk apparaat waar je inlogt.</p>'
    +'<div class="row"><button type="button" data-a="uit">Uitloggen</button><button type="button" data-a="info">'+(open?'Minder':'Wat wordt er bewaard?')+'</button></div>';
-  if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen en je favoriete teams, in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De opslag staat bij Google Firebase in Nederland.</p>'
+  if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De opslag staat bij Google Firebase in Nederland.</p>'
    +'<div class="row"><button type="button" data-a="wis">Mijn online gegevens wissen</button></div></div>';
  }else{
   h+='<div class="row"><button type="button" data-a="in">Inloggen met Google</button><button type="button" data-a="mail" aria-expanded="'+mailOpen+'">'+(mailOpen?'Sluiten':'Geen Google? Met e-mail')+'</button></div>'

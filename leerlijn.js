@@ -2,7 +2,7 @@
 // Per niveau (CMV 1-6, C-, B-, A-jeugd en senioren) wat spelers moeten leren, in eigen woorden samengevat uit
 // de Nevobo-handleiding "Opstellen technisch beleid" (vaardigheidskaarten niveau 1-11), de Skills Matrix van
 // Volleyball Canada (fases van leren) en de FIVB Coaches Manual Level I. Met per niveau een spelervolgkaart om te
-// printen (++ tot --). Er wordt niets opgeslagen: de kaart is een leeg formulier voor op papier.
+// invullen en bewaren (op het apparaat, en ingelogd ook in het eigen account), of leeg printen.
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -134,16 +134,116 @@ function css(){
  +'.ll .ll-knop{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ll .ll-knop button{padding:9px 12px;border-radius:10px;border:0;background:var(--accent,#ffd100);color:#111;font-weight:700;cursor:pointer}'
  +'.ll table{width:100%;border-collapse:collapse;font-size:13px}.ll th,.ll td{border:1px solid rgba(127,127,127,.45);padding:4px 6px;text-align:left}.ll td.c{width:30px}'
  +'.ll .ll-kaart{display:none}.ll .note{font-size:13px;opacity:.8}'
+ +'.ll .ll-knop button.ll-2{background:rgba(127,127,127,.18);color:inherit}'
+ +'.ll .ll-form{border:1px solid rgba(127,127,127,.35);border-radius:12px;padding:10px 12px;margin:8px 0}'
+ +'.ll .ll-velden{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:8px}'
+ +'.ll label{display:flex;flex-direction:column;font-size:13px;gap:3px}.ll input,.ll textarea{font:inherit;padding:7px 8px;border-radius:8px;border:1px solid rgba(127,127,127,.5);background:var(--card,#fff);color:inherit}'
+ +'.ll .ll-rij{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:7px 0;border-top:1px solid rgba(127,127,127,.2)}.ll .ll-rij small{opacity:.7}'
+ +'.ll .ll-o{grid-column:1/-1;font-size:13px;padding:5px 8px}'
+ +'.ll .ll-sc{display:flex;gap:4px}.ll .ll-sc button{min-width:38px;padding:7px 0;border-radius:8px;border:1px solid rgba(127,127,127,.45);background:var(--card,#fff);color:inherit;font-weight:700;cursor:pointer}'
+ +'.ll .ll-sc button.on{background:var(--accent,#ffd100);color:#111;border-color:transparent}'
+ +'.ll .ll-opm{margin-top:8px}.ll .ll-sp{margin:6px 0}.ll .ll-sp summary{cursor:pointer;padding:4px 0}'
+ +'.ll .ll-mini{margin-left:6px;padding:3px 8px;border-radius:7px;border:1px solid rgba(127,127,127,.45);background:none;color:inherit;font-size:12px;cursor:pointer}'
+ +'@media (max-width:560px){.ll .ll-rij{grid-template-columns:1fr}.ll .ll-sc button{flex:1}}'
  +'@media print{body.ll-print>*{display:none!important}body.ll-print .ll-kaartprint{display:block!important;color:#000;background:#fff}'
  +'.ll-kaartprint table{width:100%;border-collapse:collapse;font:12px sans-serif}.ll-kaartprint th,.ll-kaartprint td{border:1px solid #444;padding:4px 6px;text-align:left}.ll-kaartprint td.c{width:28px}}';
  document.head.appendChild(s);
 }
-function kaartHtml(n){
- const rij=[];n.g.forEach(([t,a])=>a.forEach(x=>rij.push([t,x])));
- return '<h2>Spelervolgkaart '+esc(n.naam)+'</h2><table><tr><th style="width:12%">Naam</th><td style="width:38%"></td><th style="width:12%">Team</th><td></td></tr><tr><th>Datum</th><td></td><th>Trainer</th><td></td></tr></table><br>'
-  +'<table><tr><th>Onderdeel</th><th>Wat</th><th>++</th><th>+</th><th>0</th><th>-</th><th>--</th><th>Opmerking</th></tr>'
-  +rij.map(([t,x])=>'<tr><td>'+esc(t)+'</td><td>'+esc(x)+'</td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td><td style="width:22%"></td></tr>').join('')
-  +'</table><p style="font-size:12px">++ prima · + goed · 0 voldoende · - aandachtspunt · -- nog onvoldoende</p>';
+const SC=['++','+','0','-','--'];
+const rijen=n=>{const r=[];n.g.forEach(([t,a])=>a.forEach(x=>r.push([t,x])));return r;};
+const sleutel=(t,x)=>t+'|'+x;
+function kaartHtml(n,k){
+ k=k||{s:{},o:{}};
+ const v=x=>esc(x||'');
+ return '<h2>Spelervolgkaart '+esc(n.naam)+'</h2><table><tr><th style="width:12%">Voornaam</th><td style="width:38%">'+v(k.naam)+'</td><th style="width:12%">Team</th><td>'+v(k.team)+'</td></tr><tr><th>Datum</th><td>'+v(k.datum)+'</td><th>Trainer</th><td>'+v(k.trainer)+'</td></tr></table><br>'
+  +'<table><tr><th>Onderdeel</th><th>Wat</th>'+SC.map(c=>'<th>'+c+'</th>').join('')+'<th>Opmerking</th></tr>'
+  +rijen(n).map(([t,x])=>{const q=sleutel(t,x);return '<tr><td>'+esc(t)+'</td><td>'+esc(x)+'</td>'+SC.map(c=>'<td class="c">'+(k.s[q]===c?'&#10006;':'')+'</td>').join('')+'<td style="width:22%">'+v(k.o[q])+'</td></tr>';}).join('')
+  +'</table>'+(k.opm?'<p><b>Opmerking:</b> '+v(k.opm)+'</p>':'')+'<p style="font-size:12px">++ prima · + goed · 0 voldoende · - aandachtspunt · -- nog onvoldoende</p>';
+}
+
+// ---------- spelervolgkaarten online invullen en bewaren ----------
+// Op dit apparaat: localStorage vvw.spelervolg. Ingelogd (Google of e-mail, zie account.js): ook in Firestore,
+// één eigen document spelervolg/<uid> met de velden kaarten (JSON-tekst) en tijd. Alleen de trainer zelf kan het lezen
+// (regel in tools/firestore.rules). Per kaart alleen voornaam, team, datum, trainer, niveau en de beoordelingen.
+const VK='vvw.spelervolg',COL='spelervolg',MAXK=400;
+const lees=()=>{try{const a=JSON.parse(localStorage.getItem(VK)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
+const zet=a=>{try{localStorage.setItem(VK,JSON.stringify(a));}catch(e){}};
+let K=lees(),edit=null,uid=null,status='',vulOpen=false;const openSp=new Set();
+const vandaag=()=>new Date().toISOString().slice(0,10);
+const nlDatum=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?m[3]+'-'+m[2]+'-'+m[1]:(d||'');};
+function samen(a,b){const m={};[...a,...b].forEach(k=>{if(k&&k.id&&(!m[k.id]||(k.t||0)>(m[k.id].t||0)))m[k.id]=k;});
+ return Object.values(m).filter(k=>!k.weg).sort((x,y)=>(y.t||0)-(x.t||0)).slice(0,MAXK);}
+async function online(){
+ const F=window.vvwFire;if(!F){uid=null;return;}
+ try{const u=await F.user();uid=u?u.uid:null;if(!uid)return;
+  const d=await F.lees(COL,uid);let L=[];try{L=d&&d.fields&&d.fields.kaarten?JSON.parse(d.fields.kaarten.stringValue):[];}catch(e){L=[];}
+  const voor=JSON.stringify(K);K=samen(Array.isArray(L)?L:[],K);zet(K);
+  if(JSON.stringify(K)!==JSON.stringify(L))await bewaarOnline();
+  if(voor!==JSON.stringify(K))teken();
+ }catch(e){status=e&&e.status===403?'Online bewaren van spelervolgkaarten staat nog niet aan; ze staan wel op dit apparaat.':'Online ophalen lukt nu niet; de kaarten op dit apparaat werken gewoon.';}
+}
+async function bewaarOnline(){
+ const F=window.vvwFire;if(!F||!uid)return;
+ try{await F.schrijf(COL,uid,{kaarten:{stringValue:JSON.stringify(K)},tijd:{timestampValue:new Date().toISOString()}});status='';}
+ catch(e){status='Online bewaren lukt nu niet; de kaart staat wel op dit apparaat.';}
+}
+function trainerNaam(){try{return localStorage.getItem('vvw.account.naam')||localStorage.getItem('vvw.spelervolg.trainer')||'';}catch(e){return '';}}
+function formHtml(n){
+ const k=edit||{naam:'',team:'',datum:vandaag(),trainer:trainerNaam(),s:{},o:{},opm:''};
+ const r=rijen(n);
+ return '<div class="ll-form"><div class="ll-velden">'
+  +'<label>Voornaam<input id="llNaam" maxlength="40" autocomplete="off" value="'+esc(k.naam)+'"></label>'
+  +'<label>Team<input id="llTeam" maxlength="40" value="'+esc(k.team)+'"></label>'
+  +'<label>Datum<input id="llDatum" type="date" value="'+esc(k.datum)+'"></label>'
+  +'<label>Trainer<input id="llTrainer" maxlength="40" value="'+esc(k.trainer)+'"></label></div>'
+  +r.map(([t,x],i)=>{const q=sleutel(t,x);return '<div class="ll-rij"><div><small>'+esc(t)+'</small><br>'+esc(x)+'</div><div class="ll-sc" role="radiogroup" aria-label="'+esc(x)+'">'
+   +SC.map(c=>'<button type="button" data-r="'+i+'" data-c="'+c+'" aria-pressed="'+(k.s[q]===c)+'" class="'+(k.s[q]===c?'on':'')+'">'+c+'</button>').join('')
+   +'</div><input class="ll-o" data-o="'+i+'" maxlength="200" placeholder="Opmerking (mag leeg)" value="'+esc(k.o[q]||'')+'"></div>';}).join('')
+  +'<label class="ll-opm">Algemene opmerking<textarea id="llOpm" maxlength="1000" rows="2">'+esc(k.opm||'')+'</textarea></label>'
+  +'<div class="ll-knop"><button type="button" data-a="bewaar">'+(edit?'Wijzigingen bewaren':'Kaart bewaren')+'</button><button type="button" data-a="annuleer" class="ll-2">Annuleren</button></div></div>';
+}
+function lijstHtml(){
+ if(!K.length)return '<p class="note">Nog geen kaarten bewaard.</p>';
+ const per={};K.forEach(k=>{const s=(k.naam||'?')+' · '+(k.team||'zonder team');(per[s]=per[s]||[]).push(k);});
+ return Object.keys(per).sort((a,b)=>a.localeCompare(b,'nl')).map(s=>'<details class="ll-sp" data-sp="'+esc(s)+'"'+(openSp.has(s)?' open':'')+'><summary><b>'+esc(s)+'</b> <span class="note">('+per[s].length+(per[s].length===1?' kaart':' kaarten')+')</span></summary><ul>'
+  +per[s].sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')).map(k=>{const nv=N.find(x=>x.id===k.niv);return '<li>'+esc(nlDatum(k.datum))+' · '+esc(nv?nv.kort:k.niv)+(k.trainer?' · '+esc(k.trainer):'')
+   +' <button type="button" class="ll-mini" data-k="open" data-id="'+esc(k.id)+'">Openen</button><button type="button" class="ll-mini" data-k="print" data-id="'+esc(k.id)+'">Printen</button><button type="button" class="ll-mini" data-k="wis" data-id="'+esc(k.id)+'">Verwijderen</button></li>';}).join('')+'</ul></details>').join('');
+}
+function verzamel(n){
+ const r=rijen(n),k=edit?Object.assign({},edit):{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),niv:n.id};
+ k.naam=$('llNaam').value.trim().slice(0,40);k.team=$('llTeam').value.trim().slice(0,40);k.datum=$('llDatum').value||vandaag();k.trainer=$('llTrainer').value.trim().slice(0,40);
+ k.s={};k.o={};document.querySelectorAll('.ll-sc button.on').forEach(b=>{const[t,x]=r[+b.dataset.r];k.s[sleutel(t,x)]=b.dataset.c;});
+ document.querySelectorAll('.ll-o').forEach(i=>{const v=i.value.trim();if(v){const[t,x]=r[+i.dataset.o];k.o[sleutel(t,x)]=v.slice(0,200);}});
+ k.opm=$('llOpm').value.trim().slice(0,1000);k.t=Date.now();return k;
+}
+function volgHtml(n){
+ return '<h3>Spelervolgkaart</h3><p class="note">Vul de kaart per speler in op je telefoon of computer, of print een lege kaart. Bewaard wordt alleen de voornaam, het team, de datum, de trainer en de beoordelingen. '
+  +(uid?'&#9729; Je bent ingelogd: je kaarten staan ook in je eigen account en alleen jij kunt ze zien, op elk apparaat waar je inlogt.':'Je bent niet ingelogd: de kaarten blijven alleen op dit apparaat. Log in op Home bij "Mijn account" (Google of e-mail) om ze op al je apparaten te hebben.')+'</p>'
+  +(status?'<p class="note" style="color:#b45309">'+esc(status)+'</p>':'')
+  +(vulOpen?formHtml(n):'<div class="ll-knop noprint"><button type="button" data-a="vul">Nieuwe kaart invullen ('+esc(n.kort)+')</button><button type="button" data-a="kaart" class="ll-2">Lege kaart printen</button></div>')
+  +'<h3>Bewaarde kaarten</h3>'+lijstHtml();
+}
+function koppel(v,n){
+ const q=s=>v.querySelector(s);
+ if(q('[data-a="kaart"]'))q('[data-a="kaart"]').onclick=()=>print(n);
+ if(q('[data-a="vul"]'))q('[data-a="vul"]').onclick=()=>{edit=null;vulOpen=true;teken();const f=q('#llNaam')||$('llNaam');if(f)f.focus();};
+ if($('llNaam')){
+  v.querySelectorAll('.ll-sc button').forEach(b=>b.onclick=()=>{const on=!b.classList.contains('on');b.parentNode.querySelectorAll('button').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false');});if(on){b.classList.add('on');b.setAttribute('aria-pressed','true');}});
+  q('[data-a="annuleer"]').onclick=()=>{edit=null;vulOpen=false;teken();};
+  q('[data-a="bewaar"]').onclick=async()=>{
+   if(!$('llNaam').value.trim()){$('llNaam').focus();$('llNaam').placeholder='Vul een voornaam in';return;}
+   const k=verzamel(n);try{localStorage.setItem('vvw.spelervolg.trainer',k.trainer);}catch(e){}
+   K=samen(K.filter(x=>x.id!==k.id),[k]);zet(K);edit=null;vulOpen=false;teken();
+   if(uid){await bewaarOnline();teken();}};
+ }
+ v.querySelectorAll('details[data-sp]').forEach(d=>d.ontoggle=()=>{d.open?openSp.add(d.dataset.sp):openSp.delete(d.dataset.sp);});
+ v.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{
+  const k=K.find(x=>x.id===b.dataset.id);if(!k)return;const nv=N.find(x=>x.id===k.niv)||n;
+  if(b.dataset.k==='open'){edit=k;vulOpen=true;cur=nv.id;teken();const f=$('llNaam');if(f&&f.scrollIntoView)f.scrollIntoView({block:'center'});}
+  else if(b.dataset.k==='print')print(nv,k);
+  else if(b.dataset.k==='wis'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Zeker weten?';return;}
+   K=K.filter(x=>x.id!==k.id);zet(K);if(edit&&edit.id===k.id){edit=null;vulOpen=false;}teken();if(uid){await bewaarOnline();}}
+ });
 }
 function teken(){
  const v=$('v_leerlijn');if(!v)return;css();
@@ -154,23 +254,23 @@ function teken(){
   +'<p><b>Hoofddoel:</b> '+esc(n.doel)+'</p>'
   +'<div class="ll-g">'+n.g.map(([t,a])=>'<section><h3>'+esc(t)+'</h3><ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>').join('')+'</div>'
   +(n.tips&&n.tips.length?'<h3>Tips voor de trainer</h3><ul>'+n.tips.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')
-  +'<div class="ll-knop noprint"><button type="button" data-a="oef">'+(n.mini?'Mini-oefeningen level '+n.mini:'Trainingen jeugd & senioren')+'</button><button type="button" data-a="kaart">Spelervolgkaart printen</button></div>'
-  +'<h3>Spelervolgkaart</h3><p class="note">Een lege kaart met alle punten van dit niveau, om per speler in te vullen (++ tot --). De app bewaart niets: print hem of sla hem op als pdf.</p>'
+  +'<div class="ll-knop noprint"><button type="button" data-a="oef">'+(n.mini?'Mini-oefeningen level '+n.mini:'Trainingen jeugd & senioren')+'</button></div>'
+  +volgHtml(n)
   +'<h3>Oefeningen meetbaar maken</h3><p class="note">Spelers leren meer als ze weten hoe goed het gaat. Kies bij een oefening één manier om te meten:</p><ul>'+MEET.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'
   +'<p class="note">Spelecht trainen (FIVB, USA Volleyball): met een net, een tegenstander en de volgorde van het spel (pass, set, aanval) leren spelers het meest voor de wedstrijd. Afwisselend oefenen werkt beter dan steeds hetzelfde herhalen. Bij Jeugd &amp; Senioren staat bij zulke oefeningen het label "spelecht".</p></div>';
- v.querySelectorAll('[data-ll]').forEach(b=>b.onclick=()=>{cur=b.dataset.ll;teken();});
- v.querySelector('[data-a="kaart"]').onclick=()=>print(n);
+ v.querySelectorAll('[data-ll]').forEach(b=>b.onclick=()=>{cur=b.dataset.ll;edit=null;vulOpen=false;teken();});
+ koppel(v,n);
  v.querySelector('[data-a="oef"]').onclick=()=>{
   if(n.mini){setView('gen');setTimeout(()=>{const b=document.querySelector('#lv button[aria-label="Level '+n.mini+'"]');if(b)b.click();},50);}
   else setView('sen');
   scrollTo(0,0);};
 }
-function print(n){
+function print(n,k){
  let d=document.querySelector('.ll-kaartprint');if(!d){d=document.createElement('div');d.className='ll-kaartprint';d.style.display='none';document.body.appendChild(d);}
- d.innerHTML=kaartHtml(n);document.body.classList.add('ll-print');
+ d.innerHTML=kaartHtml(n,k);document.body.classList.add('ll-print');
  const weg=()=>{document.body.classList.remove('ll-print');window.removeEventListener('afterprint',weg);};
  window.addEventListener('afterprint',weg);window.print();setTimeout(weg,1500);
 }
-window.leerlijnView=function(aan){if(aan)teken();};
+window.leerlijnView=function(aan){if(aan){K=samen(lees(),[]);teken();online();}};
 window.LEERLIJN=N;
 })();
