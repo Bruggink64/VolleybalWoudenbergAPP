@@ -17,6 +17,7 @@
 .hm-snel button{border:0;border-radius:12px;background:var(--acc);color:#1d1d1b;font:600 14px var(--disp);padding:10px 14px}
 .hm-snel button+button{background:rgba(255,255,255,.12);color:#fff}
 .hm-snel button:hover{filter:brightness(1.08)}
+.hm-llk{display:none}
 .hm-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
 .hm-stats div{background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
 .hm-stats b{display:block;font:800 26px/1.1 var(--disp);color:var(--ink);font-variant-numeric:tabular-nums}
@@ -113,6 +114,7 @@
  .hm-welkom h2{font-size:19px;margin:0 0 2px;max-width:none}
  .hm-welkom p{margin:0;font-size:13.5px;line-height:1.4}
  .hm-lang,.hm-snel{display:none!important}
+ .hm-llk{display:inline-block;margin-top:8px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font:600 13px var(--disp);padding:7px 12px}
  .hm-kort{display:block}
  /* drie cijfers in één strook */
  .hm-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:var(--card);border-radius:14px;box-shadow:var(--shadow);margin:10px 0;padding:8px 0}

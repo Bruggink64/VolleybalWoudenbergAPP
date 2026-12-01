@@ -1297,7 +1297,12 @@ exec((pathlib.Path(__file__).resolve().parent / 'extra-verdub5.py').read_text())
 N += NIEUW_R5F
 # 30-11-2026: verdubbeling ronde 6, blok en verdediging (tools/extra-verdub6.py)
 exec((pathlib.Path(__file__).resolve().parent / 'extra-verdub6.py').read_text())
+
+# 01-12-2026: oefeningen uit de coachbronnen (Nevobo, USA Volleyball, FIVB, idee VolleyVeilig) (tools/extra-0112.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-0112.py').read_text())
 N += NIEUW_R6G
+# 01-12-2026: coachbronnen (tools/extra-0112.py)
+N += NIEUW_0112
 
 # Titels en niveaus van de oude oefeningen opschonen
 OUD = {
