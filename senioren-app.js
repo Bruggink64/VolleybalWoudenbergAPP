@@ -240,14 +240,30 @@ function rolTaken(d){
 }
 const THOPT=v=>'<option value="all">Gemengd</option>'+Object.entries(THEMA).map(([k,n])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+n+'</option>').join('');
 const ul=a=>'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+// Spelecht (FIVB/USA Volleyball): met tegenstander, de bal gaat over het net, of een spelvorm (spelsituatie, 6 tegen 6, eindspel)
+function spelecht(d){if(['spel','zes','eind'].includes(d.blok))return true;if(d.zb)return false;
+ const opp=d.p.some(q=>q[1]==='#f87171'),y=d.bal.map(b=>b[1]);return opp&&y.some(v=>v<330)&&y.some(v=>v>350&&v<650);}
+// Meetlat: een voorstel om de oefening meetbaar te maken (zoveel van de 10, reeks, tijd, punten)
+function meet(d){
+ const th=d.thema,has=t=>th.includes(t);
+ if(['spel','zes','eind'].includes(d.blok))return has('sideout')?'Tel hoeveel side-outs van de 10 lukken, of speel tot een team drie punten op rij heeft.':has('transitie')?'Tel de punten die na een verdediging (transitie) gescoord worden; wie haalt er eerst 5?':has('service')?'Houd per serveerder bij: ace 3, vrije bal 2, slechte pass 1, servicefout -1.':'Speel op punten en schrijf de stand op; probeer de volgende ronde meer te scoren dan de vorige.';
+ if(d.zb)return 'Kwaliteit boven aantal: tel alleen de herhalingen die goed gaan, en laat de partner meekijken.';
+ if(has('service'))return 'Hoeveel van de 10 services komen in de gekozen zone? Begin bij je eigen score en verbeter die.';
+ if(has('aanval'))return 'Hoeveel van de 10 aanvallen komen in het veld of in de doelzone?';
+ if(has('blok'))return 'Hoeveel van de 10 ballen raakt of remt het blok af?';
+ if(has('verdediging'))return 'Hoeveel van de 10 ballen gaan hoog omhoog binnen de 3-meterlijn?';
+ if(has('sideout'))return 'Hoeveel van de 10 passes komen bij de spelverdeler (binnen een stap)?';
+ return 'Tel de langste reeks zonder fout, of hoeveel goede in 2 minuten, en probeer je record te verbeteren.';
+}
 function detail(d,open){
  return '<div class="dt"><p>'+esc(d.opzet)+'</p>'
   +(d.doel?'<h4>Doel</h4><p>'+esc(d.doel)+'</p>':'')
   +'<h4>Verloop</h4><ol class="stpol">'+d.stappen.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>'
   +(d.aandacht.length?'<h4>Aandachtspunten</h4>'+ul(d.aandacht):'')+rolTaken(d)
+  +'<h4>Zo meet je het</h4><p>'+esc(meet(d))+'</p>'
   +(d.variatie?'<details'+(open?' open':'')+'><summary>Variatie</summary><p>'+esc(d.variatie)+'</p></details>':'')+'</div>';
 }
-function chips(d){const v=verdeling(d);return '<span class="chip">± '+d.min+' min</span><span class="chip'+(v.kort?' warn':'')+'">'+(team(d)?'vanaf 4 spelers':d.allen?'vanaf '+d.need+' spelers':d.need+' spelers per groep')+'</span>'+(d.zb?'<span class="chip">zonder bal</span>':'')+Object.entries(reqOf(d)||{}).map(([k,c])=>'<span class="chip">'+ROL[k].toLowerCase()+(c>1?' ×'+c:'')+'</span>').join('')+d.thema.map(t=>'<span class="chip">'+esc(THEMA[t])+'</span>').join('');}
+function chips(d){const v=verdeling(d);return '<span class="chip">± '+d.min+' min</span><span class="chip'+(v.kort?' warn':'')+'">'+(team(d)?'vanaf 4 spelers':d.allen?'vanaf '+d.need+' spelers':d.need+' spelers per groep')+'</span>'+(d.zb?'<span class="chip">zonder bal</span>':'')+(spelecht(d)?'<span class="chip" title="Met net, tegenstander en de volgorde van het spel: wat je hier leert gebruik je direct in de wedstrijd.">spelecht</span>':'')+Object.entries(reqOf(d)||{}).map(([k,c])=>'<span class="chip">'+ROL[k].toLowerCase()+(c>1?' ×'+c:'')+'</span>').join('')+d.thema.map(t=>'<span class="chip">'+esc(THEMA[t])+'</span>').join('');}
 function render(){
  let t0=0;
  $('s_out').innerHTML=T.slots.map((items,b)=>{const start=t0,len=BLEN[b],sum=items.reduce((a,d)=>a+d.min,0);t0+=len;
