@@ -1,4 +1,4 @@
-// minis-extra.js – extra mini-oefeningen (m1-m48), in eigen woorden geschreven met yoursportplanner.com
+// minis-extra.js – extra mini-oefeningen (m1-m50), in eigen woorden geschreven met yoursportplanner.com
 // (niveaus CMV 1-5) als inspiratie. Gecontroleerd tegen de VolleyWijzer-oefeningen in data.js: geen dubbelen.
 // Wordt na data.js en scenes.js geladen; de app voegt elk item uit window.VWX vanzelf toe aan de lijst.
 (function(){
@@ -256,7 +256,18 @@ const E=[
  ['Zet pylonen in een grote cirkel en zet in het midden een paal of stoel, zodat het een ster is.','Twee spelers lopen tegelijk: van een pylon naar de paal, dan naar de volgende pylon, weer naar de paal enzovoort.','De spelers lopen in de tegenovergestelde richting rond, zodat ze elkaar kruisen.','Na een minuut van richting of van loopwijze wisselen (zijwaarts, achteruit, huppelen).'],
  ['Eén speler tegelijk, rustiger tempo.'],
  ['Met een bal in de hand of drie ballen op de paal.','Wedstrijdje: wie loopt de meeste rondjes in een minuut?'],
- ['Kijk om je heen en ontwijk elkaar.','Maak korte, snelle stappen.']]
+ ['Kijk om je heen en ontwijk elkaar.','Maak korte, snelle stappen.']],
+// ===== 01-12-2026: uit de FIVB Coaches Manual Level I (lead-up games), in eigen woorden =====
+['m49','tactiek_team',3,10,STAP.tactiek_team[3],'Vier vakken',[['Volleyballen','1 per veld'],['Touw of lint','1']],
+ ['Maak van een mini-veld vier vakken: het net in het midden, en een touw of lint op de vloer dwars erop. In elk vak staat één speler.','Een speler serveert onderhands vanaf de achterkant van zijn vak naar een van de drie andere vakken.','De bal mag één keer stuiten. Daarna speel je hem onderarms of bovenhands door naar een ander vak, met of zonder stuit.','Valt de bal in jouw vak niet goed terug, dan krijg je een strafpunt. Na vijf minuten: wie heeft de minste strafpunten?'],
+ ['De bal mag gevangen en gegooid worden.','Grotere vakken.'],
+ ['Geen stuit meer.','Je mag de bal niet terugspelen naar het vak waar hij vandaan kwam.'],
+ ['Kijk eerst waar de bal heen gaat, verplaats dan pas.','Roep de naam van het vak of van de speler naar wie je speelt.']],
+['m50','aanvallen',4,10,STAP.aanvallen[4],'Sprongbal telt dubbel',[['Volleyballen','1 per veld'],['Net','1']],
+ ['Speel twee tegen twee of drie tegen drie zoals in de wedstrijd.','Een gewone gewonnen rally is 1 punt.','Win je de rally met een bal die je uit een sprong over het net speelt of slaat, dan is dat 2 punten.','Speel tot 15 en wissel dan van tegenstander.'],
+ ['Een sprongbal die erin is telt al als 2 punten, ook als de overkant hem terugspeelt.','Het net iets lager.'],
+ ['Alleen een sprongbal na een set van een teamgenoot telt dubbel.','De tweede bal moet bovenhands.'],
+ ['Durf te springen: een fout is niet erg, je leert ervan.','Speel de tweede bal hoog, zodat je teamgenoot kan springen.']]
 ];
 const V=window.VWX||(window.VWX={});
 E.forEach(e=>{const [id,c,l,min,i,t,b,u,m,h,a]=e;V[id]={c,t,l,min,i,b,u,m,h,a,bron:'yoursportplanner'};});
@@ -311,6 +322,8 @@ Object.assign(O,{
  m45:{trainer:false,form:'tag',action:'throw',net:false,objs:[]},
  m46:{form:'feed',over:false,net:false,trainer:true,action:'throw',recv:3,objs:[{t:'doel',at:[[0.5,0.1]]}]},
  m47:{form:'vs',teams:[3,3],action:'throw',net:true,objs:[]},
- m48:{trainer:false,form:'tag',action:'run',net:false,objs:[{t:'pylon',at:[[0.5,0.12],[0.88,0.3],[0.88,0.7],[0.5,0.88],[0.12,0.7],[0.12,0.3]]},{t:'stoel',at:[[0.5,0.5]]}]}
+ m48:{trainer:false,form:'tag',action:'run',net:false,objs:[{t:'pylon',at:[[0.5,0.12],[0.88,0.3],[0.88,0.7],[0.5,0.88],[0.12,0.7],[0.12,0.3]]},{t:'stoel',at:[[0.5,0.5]]}]},
+ m49:{trainer:false,form:'vs',teams:[2,2],action:'forearm',net:true,objs:[{t:'koord',at:[[0.25,0.5],[0.75,0.5]]}]},
+ m50:{trainer:false,form:'vs',teams:[3,3],action:'smash',net:true,objs:[]}
 });
 })();
