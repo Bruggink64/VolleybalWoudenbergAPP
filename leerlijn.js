@@ -144,9 +144,15 @@ function css(){
  +'.ll .ll-sc button.on{background:var(--accent,#ffd100);color:#111;border-color:transparent}'
  +'.ll .ll-opm{margin-top:8px}.ll .ll-sp{margin:6px 0}.ll .ll-sp summary{cursor:pointer;padding:4px 0}'
  +'.ll .ll-mini{margin-left:6px;padding:3px 8px;border-radius:7px;border:1px solid rgba(127,127,127,.45);background:none;color:inherit;font-size:12px;cursor:pointer}'
+ +'.ll .ll-vg{border:1px solid rgba(127,127,127,.35);border-radius:12px;padding:10px 12px;margin:8px 0}.ll .ll-vgw{overflow-x:auto}'
+ +'.ll .ll-vg td.s,.ll .ll-vg th.s{text-align:center;white-space:nowrap;width:52px}.ll .ll-vg tr.g td{background:rgba(127,127,127,.12);font-weight:700}'
+ +'.ll .ll-up{color:#15803d;font-weight:800}.ll .ll-dn{color:#dc2626;font-weight:800}.ll .ll-eq{opacity:.55}'
+ +'.ll .ll-chip{display:inline-block;margin:2px 4px 2px 0;padding:4px 9px;border-radius:999px;border:1px solid rgba(127,127,127,.45);background:none;color:inherit;font-size:13px;cursor:pointer}.ll .ll-chip.on{background:var(--accent,#ffd100);color:#111;border-color:transparent}'
+ +'.ll .ll-sam{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ll .ll-sam span{font-size:13px;padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.15)}'
  +'@media (max-width:560px){.ll .ll-rij{grid-template-columns:1fr}.ll .ll-sc button{flex:1}}'
  +'@media print{body.ll-print>*{display:none!important}body.ll-print .ll-kaartprint{display:block!important;color:#000;background:#fff}'
- +'.ll-kaartprint table{width:100%;border-collapse:collapse;font:12px sans-serif}.ll-kaartprint th,.ll-kaartprint td{border:1px solid #444;padding:4px 6px;text-align:left}.ll-kaartprint td.c{width:28px}}';
+ +'.ll-kaartprint table{width:100%;border-collapse:collapse;font:12px sans-serif}.ll-kaartprint th,.ll-kaartprint td{border:1px solid #444;padding:4px 6px;text-align:left}.ll-kaartprint td.c{width:28px}'
+ +'.ll-kaartprint td.s,.ll-kaartprint th.s{text-align:center;width:52px}.ll-kaartprint tr.g td{background:#eee;font-weight:700}}';
  document.head.appendChild(s);
 }
 const SC=['++','+','0','-','--'];
@@ -205,7 +211,7 @@ function formHtml(n){
 function lijstHtml(){
  if(!K.length)return '<p class="note">Nog geen kaarten bewaard.</p>';
  const per={};K.forEach(k=>{const s=(k.naam||'?')+' · '+(k.team||'zonder team');(per[s]=per[s]||[]).push(k);});
- return Object.keys(per).sort((a,b)=>a.localeCompare(b,'nl')).map(s=>'<details class="ll-sp" data-sp="'+esc(s)+'"'+(openSp.has(s)?' open':'')+'><summary><b>'+esc(s)+'</b> <span class="note">('+per[s].length+(per[s].length===1?' kaart':' kaarten')+')</span></summary><ul>'
+ return Object.keys(per).sort((a,b)=>a.localeCompare(b,'nl')).map(s=>'<details class="ll-sp" data-sp="'+esc(s)+'"'+(openSp.has(s)?' open':'')+'><summary><b>'+esc(s)+'</b> <span class="note">('+per[s].length+(per[s].length===1?' kaart':' kaarten')+')</span>'+(per[s].length>1?' <button type="button" class="ll-mini" data-vg="'+esc(s)+'">Vergelijken</button>':'')+'</summary><ul>'
   +per[s].sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')).map(k=>{const nv=N.find(x=>x.id===k.niv);return '<li>'+esc(nlDatum(k.datum))+' · '+esc(nv?nv.kort:k.niv)+(k.trainer?' · '+esc(k.trainer):'')
    +' <button type="button" class="ll-mini" data-k="open" data-id="'+esc(k.id)+'">Openen</button><button type="button" class="ll-mini" data-k="print" data-id="'+esc(k.id)+'">Printen</button><button type="button" class="ll-mini" data-k="wis" data-id="'+esc(k.id)+'">Verwijderen</button></li>';}).join('')+'</ul></details>').join('');
 }
@@ -216,12 +222,57 @@ function verzamel(n){
  document.querySelectorAll('.ll-o').forEach(i=>{const v=i.value.trim();if(v){const[t,x]=r[+i.dataset.o];k.o[sleutel(t,x)]=v.slice(0,200);}});
  k.opm=$('llOpm').value.trim().slice(0,1000);k.t=Date.now();return k;
 }
+// ---------- kaarten van dezelfde speler naast elkaar (vooruitgang) ----------
+// Per speler (voornaam · team) kies je welke kaarten je naast elkaar legt, standaard die van het laatste seizoen (vanaf 1 augustus).
+// De laatste kolom vergelijkt de eerste en de laatste gekozen kaart: ▲ beter, ▼ minder, = gelijk.
+const WAARDE={'++':2,'+':1,'0':0,'-':-1,'--':-2};
+const spSleutel=k=>(k.naam||'?')+' · '+(k.team||'zonder team');
+const seizoen=d=>{const m=/^(\d{4})-(\d\d)/.exec(d||'');if(!m)return '';const j=+m[1];return +m[2]>=8?j+'-'+(j+1):(j-1)+'-'+j;};
+let vg=null; // {sp, ids:Set}
+function vgStart(sp){
+ const L=K.filter(k=>spSleutel(k)===sp).sort((a,b)=>(a.datum||'').localeCompare(b.datum||''));
+ const sz=seizoen(L.length?L[L.length-1].datum:'');let kies=L.filter(k=>seizoen(k.datum)===sz).slice(-4);if(kies.length<2)kies=L.slice(-2);
+ vg={sp,ids:new Set(kies.map(k=>k.id))};
+}
+function vgData(){
+ if(!vg)return null;
+ const alle=K.filter(k=>spSleutel(k)===vg.sp).sort((a,b)=>(a.datum||'').localeCompare(b.datum||'')||(a.t||0)-(b.t||0));
+ const L=alle.filter(k=>vg.ids.has(k.id));
+ // rijen: onderdelen van de niveaus van de gekozen kaarten (nieuwste niveau eerst), plus losse beoordelingen die er niet in staan
+ const R=[],gezien=new Set();
+ [...L].reverse().forEach(k=>{const nv=N.find(x=>x.id===k.niv);if(nv)rijen(nv).forEach(([t,x])=>{const q=sleutel(t,x);if(!gezien.has(q)){gezien.add(q);R.push([t,x]);}});});
+ L.forEach(k=>Object.keys(k.s||{}).forEach(q=>{if(!gezien.has(q)){gezien.add(q);const i=q.indexOf('|');R.push([q.slice(0,i),q.slice(i+1)]);}}));
+ const rij=R.filter(([t,x])=>L.some(k=>k.s&&k.s[sleutel(t,x)]));
+ let op=0,af=0,gl=0;
+ const trend=q=>{const w=L.map(k=>k.s&&k.s[q]).filter(v=>v in WAARDE);if(w.length<2)return '';const d=WAARDE[w[w.length-1]]-WAARDE[w[0]];
+  if(d>0){op++;return 'up';}if(d<0){af++;return 'dn';}gl++;return 'eq';};
+ const T=rij.map(([t,x])=>trend(sleutel(t,x)));
+ return {alle,L,rij,T,op,af,gl};
+}
+const PIJL={up:'<span class="ll-up" title="Beter">&#9650;</span>',dn:'<span class="ll-dn" title="Minder">&#9660;</span>',eq:'<span class="ll-eq" title="Gelijk">=</span>'};
+function vgTabel(d){
+ let h='<table><tr><th>Wat</th>'+d.L.map(k=>{const nv=N.find(x=>x.id===k.niv);return '<th class="s">'+esc(nlDatum(k.datum))+'<br><small>'+esc(nv?nv.kort:k.niv||'')+'</small></th>';}).join('')+'<th class="s">Verschil</th></tr>';
+ let gr='';
+ d.rij.forEach(([t,x],i)=>{const q=sleutel(t,x);if(t!==gr){gr=t;h+='<tr class="g"><td colspan="'+(d.L.length+2)+'">'+esc(t)+'</td></tr>';}
+  h+='<tr><td>'+esc(x)+'</td>'+d.L.map(k=>'<td class="s">'+esc((k.s&&k.s[q])||'')+'</td>').join('')+'<td class="s">'+(PIJL[d.T[i]]||'')+'</td></tr>';});
+ return h+'</table>';
+}
+function vgHtml(){
+ const d=vgData();if(!d)return '';
+ let h='<div class="ll-vg" id="llVg"><h3 style="margin-top:0">Vooruitgang: '+esc(vg.sp)+'</h3>'
+  +'<p class="note">Kies de kaarten die je naast elkaar wilt leggen (oudste links). Het verschil vergelijkt de eerste met de laatste gekozen kaart.</p>'
+  +'<div>'+d.alle.map(k=>'<button type="button" class="ll-chip'+(vg.ids.has(k.id)?' on':'')+'" data-vgk="'+esc(k.id)+'" aria-pressed="'+vg.ids.has(k.id)+'">'+esc(nlDatum(k.datum))+'</button>').join('')+'</div>';
+ if(d.L.length<2)h+='<p class="note">Kies minstens twee kaarten.</p>';
+ else h+='<div class="ll-sam"><span>'+PIJL.up+' beter op '+d.op+'</span><span>'+PIJL.dn+' minder op '+d.af+'</span><span>'+PIJL.eq+' gelijk op '+d.gl+'</span></div>'
+  +'<div class="ll-vgw">'+vgTabel(d)+'</div>';
+ return h+'<div class="ll-knop noprint">'+(d.L.length>=2?'<button type="button" data-a="vgprint">Printen</button>':'')+'<button type="button" class="ll-2" data-a="vgsluit">Sluiten</button></div></div>';
+}
 function volgHtml(n){
  return '<h3>Spelervolgkaart</h3><p class="note">Vul de kaart per speler in op je telefoon of computer, of print een lege kaart. Bewaard wordt alleen de voornaam, het team, de datum, de trainer en de beoordelingen. '
   +(uid?'&#9729; Je bent ingelogd: je kaarten staan ook in je eigen account en alleen jij kunt ze zien, op elk apparaat waar je inlogt.':'Je bent niet ingelogd: de kaarten blijven alleen op dit apparaat. Log in op Home bij "Mijn account" (Google of e-mail) om ze op al je apparaten te hebben.')+'</p>'
   +(status?'<p class="note" style="color:#b45309">'+esc(status)+'</p>':'')
   +(vulOpen?formHtml(n):'<div class="ll-knop noprint"><button type="button" data-a="vul">Nieuwe kaart invullen ('+esc(n.kort)+')</button><button type="button" data-a="kaart" class="ll-2">Lege kaart printen</button></div>')
-  +'<h3>Bewaarde kaarten</h3>'+lijstHtml();
+  +'<h3>Bewaarde kaarten</h3>'+vgHtml()+lijstHtml();
 }
 function koppel(v,n){
  const q=s=>v.querySelector(s);
@@ -236,13 +287,17 @@ function koppel(v,n){
    K=samen(K.filter(x=>x.id!==k.id),[k]);zet(K);edit=null;vulOpen=false;teken();
    if(uid){await bewaarOnline();teken();}};
  }
+ v.querySelectorAll('[data-vg]').forEach(b=>b.onclick=e=>{e.preventDefault();vgStart(b.dataset.vg);teken();const x=$('llVg');if(x&&x.scrollIntoView)x.scrollIntoView({block:'start'});});
+ v.querySelectorAll('[data-vgk]').forEach(b=>b.onclick=()=>{const id=b.dataset.vgk;vg.ids.has(id)?vg.ids.delete(id):vg.ids.add(id);teken();});
+ if(q('[data-a="vgsluit"]'))q('[data-a="vgsluit"]').onclick=()=>{vg=null;teken();};
+ if(q('[data-a="vgprint"]'))q('[data-a="vgprint"]').onclick=()=>{const d=vgData();printHtml('<h2>Vooruitgang '+esc(vg.sp)+'</h2>'+vgTabel(d)+'<p style="font-size:12px">++ prima · + goed · 0 voldoende · - aandachtspunt · -- nog onvoldoende · &#9650; beter · &#9660; minder · = gelijk (eerste t.o.v. laatste kaart)</p>');};
  v.querySelectorAll('details[data-sp]').forEach(d=>d.ontoggle=()=>{d.open?openSp.add(d.dataset.sp):openSp.delete(d.dataset.sp);});
  v.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{
   const k=K.find(x=>x.id===b.dataset.id);if(!k)return;const nv=N.find(x=>x.id===k.niv)||n;
   if(b.dataset.k==='open'){edit=k;vulOpen=true;cur=nv.id;teken();const f=$('llNaam');if(f&&f.scrollIntoView)f.scrollIntoView({block:'center'});}
   else if(b.dataset.k==='print')print(nv,k);
   else if(b.dataset.k==='wis'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Zeker weten?';return;}
-   K=K.filter(x=>x.id!==k.id);zet(K);if(edit&&edit.id===k.id){edit=null;vulOpen=false;}teken();if(uid){await bewaarOnline();}}
+   K=K.filter(x=>x.id!==k.id);zet(K);if(edit&&edit.id===k.id){edit=null;vulOpen=false;}if(vg)vg.ids.delete(k.id);teken();if(uid){await bewaarOnline();}}
  });
 }
 function teken(){
@@ -265,9 +320,10 @@ function teken(){
   else setView('sen');
   scrollTo(0,0);};
 }
-function print(n,k){
+function print(n,k){printHtml(kaartHtml(n,k));}
+function printHtml(html){
  let d=document.querySelector('.ll-kaartprint');if(!d){d=document.createElement('div');d.className='ll-kaartprint';d.style.display='none';document.body.appendChild(d);}
- d.innerHTML=kaartHtml(n,k);document.body.classList.add('ll-print');
+ d.innerHTML=html;document.body.classList.add('ll-print');
  const weg=()=>{document.body.classList.remove('ll-print');window.removeEventListener('afterprint',weg);};
  window.addEventListener('afterprint',weg);window.print();setTimeout(weg,1500);
 }
