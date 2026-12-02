@@ -1,6 +1,6 @@
 // Trainingen online bewaren met een Google-account (optioneel, voor alle trainers).
 // Zonder inloggen blijft alles op het apparaat, zoals altijd. Na inloggen staan de bewaarde trainingen
-// (Mini's: vvw.trainingen, Jeugd & Senioren: vvw.senioren.bewaard) en de favoriete teams van de homepagina (vvw.favteams) ook online in Firestore, in één document
+// (Mini's: vvw.trainingen, Jeugd & Senioren: vvw.senioren.bewaard), de eigen oefeningen (vvw.eigen, eigen.js) en de favoriete teams van de homepagina (vvw.favteams) ook online in Firestore, in één document
 // per trainer: trainersopslag/<uid>. Alleen die trainer zelf kan het lezen of wijzigen (zie tools/firestore.rules).
 // De lijst op het apparaat blijft een kopie, zodat bewaarde trainingen ook zonder internet te openen zijn.
 // Gebruikt window.vvwFire uit suggestie.js (Google-inlog via Firebase). Laadt na app.js en senioren-app.js.
@@ -10,7 +10,10 @@ const NAAMK='vvw.account.naam'; // voornaam voor de welkomsttitel op Home
 // rol voor de Leerlijn (leerlijn.js, home.js): 'beheerder', 'trainer' (officiële trainer, aangewezen door de beheerder) of leeg.
 // Alleen een weergave-vlag: wat online staat (spelervolgkaarten) wordt beschermd door de Firestore-regels.
 const ROLK='vvw.rol',AANK='vvw.aanmelding';
-const LIJST={minis:{k:'vvw.trainingen',max:50},senioren:{k:'vvw.senioren.bewaard',max:20},teams:{k:'vvw.favteams',max:10}};
+const LIJST={minis:{k:'vvw.trainingen',max:50},senioren:{k:'vvw.senioren.bewaard',max:20},teams:{k:'vvw.favteams',max:10},eigen:{k:'vvw.eigen',max:100}};
+// eigen oefeningen (eigen.js) samenvoegen per oefening: bij hetzelfde id wint de nieuwste versie
+function samenEigen(online,lokaal,max){const m=new Map();online.concat(lokaal).forEach(o=>{if(!o||!o.id)return;const x=m.get(o.id);if(!x||(o.tijd||0)>(x.tijd||0))m.set(o.id,o);});
+ return [...m.values()].sort((a,b)=>(b.tijd||0)-(a.tijd||0)).slice(0,max);}
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
 const vlag=k=>({get(){try{return localStorage.getItem(k)==='1';}catch(e){return false;}},set(v){try{if(v)localStorage.setItem(k,'1');else localStorage.removeItem(k);}catch(e){}}});
@@ -24,6 +27,7 @@ function voornaam(u){let n=(u.naam||'').trim().split(/\s+/)[0]||(u.email||'').sp
 // online lijst + lijst op dit apparaat samenvoegen: online eerst, daarna wat online nog niet bestaat
 function samen(online,lokaal,max){const s=new Set(online.map(x=>JSON.stringify(x)));return online.concat(lokaal.filter(x=>!s.has(JSON.stringify(x)))).slice(0,max);}
 function herteken(){
+ try{if(window.eigenSync)window.eigenSync();}catch(e){}
  try{if(typeof savedUI==='function')savedUI();}catch(e){}
  try{if(window.senSavedUI)window.senSavedUI();}catch(e){}
  try{if(window.vvwHomeTeken)window.vvwHomeTeken();}catch(e){}
@@ -41,6 +45,8 @@ async function start(inloggen){
   for(const s in LIJST){
    let L=[];try{L=fl[s]?JSON.parse(fl[s].stringValue):[];}catch(e){L=[];}
    if(!Array.isArray(L))L=[];
+   // eigen oefeningen: staat er (nog) niets online, dan blijft wat op dit apparaat staat
+   if(s==='eigen'){if(!fl.eigen||voegToe){const n=L.length;L=samenEigen(L,get(LIJST[s].k,[]),LIJST[s].max);if(fl.eigen)extra+=L.length-n;else if(L.length)vuil.set(true);}put(LIJST[s].k,L);continue;}
    if(voegToe){const n=L.length;L=samen(L,get(LIJST[s].k,[]),LIJST[s].max);extra+=L.length-n;}
    put(LIJST[s].k,L);
   }
@@ -77,7 +83,10 @@ async function schrijf(){
  const fields={tijd:{timestampValue:new Date().toISOString()}};
  for(const s in LIJST)fields[s]={stringValue:JSON.stringify(get(LIJST[s].k,[]))};
  try{await F.schrijf(COL,user.uid,fields);vuil.set(false);return true;}
- catch(e){vuil.set(true);melding('Online bewaren lukt nu niet; de training staat wel op dit apparaat');return false;}
+ catch(e){
+  // zolang de Firestore-regel het veld eigen nog niet kent: de rest toch online bewaren
+  if(e&&(e.status===400||e.status===403)&&fields.eigen){delete fields.eigen;try{await F.schrijf(COL,user.uid,fields);vuil.set(false);return true;}catch(e2){}}
+  vuil.set(true);melding('Online bewaren lukt nu niet; de training staat wel op dit apparaat');return false;}
 }
 async function uitloggen(){
  try{await window.vvwFire.logout();}catch(e){}
