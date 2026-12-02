@@ -10,7 +10,9 @@ const NAAMK='vvw.account.naam'; // voornaam voor de welkomsttitel op Home
 // rol voor de Leerlijn (leerlijn.js, home.js): 'beheerder', 'trainer' (officiële trainer, aangewezen door de beheerder) of leeg.
 // Alleen een weergave-vlag: wat online staat (spelervolgkaarten) wordt beschermd door de Firestore-regels.
 const ROLK='vvw.rol',AANK='vvw.aanmelding';
-const LIJST={minis:{k:'vvw.trainingen',max:50},senioren:{k:'vvw.senioren.bewaard',max:20},teams:{k:'vvw.favteams',max:10},eigen:{k:'vvw.eigen',max:100}};
+const LIJST={minis:{k:'vvw.trainingen',max:50},senioren:{k:'vvw.senioren.bewaard',max:20},teams:{k:'vvw.favteams',max:10},eigen:{k:'vvw.eigen',max:100},opbouw:{k:'vvw.senioren.opbouw',max:10}};
+// velden die later zijn bijgekomen: staat er online (nog) niets, dan blijft wat op dit apparaat staat
+const LATER=['eigen','opbouw'];
 // eigen oefeningen (eigen.js) samenvoegen per oefening: bij hetzelfde id wint de nieuwste versie
 function samenEigen(online,lokaal,max){const m=new Map();online.concat(lokaal).forEach(o=>{if(!o||!o.id)return;const x=m.get(o.id);if(!x||(o.tijd||0)>(x.tijd||0))m.set(o.id,o);});
  return [...m.values()].sort((a,b)=>(b.tijd||0)-(a.tijd||0)).slice(0,max);}
@@ -30,6 +32,7 @@ function herteken(){
  try{if(window.eigenSync)window.eigenSync();}catch(e){}
  try{if(typeof savedUI==='function')savedUI();}catch(e){}
  try{if(window.senSavedUI)window.senSavedUI();}catch(e){}
+ try{if(window.senSjabUI)window.senSjabUI();}catch(e){}
  try{if(window.vvwHomeTeken)window.vvwHomeTeken();}catch(e){}
  ui();
 }
@@ -47,6 +50,8 @@ async function start(inloggen){
    if(!Array.isArray(L))L=[];
    // eigen oefeningen: staat er (nog) niets online, dan blijft wat op dit apparaat staat
    if(s==='eigen'){if(!fl.eigen||voegToe){const n=L.length;L=samenEigen(L,get(LIJST[s].k,[]),LIJST[s].max);if(fl.eigen)extra+=L.length-n;else if(L.length)vuil.set(true);}put(LIJST[s].k,L);continue;}
+   // opbouw-sjablonen (senioren-app.js): zelfde naam = zelfde sjabloon, online wint
+   if(s==='opbouw'){if(!fl.opbouw||voegToe){const nm=new Set(L.map(x=>x&&x.name));const lok=get(LIJST[s].k,[]).filter(x=>x&&!nm.has(x.name));if(lok.length){L=L.concat(lok).slice(0,LIJST[s].max);vuil.set(true);}}put(LIJST[s].k,L);continue;}
    if(voegToe){const n=L.length;L=samen(L,get(LIJST[s].k,[]),LIJST[s].max);extra+=L.length-n;}
    put(LIJST[s].k,L);
   }
@@ -76,6 +81,7 @@ async function rol(u,inloggen){
  try{if(!r&&localStorage.getItem('sgAdmin')==='1')r='beheerder';}catch(e){}
  if(!r){try{const d=await F.lees('rollen',u.uid);if(d&&d.fields&&d.fields.officieel&&d.fields.officieel.booleanValue===true)r='trainer';}catch(e){}}
  try{if(r)localStorage.setItem(ROLK,r);else localStorage.removeItem(ROLK);}catch(e){}
+ try{if(!r&&window.leerlijnWis)window.leerlijnWis();}catch(e){}
  try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
 }
 async function schrijf(){
@@ -84,13 +90,13 @@ async function schrijf(){
  for(const s in LIJST)fields[s]={stringValue:JSON.stringify(get(LIJST[s].k,[]))};
  try{await F.schrijf(COL,user.uid,fields);vuil.set(false);return true;}
  catch(e){
-  // zolang de Firestore-regel het veld eigen nog niet kent: de rest toch online bewaren
-  if(e&&(e.status===400||e.status===403)&&fields.eigen){delete fields.eigen;try{await F.schrijf(COL,user.uid,fields);vuil.set(false);return true;}catch(e2){}}
+  // zolang de Firestore-regel een later bijgekomen veld (eigen, opbouw) nog niet kent: de rest toch online bewaren
+  if(e&&(e.status===400||e.status===403)&&LATER.some(k=>fields[k])){LATER.forEach(k=>delete fields[k]);try{await F.schrijf(COL,user.uid,fields);vuil.set(true);return true;}catch(e2){}}
   vuil.set(true);melding('Online bewaren lukt nu niet; de training staat wel op dit apparaat');return false;}
 }
 async function uitloggen(){
  try{await window.vvwFire.logout();}catch(e){}
- user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
+ user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
  melding('Uitgelogd. De trainingen blijven op dit apparaat staan');
 }
 async function wissen(btn){
@@ -131,7 +137,7 @@ function html(home){
  if(user){
   h+='<p class="note acc-on">&#9729; Ingelogd als '+esc(user.email)+'. Je favoriete teams en bewaarde trainingen staan in je account; je ziet ze op elk apparaat waar je inlogt.</p>'
    +'<div class="row"><button type="button" data-a="uit">Uitloggen</button><button type="button" data-a="info">'+(open?'Minder':'Wat wordt er bewaard?')+'</button></div>';
-  if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
+  if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams, je opbouw-sjablonen en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
    +'<div class="row"><button type="button" data-a="wis">Mijn online gegevens wissen</button></div></div>';
  }else{
   h+='<div class="row"><button type="button" data-a="in">Inloggen met Google</button><button type="button" data-a="mail" aria-expanded="'+mailOpen+'">'+(mailOpen?'Sluiten':'Geen Google? Met e-mail')+'</button></div>'

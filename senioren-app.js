@@ -341,14 +341,16 @@ window.senLoad=i=>{const s=LS.get(KEY,[])[i];if(!s)return;
  T.n=Math.max(NMIN,Math.min(NMAX,s.n||12));T.pm=!!s.pm&&!!s.R;if(T.pm){T.R=Object.assign({sv:0,dia:0,pl:0,mid:0,lib:0},s.R);T.n=Math.max(NMIN,Math.min(NMAX,rsum(T.R)));}
  controls();render();toast('Training geladen');};
 window.senForget=i=>{const L=LS.get(KEY,[]);L.splice(i,1);LS.set(KEY,L);savedUI();if(window.vvwAcc)vvwAcc.bewaard();};
-// ---------- opbouw als sjabloon (alleen thema's en minuten), op dit apparaat ----------
+// ---------- opbouw als sjabloon (alleen thema's en minuten), op dit apparaat en ingelogd ook in het account (account.js) ----------
 const SKEY='vvw.senioren.opbouw';
-function sjabUI(){const L=LS.get(SKEY,[]);$('s_sj').innerHTML='<option value="std">Standaard: 7 oefeningen, 90 min</option>'+L.map((s,i)=>'<option value="'+i+'">'+esc(s.name)+'</option>').join('');
+function sjabUI(){if(!$('s_sj'))return;const L=LS.get(SKEY,[]);$('s_sj').innerHTML='<option value="std">Standaard: 7 oefeningen, 90 min</option>'+L.map((s,i)=>'<option value="'+i+'">'+esc(s.name)+'</option>').join('');
  $('s_sjdel').style.display=L.length?'':'none';}
+window.senSjabUI=sjabUI;
+const sjabOnline=()=>{try{if(window.vvwAcc)vvwAcc.bewaard();}catch(e){}};
 window.senSjabloon=()=>{const v=$('s_sj').value;if(v==='std')opbouw(OPB);else{const s=LS.get(SKEY,[])[+v];if(s)opbouw(s.items.map(x=>[TN[x.th]?x.th:'tech',rond(x.min)]));}toast('Opbouw toegepast en gevuld met oefeningen');};
 window.senSjBewaar=()=>{if(!T.items.length){toast('Er staan nog geen oefeningen in');return;}const name=$('s_sjn').value.trim()||'Mijn opbouw '+(LS.get(SKEY,[]).length+1);
- const L=LS.get(SKEY,[]);L.unshift({name,items:T.items.map(it=>({th:it.th,min:it.min}))});if(LS.set(SKEY,L.slice(0,10))){$('s_sjn').value='';sjabUI();$('s_sj').value='0';toast('Opbouw bewaard als sjabloon');}};
-window.senSjWeg=()=>{const v=$('s_sj').value;if(v==='std'){toast('De standaard opbouw blijft altijd staan');return;}const L=LS.get(SKEY,[]);L.splice(+v,1);LS.set(SKEY,L);sjabUI();toast('Sjabloon verwijderd');};
+ const L=LS.get(SKEY,[]);L.unshift({name,items:T.items.map(it=>({th:it.th,min:it.min}))});if(LS.set(SKEY,L.slice(0,10))){$('s_sjn').value='';sjabUI();$('s_sj').value='0';sjabOnline();toast('Opbouw bewaard als sjabloon');}};
+window.senSjWeg=()=>{const v=$('s_sj').value;if(v==='std'){toast('De standaard opbouw blijft altijd staan');return;}const L=LS.get(SKEY,[]);L.splice(+v,1);LS.set(SKEY,L);sjabUI();sjabOnline();toast('Sjabloon verwijderd');};
 function controls(){
  $('s_n').value=T.n;$('s_nv').textContent=T.n;
  $('s_pm').checked=T.pm;$('s_slw').style.display=T.pm?'none':'';$('s_pos').style.display=T.pm?'':'none';
@@ -390,7 +392,7 @@ function build(){
  v.innerHTML='<aside class="card noprint"><p class="note" style="margin:0 0 12px">Een training voor jeugd en senioren duurt '+TOT+' minuten op 1 veld. Kies per oefening een thema; de app zoekt er een oefening bij.</p>'
   +'<label class="t" for="s_sj">Opbouw</label><div class="row"><select id="s_sj" style="flex:3"></select><button onclick="senSjabloon()">Gebruik</button></div>'
   +'<div class="row" style="margin-top:6px"><input type="text" id="s_sjn" maxlength="40" placeholder="Naam, bijv. blok-avond" aria-label="Naam van de opbouw"><button onclick="senSjBewaar()">Bewaar opbouw</button></div>'
-  +'<p class="note" style="margin:4px 0 0">Een opbouw is de volgorde van thema\'s en minuten, zonder oefeningen. <button class="linkb" id="s_sjdel" onclick="senSjWeg()">Gekozen opbouw verwijderen</button></p>'
+  +'<p class="note" style="margin:4px 0 0">Een opbouw is de volgorde van thema\'s en minuten, zonder oefeningen. Ingelogd staat hij ook in je account. <button class="linkb" id="s_sjdel" onclick="senSjWeg()">Gekozen opbouw verwijderen</button></p>'
   +'<div id="s_slw"><label class="t" for="s_n">Aantal spelers: <b id="s_nv">12</b></label><input type="range" id="s_n" min="'+NMIN+'" max="'+NMAX+'" value="12"></div>'
   +'<label class="t pmt"><input type="checkbox" id="s_pm" onchange="senPm(this.checked)"> Posities opgeven (wie is er?)</label><div id="s_pos" style="display:none"></div>'
   +'<p class="note" style="margin:4px 0 0">Met posities kiest de app oefeningen die passen bij wie er is: spelverdeler, midden, buiten, diagonaal en libero. Zet een positie op 0 als die er niet is.</p>'

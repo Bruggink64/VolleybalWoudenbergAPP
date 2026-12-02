@@ -9,118 +9,21 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // fase van leren (vrij naar Volleyball Canada): aanleren, eerste beheersing, stabiel beheersen, verfijnen
 const FASE={a:'Aanleren',b:'Eerste beheersing',c:'Stabiel beheersen',d:'Verfijnen'};
-const N=[
-{id:'cmv1',kort:'CMV 1',naam:'CMV niveau 1',lft:'6-7 jaar',veld:'Veld 6 × 4,5 m, net 2 m',fase:'a',mini:1,
- doel:'Plezier in bewegen en spelen. Basisbewegingen en algemene balvaardigheid.',
- g:[['Bewegen',['Lopen vooruit, achteruit en zijwaarts','Springen, rollen, balanceren en kruipen']],
-    ['Balvaardigheid',['Gooien en vangen met twee handen','Onderhands gooien met één hand (opstap naar de service)','Vangen in verschillende houdingen en op verschillende hoogtes']],
-    ['Spel',['Verdeeld over het hele veld staan','Op tijd doordraaien','Opstelling: twee voor, twee achter (met drie: een driehoek)']],
-    ['Mentaal en sociaal',['Voor elke bal gaan','De bal bij de ander op de grond willen krijgen','Teamgenoten aanmoedigen, yellen en handen schudden']]],
- tips:['Spelend leren: veel kleine spelletjes, weinig uitleg.','Wisselende ballen (groot, klein, licht) maken het makkelijker.']},
-{id:'cmv2',kort:'CMV 2',naam:'CMV niveau 2',lft:'7-8 jaar',veld:'Veld 6 × 4,5 m, net 2 m',fase:'a',mini:2,
- doel:'Plezier, en gooien en vangen zoals in volleybal. Eerste onderhandse service.',
- g:[['Bewegen',['Vooruit, achteruit en zijwaarts naar de bal','Balans en coördinatie met en zonder bal']],
-    ['Service',['Onderhandse service technisch goed uitvoeren']],
-    ['Onderarms',['De bal met gestrekte armen vangen en weggooien','Eerste keer onderarms spelen en de bal onder controle houden']],
-    ['Bovenhands',['Vangen en wegstoten boven het hoofd, zoals bovenhands spelen']],
-    ['Aanval',['De bal met een volleybalbeweging over het net werpen']],
-    ['Spel',['Mikken op open plekken bij de tegenstander','Op tijd doordraaien']],
-    ['Mentaal en sociaal',['Durven onderarms te spelen','"Ik" roepen als je de bal neemt','Leren omgaan met verliezen','Elkaar helpen en aanmoedigen']]],
- tips:['Laat kinderen veel zelf proberen en geef één aandachtspunt tegelijk.']},
-{id:'cmv3',kort:'CMV 3',naam:'CMV niveau 3',lft:'8-9 jaar',veld:'Veld 6 × 4,5 m, net 2 m',fase:'a',mini:3,
- doel:'Met de eerste bal onderarms de rally beginnen. Onderarms de bal beheersen en richten.',
- g:[['Bewegen',['Ook schuin vooruit en achteruit verplaatsen','Verplaatsen in een sprong']],
-    ['Service',['Onderhandse service gericht naar een plek']],
-    ['Onderarms',['Herhaald spelen voor jezelf (toetsen)','Lopen met de bal en hem brengen','Richten naar een teamgenoot']],
-    ['Bovenhands',['Vangen en gooien boven het hoofd op de volleybalmanier']],
-    ['Aanval',['Werpen met een slagbeweging over het net']],
-    ['Mentaal en sociaal',['De rally beginnen met de eerste bal onderarms','Samenwerken en sportief zijn']]],
- tips:['Maak het doel klein en haalbaar: "drie keer op rij naar je maatje".']},
-{id:'cmv4',kort:'CMV 4',naam:'CMV niveau 4',lft:'9-10 jaar',veld:'Veld 6 × 4,5 m, net 2 m',fase:'b',mini:4,
- doel:'Een rally kunnen beginnen en afmaken: eerste bal onderarms, tweede bal klaarzetten, derde bal over het net.',
- g:[['Bewegen',['Volleybalbewegingen: ook duiken en rollen','Coördinatie en draaien met de romp']],
-    ['Service',['Onderhandse service technisch goed','Eventueel starten met de torque-service (vuist, draaien vanuit de romp)']],
-    ['Onderarms',['De eerste bal onderarms spelen als voorbereiding op de aanval']],
-    ['Bovenhands',['Bovenhands recht vooruit redelijk beheersen']],
-    ['Aanval',['De bal met een volleybaltechniek over het net spelen']],
-    ['Spel',['Vierkant- of ruitopstelling']],
-    ['Mentaal en sociaal',['Communiceren: "los", "uit", "ik"','Samenspelen en scoren','Successen vieren (high five, yell)']]],
- tips:['Werk met haalbare doelen en vier kleine successen.']},
-{id:'cmv5',kort:'CMV 5',naam:'CMV niveau 5',lft:'10-11 jaar',veld:'Veld 6 × 6 m, net 2 m',fase:'b',mini:5,
- doel:'Redelijk CMV spelen op niveau 5: met drie samenspelen en de juiste techniek kiezen.',
- g:[['Bewegen',['Alle volleybalbewegingen, korte sprintjes']],
-    ['Service',['Onderhandse service technisch en tactisch gericht']],
-    ['Onderarms',['Onderarms naar links, rechts en recht vooruit','Eerste bal goed voor de aanval']],
-    ['Bovenhands',['Bovenhands naar links, rechts, vooruit en achterover','De tweede bal bovenhands spelen']],
-    ['Aanval',['De bal uit stand over het net slaan','De bal met één hand over het net spelen']],
-    ['Spel',['De juiste techniek op het juiste moment','Vierkant- of ruitopstelling']],
-    ['Mentaal en sociaal',['Risico durven nemen','Vertrouwen: wie "uit" roept, laat de bal gaan','Weten wat je taak is bij de volgende bal','Fouten maken hoort erbij']]],
- tips:['Laat de tweede bal steeds bovenhands spelen: zo komt de aanval.']},
-{id:'cmv6',kort:'CMV 6',naam:'CMV niveau 6',lft:'11-12 jaar',veld:'Veld 6 × 6 m, net 2 m',fase:'b',mini:5,
- doel:'Redelijk CMV spelen op niveau 6, durven aanvallen en de stap naar het grote veld voorbereiden.',
- g:[['Service',['Onderhandse of torque-service gericht','Starten met de bovenhandse service']],
-    ['Onderarms',['Onderarms na verplaatsen, naar links, rechts en vooruit']],
-    ['Bovenhands',['Bovenhands vooruit beheerst, achterover en in een hoek redelijk','Bovenhands spelen na verplaatsen']],
-    ['Aanval',['Afzet en timing van de smash redelijk','Tip- of pushbal redelijk']],
-    ['Spel',['Vierkant-, ruit- of ankeropstelling']],
-    ['Mentaal en sociaal',['Durven aanvallen','Initiatief nemen: voor elke bal gaan','Concentratie bij de service']]],
- tips:['Mini-oefeningen van level 5 passen hier het best.']},
-{id:'c',kort:'C-jeugd',naam:'C-jeugd',lft:'12-13 jaar',veld:'Veld 9 × 7 m, net 2,05 m',fase:'b',sen:1,
- doel:'Zes tegen zes leren spelen en de basistechnieken verbeteren. Volleybal is bewegen, actie en vervolgactie.',
- g:[['Service',['Bovenhandse service met topspin']],
-    ['Pass',['Schouders omhoog en naar voren, armen gestrekt','De bal sturen met de schouders','Op tijd achter de bal komen, ook buiten de romp spelen']],
-    ['Set',['Hoog spelen, met de heup onder de bal','Kort en zacht balcontact boven en voor het hoofd','Voor- en achterwaarts setten, van midvoor naar links- en rechtsvoor']],
-    ['Aanval',['De bal hoog en vroeg raken, elleboog hoog','Snelle aanloop met ritme en timing']],
-    ['Blok',['Handen direct over het net','Springen waar de bal over het net komt']],
-    ['Verdediging',['Actief klaarstaan','Durven duiken, vallen en weer opstaan']],
-    ['Spelsysteem',['Eerst spelverdeler in het midden, dan op rechtsvoor','Daarna spelverdeler die vanaf rechtsachter doorkomt','Verdediging 3-2-1']],
-    ['Mentaal en sociaal',['Durven aanvallen','Weten wat je rol is na de volgende bal','Discipline en verantwoordelijkheid']]],
- tips:['In de groeispurt: aandacht voor uithoudingsvermogen, lenigheid, balans en coördinatie.','Laat technieken uitvoeren na verplaatsen en let op de vervolgactie.','Het resultaat is ondergeschikt aan leren.']},
-{id:'b',kort:'B-jeugd',naam:'B-jeugd (breedte)',lft:'13-15 jaar',veld:'Veld 9 × 9 m, net meisjes 2,15 m, jongens 2,24 m',fase:'b',sen:1,
- doel:'Dynamisch volleybal op het grote veld, betere basistechnieken en iedereen op elke plek laten aanvallen.',
- g:[['Service',['Bovenhandse topspin en float']],
-    ['Pass',['De bal buiten de romp raken, tussen heup en knie','Achter de bal komen en sturen met de schouders']],
-    ['Set',['Naar het net en weer terug naar het achterveld','Bal hoog en 9 meter ver kunnen spelen','Setten naar posities 2, 3 en 4, ook een tweede tempo']],
-    ['Aanval',['Hard willen en durven slaan','Een snelle arm ontwikkelen']],
-    ['Blok',['Handen direct over het net, springen waar de bal komt']],
-    ['Verdediging',['Gewicht naar voren','De bal in de verdediging "aanvallen"']],
-    ['Spelsysteem',['Doorkomende spelverdeler vanaf rechtsachter','Daarna een systeem met vaste spelverdelers','Iedereen valt aan op elke plek, verdediging 3-2-1']],
-    ['Mentaal en sociaal',['Vertrouwen op eigen kunnen','Willen leren en samenwerken']]],
- tips:['Houd het speels en dynamisch, geef positieve feedback.','Laat iedereen nog op elke positie aanvallen.']},
-{id:'bs',kort:'B-selectie',naam:'B-jeugd (selectie)',lft:'13-14 jaar',veld:'Veld 9 × 9 m, net meisjes 2,24 m, jongens 2,30 m',fase:'c',sen:1,
- doel:'Taken en rollen in een team leren, spelen in een systeem en willen presteren.',
- g:[['Service',['Topspin en float, eventueel uit een sprong']],
-    ['Pass',['Weten wie verantwoordelijk is voor welk passgebied']],
-    ['Set',['Indraaien met de voeten naar positie 4','Eerste tempo op positie 3, tweede tempo op 2, 3 en 4','Doortikballen spelen']],
-    ['Aanval',['Variëren: rechtdoor en diagonaal']],
-    ['Blok',['Tweemansblok op positie 2 en 4','Zijwaartse pas en kruispas langs het net']],
-    ['Verdediging',['Rollen voorwaarts en zijwaarts']],
-    ['Spelsysteem',['Twee spelverdelers die vanuit het achterveld doorkomen','Iedereen valt aan op elke plek, verdediging 3-2-1']],
-    ['Mentaal en sociaal',['Doorzetten en willen winnen','Blij zijn met goede acties, ook van anderen','Goede voeding en drinken rond training en wedstrijd']]],
- tips:['Werk met een jaarplan en laat spelers ook zelfstandig trainen.']},
-{id:'a',kort:'A-jeugd',naam:'A-jeugd (breedte en selectie)',lft:'15-18 jaar',veld:'Veld 9 × 9 m, net meisjes 2,24 m, jongens 2,43 m',fase:'c',sen:1,
- doel:'Functioneren als team in een vast systeem, met specialisatie per positie.',
- g:[['Service',['Float, diepe float, sprongfloat en sprongservice met topspin','Gericht serveren']],
-    ['Pass',['Libero eist ballen op','Passgebieden verdelen']],
-    ['Set',['Eerste tempo op 3, tweede tempo op 2, 3 en 4','Doortikballen']],
-    ['Aanval',['Rechtdoor en diagonaal, hard en gevarieerd']],
-    ['Blok',['Tweemansblok op 2 en 4','Blok organiseren op wat de tegenstander doet']],
-    ['Verdediging',['Rollen en vallen in wedstrijdsituaties']],
-    ['Spelsysteem',['Van twee spelverdelers naar het 5-1 systeem','Vaste posities, verdediging 3-2-1']],
-    ['Mentaal en sociaal',['Het team boven het individu','Leren winnen en verliezen','Voeding, drinken en alcohol']]],
- tips:['Houd het spel dynamisch, en werk aan aanvallen en opstellingen.']},
-{id:'sen',kort:'Senioren',naam:'Senioren (2e klasse t/m 2e divisie)',lft:'vanaf 18 jaar',veld:'Veld 9 × 9 m, net dames 2,24 m, heren 2,43 m',fase:'d',sen:1,
- doel:'Technieken verfijnen onder wedstrijddruk en het 5-1 systeem met blok- en veldverdediging beheersen.',
- g:[['Service',['Gericht serveren op zone of passer, met een vaste routine','Sprongservice (float of topspin)']],
-    ['Pass',['Passlijn met libero, ook op harde en zwevende service']],
-    ['Set',['Combinaties met eerste en tweede tempo, achteraanval (pipe)']],
-    ['Aanval',['Keuze maken tegen het blok: hard, tip, via het blok']],
-    ['Blok',['Blok lezen en sluiten op de tegenstander']],
-    ['Verdediging',['Veldverdediging achter het blok, transitie naar de aanval']],
-    ['Spelsysteem',['5-1 in alle zes rotaties','Blokverdediging en dekking']],
-    ['Mentaal en sociaal',['Concentratie op belangrijke punten','Rolverdeling en communicatie in het veld']]],
- tips:['Train zo spelecht mogelijk: met net, tegenstander en de volgorde pass-set-aanval.','Leer tactisch niets wat spelers technisch nog niet kunnen.']}
-];
+// De teksten per niveau staan niet in de openbare code maar in Firestore (leerlijn/inhoud, veld n = JSON-tekst).
+// Alleen officiële trainers en de beheerder mogen ze lezen (tools/firestore.rules). Na het laden blijft een kopie op het
+// apparaat (vvw.leerlijn), zodat de Leerlijn ook in de zaal zonder internet open gaat; bij uitloggen wordt die gewist.
+const NK='vvw.leerlijn';
+let N=(()=>{try{const a=JSON.parse(localStorage.getItem(NK)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}})();
+let nStatus=N.length?'':'laden';
+async function laadN(){
+ const F=window.vvwFire;if(!F){if(!N.length)nStatus='fout';return;}
+ try{const d=await F.lees('leerlijn','inhoud');const a=JSON.parse(d&&d.fields&&d.fields.n?d.fields.n.stringValue:'[]');
+  if(Array.isArray(a)&&a.length){const nieuw=JSON.stringify(a)!==JSON.stringify(N);N=a;nStatus='';try{localStorage.setItem(NK,JSON.stringify(a));}catch(e){}if(nieuw&&zichtbaar)teken();}
+  else if(!N.length)nStatus='leeg';
+ }catch(e){if(e&&(e.status===401||e.status===403)){N=[];try{localStorage.removeItem(NK);}catch(x){}nStatus='geen';}else if(!N.length)nStatus='fout';}
+ if(zichtbaar&&!N.length)teken();
+}
+window.leerlijnWis=()=>{N=[];nStatus='laden';try{localStorage.removeItem(NK);}catch(e){}};
 const MEET=['Zoveel van de 10 (start bijv. bij 4 van de 10, doel 8 van de 10)','Zoveel in 2 minuten','De langste reeks zonder fout','Wie het eerst X goede heeft, tegen een andere groep'];
 let cur=null;
 function css(){
@@ -177,8 +80,12 @@ const zet=a=>{try{localStorage.setItem(VK,JSON.stringify(a));}catch(e){}};
 let K=lees(),edit=null,uid=null,status='',vulOpen=false;const openSp=new Set();
 const vandaag=()=>new Date().toISOString().slice(0,10);
 const nlDatum=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?m[3]+'-'+m[2]+'-'+m[1]:(d||'');};
+// bewaartermijn: kaarten van dit en het vorige seizoen (seizoen begint 1 augustus) blijven staan; oudere worden
+// automatisch gewist, op het apparaat en (bij de volgende keer online) ook in het account.
+function bewaarVanaf(){const d=new Date(),j=d.getFullYear()-(d.getMonth()>=7?1:2);return j+'-08-01';}
+const teOud=k=>!!(k&&k.datum&&/^\d{4}-\d\d-\d\d$/.test(k.datum)&&k.datum<bewaarVanaf());
 function samen(a,b){const m={};[...a,...b].forEach(k=>{if(k&&k.id&&(!m[k.id]||(k.t||0)>(m[k.id].t||0)))m[k.id]=k;});
- return Object.values(m).filter(k=>!k.weg).sort((x,y)=>(y.t||0)-(x.t||0)).slice(0,MAXK);}
+ return Object.values(m).filter(k=>!k.weg&&!teOud(k)).sort((x,y)=>(y.t||0)-(x.t||0)).slice(0,MAXK);}
 async function online(){
  const F=window.vvwFire;if(!F){uid=null;return;}
  try{const u=await F.user();uid=u?u.uid:null;if(!uid)return;
@@ -211,7 +118,7 @@ function formHtml(n){
 function lijstHtml(){
  if(!K.length)return '<p class="note">Nog geen kaarten bewaard.</p>';
  const per={};K.forEach(k=>{const s=(k.naam||'?')+' · '+(k.team||'zonder team');(per[s]=per[s]||[]).push(k);});
- return Object.keys(per).sort((a,b)=>a.localeCompare(b,'nl')).map(s=>'<details class="ll-sp" data-sp="'+esc(s)+'"'+(openSp.has(s)?' open':'')+'><summary><b>'+esc(s)+'</b> <span class="note">('+per[s].length+(per[s].length===1?' kaart':' kaarten')+')</span>'+(per[s].length>1?' <button type="button" class="ll-mini" data-vg="'+esc(s)+'">Vergelijken</button>':'')+'</summary><ul>'
+ return Object.keys(per).sort((a,b)=>a.localeCompare(b,'nl')).map(s=>'<details class="ll-sp" data-sp="'+esc(s)+'"'+(openSp.has(s)?' open':'')+'><summary><b>'+esc(s)+'</b> <span class="note">('+per[s].length+(per[s].length===1?' kaart':' kaarten')+')</span>'+(per[s].length>1?' <button type="button" class="ll-mini" data-vg="'+esc(s)+'">Vergelijken</button>':'')+' <button type="button" class="ll-mini" data-uit="'+esc(s)+'" title="Bestand met de kaarten van deze speler, voor een nieuwe trainer">Overdragen</button></summary><ul>'
   +per[s].sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')).map(k=>{const nv=N.find(x=>x.id===k.niv);return '<li>'+esc(nlDatum(k.datum))+' · '+esc(nv?nv.kort:k.niv)+(k.trainer?' · '+esc(k.trainer):'')
    +' <button type="button" class="ll-mini" data-k="open" data-id="'+esc(k.id)+'">Openen</button><button type="button" class="ll-mini" data-k="print" data-id="'+esc(k.id)+'">Printen</button><button type="button" class="ll-mini" data-k="wis" data-id="'+esc(k.id)+'">Verwijderen</button></li>';}).join('')+'</ul></details>').join('');
 }
@@ -272,7 +179,38 @@ function volgHtml(n){
   +(uid?'&#9729; Je bent ingelogd: je kaarten staan ook in je eigen account en alleen jij kunt ze zien, op elk apparaat waar je inlogt.':'Je bent niet ingelogd: de kaarten blijven alleen op dit apparaat. Log in op Home bij "Mijn account" (Google of e-mail) om ze op al je apparaten te hebben.')+'</p>'
   +(status?'<p class="note" style="color:#b45309">'+esc(status)+'</p>':'')
   +(vulOpen?formHtml(n):'<div class="ll-knop noprint"><button type="button" data-a="vul">Nieuwe kaart invullen ('+esc(n.kort)+')</button><button type="button" data-a="kaart" class="ll-2">Lege kaart printen</button></div>')
-  +'<h3>Bewaarde kaarten</h3>'+vgHtml()+lijstHtml();
+  +'<h3>Bewaarde kaarten</h3>'+vgHtml()+lijstHtml()
+  +'<div class="ll-knop noprint">'+(K.length?'<button type="button" class="ll-2" data-a="uitalles">Alle kaarten overdragen</button>':'')
+  +'<button type="button" class="ll-2" data-a="inlezen">Kaarten inlezen</button><input type="file" id="llIn" accept=".json,application/json" hidden></div>'
+  +'<details class="ll-priv"><summary><b>Privacy en bewaren</b></summary>'
+  +'<p class="note">De kaarten gaan over kinderen en jongeren. Daarom bewaart de app zo weinig mogelijk:</p><ul class="note">'
+  +'<li><b>Wat:</b> alleen voornaam, team, datum, trainer, de beoordelingen en je opmerking. Geen achternaam, geboortedatum of contactgegevens; schrijf die ook niet in de opmerking.</li>'
+  +'<li><b>Wie ziet het:</b> alleen jij. Op dit apparaat, en als je bent ingelogd in je eigen account. De beheerder en andere trainers kunnen je kaarten niet zien.</li>'
+  +'<li><b>Hoe lang:</b> kaarten van dit en het vorige seizoen (vanaf '+esc(nlDatum(bewaarVanaf()))+'). Oudere kaarten worden automatisch gewist.</li>'
+  +'<li><b>Wissen:</b> per kaart met Verwijderen, of alles online via Home &gt; Mijn account &gt; Mijn online gegevens wissen.</li>'
+  +'<li><b>Overdragen:</b> gaat een speler naar een andere trainer? Kies Overdragen bij de speler en stuur het bestand alleen naar die trainer, niet in een groepsapp. De nieuwe trainer kiest Kaarten inlezen. Bespreek de kaart gerust met de speler of de ouders.</li>'
+  +'</ul></details>';
+}
+// overdragen: kaarten als bestand (alleen wat ook op de kaart staat) en inlezen bij een andere trainer
+function downloadKaarten(L,naam){
+ const blob=new Blob([JSON.stringify({soort:'vvw-spelervolg',versie:1,kaarten:L})],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='spelervolg-'+(naam||'kaarten').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.json';
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+const SCW=new Set(['++','+','0','-','--']);
+function schoon(k){
+ if(!k||typeof k!=='object'||typeof k.id!=='string'||!/^[\w-]{1,40}$/.test(k.id))return null;
+ const t=(v,n)=>String(v==null?'':v).slice(0,n),o={id:k.id,niv:t(k.niv,20),naam:t(k.naam,40),team:t(k.team,40),datum:/^\d{4}-\d\d-\d\d$/.test(k.datum||'')?k.datum:vandaag(),trainer:t(k.trainer,40),s:{},o:{},opm:t(k.opm,1000),t:+k.t||Date.now()};
+ if(k.s&&typeof k.s==='object')Object.keys(k.s).slice(0,200).forEach(q=>{if(SCW.has(k.s[q]))o.s[t(q,300)]=k.s[q];});
+ if(k.o&&typeof k.o==='object')Object.keys(k.o).slice(0,200).forEach(q=>{o.o[t(q,300)]=t(k.o[q],200);});
+ return o.naam?o:null;
+}
+async function inlezen(f){
+ let L=[];try{const j=JSON.parse(await f.text());L=(j&&j.soort==='vvw-spelervolg'&&Array.isArray(j.kaarten)?j.kaarten:[]).map(schoon).filter(Boolean);}catch(e){L=[];}
+ if(!L.length){status='Dit bestand bevat geen spelervolgkaarten.';teken();return;}
+ const voor=K.length;K=samen(K,L);zet(K);const n=K.length-voor;
+ status='';teken();try{if(typeof toast==='function')toast(n>0?n+(n===1?' kaart ingelezen':' kaarten ingelezen'):'Deze kaarten stonden er al (of zijn ouder dan de bewaartermijn)');}catch(e){}
+ if(uid)await bewaarOnline();
 }
 function koppel(v,n){
  const q=s=>v.querySelector(s);
@@ -291,6 +229,10 @@ function koppel(v,n){
  v.querySelectorAll('[data-vgk]').forEach(b=>b.onclick=()=>{const id=b.dataset.vgk;vg.ids.has(id)?vg.ids.delete(id):vg.ids.add(id);teken();});
  if(q('[data-a="vgsluit"]'))q('[data-a="vgsluit"]').onclick=()=>{vg=null;teken();};
  if(q('[data-a="vgprint"]'))q('[data-a="vgprint"]').onclick=()=>{const d=vgData();printHtml('<h2>Vooruitgang '+esc(vg.sp)+'</h2>'+vgTabel(d)+'<p style="font-size:12px">++ prima · + goed · 0 voldoende · - aandachtspunt · -- nog onvoldoende · &#9650; beter · &#9660; minder · = gelijk (eerste t.o.v. laatste kaart)</p>');};
+ v.querySelectorAll('[data-uit]').forEach(b=>b.onclick=e=>{e.preventDefault();const L=K.filter(k=>spSleutel(k)===b.dataset.uit);if(L.length)downloadKaarten(L,b.dataset.uit);});
+ if(q('[data-a="uitalles"]'))q('[data-a="uitalles"]').onclick=()=>downloadKaarten(K,'alle-kaarten');
+ if(q('[data-a="inlezen"]'))q('[data-a="inlezen"]').onclick=()=>{const i=$('llIn');if(i){i.value='';i.click();}};
+ if($('llIn'))$('llIn').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)inlezen(f);};
  v.querySelectorAll('details[data-sp]').forEach(d=>d.ontoggle=()=>{d.open?openSp.add(d.dataset.sp):openSp.delete(d.dataset.sp);});
  v.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{
   const k=K.find(x=>x.id===b.dataset.id);if(!k)return;const nv=N.find(x=>x.id===k.niv)||n;
@@ -302,6 +244,7 @@ function koppel(v,n){
 }
 function teken(){
  const v=$('v_leerlijn');if(!v)return;css();
+ if(!N.length){v.innerHTML='<div class="ll"><h2>Leerlijn</h2><div class="card"><p>'+({laden:'De Leerlijn wordt geladen&hellip;',leeg:'De Leerlijn staat nog niet online. De beheerder zet hem klaar.',geen:'Je hebt (nog) geen toegang tot de Leerlijn. Vraag de beheerder je als officiële trainer aan te wijzen.'}[nStatus]||'De Leerlijn laden lukt nu niet. Controleer je internet en probeer het opnieuw.')+'</p></div></div>';return;}
  const n=N.find(x=>x.id===cur)||N[0];cur=n.id;
  v.innerHTML='<div class="ll"><h2>Leerlijn</h2><p class="note">Wat leren spelers op welk niveau? Kies een niveau. Samengevat in eigen woorden uit de Nevobo-handleiding voor technisch beleid, de Skills Matrix van Volleyball Canada en de FIVB Coaches Manual.</p>'
   +'<div class="ll-niv" role="tablist">'+N.map(x=>'<button type="button" role="tab" data-ll="'+x.id+'" aria-selected="'+(x.id===n.id)+'" class="'+(x.id===n.id?'on':'')+'">'+esc(x.kort)+'</button>').join('')+'</div>'
@@ -328,7 +271,7 @@ function printHtml(html){
  window.addEventListener('afterprint',weg);window.print();setTimeout(weg,1500);
 }
 // alleen voor officiële trainers en de beheerder (rol wordt bij inloggen opgehaald in account.js).
-// De teksten staan in de openbare code; de spelervolgkaarten online zijn beschermd door de Firestore-regels.
+// De teksten en de spelervolgkaarten online zijn beschermd door de Firestore-regels; deze vlag regelt alleen de weergave.
 const magIk=()=>{try{return !!localStorage.getItem('vvw.rol');}catch(e){return false;}};
 let zichtbaar=false;
 function dicht(){
@@ -340,8 +283,7 @@ function dicht(){
   +'<div class="row"><button type="button" data-a="home">Naar Home</button></div></div></div>';
  v.querySelector('[data-a="home"]').onclick=()=>{setView('home');scrollTo(0,0);};
 }
-window.leerlijnView=function(aan){zichtbaar=aan;if(!aan)return;if(!magIk()){dicht();return;}K=samen(lees(),[]);teken();online();};
+window.leerlijnView=function(aan){zichtbaar=aan;if(!aan)return;if(!magIk()){dicht();return;}K=samen(lees(),[]);teken();laadN();online();};
 // na inloggen, uitloggen of een nieuwe rol: Home en (als die openstaat) de Leerlijn opnieuw tekenen
 window.leerlijnRol=function(){try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}if(zichtbaar)window.leerlijnView(true);};
-window.LEERLIJN=N;
 })();
