@@ -18,7 +18,7 @@ const melding=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};
 const nieuwId=()=>{let id;const L=get();do{id='e'+Array.from({length:5},()=>'0123456789abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random()*36)]).join('');}while(L.some(o=>o.id===id));return id;};
 
 // ---------- vaste lijsten ----------
-const SBLOK=['wu','insp','tech','spel','zes','eind'],SBNAAM=['Warming-up','Inspelen','Techniek','Spelsituatie','6 tegen 6 op het thema','Eindspel'];
+const SBLOK=['wu','insp','tech','spel','zes','eind'],SBNAAM=['Warming-up','Inspelen','Techniek','Spelsituatie','6 tegen 6','Wedstrijdvorm'];
 const STHEMA={warming:'Warming-up',inspelen:'Inspelen',sideout:'5-1 side-out',service:'Service en pass',aanval:'Aanval',blok:'Blok en blokverdediging',verdediging:'Veldverdediging',transitie:'Transitie'};
 const MBNAAM=['Warming-up','Kern 1','Kern 2','Eindspel'];
 const MLL={aanvallen:'Aanvallen',blokkeren:'Blokkeren',bovenhands:'Bovenhands spelen',onderarms:'Onderarms spelen',serveren:'Serveren',verdedigen:'Verdedigen',tactiek_ind:'Tactiek individueel',tactiek_team:'Tactiek team',warming:'Warming-up / fysiek'};
@@ -76,7 +76,7 @@ function eigenAa(o){const a=o.aandacht||[];if(!o.van||!a.length)return a;const d
  const org=new Set(((d&&d.aandacht)||(x&&x.a)||[]).map(v=>Array.isArray(v)?v.join(': '):String(v)));return a.filter(v=>!org.has(v));}
 function senObj(o){const p=o.p||[],geenTek=!p.some(q=>!isPion(q)),need=Math.max(1,p.filter(q=>!isTrainer(q)&&!isPion(q)).length);
  let bal=pad5(o.bal);if(!bal.length){const f=p.find(q=>!isPion(q));const v=f?f[2][0]:[280,500];bal=[v,v,v,v,v];}
- return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],min:o.min,opzet:o.opzet||'',doel:'',stappen:o.stappen||[],aandacht:eigenAa(o),variatie:'',geenTek,
+ return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],th:Array.isArray(o.th)?o.th.slice():[],min:o.min,opzet:o.opzet||'',doel:'',stappen:o.stappen||[],aandacht:eigenAa(o),variatie:'',geenTek,
   p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,eigen:!o.club,club:!!o.club,door_naam:o.door_naam||'',vast:!o.door};}
 // clubbibliotheek: door de beheerder goedgekeurde oefeningen van andere trainers (id c + 5 tekens), kopie in localStorage 'vvw.club'
 const CKEY='vvw.club';
@@ -164,7 +164,7 @@ function open(ctx){
  ensure();ctx=ctx||{};const soort=ctx.soort==='mini'?'mini':'sen';let o=null,nieuw=true;
  if(ctx.id){o=get().find(x=>x.id===ctx.id);if(o){o=JSON.parse(JSON.stringify(o));o.aandacht=eigenAa(o);o.doel='';nieuw=false;}}
  if(!o&&ctx.data){o=ctx.data;o.id='';o.soort=soort;}
- if(!o){o={id:'',soort,t:'',min:10,blok:soort==='sen'?SBLOK[Math.max(0,ctx.b||0)]:Math.max(0,ctx.b||0),thema:[],ll:'',lvl:0,opzet:'',doel:'',stappen:[],aandacht:[],variatie:'',p:[],bal:[],door:false};
+ if(!o){o={id:'',soort,t:'',min:10,blok:soort==='sen'?SBLOK[Math.max(0,ctx.b||0)]:Math.max(0,ctx.b||0),thema:[],th:ctx.th?[ctx.th]:[],ll:'',lvl:0,opzet:'',doel:'',stappen:[],aandacht:[],variatie:'',p:[],bal:[],door:false};
   if(soort==='mini'){o.lvl=(typeof S!=='undefined'&&S.lvl)||0;o.ll=['warming','onderarms','bovenhands','tactiek_team'][Math.max(0,Math.min(3,ctx.b||0))];}
   if(ctx.van)vanaf(o,ctx.van);}
  if(soort==='sen'&&typeof o.blok!=='string')o.blok=SBLOK[0];
@@ -177,7 +177,7 @@ function vanaf(o,id){
  const eo=alle().find(x=>x.id===id);
  if(eo){const c=JSON.parse(JSON.stringify(eo));['id','tijd','club','door_naam','van'].forEach(k=>delete c[k]);Object.assign(o,c,{t:kort(eo.t+' (eigen versie)',80),doel:''});o.van=id;return;}
  if(o.soort==='sen'){const d=(window.SEN||[]).find(x=>x.id===id);if(!d)return;
-  Object.assign(o,{t:kort(d.t+' (eigen versie)',80),min:d.min,blok:d.blok,thema:d.thema.slice(),opzet:d.opzet||'',doel:'',stappen:(d.stappen||[]).slice(),aandacht:[],variatie:'',
+  Object.assign(o,{t:kort(d.t+' (eigen versie)',80),min:d.min,blok:d.blok,thema:d.thema.slice(),th:(d.th||[]).slice(),opzet:d.opzet||'',doel:'',stappen:(d.stappen||[]).slice(),aandacht:[],variatie:'',
    p:d.p.map(q=>[q[0],q[1],(q[2].length>=4?q[2].slice(0,4):q[2].concat(Array(4).fill(q[2][q[2].length-1])).slice(0,4)).map(v=>v.slice())]),bal:(d.bal||[]).slice(0,5).map(v=>v.slice()),door:!d.vast&&!d.allen&&!['zes','eind'].includes(d.blok)});o.van=id;return;}
  const x=(window.VWX||{})[id];if(!x)return;const a=window.eigenMini&&typeof D!=='undefined'?D.find(r=>r[3]===id):null;
  Object.assign(o,{t:kort((x.t||(a&&a[1])||'Oefening')+' (eigen versie)',80),min:x.min||(a&&a[2])||10,ll:x.c||(a&&a[5])||o.ll,lvl:x.l||o.lvl,opzet:x.i||'',stappen:(x.u||[]).map(String).slice(0,12),aandacht:[],
@@ -202,11 +202,11 @@ function velden(){
    +'<div><label class="t" for="eg_ll">Leerlijn</label><select id="eg_ll" onchange="eigen.zet(\'ll\',this.value)">'+Object.entries(MLL).map(([k,n])=>'<option value="'+k+'"'+(o.ll===k?' selected':'')+'>'+n+'</option>').join('')+'</select></div></div>';
  }else{
   blok='<select id="eg_b" onchange="eigen.zet(\'blok\',this.value)">'+SBLOK.map((k,i)=>'<option value="'+k+'"'+(o.blok===k?' selected':'')+'>'+SBNAAM[i]+'</option>').join('')+'</select>';
-  extra='<label class="t">Thema</label><div>'+Object.entries(STHEMA).map(([k,n])=>'<label class="chk"><input type="checkbox" '+(o.thema.includes(k)?'checked ':'')+'onchange="eigen.thema(\''+k+'\',this.checked)">'+n+'</label>').join('')+'</div>';
+  if(!Array.isArray(o.th))o.th=[];extra='<label class="t">Thema\'s <span class="note">(waar vind je hem terug bij het kiezen)</span></label><div>'+Object.entries(window.SENTHN||STHEMA).map(([k,n])=>'<label class="chk"><input type="checkbox" '+(o.th.includes(k)?'checked ':'')+'onchange="eigen.thema(\''+k+'\',this.checked)">'+n+'</label>').join('')+'</div>';
  }
  const sug=suggesties();
  return '<div><label class="t" for="eg_t">Naam van de oefening</label><input type="text" id="eg_t" maxlength="80" value="'+esc(o.t)+'" placeholder="Bijv. Passen op doel met wissel" oninput="eigen.tekst(\'t\',this.value)">'
-  +'<div class="two"><div><label class="t">Duur</label>'+min+'</div><div><label class="t" for="eg_b">Blok</label>'+blok+'</div></div>'+extra
+  +'<div class="two"><div><label class="t">Duur</label>'+min+'</div><div><label class="t" for="eg_b">'+(E.mini?'Blok':'Soort oefening')+'</label>'+blok+'</div></div>'+extra
   +'<label class="t" for="eg_op">Korte uitleg (opzet)</label><textarea id="eg_op" maxlength="600" placeholder="Wat is de opstelling en wat doen de spelers?" oninput="eigen.tekst(\'opzet\',this.value)">'+esc(o.opzet)+'</textarea>'
   +'<label class="t" for="eg_st">Verloop, één stap per regel <span class="note">(stap 1 t/m 4 komen onder de animatie)</span></label><textarea id="eg_st" rows="4" maxlength="1200" placeholder="Trainer gooit de bal naar A1&#10;A1 passt naar de spelverdeler&#10;SV zet op naar A2&#10;A2 slaat over het net" oninput="eigen.tekst(\'stappen\',this.value)">'+esc(o.stappen.join('\n'))+'</textarea>'
   +'<label class="t" for="eg_aa">Aandachtspunten, één per regel</label><textarea id="eg_aa" rows="3" maxlength="900" oninput="eigen.tekst(\'aandacht\',this.value)">'+esc(o.aandacht.join('\n'))+'</textarea>'
@@ -257,7 +257,7 @@ function simpel(){
   +'<textarea id="eg_st" rows="4" maxlength="1200" placeholder="Trainer gooit de bal over het net&#10;Speler passt naar de spelverdeler&#10;Spelverdeler zet op, speler slaat" oninput="eigen.simpelTekst(this.value)">'+esc(tekst)+'</textarea>'
   +'<label class="t"><b class="nr">3</b> Kies een tekening <span class="note">De animatie komt vanzelf in de training</span></label><div class="tiles">'+tg+'</div>'
   +'<label class="t">Duur</label><div class="rw">'+[5,10,15,20].map(m=>'<button type="button" class="'+(o.min===m?'on':'')+'" onclick="eigen.zetS(\'min\','+m+')">'+m+' min</button>').join('')+'</div>'
-  +'<button type="button" class="meer" onclick="eigen.meer()">Meer aanpassen <span>blok, thema, aandachtspunten, spelers verslepen</span></button>'
+  +'<button type="button" class="meer" onclick="eigen.meer()">Meer aanpassen <span>soort, thema\'s, aandachtspunten, spelers verslepen</span></button>'
   +'</div>';
 }
 // thema of leerlijn raden uit de tekst (alleen als de trainer het niet zelf koos)
@@ -315,7 +315,7 @@ function plekVrij(k){const own=k==='O'?[280,170]:k==='T'?[280,620]:k==='PN'?[280
 const api={
  open,
  zet(k,v){if(!E)return;E.o[k]=v;if(k==='ll')E.llGezet=true;if(k==='min'||k==='ll'||k==='lvl'||k==='blok'){const f=$('eigDlg').querySelector('.eb>div');if(f){const t=document.createElement('div');t.innerHTML=velden();f.replaceWith(t.firstChild);}}},
- thema(k,on){if(!E)return;const t=new Set(E.o.thema);on?t.add(k):t.delete(k);E.o.thema=[...t];E.sugOff=0;const s=$('eg_sug'),f=$('eigDlg').querySelector('.eb>div');if(f){const sc=f.scrollTop;const t2=document.createElement('div');t2.innerHTML=velden();f.replaceWith(t2.firstChild);}},
+ thema(k,on){if(!E)return;if(!Array.isArray(E.o.th))E.o.th=[];const t=new Set(E.o.th);on?t.add(k):t.delete(k);E.o.th=[...t];E.sugOff=0;const s=$('eg_sug'),f=$('eigDlg').querySelector('.eb>div');if(f){const sc=f.scrollTop;const t2=document.createElement('div');t2.innerHTML=velden();f.replaceWith(t2.firstChild);}},
  tekst(k,v){if(!E)return;E.o[k]=k==='stappen'||k==='aandacht'?lines(v):v;},
  voegAa(a){if(!E)return;E.o.aandacht=E.o.aandacht.concat([a]).slice(0,12);const t=$('eg_aa');if(t)t.value=E.o.aandacht.join('\n');const s=$('eg_sug');if(s){const n=document.createElement('div');n.innerHTML=velden();const ns=n.querySelector('#eg_sug');if(ns)s.replaceWith(ns);else s.remove();}},
  andere(){if(!E)return;E.sugOff=(E.sugOff||0)+5;const s=$('eg_sug');if(s){const n=document.createElement('div');n.innerHTML=velden();const ns=n.querySelector('#eg_sug');if(ns)s.replaceWith(ns);}},
@@ -362,13 +362,13 @@ function wis(btn){
 // De hele oefening zit in de link (geen server nodig): naam, duur, blok, thema of leerlijn, teksten en de opstelling.
 const b64=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
-function pak(o){return b64(JSON.stringify({v:1,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:o.aandacht,va:o.variatie,dr:o.door?1:0,p:o.p,bl:o.bal}));}
+function pak(o){return b64(JSON.stringify({v:1,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,t2:o.th,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:o.aandacht,va:o.variatie,dr:o.door?1:0,p:o.p,bl:o.bal}));}
 function uitpak(c){const x=JSON.parse(unb64(c));if(!x||x.v!==1)return null;const n=v=>Array.isArray(v)&&v.length===2&&v.every(z=>typeof z==='number'&&isFinite(z))?[Math.max(0,Math.min(560,Math.round(v[0]))),Math.max(0,Math.min(680,Math.round(v[1])))]:null;
  const soort=x.s==='mini'?'mini':'sen',txt=(v,k)=>kort(typeof v==='string'?v:'',k),lst=v=>(Array.isArray(v)?v:[]).filter(z=>typeof z==='string').map(z=>kort(z,300)).slice(0,12);
  const p=(Array.isArray(x.p)?x.p:[]).slice(0,24).map(q=>{if(!Array.isArray(q)||typeof q[0]!=='string'||!Array.isArray(q[2]))return null;const pos=q[2].map(n).filter(Boolean);if(pos.length!==4)return null;
   const kl=Object.values(SOORT).map(z=>z.k).includes(q[1])?q[1]:'#ffcc00';return [q[0].replace(/[^A-Za-z0-9]/g,'').slice(0,4)||'A',kl,pos];}).filter(Boolean);
  return {soort,t:txt(x.t,80),min:Math.max(1,Math.min(60,+x.m||10)),blok:soort==='sen'?(SBLOK.includes(x.b)?x.b:'tech'):Math.max(0,Math.min(3,+x.b||0)),
-  thema:lst(x.th).filter(k=>STHEMA[k]),ll:MLL[x.ll]?x.ll:'warming',lvl:Math.max(0,Math.min(5,+x.l||0)),opzet:txt(x.op,600),doel:'',stappen:lst(x.st),aandacht:lst(x.aa),variatie:txt(x.va,300),door:!!x.dr,p,bal:(Array.isArray(x.bl)?x.bl:[]).map(n).filter(Boolean).slice(0,5)};}
+  thema:lst(x.th).filter(k=>STHEMA[k]),th:lst(x.t2).filter(k=>(window.SENTHN||{})[k]),ll:MLL[x.ll]?x.ll:'warming',lvl:Math.max(0,Math.min(5,+x.l||0)),opzet:txt(x.op,600),doel:'',stappen:lst(x.st),aandacht:lst(x.aa),variatie:txt(x.va,300),door:!!x.dr,p,bal:(Array.isArray(x.bl)?x.bl:[]).map(n).filter(Boolean).slice(0,5)};}
 function deel(){
  if(!E)return;const o=E.o;if(!kort(o.t,80)){melding('Geef de oefening eerst een naam');return;}o.soort=E.soort;
  const url=location.origin+location.pathname+'#eigen='+pak(o),tekst='Oefening "'+o.t+'" uit de trainersapp van VV Woudenberg. Open de link om hem te bekijken en te bewaren:';

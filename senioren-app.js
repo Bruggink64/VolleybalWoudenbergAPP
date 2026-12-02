@@ -9,7 +9,12 @@ const BLEN=[10,10,20,20,20,10];
 const ROL={sv:'Spelverdeler',dia:'Diagonaal',pl:'Buitenspeler (passer-loper)',mid:'Midden',lib:'Libero'};
 const AFK={sv:'SV',dia:'DIA',pl:'PL',mid:'MID',lib:'LIB'};
 const ROLV=Object.keys(ROL),ROLMAX={sv:3,dia:3,pl:6,mid:4,lib:2};
-const T={th:['all','all','all','all','all','all'],n:12,slots:[],pins:new Set(),built:false,pm:false,R:{sv:1,dia:1,pl:2,mid:2,lib:1}};
+// Training = vrije lijst oefeningen (1 t/m bijv. 7). Elke regel heeft een thema (senioren-themas.js), een oefening en minuten.
+const TN=window.SENTHN||{},TK=window.SENTHK||Object.keys(TN),TOT=90;
+const thOf=d=>d.th&&d.th.length?d.th:(d.th=window.senThVan?window.senThVan(d):[]);
+// standaard opbouw: 7 oefeningen, samen 90 minuten
+const OPB=[['wu',10],['insp',10],['tech',20],['sideout',15],['rally',15],['wed',15],['cool',5]];
+const T={items:[],n:12,built:false,pm:false,R:{sv:1,dia:1,pl:2,mid:2,lib:1}};
 const NMIN=4,NMAX=12;
 const rsum=R=>ROLV.reduce((a,k)=>a+R[k],0);
 // standaardgroep bij n spelers: eerst een volledige zeshoek, daarna aanvullen
@@ -19,7 +24,6 @@ function defR(n){const R={sv:0,dia:0,pl:0,mid:0,lib:0},o=['sv','pl','mid','lib',
 const byId=new Map(SEN.map(d=>[d.id,d]));
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 
-// Oefeningen voor blok b: eerst passend bij thema en spelersaantal, anders ruimer
 // Wat ontbreekt er in de groep voor deze oefening? sv en mid zijn vast; diagonaal en libero kan een passer-loper overnemen
 const RQ=new Map();
 function reqOf(d){if(RQ.has(d.id))return RQ.get(d.id);const q=Object.assign({},d.rol||{});
@@ -40,25 +44,21 @@ const okR=d=>!ontbreekt(d).hard.length;
 // Past de oefening bij het aantal spelers? Niet te veel spelers in de rij: hooguit een derde van de groep (minimaal 2)
 const maxRij=()=>Math.max(2,Math.round(T.n/3));
 const okF=d=>{const v=verdeling(d);return !v.kort&&v.rij<=maxRij();};
-function pool(b){
- const all=SEN.filter(d=>d.blok===BLOK[b]&&!d.eigen),th=T.th[b]; // eigen oefeningen (eigen.js) alleen via Kies zelf
- const okN=all.filter(d=>d.need<=T.n),okT=d=>th==='all'||d.thema.includes(th),R=d=>!T.pm||okR(d);
- // van streng naar ruim: posities, thema en aantal spelers; de eerste stap met oefeningen wint
- const stap=[[R,okT,okF],[R,okT],[R,okF],[R],[okT,okF],[okT],[okF],[]];
- for(const fs of stap){const x=okN.filter(d=>fs.every(f=>f(d)));if(x.length)return x;}
- const t=all.filter(okT);return t.length?t:all;
+// Oefeningen voor thema th: eerst passend bij posities en spelersaantal, anders ruimer
+function pool(th){
+ const all=SEN.filter(d=>!d.eigen&&(th==='all'||thOf(d).includes(th))); // eigen oefeningen (eigen.js) alleen via Kies zelf
+ const okN=all.filter(d=>d.need<=T.n),eerst=d=>thOf(d)[0]===th,R=d=>!T.pm||okR(d);
+ // van streng naar ruim: posities, hoofdthema en aantal spelers; de eerste stap met oefeningen wint
+ const stap=[[R,okF,eerst],[R,okF],[R],[okF],[]];
+ for(const fs of stap){const x=okN.filter(d=>fs.every(f=>f(d)));if(x.length>=(fs.includes(eerst)?3:1))return x;}
+ return all.length?all:SEN.filter(d=>!d.eigen);
 }
-function fill(b,used,keep){
- const items=keep.slice();let sum=items.reduce((a,d)=>a+d.min,0);
- let p=pool(b).filter(d=>!used.has(d.id));
- while(p.length&&sum<BLEN[b]-2&&items.length<3){const d=rnd(p);items.push(d);used.add(d.id);sum+=d.min;p=p.filter(x=>x!==d);}
- return items;
-}
-function gen(){
- const u=new Set(),keep=BLOK.map((_,b)=>(T.slots[b]||[]).filter(d=>T.pins.has(d.id)));
- T.pins=new Set(keep.flat().map(d=>d.id));keep.flat().forEach(d=>u.add(d.id));
- T.slots=BLOK.map((_,b)=>fill(b,u,keep[b]));render();
-}
+const used=()=>new Set(T.items.filter(it=>it.d).map(it=>it.d.id));
+function kies(th,u){const p=pool(th).filter(d=>!u.has(d.id));return p.length?rnd(p):null;}
+// Vul automatisch: elke regel die niet is vastgezet krijgt een (nieuwe) oefening uit zijn thema
+function gen(){const u=new Set(T.items.filter(it=>it.pin&&it.d).map(it=>it.d.id));
+ T.items.forEach(it=>{if(it.pin&&it.d)return;const d=kies(it.th,u);it.d=d;if(d)u.add(d.id);});render();}
+function opbouw(L){T.items=L.map(([th,min])=>({th,min,d:null,pin:false}));gen();}
 // Hoe de spelers verdeeld worden: in de oefening, dubbel (2 groepen) of in de rij
 const team=d=>d.blok==='zes'||d.blok==='eind';
 function verdeling(d){
@@ -238,7 +238,6 @@ function rolTaken(d){
  if(!rs.length||!ROLT[th])return '';
  return '<h4>Opdracht per positie</h4><ul>'+ROLV.filter(k=>rs.includes(k)).map(k=>'<li><b>'+ROL[k]+':</b> '+esc(ROLT[th][k])+'</li>').join('')+'</ul>';
 }
-const THOPT=v=>'<option value="all">Gemengd</option>'+Object.entries(THEMA).map(([k,n])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+n+'</option>').join('');
 const ul=a=>'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
 // Spelecht (FIVB/USA Volleyball): met tegenstander, de bal gaat over het net, of een spelvorm (spelsituatie, 6 tegen 6, eindspel)
 function spelecht(d){if(['spel','zes','eind'].includes(d.blok))return true;if(d.zb)return false;
@@ -250,57 +249,108 @@ function detail(d,open){
   +(d.aandacht.length?'<h4>Aandachtspunten</h4>'+ul(d.aandacht):'')+rolTaken(d)
   +(d.variatie?'<details'+(open?' open':'')+'><summary>Variatie</summary><p>'+esc(d.variatie)+'</p></details>':'')+'</div>';
 }
-function chips(d){const v=verdeling(d);return (d.eigen?'<span class="chip eig">eigen oefening</span>':d.club?'<span class="chip clb" title="Gedeeld door '+esc(d.door_naam||'een trainer')+', goedgekeurd door de beheerder">cluboefening'+(d.door_naam?' van '+esc(d.door_naam):'')+'</span>':'')+'<span class="chip">± '+d.min+' min</span>'+(d.geenTek?'':'<span class="chip'+(v.kort?' warn':'')+'">'+(team(d)?'vanaf 4 spelers':d.allen?'vanaf '+d.need+' spelers':d.need+' spelers per groep')+'</span>')+(d.zb?'<span class="chip">zonder bal</span>':'')+(spelecht(d)?'<span class="chip" title="Met net, tegenstander en de volgorde van het spel: wat je hier leert gebruik je direct in de wedstrijd.">spelecht</span>':'')+Object.entries(reqOf(d)||{}).map(([k,c])=>'<span class="chip">'+ROL[k].toLowerCase()+(c>1?' ×'+c:'')+'</span>').join('')+d.thema.map(t=>'<span class="chip">'+esc(THEMA[t])+'</span>').join('');}
+function chips(d){const v=verdeling(d);return (d.eigen?'<span class="chip eig">eigen oefening</span>':d.club?'<span class="chip clb" title="Gedeeld door '+esc(d.door_naam||'een trainer')+', goedgekeurd door de beheerder">cluboefening'+(d.door_naam?' van '+esc(d.door_naam):'')+'</span>':'')+'<span class="chip">± '+d.min+' min</span>'+(d.geenTek?'':'<span class="chip'+(v.kort?' warn':'')+'">'+(team(d)?'vanaf 4 spelers':d.allen?'vanaf '+d.need+' spelers':d.need+' spelers per groep')+'</span>')+(d.zb?'<span class="chip">zonder bal</span>':'')+(spelecht(d)?'<span class="chip" title="Met net, tegenstander en de volgorde van het spel: wat je hier leert gebruik je direct in de wedstrijd.">spelecht</span>':'')+Object.entries(reqOf(d)||{}).map(([k,c])=>'<span class="chip">'+ROL[k].toLowerCase()+(c>1?' ×'+c:'')+'</span>').join('')+thOf(d).map(t=>'<span class="chip">'+esc(TN[t]||t)+'</span>').join('');}
+const THOPT=v=>TK.map(k=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+esc(TN[k])+'</option>').join('');
+const totaal=()=>T.items.reduce((a,it)=>a+it.min,0);
+function teller(){const t=totaal(),r=TOT-t;
+ return '<div class="stot noprint'+(r<0?' over':'')+'" role="status"><b>'+t+' van '+TOT+' minuten</b><span>'+(r>0?'nog '+r+' min over':r<0?(-r)+' min te veel':'precies goed')+'</span><i style="width:'+Math.min(100,t/TOT*100).toFixed(1)+'%"></i></div>';}
+function kaart(it,i){const d=it.d;
+ if(!d)return '<button class="noprint add" onclick="senPick('+i+')">Kies een oefening voor '+esc((TN[it.th]||'').toLowerCase())+'</button>';
+ return '<div class="dr'+(it.pin?' pin':'')+'" data-oid="'+esc(d.id)+'"><div class="dh"><h3>'+esc(d.t)+'</h3><div class="tools noprint">'
+  +'<button class="'+(it.pin?'on':'')+'" aria-pressed="'+it.pin+'" onclick="senPin('+i+')">'+(it.pin?'Vastgezet':'Vastzetten')+'</button>'
+  +'<button onclick="senSwap('+i+')">Wissel</button><button onclick="senPick('+i+')">Kies zelf</button>'
+  +(d.eigen?'<button onclick="eigen.open({soort:\'sen\',id:\''+d.id+'\'})">Bewerk</button>':'<button title="Maak een eigen oefening op basis van deze" onclick="eigen.open({soort:\'sen\',th:\''+it.th+'\',b:'+bOf(it.th)+',i:'+i+',van:\''+d.id+'\'})">Eigen versie</button>')
+  +(i>0?'<button onclick="senMv('+i+',-1)">Eerder</button>':'')+(i<T.items.length-1?'<button onclick="senMv('+i+',1)">Later</button>':'')
+  +'<button aria-label="Verwijder '+esc(d.t)+'" onclick="senDel('+i+')">Verwijder</button></div></div>'
+  +'<div class="meta">'+chips(d)+'</div><div class="body"><div>'+badge(d)+(d.p.length?stpWrap(d,anim(d)):'<p class="note">Geen tekening nodig: zie de uitleg.</p>')+(d.geenTek?'':(d.eb?LEGS.replace('</span><span><i style="background:#ffcc00">','</span><span><i style="background:#ffd60a;box-shadow:inset 0 0 0 2px #fff;transform:scale(.8)"></i>extra bal in de hand</span><span><i style="background:#ffcc00">'):LEGS)+(T.pm?LEGP:''))+'</div><div>'+(d.geenTek?'':'<p class="plan">'+esc(plan(d))+'</p>')+detail(d,false)+'</div></div></div>';}
 function render(){
  let t0=0;
- $('s_out').innerHTML=T.slots.map((items,b)=>{const start=t0,len=BLEN[b],sum=items.reduce((a,d)=>a+d.min,0);t0+=len;
-  return '<section class="blk"><div class="tm" title="Start na '+start+' minuten"><div>'+start+'<small>min</small></div></div><div class="bc"><div class="bh"><h2>'+BNAAM[b]+'</h2><span>'+len+' minuten, ingepland ± '+sum+'</span></div><div class="row noprint bth"><label for="th'+b+'">Thema</label><select id="th'+b+'" onchange="senTh('+b+',this.value)">'+THOPT(T.th[b])+'</select></div>'
-  +(b===0?'<p class="note noprint vveilig">Blessures voorkomen: neem regelmatig een oefening "Blessurepreventie" (enkel, knie, schouder, romp) op in de warming-up, of gebruik het gratis seizoensprogramma van <a href="https://www.volleyveilig.nl/" target="_blank" rel="noopener">VolleyVeilig</a> (Nevobo en VeiligheidNL, ook als app).</p>':'')
-  +items.map((d,i)=>{const pinned=T.pins.has(d.id);return '<div class="dr'+(pinned?' pin':'')+'" data-oid="'+esc(d.id)+'"><div class="dh"><h3>'+esc(d.t)+'</h3><div class="tools noprint">'
-   +'<button class="'+(pinned?'on':'')+'" aria-pressed="'+pinned+'" onclick="senPin(\''+d.id+'\')">'+(pinned?'Vastgezet':'Vastzetten')+'</button>'
-   +'<button onclick="senSwap('+b+','+i+')">Wissel</button><button onclick="senPick('+b+','+i+')">Kies zelf</button>'
-   +(d.eigen?'<button onclick="eigen.open({soort:\'sen\',id:\''+d.id+'\'})">Bewerk</button>':'<button title="Maak een eigen oefening op basis van deze" onclick="eigen.open({soort:\'sen\',b:'+b+',i:'+i+',van:\''+d.id+'\'})">Eigen versie</button>')
-   +'<button aria-label="Verwijder '+esc(d.t)+'" onclick="senDel('+b+','+i+')">Verwijder</button></div></div>'
-   +'<div class="meta">'+chips(d)+'</div><div class="body"><div>'+badge(d)+stpWrap(d,anim(d))+(d.eb?LEGS.replace('</span><span><i style="background:#ffcc00">','</span><span><i style="background:#ffd60a;box-shadow:inset 0 0 0 2px #fff;transform:scale(.8)"></i>extra bal in de hand</span><span><i style="background:#ffcc00">'):LEGS)+(T.pm?LEGP:'')+'</div><div>'+(d.geenTek?'':'<p class="plan">'+esc(plan(d))+'</p>')+detail(d,false)+'</div></div></div>';}).join('')
-  +'<button class="noprint add" onclick="senPick('+b+',-1)">Oefening toevoegen aan '+BNAAM[b].toLowerCase()+'</button></div></section>';}).join('');
- $('s_info').textContent=T.n+' spelers • 90 minuten op 1 veld.';
- $('s_lib').innerHTML=BLOK.map((k,b)=>'<h4>'+BNAAM[b]+'</h4><ul>'+SEN.filter(d=>d.blok===k).map(d=>'<li>'+esc(d.t)+' <span class="note">('+d.thema.map(t=>THEMA[t]).join(', ')+')</span></li>').join('')+'</ul>').join('');
+ $('s_out').innerHTML=teller()+T.items.map((it,i)=>{const start=t0;t0+=it.min;
+  return '<section class="blk" data-i="'+i+'"><div class="tm" title="Start na '+start+' minuten"><div>'+start+'<small>min</small></div></div><div class="bc"><div class="bh"><i class="sgrip noprint" title="Sleep om te verplaatsen" aria-hidden="true">⠿</i><h2>'+(i+1)+'. '+esc(TN[it.th]||'')+'</h2><span>'+it.min+' minuten</span></div>'
+  +'<div class="row noprint bth"><label for="th'+i+'">Thema</label><select id="th'+i+'" onchange="senTh('+i+',this.value)">'+THOPT(it.th)+'</select>'
+  +'<span class="smin"><button aria-label="5 minuten korter" onclick="senMin('+i+',-5)"'+(it.min<=5?' disabled':'')+'>−</button><b>'+it.min+' min</b><button aria-label="5 minuten langer" onclick="senMin('+i+',5)"'+(it.min>=60?' disabled':'')+'>+</button></span></div>'
+  +(it.th==='wu'||it.th==='blessure'?'<p class="note noprint vveilig">Blessures voorkomen: kies regelmatig het thema Blessurepreventie (enkel, knie, schouder, romp), of gebruik het gratis seizoensprogramma van <a href="https://www.volleyveilig.nl/" target="_blank" rel="noopener">VolleyVeilig</a> (Nevobo en VeiligheidNL, ook als app).</p>':'')
+  +kaart(it,i)+'</div></section>';}).join('')
+  +'<button class="noprint add sadd" onclick="senAdd()">+ Oefening toevoegen</button>';
+ $('s_info').textContent=T.n+' spelers • '+T.items.length+' oefeningen • '+totaal()+' van '+TOT+' minuten op 1 veld.';
+ $('s_lib').innerHTML=TK.map(k=>{const L=SEN.filter(d=>thOf(d).includes(k));return L.length?'<h4>'+esc(TN[k])+' ('+L.length+')</h4><ul>'+L.map(d=>'<li>'+esc(d.t)+'</li>').join('')+'</ul>':'';}).join('');
 }
-// eigen oefeningen (eigen.js): registreren, in een blok zetten, bijwerken en weghalen
-window.senReg=d=>byId.set(d.id,d);
+// van welk oud blok is een nieuw thema het meest? (voor eigen oefeningen: wie draait er tegelijk, enz.)
+const bOf=th=>({wu:0,blessure:0,cool:0,insp:1,inspspel:1,wed:4}[th]!=null?{wu:0,blessure:0,cool:0,insp:1,inspspel:1,wed:4}[th]:2);
+// eigen oefeningen (eigen.js): registreren, in de training zetten, bijwerken en weghalen
+window.senReg=d=>{thOf(d);byId.set(d.id,d);};
 window.senEigen={
- plaats(b,i,d){if(!T.built)return;if(i==null||i<0||!T.slots[b][i])T.slots[b].push(d);else{T.pins.delete(T.slots[b][i].id);T.slots[b][i]=d;}render();},
- ververs(){if(!T.built)return;T.slots=T.slots.map(a=>a.map(d=>byId.get(d.id)||d));render();},
- weg(id){byId.delete(id);T.pins.delete(id);if(!T.built)return;T.slots=T.slots.map(a=>a.filter(d=>d.id!==id));render();}
+ plaats(b,i,d){if(!T.built)return;thOf(d);if(i==null||i<0||!T.items[i])T.items.push({th:thOf(d)[0]||'tech',min:rond(d.min),d,pin:false});else{T.items[i].d=d;T.items[i].pin=false;}render();},
+ ververs(){if(!T.built)return;T.items.forEach(it=>{if(it.d)it.d=byId.get(it.d.id)||it.d;});render();},
+ weg(id){byId.delete(id);if(!T.built)return;T.items.forEach(it=>{if(it.d&&it.d.id===id){it.d=null;it.pin=false;}});render();}
 };
-window.senPin=id=>{T.pins.has(id)?T.pins.delete(id):T.pins.add(id);render();};
-window.senDel=(b,i)=>{T.pins.delete(T.slots[b][i].id);T.slots[b].splice(i,1);render();};
-window.senSwap=(b,i)=>{const u=new Set(T.slots.flat().map(d=>d.id)),p=pool(b).filter(d=>!u.has(d.id));
- if(!p.length){toast('Geen andere oefening voor dit blok');return;}
- T.pins.delete(T.slots[b][i].id);T.slots[b][i]=rnd(p);render();};
-let PK=null;
-window.senPick=(b,i)=>{PK={b,i};$('s_pq').value='';$('s_pb').value=String(b);senPickList();$('s_pick').showModal();};
+const rond=m=>Math.max(5,Math.min(60,Math.round((m||10)/5)*5));
+window.senPin=i=>{const it=T.items[i];if(it){it.pin=!it.pin;render();}};
+window.senDel=i=>{T.items.splice(i,1);render();toast('Oefening verwijderd');};
+window.senMv=(i,dl)=>{const j=i+dl;if(j<0||j>=T.items.length)return;const [x]=T.items.splice(i,1);T.items.splice(j,0,x);render();};
+window.senMin=(i,dl)=>{const it=T.items[i];if(!it)return;it.min=Math.max(5,Math.min(60,it.min+dl));render();};
+window.senSwap=i=>{const it=T.items[i],u=used(),d=kies(it.th,u);
+ if(!d){toast('Geen andere oefening in dit thema');return;}it.d=d;it.pin=false;render();};
+// thema van één regel wijzigen: die regel krijgt een oefening uit het nieuwe thema (tenzij de huidige er ook in valt)
+window.senTh=(i,v)=>{const it=T.items[i];it.th=v;if(!it.d||!thOf(it.d).includes(v)){const u=used();if(it.d)u.delete(it.d.id);it.d=kies(v,u);it.pin=false;}render();};
+window.senAdd=()=>{const th='tech',vrij=TOT-totaal();
+ const d=kies(th,used());T.items.push({th,min:vrij>=5?Math.min(rond(d?d.min:10),rond(vrij)):rond(d?d.min:10),d,pin:false});
+ // voor een cooling-down als laatste: de nieuwe oefening ervoor zetten
+ const n=T.items.length;if(n>1&&T.items[n-2].th==='cool'){const x=T.items.pop();T.items.splice(n-2,0,x);}
+ render();toast('Oefening toegevoegd: kies hierboven het thema');};
+// ---------- kiezen uit de lijst: zoeken, thema's (meer tegelijk) en passend bij de groep ----------
+let PK=null;const PKTH=new Set();
+// senPick(i): oefening i kiezen; senPick(i,-1) of senPick(x,-1): nieuwe oefening toevoegen (zoals de suggestie-preview doet)
+window.senPick=(a,b)=>{const i=b===-1?-1:a;PK={i};PKTH.clear();const it=T.items[i];if(it)PKTH.add(it.th);
+ $('s_pq').value='';$('s_pg').checked=false;pkChips();senPickList();$('s_pick').showModal();};
+function pkChips(){$('s_pt').innerHTML='<button type="button" class="'+(PKTH.size?'':'on')+'" onclick="senPkTh(\'\')">Alle thema\'s</button>'+TK.filter(k=>PKTH.has(k)).concat(TK.filter(k=>!PKTH.has(k))).map(k=>'<button type="button" class="'+(PKTH.has(k)?'on':'')+'" aria-pressed="'+PKTH.has(k)+'" onclick="senPkTh(\''+k+'\')">'+esc(TN[k])+'</button>').join('');}
+window.senPkTh=k=>{if(!k)PKTH.clear();else PKTH.has(k)?PKTH.delete(k):PKTH.add(k);pkChips();senPickList();};
 // zoekvelden van een oefening (titel weegt het zwaarst)
-const senVelden=d=>{const l=a=>Array.isArray(a)?a.join(' '):(a||'');return [[5,d.t],[3,(d.thema||[]).map(t=>THEMA[t]||t).join(' ')+' '+(BNAAM[BLOK.indexOf(d.blok)]||'')],[1.5,l(d.doel)],[1.5,l(d.opzet)],[1,l(d.stappen)],[1,l(d.aandacht)],[.8,l(d.variatie)]];};
-window.senPickList=()=>{const q=$('s_pq').value.trim(),bv=$('s_pb').value,alle=bv==='all',b=alle?PK.b:+bv,inT=new Set(T.slots.flat().map(d=>d.id));
- const basis=SEN.filter(d=>alle||d.blok===BLOK[b]).sort((x,y)=>(y.eigen?2:y.club?1:0)-(x.eigen?2:x.club?1:0));
+const senVelden=d=>{const l=a=>Array.isArray(a)?a.join(' '):(a||'');return [[5,d.t],[3,thOf(d).map(t=>TN[t]||t).join(' ')+' '+(d.thema||[]).map(t=>THEMA[t]||t).join(' ')],[1.5,l(d.doel)],[1.5,l(d.opzet)],[1,l(d.stappen)],[1,l(d.aandacht)],[.8,l(d.variatie)]];};
+window.senPickList=()=>{const q=$('s_pq').value.trim(),groep=$('s_pg').checked,inT=used(),it=T.items[PK.i];
+ const basis=SEN.filter(d=>(!PKTH.size||thOf(d).some(t=>PKTH.has(t)))&&(!groep||(d.need<=T.n&&okR(d)&&okF(d))))
+  .sort((x,y)=>(y.eigen?2:y.club?1:0)-(x.eigen?2:x.club?1:0)||(PKTH.has(thOf(y)[0])?1:0)-(PKTH.has(thOf(x)[0])?1:0));
  const res=window.Zoek?Zoek.run(q,basis,senVelden):null;
  const L=res?res.map(r=>r.d):q?basis.filter(d=>d.t.toLowerCase().includes(q.toLowerCase())):basis,HT=new Map((res||[]).map(r=>[r.d,r]));
- $('s_plist').innerHTML=(q?'<p class="note zkn">'+(L.length?L.length+(L.length===1?' oefening':' oefeningen')+' gevonden, beste treffers bovenaan':'')+'</p>':'')+'<button class="pkeig" onclick="$(\'s_pick\').close();eigen.open({soort:\'sen\',b:'+b+',i:'+PK.i+'})">+ Eigen oefening maken voor '+BNAAM[b].toLowerCase()+'</button>'+(L.length?L.map(d=>{const h=HT.get(d);return '<button '+(inT.has(d.id)?'disabled ':'')+'onclick="senTake(\''+d.id+'\')"><b>'+(h?h.titel:esc(d.t))+'</b>'+(h&&h.stukje?'<i class="zk">'+h.stukje+'</i>':'')+'<span>'+(alle?esc(BNAAM[BLOK.indexOf(d.blok)]||'')+', ':'')+(d.eigen?'Mijn oefening, ':d.club?'Club'+(d.door_naam?' ('+esc(d.door_naam)+')':'')+', ':'')+(d.zb?'zonder bal, ':'')+esc(d.thema.map(t=>THEMA[t]).join(', '))+', '+(team(d)?'vanaf 4':d.need)+' spelers, ± '+d.min+' min'+(reqOf(d)?', met '+Object.keys(reqOf(d)).map(k=>ROL[k].toLowerCase()).join(', '):'')+(ontbreekt(d).hard.length?', jouw groep mist een positie':'')+(inT.has(d.id)?', staat al in de training':'')+'</span></button>';}).join(''):'<p class="note">Geen oefening gevonden'+(q?' met alle woorden \u201c'+esc(q)+'\u201d':'')+(alle?'':' in dit blok')+'. Probeer minder of andere woorden'+(alle?'':', of kies Alle blokken')+'.</p>');};
-window.senTake=id=>{const d=byId.get(id),{b,i}=PK;if(i<0)T.slots[b].push(d);else{T.pins.delete(T.slots[b][i].id);T.slots[b][i]=d;}$('s_pick').close();render();};
-function asText(){let t='Training jeugd/senioren (90 min, '+T.n+' spelers'+(T.pm?': '+ROLV.filter(k=>T.R[k]).map(k=>T.R[k]+' '+ROL[k].toLowerCase()).join(', '):'')+')\n',t0=0;
- T.slots.forEach((items,b)=>{t+='\n'+t0+' min – '+BNAAM[b]+' ('+BLEN[b]+' min'+(T.th[b]==='all'?'':', '+THEMA[T.th[b]])+')\n';t0+=BLEN[b];items.forEach(d=>t+='• '+d.t+'\n');});
+ const thNu=it?it.th:[...PKTH][0]||'tech';
+ $('s_plist').innerHTML='<p class="note zkn">'+(L.length?L.length+(L.length===1?' oefening':' oefeningen')+(q?' gevonden, beste treffers bovenaan':''):'')+'</p><button class="pkeig" onclick="$(\'s_pick\').close();eigen.open({soort:\'sen\',th:\''+thNu+'\',b:'+bOf(thNu)+',i:'+PK.i+'})">+ Eigen oefening maken</button>'+(L.length?L.map(d=>{const h=HT.get(d);return '<button '+(inT.has(d.id)?'disabled ':'')+'onclick="senTake(\''+d.id+'\')"><b>'+(h?h.titel:esc(d.t))+'</b>'+(h&&h.stukje?'<i class="zk">'+h.stukje+'</i>':'')+'<span>'+(d.eigen?'Mijn oefening, ':d.club?'Club'+(d.door_naam?' ('+esc(d.door_naam)+')':'')+', ':'')+(d.zb?'zonder bal, ':'')+esc(thOf(d).map(t=>TN[t]).join(', '))+(d.geenTek?'':', '+(team(d)?'vanaf 4':d.need)+' spelers')+', ± '+d.min+' min'+(reqOf(d)?', met '+Object.keys(reqOf(d)).map(k=>ROL[k].toLowerCase()).join(', '):'')+(ontbreekt(d).hard.length?', jouw groep mist een positie':'')+(inT.has(d.id)?', staat al in de training':'')+'</span></button>';}).join(''):'<p class="note">Geen oefening gevonden'+(q?' met alle woorden “'+esc(q)+'”':'')+'. Probeer minder of andere woorden'+(PKTH.size?', of kies Alle thema\'s':'')+(groep?', of zet "past bij mijn groep" uit':'')+'.</p>');};
+window.senTake=id=>{const d=byId.get(id);if(!d||!PK)return;const it=T.items[PK.i];
+ if(!it){const th=[...PKTH].find(k=>thOf(d).includes(k))||thOf(d)[0]||'tech';T.items.push({th,min:rond(d.min),d,pin:false});const n=T.items.length;if(n>1&&T.items[n-2].th==='cool'){const x=T.items.pop();T.items.splice(n-2,0,x);}}
+ else{it.d=d;it.pin=false;if(!thOf(d).includes(it.th))it.th=[...PKTH].find(k=>thOf(d).includes(k))||thOf(d)[0]||it.th;}
+ $('s_pick').close();render();};
+function asText(){let t='Training jeugd/senioren ('+totaal()+' min, '+T.n+' spelers'+(T.pm?': '+ROLV.filter(k=>T.R[k]).map(k=>T.R[k]+' '+ROL[k].toLowerCase()).join(', '):'')+')\n',t0=0;
+ T.items.forEach((it,i)=>{t+='\n'+t0+' min – '+(i+1)+'. '+TN[it.th]+' ('+it.min+' min)\n'+(it.d?'• '+it.d.t+'\n':'');t0+=it.min;});
  return t+'\nVolleybalvereniging Woudenberg trainingsapp';}
 window.senShare=()=>{const t=asText();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Training gekopieerd als tekst'),()=>{const e=$('s_box');e.style.display='';e.value=t;e.select();toast('Selecteer en kopieer de tekst');});};
-const KEY='vvw.senioren.bewaard';
+// ---------- bewaren en laden ----------
+// Nieuw formaat: items [{th,id,min}]. Voor oudere versies van de app (nog in de cache) schrijven we ook slots (6 blokken) mee.
+const KEY='vvw.senioren.bewaard',OBLOK=['wu','insp','tech','spel','zes','eind'];
 function savedUI(){const L=LS.get(KEY,[]);$('s_saved').innerHTML=L.map((s,i)=>'<div class="row"><button style="flex:3" onclick="senLoad('+i+')">'+esc(s.name)+'</button><button aria-label="Verwijder '+esc(s.name)+'" onclick="senForget('+i+')">×</button></div>').join('');if(window.vvwAcc)vvwAcc.ui();}
 window.senSavedUI=()=>{if($('s_saved'))savedUI();};
-window.senSave=()=>{if(!T.slots.flat().length){toast('Deze training is nog leeg');return;}const name=$('s_name').value.trim()||'Training '+new Date().toLocaleDateString('nl-NL');
- const L=LS.get(KEY,[]);L.unshift({name,th:T.th.slice(),n:T.n,pm:T.pm,R:Object.assign({},T.R),slots:T.slots.map(a=>a.map(d=>d.id))});if(LS.set(KEY,L.slice(0,20))){toast(window.vvwAcc&&vvwAcc.aan()?'Training bewaard (ook online)':'Bewaard op dit apparaat');$('s_name').value='';savedUI();if(window.vvwAcc)vvwAcc.bewaard();}else toast('Bewaren lukt niet in deze browser');};
-window.senLoad=i=>{const s=LS.get(KEY,[])[i];if(!s)return;const old=s.slots.length===5;T.th=Array.isArray(s.th)?s.th.slice():BLOK.map(()=>'all');if(old){T.th.splice(1,0,'all');s.slots.splice(1,0,[]);}T.n=Math.max(NMIN,Math.min(NMAX,s.n||12));T.pm=!!s.pm&&!!s.R;if(T.pm){T.R=Object.assign({sv:0,dia:0,pl:0,mid:0,lib:0},s.R);T.n=Math.max(NMIN,Math.min(NMAX,rsum(T.R)));}T.slots=s.slots.map(a=>a.map(id=>byId.get(id)).filter(Boolean));T.pins=new Set();controls();render();toast('Training geladen');};
+window.senSave=()=>{if(!T.items.some(it=>it.d)){toast('Deze training is nog leeg');return;}const name=$('s_name').value.trim()||'Training '+new Date().toLocaleDateString('nl-NL');
+ const slots=OBLOK.map(k=>T.items.filter(it=>it.d&&it.d.blok===k).map(it=>it.d.id));
+ const L=LS.get(KEY,[]);L.unshift({name,v:2,n:T.n,pm:T.pm,R:Object.assign({},T.R),items:T.items.map(it=>({th:it.th,id:it.d?it.d.id:'',min:it.min})),th:OBLOK.map(()=>'all'),slots});if(LS.set(KEY,L.slice(0,20))){toast(window.vvwAcc&&vvwAcc.aan()?'Training bewaard (ook online)':'Bewaard op dit apparaat');$('s_name').value='';savedUI();if(window.vvwAcc)vvwAcc.bewaard();}else toast('Bewaren lukt niet in deze browser');};
+// oude bewaarde training (6 blokken met thema per blok) omzetten naar de vrije lijst
+const OTH={warming:'wu',inspelen:'insp',sideout:'sideout',service:'serve',aanval:'aanval',blok:'blok',verdediging:'vral',transitie:'trans'};
+const OBDEF=['wu','insp','tech','tech','wed','wed'];
+function vanOud(s){const sl=s.slots.slice(),th=Array.isArray(s.th)?s.th.slice():[];if(sl.length===5){sl.splice(1,0,[]);th.splice(1,0,'all');}
+ const out=[];sl.forEach((a,b)=>(a||[]).forEach(id=>{const d=byId.get(id);if(!d)return;const t=thOf(d),pref=[OTH[th[b]],OBDEF[b]].filter(Boolean).find(k=>t.includes(k));
+  out.push({th:pref||t[0]||OBDEF[b]||'tech',d,min:rond(d.min),pin:false});}));return out;}
+window.senLoad=i=>{const s=LS.get(KEY,[])[i];if(!s)return;
+ T.items=Array.isArray(s.items)?s.items.map(x=>({th:TN[x.th]?x.th:'tech',d:byId.get(x.id)||null,min:rond(x.min),pin:false})):vanOud(s);
+ T.n=Math.max(NMIN,Math.min(NMAX,s.n||12));T.pm=!!s.pm&&!!s.R;if(T.pm){T.R=Object.assign({sv:0,dia:0,pl:0,mid:0,lib:0},s.R);T.n=Math.max(NMIN,Math.min(NMAX,rsum(T.R)));}
+ controls();render();toast('Training geladen');};
 window.senForget=i=>{const L=LS.get(KEY,[]);L.splice(i,1);LS.set(KEY,L);savedUI();if(window.vvwAcc)vvwAcc.bewaard();};
+// ---------- opbouw als sjabloon (alleen thema's en minuten), op dit apparaat ----------
+const SKEY='vvw.senioren.opbouw';
+function sjabUI(){const L=LS.get(SKEY,[]);$('s_sj').innerHTML='<option value="std">Standaard: 7 oefeningen, 90 min</option>'+L.map((s,i)=>'<option value="'+i+'">'+esc(s.name)+'</option>').join('');
+ $('s_sjdel').style.display=L.length?'':'none';}
+window.senSjabloon=()=>{const v=$('s_sj').value;if(v==='std')opbouw(OPB);else{const s=LS.get(SKEY,[])[+v];if(s)opbouw(s.items.map(x=>[TN[x.th]?x.th:'tech',rond(x.min)]));}toast('Opbouw toegepast en gevuld met oefeningen');};
+window.senSjBewaar=()=>{if(!T.items.length){toast('Er staan nog geen oefeningen in');return;}const name=$('s_sjn').value.trim()||'Mijn opbouw '+(LS.get(SKEY,[]).length+1);
+ const L=LS.get(SKEY,[]);L.unshift({name,items:T.items.map(it=>({th:it.th,min:it.min}))});if(LS.set(SKEY,L.slice(0,10))){$('s_sjn').value='';sjabUI();$('s_sj').value='0';toast('Opbouw bewaard als sjabloon');}};
+window.senSjWeg=()=>{const v=$('s_sj').value;if(v==='std'){toast('De standaard opbouw blijft altijd staan');return;}const L=LS.get(SKEY,[]);L.splice(+v,1);LS.set(SKEY,L);sjabUI();toast('Sjabloon verwijderd');};
 function controls(){
- const same=T.th.every(x=>x===T.th[0]);$('s_th').value=same?T.th[0]:'mix';$('s_n').value=T.n;$('s_nv').textContent=T.n;
+ $('s_n').value=T.n;$('s_nv').textContent=T.n;
  $('s_pm').checked=T.pm;$('s_slw').style.display=T.pm?'none':'';$('s_pos').style.display=T.pm?'':'none';
  $('s_pos').innerHTML=ROLV.map(k=>'<div class="prow"><span>'+ROL[k]+'</span><button aria-label="Minder '+ROL[k].toLowerCase()+'" onclick="senRol(\''+k+'\',-1)"'+(T.R[k]<=0?' disabled':'')+'>−</button><b>'+T.R[k]+'</b><button aria-label="Meer '+ROL[k].toLowerCase()+'" onclick="senRol(\''+k+'\',1)"'+(T.R[k]>=ROLMAX[k]||rsum(T.R)>=NMAX?' disabled':'')+'>+</button></div>').join('')
   +'<p class="note" style="margin:4px 0 0">Totaal: <b>'+rsum(T.R)+'</b> spelers'+(rsum(T.R)<NMIN?' (minimaal '+NMIN+')':'')+'</p>'+geenPos();
@@ -316,37 +366,50 @@ function geenPos(){if(!T.pm)return '';const R=T.R,t=[];
 // groep per positie: aantal spelers volgt uit de posities
 window.senRol=(k,dl)=>{const v=T.R[k]+dl;if(v<0||v>ROLMAX[k]||(dl>0&&rsum(T.R)>=NMAX))return;T.R[k]=v;T.n=Math.max(NMIN,rsum(T.R));controls();fit();render();};
 window.senPm=on=>{T.pm=on;if(on){T.R=defR(T.n);T.n=Math.max(NMIN,rsum(T.R));}controls();fit();render();};
-// thema van één blok wijzigen: dat blok wordt opnieuw gevuld (vastgezette oefeningen blijven)
-window.senTh=(b,v)=>{T.th[b]=v;const u=new Set(T.slots.flat().map(d=>d.id)),keep=T.slots[b].filter(d=>T.pins.has(d.id));
- T.slots[b].forEach(d=>{if(!T.pins.has(d.id))u.delete(d.id);});T.slots[b]=fill(b,u,keep);controls();render();};
-const CSS='.prow{display:flex;align-items:center;gap:8px;margin:4px 0}.prow span{flex:1}.prow b{min-width:1.5em;text-align:center}.prow button{width:36px;min-height:36px;padding:0}.pmt{display:flex;align-items:center;gap:8px;margin-top:12px}.pmt input{width:auto}.geenpos{margin:6px 0 0;padding-left:18px}.geenpos li{margin:2px 0}';
+// ---------- slepen om de volgorde te wijzigen (greep ⠿ voor de naam) ----------
+(function(){let drag=null;
+ document.addEventListener('pointerdown',e=>{const g=e.target.closest('#s_out .sgrip');if(!g)return;const sec=g.closest('.blk');if(!sec)return;e.preventDefault();
+  drag={from:+sec.dataset.i,sec,y0:e.clientY,to:+sec.dataset.i};sec.classList.add('sdrag');try{g.setPointerCapture(e.pointerId);}catch(x){}});
+ document.addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();drag.sec.style.transform='translateY('+(e.clientY-drag.y0)+'px)';
+  const L=[...document.querySelectorAll('#s_out>.blk')];let to=0;L.forEach((s,i)=>{if(s===drag.sec)return;const r=s.getBoundingClientRect();if(e.clientY>r.top+r.height/2)to=i+(i<drag.from?1:0);});
+  to=Math.max(0,Math.min(L.length-1,to));if(e.clientY<L[0].getBoundingClientRect().top)to=0;drag.to=to;
+  L.forEach((s,i)=>s.classList.toggle('sdoel',s!==drag.sec&&i===to));},{passive:false});
+ const stop=()=>{if(!drag)return;const {from,to}=drag;drag=null;if(from!==to){const [x]=T.items.splice(from,1);T.items.splice(to,0,x);}render();};
+ document.addEventListener('pointerup',stop);document.addEventListener('pointercancel',stop);
+})();
+const CSS='.prow{display:flex;align-items:center;gap:8px;margin:4px 0}.prow span{flex:1}.prow b{min-width:1.5em;text-align:center}.prow button{width:36px;min-height:36px;padding:0}.pmt{display:flex;align-items:center;gap:8px;margin-top:12px}.pmt input{width:auto}.geenpos{margin:6px 0 0;padding-left:18px}.geenpos li{margin:2px 0}'
+ +'.stot{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;margin:0 0 12px;border-radius:12px;background:var(--card,#fff);box-shadow:var(--shadow,0 1px 3px rgba(0,0,0,.12));overflow:hidden}.stot i{position:absolute;left:0;bottom:0;height:4px;background:#22c55e}.stot.over{background:#fff3e0;color:#9a3412}.stot.over i{background:#f97316}.stot span{font-size:14px;opacity:.85}'
+ +'.bth{flex-wrap:wrap;align-items:center}.bth select{flex:1;min-width:150px}.smin{display:inline-flex;align-items:center;gap:6px}.smin button{width:36px;min-height:36px;padding:0}.smin b{min-width:4em;text-align:center}'
+ +'.sgrip{cursor:grab;touch-action:none;user-select:none;padding:0 8px 0 0;font-size:20px;font-style:normal;opacity:.55;align-self:center}.blk.sdrag{position:relative;z-index:5;opacity:.85;box-shadow:0 8px 24px rgba(0,0,0,.25)}.blk.sdoel{outline:2px dashed var(--acc,#0089fe);outline-offset:4px}.sadd{margin-top:4px;width:100%}#s_out .bh h2{flex:1}'
+ +'.pkth{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:thin}.pkth button{flex:none;min-height:34px;padding:4px 12px;border-radius:17px;font-size:13.5px;white-space:nowrap}.pkth button.on{background:var(--acc,#0089fe);color:#fff;border-color:transparent}.pkh #s_pq{flex:1;width:100%;min-width:0}.pkg{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px}.pkg input{width:auto}'
+ +'.linkb{border:0;background:none;padding:0;min-height:0;color:var(--link,#0b63c5);text-decoration:underline;font:inherit;cursor:pointer}'
+ +'@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .stot.over{background:#431407;color:#fed7aa}}:root[data-theme=dark] .stot.over{background:#431407;color:#fed7aa}';
 function build(){
  if(!document.getElementById('s_css')){const st=document.createElement('style');st.id='s_css';st.textContent=CSS;document.head.appendChild(st);}
  const v=$('v_sen');
- v.innerHTML='<aside class="card noprint"><p class="note" style="margin:0 0 12px">Een training voor jeugd en senioren duurt 90 minuten op 1 veld.</p>'
-  +'<label class="t" for="s_th">Thema voor alle blokken</label><select id="s_th">'+THOPT('all')+'<option value="mix" disabled>Per blok gekozen</option></select>'
-  +'<p class="note" style="margin:4px 0 0">Bij elk blok kun je ook een eigen thema kiezen, zo combineer je thema\'s.</p>'
+ v.innerHTML='<aside class="card noprint"><p class="note" style="margin:0 0 12px">Een training voor jeugd en senioren duurt '+TOT+' minuten op 1 veld. Kies per oefening een thema; de app zoekt er een oefening bij.</p>'
+  +'<label class="t" for="s_sj">Opbouw</label><div class="row"><select id="s_sj" style="flex:3"></select><button onclick="senSjabloon()">Gebruik</button></div>'
+  +'<div class="row" style="margin-top:6px"><input type="text" id="s_sjn" maxlength="40" placeholder="Naam, bijv. blok-avond" aria-label="Naam van de opbouw"><button onclick="senSjBewaar()">Bewaar opbouw</button></div>'
+  +'<p class="note" style="margin:4px 0 0">Een opbouw is de volgorde van thema\'s en minuten, zonder oefeningen. <button class="linkb" id="s_sjdel" onclick="senSjWeg()">Gekozen opbouw verwijderen</button></p>'
   +'<div id="s_slw"><label class="t" for="s_n">Aantal spelers: <b id="s_nv">12</b></label><input type="range" id="s_n" min="'+NMIN+'" max="'+NMAX+'" value="12"></div>'
   +'<label class="t pmt"><input type="checkbox" id="s_pm" onchange="senPm(this.checked)"> Posities opgeven (wie is er?)</label><div id="s_pos" style="display:none"></div>'
   +'<p class="note" style="margin:4px 0 0">Met posities kiest de app oefeningen die passen bij wie er is: spelverdeler, midden, buiten, diagonaal en libero. Zet een positie op 0 als die er niet is.</p>'
-  +'<button class="go" onclick="senGen()">Nieuwe training</button><button class="quiet" onclick="window.print()">Training printen</button><p class="note" id="s_info"></p><hr>'
+  +'<button class="go" onclick="senGen()">Vul automatisch</button><p class="note" style="margin:4px 0 8px">Geeft elke oefening die niet vastgezet is een nieuwe oefening uit hetzelfde thema.</p><button class="quiet" onclick="window.print()">Training printen</button><p class="note" id="s_info"></p><hr>'
   +'<label class="t" for="s_name">Deze training bewaren</label><div class="row"><input type="text" id="s_name" maxlength="40" placeholder="Naam, bijv. dinsdag dames 2"><button onclick="senSave()">Bewaar</button></div><div id="s_saved"></div>'
   +'<label class="t">Delen met een trainer</label><div class="row"><button onclick="senShare()">Kopieer als tekst</button></div><textarea id="s_box" readonly style="display:none" aria-label="Gekopieerde tekst"></textarea></aside>'
-  +'<main><div id="s_out"></div><details class="card noprint" style="margin-top:6px"><summary><b>Alle oefeningen</b></summary><div class="lib" id="s_lib"></div></details>'
+  +'<main><div id="s_out"></div><details class="card noprint" style="margin-top:6px"><summary><b>Alle oefeningen per thema</b></summary><div class="lib" id="s_lib"></div></details>'
   +'<p class="note">Oefeningen voor jeugd en senioren zijn eigen beschrijvingen van Volleybalvereniging Woudenberg. De trainer bepaalt zelf of een oefening past bij het niveau van de groep. De animatie toont de opstelling op een heel veld; het eigen team staat onder het net.</p></main>'
-  +'<dialog id="s_pick"><div class="pkh"><h2>Kies een oefening <button onclick="this.closest(\'dialog\').close()">Sluiten</button></h2><div class="row"><input type="search" id="s_pq" placeholder="Zoek op woord, bijv. blok of pass" oninput="senPickList()" aria-label="Zoek op woord" autocomplete="off"><select id="s_pb" onchange="senPickList()" aria-label="Blok">'+BNAAM.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'<option value="all">Alle blokken</option></select></div></div><div id="s_plist"></div></dialog>';
- $('s_th').onchange=e=>{T.th=BLOK.map(()=>e.target.value);gen();};
+  +'<dialog id="s_pick"><div class="pkh"><h2>Kies een oefening <button onclick="this.closest(\'dialog\').close()">Sluiten</button></h2><div class="row"><input type="search" id="s_pq" placeholder="Zoek op woord, bijv. blok of pass" oninput="senPickList()" aria-label="Zoek op woord" autocomplete="off"></div>'
+  +'<div class="pkth" id="s_pt" role="group" aria-label="Thema\'s"></div><label class="pkg"><input type="checkbox" id="s_pg" onchange="senPickList()"> Alleen oefeningen die passen bij mijn groep</label></div><div id="s_plist"></div></dialog>';
  $('s_n').oninput=e=>{T.n=+e.target.value;$('s_nv').textContent=T.n;};
  $('s_n').onchange=e=>{T.n=+e.target.value;$('s_nv').textContent=T.n;fit();render();toast('Training aangepast aan '+T.n+' spelers');};
- controls();savedUI();gen();T.built=true;
+ T.built=true;controls();savedUI();sjabUI();opbouw(OPB);
 }
-// bij minder spelers: niet-vastgezette oefeningen die te veel spelers vragen automatisch vervangen
 // ander aantal spelers of andere posities: niet-vastgezette oefeningen die niet (meer) passen vervangen
 // (te veel spelers nodig, een positie die ontbreekt, of te veel spelers in de rij)
-function fit(){const u=new Set(T.slots.flat().map(d=>d.id)),goed=d=>d.need<=T.n&&okR(d)&&okF(d);
- T.slots.forEach((items,b)=>items.forEach((d,i)=>{if(T.pins.has(d.id)||goed(d))return;
-  const th=T.th[b],zelfTh=th!=='all'&&d.thema.includes(th);
-  const p=pool(b).filter(x=>!u.has(x.id)&&goed(x)&&(!zelfTh||x.thema.includes(th)));if(p.length){const x=rnd(p);u.delete(d.id);u.add(x.id);items[i]=x;}}));}
+function fit(){const u=used(),goed=d=>d.need<=T.n&&okR(d)&&okF(d);
+ T.items.forEach(it=>{const d=it.d;if(!d||it.pin||goed(d))return;
+  const p=pool(it.th).filter(x=>!u.has(x.id)&&goed(x));if(p.length){const x=rnd(p);u.delete(d.id);u.add(x.id);it.d=x;}});}
 window.senGen=gen;window.senAnim=anim;window.__sen={T,verdeling,okF,ontbreekt,reqOf};
 window.senView=()=>{if(!T.built)build();};
 // ---------- stap voor stap afspelen (Vorige / Afspelen / Volgende / Opnieuw / Groot) ----------

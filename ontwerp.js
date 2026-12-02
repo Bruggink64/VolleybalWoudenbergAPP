@@ -42,7 +42,7 @@ function txt(s){const e=q(s);return e?e.textContent.trim():'';}
 function selTxt(s){const e=q(s);return e&&e.selectedOptions&&e.selectedOptions[0]?e.selectedOptions[0].textContent.replace(/\s*\(\d+\)$/,''):'';}
 function summary(view){
  if(view==='v_gen')return ['Level '+(txt('#lv .on')||'1'),(txt('#nv')||'8')+' spelers · '+(txt('#cv .on')||'')+' · '+selTxt('#ll').toLowerCase()];
- return ['90 min',(txt('#s_nv')||'12')+' spelers · thema: '+(selTxt('#s_th')||'gemengd').toLowerCase()];
+ return [(window.__sen&&__sen.T.items?__sen.T.items.reduce((a,it)=>a+it.min,0):90)+' min',(txt('#s_nv')||'12')+' spelers · '+(window.__sen&&__sen.T.items?__sen.T.items.length:7)+' oefeningen · opbouw: '+(selTxt('#s_sj')||'standaard').replace(/:.*/,'').toLowerCase()];
 }
 function sheets(){
  ['v_gen','v_sen'].forEach(v=>{const w=document.getElementById(v);if(!w)return;
