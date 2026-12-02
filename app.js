@@ -136,10 +136,15 @@ function openPick(b,i){PK={b,i};$('pq').value='';const cnt={};D.filter(d=>d[0]==
  $('pl').innerHTML='<option value="all">Alle leerlijnen</option>'+Object.keys(LL).filter(k=>cnt[k]).map(k=>'<option value="'+k+'">'+LL[k]+'</option>').join('');
  pickList();const dg=$('pick');if(dg.showModal)dg.showModal();else dg.setAttribute('open','');}
 function pickClose(){const dg=$('pick');if(dg.close)dg.close();else dg.removeAttribute('open');}
-function pickList(){const q=$('pq').value.trim().toLowerCase(),ll=$('pl').value,inT=new Set(S.slots.flat().map(d=>d[3]));
+// zoekvelden van een mini-oefening (titel weegt het zwaarst)
+const miniVelden=d=>{const x=d.eigen||X[d[3]]||{},lijst=a=>(Array.isArray(a)?a:a?[a]:[]).map(v=>Array.isArray(v)?v.join(': '):v).join('. ');
+ return [[5,d[1]],[3,LL[d[5]]||''],[1.5,lijst([].concat(x.opzet||[],x.i||[]))],[1,lijst([].concat(x.u||[],x.stappen||[]))],[1,lijst([].concat(x.a||[],x.aandacht||[]))],[.8,lijst([].concat(x.m||[],x.h||[],x.variatie||[]))],[.8,(x.b||[]).map(b=>Array.isArray(b)?b[0]:b).join(', ')]];};
+function pickList(){const q=$('pq').value.trim(),ll=$('pl').value,inT=new Set(S.slots.flat().map(d=>d[3]));
  const eig=window.eigenMinis?window.eigenMinis(S.lvl):[];
- const list=eig.concat(D.filter(d=>d[0]===S.lvl)).filter(d=>(ll==='all'||d[5]===ll)&&(!q||d[1].toLowerCase().includes(q)));
- $('plist').innerHTML='<button class="pkeig" onclick="pickClose();eigen.open({soort:\'mini\',b:'+PK.b+',i:'+PK.i+'})">+ Eigen oefening maken voor '+NAMES[PK.b].toLowerCase()+'</button>'+(list.length?list.map(d=>'<button '+(inT.has(d[3])?'disabled ':'')+'onclick="choose(\''+d[3]+'\')"><b>'+esc(d[1])+'</b><span>'+(d.club?'Club, ':d.eigen?'Mijn oefening, ':'')+esc(LL[d[5]]||'')+', ± '+d[2]+' min'+(inT.has(d[3])?', staat al in de training':'')+'</span></button>').join(''):'<p class="note">Geen oefening gevonden. Pas de zoekterm of de leerlijn aan.</p>');}
+ const basis=eig.concat(D.filter(d=>d[0]===S.lvl)).filter(d=>ll==='all'||d[5]===ll);
+ const res=window.Zoek?Zoek.run(q,basis,miniVelden):null;
+ const list=res?res.map(r=>r.d):q?basis.filter(d=>d[1].toLowerCase().includes(q.toLowerCase())):basis,HT=new Map((res||[]).map(r=>[r.d,r]));
+ $('plist').innerHTML=(q?'<p class="note zkn">'+(list.length?list.length+(list.length===1?' oefening':' oefeningen')+' gevonden, beste treffers bovenaan':'')+'</p>':'')+'<button class="pkeig" onclick="pickClose();eigen.open({soort:\'mini\',b:'+PK.b+',i:'+PK.i+'})">+ Eigen oefening maken voor '+NAMES[PK.b].toLowerCase()+'</button>'+(list.length?list.map(d=>{const h=HT.get(d);return '<button '+(inT.has(d[3])?'disabled ':'')+'onclick="choose(\''+d[3]+'\')"><b>'+(h?h.titel:esc(d[1]))+'</b>'+(h&&h.stukje?'<i class="zk">'+h.stukje+'</i>':'')+'<span>'+(d.club?'Club, ':d.eigen?'Mijn oefening, ':'')+esc(LL[d[5]]||'')+', ± '+d[2]+' min'+(inT.has(d[3])?', staat al in de training':'')+'</span></button>';}).join(''):'<p class="note">Geen oefening gevonden'+(q?' met alle woorden \u201c'+esc(q)+'\u201d':'')+'. Probeer minder of andere woorden'+(ll!=='all'?', of kies Alle leerlijnen':'')+'.</p>');}
 function choose(id){const d=D[IDX.get(id)]||(window.eigenMini?window.eigenMini(id):null);if(!d||!PK)return;if(PK.i<0)S.slots[PK.b].push(d);else{S.pins.delete(S.slots[PK.b][PK.i][3]);S.slots[PK.b][PK.i]=d;}pickClose();render();}
 // ---------- bewaren en delen ----------
 // code = t<level>-<duur>-<spelers>-<velden>-<blok1>-<blok2>-<blok3>-<blok4>; per blok 2 tekens per oefening (index in D, base36), x = leeg

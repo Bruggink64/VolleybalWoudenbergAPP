@@ -143,6 +143,9 @@ dialog#pick::backdrop,dialog#s_pick::backdrop{background:rgba(0,0,0,.45)}
 #plist button:hover:not(:disabled),#s_plist button:hover:not(:disabled){background:var(--chip)}
 #plist button:disabled,#s_plist button:disabled{opacity:.5;cursor:default}
 #plist span,#s_plist span{display:block;font-size:12.5px;color:var(--mut)}
+#plist i.zk,#s_plist i.zk{display:block;font-style:normal;font-size:12.5px;line-height:1.35;margin:2px 0 1px}
+#plist mark,#s_plist mark{background:rgba(255,204,0,.45);color:inherit;border-radius:2px;padding:0 1px}
+.zkn:empty{display:none}.zkn{margin:2px 6px 6px}
 /* zaalweergave */
 #hall{display:none;position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top,0px)}
 .hbar{position:sticky;top:0;z-index:2;background:var(--acc);color:#1d1d1b;display:flex;align-items:center;gap:10px;padding:10px 14px;font:600 14px var(--disp)}
@@ -292,7 +295,7 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
 </div>
 <div class="wrap2 av" id="v_aanval" style="display:none"></div>
 <div class="wrap2" id="v_leerlijn" style="display:none"></div>
-<dialog id="pick"><div class="pkh"><h2>Kies een oefening <button onclick="pickClose()">Sluiten</button></h2><div class="row"><input type="text" id="pq" placeholder="Zoek op naam" oninput="pickList()" aria-label="Zoek op naam"><select id="pl" onchange="pickList()" aria-label="Leerlijn"></select></div></div><div id="plist"></div></dialog>
+<dialog id="pick"><div class="pkh"><h2>Kies een oefening <button onclick="pickClose()">Sluiten</button></h2><div class="row"><input type="search" id="pq" placeholder="Zoek op woord, bijv. bal of onderhands" oninput="pickList()" aria-label="Zoek op woord" autocomplete="off"><select id="pl" onchange="pickList()" aria-label="Leerlijn"></select></div></div><div id="plist"></div></dialog>
 <div id="hall" role="dialog" aria-label="Zaalweergave">
  <div class="hbar"><span id="hallTop"></span><b id="hallClock" title="Tijd sinds de start">0:00</b><button onclick="hallReset()">Klok op nul</button><button onclick="hallClose()">Sluiten</button></div>
  <div id="hallBody"></div>
@@ -310,7 +313,7 @@ window.setView=function(v){window.__wilView=v;if(v==='home')return;var t=documen
 <script src="ontwerp.js"></script>
 <script src="home.js"></script>
 <!-- De rest van de app laadt op de achtergrond, in deze volgorde (de proefversie op de beheerpagina leest deze lijst ook). -->
-<script data-later="wedstrijd.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js app.js senioren.js senioren-obj.js senioren-app.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js terug.js">
+<script data-later="wedstrijd.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-obj.js senioren-app.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js terug.js">
 (function(){var me=document.currentScript,F=me.getAttribute('data-later').split(' '),T=window.LAAD_TXT,last=null;
  F.forEach(function(f){var s=document.createElement('script');
   if(T&&f in T){if(!T[f])return;s.text=T[f];document.body.appendChild(s);return;} // proefversie: tekst staat al klaar
