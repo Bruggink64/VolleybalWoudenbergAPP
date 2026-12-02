@@ -71,9 +71,12 @@ function animSvg(o,mini){
 window.eigenSvg=(o,mini)=>animSvg(o,mini);
 
 // ---------- register: Jeugd & Senioren (window.SEN) en Mini's ----------
-function senObj(o){const p=o.p||[],need=Math.max(1,p.filter(q=>!isTrainer(q)&&!isPion(q)).length);
+// aandachtspunten die bij 'Eigen versie' ongemerkt van het origineel zijn meegekomen, niet tonen: alleen wat de trainer zelf schreef
+function eigenAa(o){const a=o.aandacht||[];if(!o.van||!a.length)return a;const d=(window.SEN||[]).find(x=>x.id===o.van&&!x.eigen&&!x.club),x=(window.VWX||{})[o.van];
+ const org=new Set(((d&&d.aandacht)||(x&&x.a)||[]).map(v=>Array.isArray(v)?v.join(': '):String(v)));return a.filter(v=>!org.has(v));}
+function senObj(o){const p=o.p||[],geenTek=!p.some(q=>!isPion(q)),need=Math.max(1,p.filter(q=>!isTrainer(q)&&!isPion(q)).length);
  let bal=pad5(o.bal);if(!bal.length){const f=p.find(q=>!isPion(q));const v=f?f[2][0]:[280,500];bal=[v,v,v,v,v];}
- return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],min:o.min,opzet:o.opzet||'',doel:o.doel||'',stappen:o.stappen||[],aandacht:o.aandacht||[],variatie:'',
+ return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],min:o.min,opzet:o.opzet||'',doel:'',stappen:o.stappen||[],aandacht:eigenAa(o),variatie:'',geenTek,
   p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,eigen:!o.club,club:!!o.club,door_naam:o.door_naam||'',vast:!o.door};}
 // clubbibliotheek: door de beheerder goedgekeurde oefeningen van andere trainers (id c + 5 tekens), kopie in localStorage 'vvw.club'
 const CKEY='vvw.club';
@@ -93,7 +96,7 @@ window.eigenSync=sync;
 // voor app.js (Mini's)
 window.eigenMini=id=>{if(!MINI.has(id)){const o=alle().find(x=>x.id===id&&x.soort==='mini');if(o)miniArr(o);}return MINI.get(id)||null;};
 window.eigenMinis=lvl=>alle().filter(o=>o.soort==='mini'&&(!o.lvl||o.lvl===lvl)).map(o=>window.eigenMini(o.id));
-window.eigenMiniX=a=>{const o=a&&a.eigen;if(!o)return null;return {i:[o.opzet,o.doel?'Doel: '+o.doel:''].filter(Boolean).join(' '),b:[],u:o.stappen||[],a:o.aandacht||[],m:[],h:[]};};
+window.eigenMiniX=a=>{const o=a&&a.eigen;if(!o)return null;return {i:o.opzet||'',b:[],u:o.stappen||[],a:eigenAa(o),m:[],h:[]};};
 
 // ---------- het venster ----------
 let E=null; // {o, ctx:{soort,b,i}, fase, sel, nieuw}
@@ -130,8 +133,8 @@ dialog#eigDlg.simpel{width:min(640px,96vw)}
 #eigDlg .es .nr{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#1d1d1b;font-size:14px;flex:none}
 #eigDlg .es input[type=text],#eigDlg .es textarea{font-size:16px;padding:11px 12px}
 #eigDlg .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px}
-#eigDlg .tile{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:5px;border:2px solid var(--line);border-radius:12px;background:var(--card);text-align:center;font-size:12.5px;line-height:1.2;cursor:pointer}
-#eigDlg .tile.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,209,0,.35);font-weight:700}
+#eigDlg .tile{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:5px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:center;font-size:12.5px;line-height:1.2;cursor:pointer}
+#eigDlg .tile.on{background:var(--card);color:var(--ink);border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,209,0,.35);font-weight:700}
 #eigDlg .tile svg{width:100%;height:auto;max-height:none;aspect-ratio:560/680;border-radius:8px;pointer-events:none}
 #eigDlg .tile .tleeg{aspect-ratio:560/680;display:grid;place-items:center;border-radius:8px;background:var(--chip);color:var(--mut);font-size:22px;font-weight:700;padding:4px}
 #eigDlg .tile .tleeg:not(:empty){font-size:13px}
@@ -139,9 +142,9 @@ dialog#eigDlg.simpel{width:min(640px,96vw)}
 #eigDlg .meer{display:block;width:100%;margin-top:20px;text-align:left;background:none;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-weight:700}
 #eigDlg .meer span{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}
 #eigDlg.simpel .ef .egok{flex:1;padding:14px 18px;font-size:16px}
-.chip.eig{background:var(--acc);color:#1d1d1b;font-weight:700}
+.chip.eig{background:var(--acc)!important;color:#1d1d1b!important;font-weight:700}
 .eigv{background:#2b303b!important}
-.chip.clb{background:#0089fe;color:#fff;font-weight:700}
+.chip.clb{background:#0089fe!important;color:#fff!important;font-weight:700}
 #eigDlg .egclub{margin:0 16px 10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--chip)}
 #eigDlg .egclub .egok{background:#1d1d1b;color:var(--acc);border:0;border-radius:10px;font-weight:800;padding:9px 14px}
 #eigDlg .egclub input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
@@ -159,7 +162,7 @@ const kort=(s,n)=>String(s||'').trim().slice(0,n);
 // eigen.open({soort:'sen'|'mini', b, i, id (bewerken), van (id van een bestaande oefening als sjabloon)})
 function open(ctx){
  ensure();ctx=ctx||{};const soort=ctx.soort==='mini'?'mini':'sen';let o=null,nieuw=true;
- if(ctx.id){o=get().find(x=>x.id===ctx.id);if(o){o=JSON.parse(JSON.stringify(o));nieuw=false;}}
+ if(ctx.id){o=get().find(x=>x.id===ctx.id);if(o){o=JSON.parse(JSON.stringify(o));o.aandacht=eigenAa(o);o.doel='';nieuw=false;}}
  if(!o&&ctx.data){o=ctx.data;o.id='';o.soort=soort;}
  if(!o){o={id:'',soort,t:'',min:10,blok:soort==='sen'?SBLOK[Math.max(0,ctx.b||0)]:Math.max(0,ctx.b||0),thema:[],ll:'',lvl:0,opzet:'',doel:'',stappen:[],aandacht:[],variatie:'',p:[],bal:[],door:false};
   if(soort==='mini'){o.lvl=(typeof S!=='undefined'&&S.lvl)||0;o.ll=['warming','onderarms','bovenhands','tactiek_team'][Math.max(0,Math.min(3,ctx.b||0))];}
@@ -172,12 +175,12 @@ function open(ctx){
 // tekst (en bij Jeugd & Senioren de opstelling) overnemen van een bestaande oefening
 function vanaf(o,id){
  const eo=alle().find(x=>x.id===id);
- if(eo){const c=JSON.parse(JSON.stringify(eo));['id','tijd','club','door_naam','van'].forEach(k=>delete c[k]);Object.assign(o,c,{t:kort(eo.t+' (eigen versie)',80)});o.van=id;return;}
+ if(eo){const c=JSON.parse(JSON.stringify(eo));['id','tijd','club','door_naam','van'].forEach(k=>delete c[k]);Object.assign(o,c,{t:kort(eo.t+' (eigen versie)',80),doel:''});o.van=id;return;}
  if(o.soort==='sen'){const d=(window.SEN||[]).find(x=>x.id===id);if(!d)return;
-  Object.assign(o,{t:kort(d.t+' (eigen versie)',80),min:d.min,blok:d.blok,thema:d.thema.slice(),opzet:d.opzet||'',doel:d.doel||'',stappen:(d.stappen||[]).slice(),aandacht:(d.aandacht||[]).slice(),variatie:'',
+  Object.assign(o,{t:kort(d.t+' (eigen versie)',80),min:d.min,blok:d.blok,thema:d.thema.slice(),opzet:d.opzet||'',doel:'',stappen:(d.stappen||[]).slice(),aandacht:[],variatie:'',
    p:d.p.map(q=>[q[0],q[1],(q[2].length>=4?q[2].slice(0,4):q[2].concat(Array(4).fill(q[2][q[2].length-1])).slice(0,4)).map(v=>v.slice())]),bal:(d.bal||[]).slice(0,5).map(v=>v.slice()),door:!d.vast&&!d.allen&&!['zes','eind'].includes(d.blok)});o.van=id;return;}
  const x=(window.VWX||{})[id];if(!x)return;const a=window.eigenMini&&typeof D!=='undefined'?D.find(r=>r[3]===id):null;
- Object.assign(o,{t:kort((x.t||(a&&a[1])||'Oefening')+' (eigen versie)',80),min:x.min||(a&&a[2])||10,ll:x.c||(a&&a[5])||o.ll,lvl:x.l||o.lvl,opzet:x.i||'',stappen:(x.u||[]).map(String).slice(0,12),aandacht:(x.a||[]).map(v=>Array.isArray(v)?v.join(': '):String(v)).slice(0,12),
+ Object.assign(o,{t:kort((x.t||(a&&a[1])||'Oefening')+' (eigen versie)',80),min:x.min||(a&&a[2])||10,ll:x.c||(a&&a[5])||o.ll,lvl:x.l||o.lvl,opzet:x.i||'',stappen:(x.u||[]).map(String).slice(0,12),aandacht:[],
   variatie:'',p:JSON.parse(JSON.stringify(SJ.tweetal.p)),bal:SJ.tweetal.bal.map(v=>v.slice())});o.van=id;
 }
 // suggesties voor aandachtspunten: uit bestaande oefeningen met hetzelfde thema (of dezelfde leerlijn bij de mini's)
