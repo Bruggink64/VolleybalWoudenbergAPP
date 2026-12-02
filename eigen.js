@@ -135,6 +135,7 @@ const kort=(s,n)=>String(s||'').trim().slice(0,n);
 function open(ctx){
  ensure();ctx=ctx||{};const soort=ctx.soort==='mini'?'mini':'sen';let o=null,nieuw=true;
  if(ctx.id){o=get().find(x=>x.id===ctx.id);if(o){o=JSON.parse(JSON.stringify(o));nieuw=false;}}
+ if(!o&&ctx.data){o=ctx.data;o.id='';o.soort=soort;}
  if(!o){o={id:'',soort,t:'',min:10,blok:soort==='sen'?SBLOK[Math.max(0,ctx.b||0)]:Math.max(0,ctx.b||0),thema:[],ll:'',lvl:0,opzet:'',doel:'',stappen:[],aandacht:[],variatie:'',p:[],bal:[],door:false};
   if(soort==='mini'){o.lvl=(typeof S!=='undefined'&&S.lvl)||0;o.ll=['warming','onderarms','bovenhands','tactiek_team'][Math.max(0,Math.min(3,ctx.b||0))];}
   if(ctx.van)vanaf(o,ctx.van);}
@@ -211,11 +212,13 @@ function editSvg(){
  return s+'</svg>';
 }
 function teken(){
- const titel=E.nieuw?(E.o.van?'Eigen versie maken':'Eigen oefening maken'):'Eigen oefening bewerken';
+ const titel=E.ctx.data?'Gedeelde oefening':E.nieuw?(E.o.van?'Eigen versie maken':'Eigen oefening maken'):'Eigen oefening bewerken';
  const plek=E.ctx.b!=null&&E.ctx.b>=0;
  $('eigDlg').innerHTML='<div class="eh"><h2>'+titel+'</h2><button type="button" onclick="document.getElementById(\'eigDlg\').close()">Sluiten</button></div>'
+  +(E.ctx.data?'<p class="note" style="margin:10px 16px 0">Een andere trainer heeft deze oefening met je gedeeld. Pas aan wat je wilt en tik op Bewaar: dan staat hij bij jouw oefeningen (Kies zelf).</p>':'')
   +'<div class="eb">'+velden()+opstelling()+'</div>'
   +'<div class="ef">'+(!E.nieuw?'<button type="button" class="weg" onclick="eigen.wis(this)">Verwijder oefening</button>':'')
+  +'<button type="button" onclick="eigen.deel()" title="Stuur deze oefening als link, bijvoorbeeld via WhatsApp">Deel link</button>'
   +(plek&&E.nieuw?'<button type="button" onclick="eigen.bewaar(false)">Alleen bewaren</button>':'')
   +'<button type="button" class="egok" onclick="eigen.bewaar('+(plek?'true':'false')+')">'+(plek&&E.nieuw?'Bewaar en zet in de training':'Bewaar')+'</button></div>';
  bind();
@@ -259,7 +262,7 @@ const api={
  fase(f){if(!E)return;E.fase=f;E.sel=-1;tekenOpst();},
  balTerug(){if(!E)return;E.o.bal.pop();tekenSvg();},
  balWis(){if(!E)return;E.o.bal=[];tekenSvg();},
- bewaar,wis
+ bewaar,wis,deel
 };
 let zachtT=0;
 function confirmZacht(){if(Date.now()-zachtT<4000)return true;zachtT=Date.now();melding('Kies nog een keer om de huidige opstelling te vervangen');const s=$('eg_sj');if(s)s.value='';return false;}
@@ -286,5 +289,32 @@ function wis(btn){
  if(mini){if(window.miniEigen)window.miniEigen.weg(id);}else if(window.senEigen)window.senEigen.weg(id);
  if(window.vvwAcc)window.vvwAcc.bewaard();$('eigDlg').close();melding('Eigen oefening verwijderd');
 }
+// ---------- delen met een link (#eigen=...) ----------
+// De hele oefening zit in de link (geen server nodig): naam, duur, blok, thema of leerlijn, teksten en de opstelling.
+const b64=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
+function pak(o){return b64(JSON.stringify({v:1,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:o.aandacht,va:o.variatie,dr:o.door?1:0,p:o.p,bl:o.bal}));}
+function uitpak(c){const x=JSON.parse(unb64(c));if(!x||x.v!==1)return null;const n=v=>Array.isArray(v)&&v.length===2&&v.every(z=>typeof z==='number'&&isFinite(z))?[Math.max(0,Math.min(560,Math.round(v[0]))),Math.max(0,Math.min(680,Math.round(v[1])))]:null;
+ const soort=x.s==='mini'?'mini':'sen',txt=(v,k)=>kort(typeof v==='string'?v:'',k),lst=v=>(Array.isArray(v)?v:[]).filter(z=>typeof z==='string').map(z=>kort(z,300)).slice(0,12);
+ const p=(Array.isArray(x.p)?x.p:[]).slice(0,24).map(q=>{if(!Array.isArray(q)||typeof q[0]!=='string'||!Array.isArray(q[2]))return null;const pos=q[2].map(n).filter(Boolean);if(pos.length!==4)return null;
+  const kl=Object.values(SOORT).map(z=>z.k).includes(q[1])?q[1]:'#ffcc00';return [q[0].replace(/[^A-Za-z0-9]/g,'').slice(0,4)||'A',kl,pos];}).filter(Boolean);
+ return {soort,t:txt(x.t,80),min:Math.max(1,Math.min(60,+x.m||10)),blok:soort==='sen'?(SBLOK.includes(x.b)?x.b:'tech'):Math.max(0,Math.min(3,+x.b||0)),
+  thema:lst(x.th).filter(k=>STHEMA[k]),ll:MLL[x.ll]?x.ll:'warming',lvl:Math.max(0,Math.min(5,+x.l||0)),opzet:txt(x.op,600),doel:'',stappen:lst(x.st),aandacht:lst(x.aa),variatie:txt(x.va,300),door:!!x.dr,p,bal:(Array.isArray(x.bl)?x.bl:[]).map(n).filter(Boolean).slice(0,5)};}
+function deel(){
+ if(!E)return;const o=E.o;if(!kort(o.t,80)){melding('Geef de oefening eerst een naam');return;}o.soort=E.soort;
+ const url=location.origin+location.pathname+'#eigen='+pak(o),tekst='Oefening "'+o.t+'" uit de trainersapp van VV Woudenberg. Open de link om hem te bekijken en te bewaren:';
+ if(navigator.share){navigator.share({title:o.t,text:tekst,url}).catch(()=>{});return;}
+ (navigator.clipboard?navigator.clipboard.writeText(tekst+' '+url):Promise.reject()).then(()=>melding('Link gekopieerd: plak hem in WhatsApp of een mail'),()=>{window.prompt('Kopieer deze link',url);});
+}
+function vanLink(){
+ const h=location.hash.slice(1);if(!/^eigen=/.test(h))return;
+ try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
+ let o=null;try{o=uitpak(h.slice(6));}catch(e){}
+ if(!o){melding('Deze link kan niet geopend worden');return;}
+ try{if(typeof setView==='function')setView(o.soort==='mini'?'gen':'sen');}catch(e){}
+ setTimeout(()=>open({soort:o.soort,data:o}),300);
+}
+window.addEventListener('hashchange',vanLink);
 sync();
+vanLink();
 })();
