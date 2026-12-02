@@ -103,7 +103,7 @@ dialog#eigDlg::backdrop{background:rgba(0,0,0,.5)}
 #eigDlg .eh{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
 #eigDlg .eh h2{flex:1;margin:0;font:800 19px var(--disp)}
 #eigDlg .eb{padding:12px 16px 16px;display:grid;gap:16px;grid-template-columns:1fr}
-@media(min-width:860px){#eigDlg .eb{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#eigDlg .ev{position:sticky;top:64px}}
+@media(min-width:860px){#eigDlg .eb{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#eigDlg .ev{position:sticky;top:64px}#eigDlg .ev svg{max-width:min(100%,calc((94vh - 410px) * 560 / 680))!important}}
 #eigDlg label.t{display:block;font-weight:700;font-size:13.5px;margin:12px 0 4px}
 #eigDlg input[type=text],#eigDlg textarea,#eigDlg select{width:100%;box-sizing:border-box;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 #eigDlg textarea{min-height:64px;resize:vertical}
@@ -238,22 +238,27 @@ function teken(){
 function tekenOpst(){const ev=$('eigDlg').querySelector('.ev');if(!ev)return;const t=document.createElement('div');t.innerHTML=opstelling();ev.replaceWith(t.firstChild);bind();}
 function tekenSvg(){const w=$('eg_svg');if(w&&E.fase!=='kijk'){w.innerHTML=editSvg();bind();}const h=$('eg_hint');if(h)h.textContent=hint();}
 // slepen en tikken op het veld
+// Het veld wordt bij elke beweging opnieuw getekend (nieuw <svg>-element). Daarom staat de sleepstatus hier buiten
+// bind() en luistert het slepen op het hele document: zo gaat het slepen door, ook als het veld onder de muis wordt vervangen.
+let DRAG=null;
+function pt(e){const sv=$('eg_veld');const m=sv&&sv.getScreenCTM();if(!m)return [0,0];const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const r=p.matrixTransform(m.inverse());return [Math.round(Math.max(12,Math.min(548,r.x))),Math.round(Math.max(12,Math.min(668,r.y)))];}
 function bind(){
  const sv=$('eg_veld');if(!sv)return;
- const pt=e=>{const m=sv.getScreenCTM();if(!m)return [0,0];const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const r=p.matrixTransform(m.inverse());return [Math.round(Math.max(12,Math.min(548,r.x))),Math.round(Math.max(12,Math.min(668,r.y)))];};
- let drag=null;
- sv.onpointerdown=e=>{const g=e.target.closest('[data-i]'),f=E.fase;
-  if(f==='bal'){let v=pt(e);if(g){const p=E.o.p[+g.dataset.i],k=Math.min(3,E.o.bal.length);v=(p[2][k]||p[2][0]).slice();}
+ sv.ondragstart=e=>e.preventDefault();
+ sv.onpointerdown=e=>{if(!E||(e.pointerType==='mouse'&&e.button!==0))return;const g=e.target.closest('[data-i]'),f=E.fase;
+  if(f==='bal'){e.preventDefault();let v=pt(e);if(g){const p=E.o.p[+g.dataset.i],k=Math.min(3,E.o.bal.length);v=(p[2][k]||p[2][0]).slice();}
    if(E.o.bal.length>=5){melding('De bal heeft al 5 plekken; tik op "Laatste baltik terug"');return;}E.o.bal.push(v);tekenSvg();return;}
-  if(!g)return;e.preventDefault();drag={i:+g.dataset.i,x:e.clientX,y:e.clientY,moved:false};try{sv.setPointerCapture(e.pointerId);}catch(x){}};
- sv.onpointermove=e=>{if(!drag)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;drag.moved=true;
-  const v=pt(e),p=E.o.p[drag.i];if(!p)return;const q=p[2];
-  if(E.fase==='eind'&&!isPion(p))p[2]=loop(q[0],v);
-  else{const mv=Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1])>=8;p[2]=mv?loop(v,q[3]):st(v[0],v[1]);}
-  tekenSvg();};
- sv.onpointerup=sv.onpointercancel=e=>{if(!drag)return;const d=drag;drag=null;
-  if(!d.moved){E.sel=E.sel===d.i?-1:d.i;tekenOpst();}};
+  if(!g)return;e.preventDefault();DRAG={i:+g.dataset.i,x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};};
 }
+document.addEventListener('pointermove',e=>{const d=DRAG;if(!d||!E||e.pointerId!==d.id)return;
+ if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<4)return;d.moved=true;e.preventDefault();
+ const v=pt(e),p=E.o.p[d.i];if(!p)return;const q=p[2];
+ if(E.fase==='eind'&&!isPion(p))p[2]=loop(q[0],v);
+ else{const mv=Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1])>=8;p[2]=mv?loop(v,q[3]):st(v[0],v[1]);}
+ tekenSvg();},{passive:false});
+const losLaten=e=>{const d=DRAG;if(!d||e.pointerId!==d.id)return;DRAG=null;if(!E)return;
+ if(!d.moved){E.sel=E.sel===d.i?-1:d.i;tekenOpst();}else{const h=$('eg_hint');if(h)h.textContent=hint();}};
+document.addEventListener('pointerup',losLaten);document.addEventListener('pointercancel',losLaten);
 function naam(pre){const has=new Set(E.o.p.map(p=>p[0]));if(pre==='T'||pre==='SV'){if(!has.has(pre))return pre;}
  for(let i=1;i<40;i++){const n=pre+i;if(!has.has(n))return n;}return pre+Math.floor(Math.random()*900+100);}
 function plekVrij(k){const own=k==='O'?[280,170]:k==='T'?[280,620]:k==='PN'?[280,450]:[280,500];
