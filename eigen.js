@@ -123,6 +123,22 @@ dialog#eigDlg::backdrop{background:rgba(0,0,0,.5)}
 #eigDlg .fase{flex-wrap:nowrap}#eigDlg .fase button{flex:1;padding:7px 4px;white-space:nowrap}
 @media(max-width:600px){#eigDlg .ef{padding:8px 12px;flex-wrap:nowrap}#eigDlg .ef button{padding:9px 10px;font-size:13.5px}}
 #eigDlg .note{font-size:12.5px;color:var(--mut);margin:4px 0}
+dialog#eigDlg.simpel{width:min(640px,96vw)}
+#eigDlg .es{padding:6px 18px 18px}
+#eigDlg .es label.t{font-size:16px;margin:18px 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#eigDlg .es label.t .note{font-weight:400;font-size:13px;flex-basis:100%;margin:0 0 0 34px}
+#eigDlg .es .nr{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#1d1d1b;font-size:14px;flex:none}
+#eigDlg .es input[type=text],#eigDlg .es textarea{font-size:16px;padding:11px 12px}
+#eigDlg .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px}
+#eigDlg .tile{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:5px;border:2px solid var(--line);border-radius:12px;background:var(--card);text-align:center;font-size:12.5px;line-height:1.2;cursor:pointer}
+#eigDlg .tile.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,209,0,.35);font-weight:700}
+#eigDlg .tile svg{width:100%;height:auto;max-height:none;aspect-ratio:560/680;border-radius:8px;pointer-events:none}
+#eigDlg .tile .tleeg{aspect-ratio:560/680;display:grid;place-items:center;border-radius:8px;background:var(--chip);color:var(--mut);font-size:22px;font-weight:700;padding:4px}
+#eigDlg .tile .tleeg:not(:empty){font-size:13px}
+#eigDlg .es .rw button{padding:9px 14px;font-size:14px}
+#eigDlg .meer{display:block;width:100%;margin-top:20px;text-align:left;background:none;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-weight:700}
+#eigDlg .meer span{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}
+#eigDlg.simpel .ef .egok{flex:1;padding:14px 18px;font-size:16px}
 .chip.eig{background:var(--acc);color:#1d1d1b;font-weight:700}
 .eigv{background:#2b303b!important}
 .chip.clb{background:#0089fe;color:#fff;font-weight:700}
@@ -149,7 +165,7 @@ function open(ctx){
   if(soort==='mini'){o.lvl=(typeof S!=='undefined'&&S.lvl)||0;o.ll=['warming','onderarms','bovenhands','tactiek_team'][Math.max(0,Math.min(3,ctx.b||0))];}
   if(ctx.van)vanaf(o,ctx.van);}
  if(soort==='sen'&&typeof o.blok!=='string')o.blok=SBLOK[0];
- E={o,ctx,fase:'start',sel:-1,nieuw,soort,mini:soort==='mini'};
+ E={o,ctx,fase:'start',sel:-1,nieuw,soort,mini:soort==='mini',meer:!!ctx.meer,sj:sjVan(o)};
  teken();const dg=$('eigDlg');if(dg.showModal&&!dg.open)dg.showModal();else dg.setAttribute('open','');
  setTimeout(()=>{const t=$('eg_t');if(t&&!o.t)t.focus();},50);
 }
@@ -222,17 +238,45 @@ function editSvg(){
   s+='<g data-i="'+i+'" style="cursor:'+(f==='bal'?'pointer':'grab')+'">'+(E.sel===i?'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="27" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>':'')+S.tok(a[0],a[1],p[0],p[1],17,{fs:11})+'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="24" fill="transparent"/></g>';});
  return s+'</svg>';
 }
+// ---------- eenvoudig scherm (standaard): naam, wat doen de spelers, kies een tekening ----------
+// Welke kant-en-klare tekening is het nu? (anders 'eigen': zelf getekend of overgenomen van een oefening)
+function sjVan(o){if(!o.p||!o.p.length)return 'leeg';const j=JSON.stringify([o.p,o.bal]);return Object.keys(SJ).find(k=>JSON.stringify([SJ[k].p,SJ[k].bal])===j)||'eigen';}
+function simpel(){
+ const o=E.o,mini=E.mini,tegels=[];
+ if(E.sj==='eigen')tegels.push(['eigen',o.van?'Tekening van de oefening':'Jouw tekening',o]);
+ Object.entries(SJ).filter(([k,s])=>k!=='leeg'&&!(s.sen&&mini)).forEach(([k,s])=>tegels.push([k,s.n,s]));
+ const tg=tegels.map(([k,n,x])=>'<button type="button" class="tile'+(E.sj===k?' on':'')+'" aria-pressed="'+(E.sj===k)+'" onclick="eigen.kies(\''+k+'\')">'+animSvg({t:n,p:x.p,bal:x.bal},mini)+'<span>'+esc(n)+'</span></button>').join('')
+  +'<button type="button" class="tile'+(E.sj==='leeg'?' on':'')+'" aria-pressed="'+(E.sj==='leeg')+'" onclick="eigen.kies(\'leeg\')"><div class="tleeg">Geen tekening</div><span>Alleen tekst</span></button>'
+  +'<button type="button" class="tile" onclick="eigen.meer(\'teken\')"><div class="tleeg" style="font-size:32px">&#9998;</div><span>Zelf tekenen</span></button>';
+ const tekst=[o.opzet].concat(o.stappen).filter(Boolean).join('\n');
+ return '<div class="es">'
+  +'<label class="t" for="eg_t"><b class="nr">1</b> Hoe heet de oefening?</label><input type="text" id="eg_t" maxlength="80" value="'+esc(o.t)+'" placeholder="Bijv. Passen op doel" oninput="eigen.tekst(\'t\',this.value)">'
+  +'<label class="t" for="eg_st"><b class="nr">2</b> Wat doen de spelers? <span class="note">Gewoon opschrijven, elke stap op een nieuwe regel</span></label>'
+  +'<textarea id="eg_st" rows="4" maxlength="1200" placeholder="Trainer gooit de bal over het net&#10;Speler passt naar de spelverdeler&#10;Spelverdeler zet op, speler slaat" oninput="eigen.simpelTekst(this.value)">'+esc(tekst)+'</textarea>'
+  +'<label class="t"><b class="nr">3</b> Kies een tekening <span class="note">De animatie komt vanzelf in de training</span></label><div class="tiles">'+tg+'</div>'
+  +'<label class="t">Duur</label><div class="rw">'+[5,10,15,20].map(m=>'<button type="button" class="'+(o.min===m?'on':'')+'" onclick="eigen.zetS(\'min\','+m+')">'+m+' min</button>').join('')+'</div>'
+  +'<button type="button" class="meer" onclick="eigen.meer()">Meer aanpassen <span>blok, thema, aandachtspunten, spelers verslepen</span></button>'
+  +'</div>';
+}
+// thema of leerlijn raden uit de tekst (alleen als de trainer het niet zelf koos)
+const RADEN_S=[[/serv|opslag|service/,'service'],[/side.?out|pass(?!e)|passen|passt/,'sideout'],[/smash|aanval|slaat|slaan|sla /,'aanval'],[/blok/,'blok'],[/verdedig|duik|redding/,'verdediging'],[/transitie|omschakel/,'transitie'],[/warm|loop|tikkertje|rennen/,'warming'],[/inspel|pepper|toets|onderhands|bovenhands/,'inspelen']];
+const RADEN_M=[[/onderarm|onderhands|bagger/,'onderarms'],[/bovenhand|toets/,'bovenhands'],[/serv|opslag/,'serveren'],[/smash|aanval|slaan|slaat|sla /,'aanvallen'],[/blok/,'blokkeren'],[/verdedig|duik/,'verdedigen'],[/warm|tikkertje|rennen|loop/,'warming']];
+function raad(){const o=E.o,t=(o.t+' '+o.opzet+' '+o.stappen.join(' ')).toLowerCase();
+ if(E.mini){if(E.llGezet)return;const r=RADEN_M.find(([re])=>re.test(t));if(r)o.ll=r[1];return;}
+ if(o.thema.length)return;const th=RADEN_S.filter(([re])=>re.test(t)).map(r=>r[1]);
+ o.thema=th.length?[...new Set(th)].slice(0,2):[{wu:'warming',insp:'inspelen'}[o.blok]||'inspelen'];}
 function teken(){
  const titel=E.ctx.data?'Gedeelde oefening':E.nieuw?(E.o.van?'Eigen versie maken':'Eigen oefening maken'):'Eigen oefening bewerken';
  const plek=E.ctx.b!=null&&E.ctx.b>=0;
  $('eigDlg').innerHTML='<div class="eh"><h2>'+titel+'</h2><button type="button" onclick="document.getElementById(\'eigDlg\').close()">Sluiten</button></div>'
   +(E.ctx.data?'<p class="note" style="margin:10px 16px 0">Een andere trainer heeft deze oefening met je gedeeld. Pas aan wat je wilt en tik op Bewaar: dan staat hij bij jouw oefeningen (Kies zelf).</p>':'')
-  +'<div class="eb">'+velden()+opstelling()+'</div>'
-  +'<div class="ef">'+(!E.nieuw?'<button type="button" class="weg" onclick="eigen.wis(this)">Verwijder oefening</button>':'')
-  +'<button type="button" onclick="eigen.deel()" title="Stuur deze oefening als link, bijvoorbeeld via WhatsApp">Deel link</button>'
-  +(window.vvwClub?'<button type="button" onclick="eigen.club(1)" title="Na goedkeuring van de beheerder ziet elke trainer deze oefening">Deel met de club</button>':'')
-  +(plek&&E.nieuw?'<button type="button" onclick="eigen.bewaar(false)">Alleen bewaren</button>':'')
+  +(E.meer?'<div class="eb">'+velden()+opstelling()+'</div>':simpel())
+  +'<div class="ef">'+(!E.nieuw&&E.meer?'<button type="button" class="weg" onclick="eigen.wis(this)">Verwijder oefening</button>':'')
+  +(E.meer||!E.nieuw?'<button type="button" onclick="eigen.deel()" title="Stuur deze oefening als link, bijvoorbeeld via WhatsApp">Deel link</button>'
+  +(window.vvwClub?'<button type="button" onclick="eigen.club(1)" title="Na goedkeuring van de beheerder ziet elke trainer deze oefening">Deel met de club</button>':''):'')
+  +(plek&&E.nieuw&&E.meer?'<button type="button" onclick="eigen.bewaar(false)">Alleen bewaren</button>':'')
   +'<button type="button" class="egok" onclick="eigen.bewaar('+(plek?'true':'false')+')">'+(plek&&E.nieuw?'Bewaar en zet in de training':'Bewaar')+'</button></div>';
+ $('eigDlg').classList.toggle('simpel',!E.meer);
  bind();
 }
 function tekenOpst(){const ev=$('eigDlg').querySelector('.ev');if(!ev)return;const t=document.createElement('div');t.innerHTML=opstelling();ev.replaceWith(t.firstChild);bind();}
@@ -268,7 +312,7 @@ function plekVrij(k){const own=k==='O'?[280,170]:k==='T'?[280,620]:k==='PN'?[280
 
 const api={
  open,
- zet(k,v){if(!E)return;E.o[k]=v;if(k==='min'||k==='ll'||k==='lvl'||k==='blok'){const f=$('eigDlg').querySelector('.eb>div');if(f){const t=document.createElement('div');t.innerHTML=velden();f.replaceWith(t.firstChild);}}},
+ zet(k,v){if(!E)return;E.o[k]=v;if(k==='ll')E.llGezet=true;if(k==='min'||k==='ll'||k==='lvl'||k==='blok'){const f=$('eigDlg').querySelector('.eb>div');if(f){const t=document.createElement('div');t.innerHTML=velden();f.replaceWith(t.firstChild);}}},
  thema(k,on){if(!E)return;const t=new Set(E.o.thema);on?t.add(k):t.delete(k);E.o.thema=[...t];E.sugOff=0;const s=$('eg_sug'),f=$('eigDlg').querySelector('.eb>div');if(f){const sc=f.scrollTop;const t2=document.createElement('div');t2.innerHTML=velden();f.replaceWith(t2.firstChild);}},
  tekst(k,v){if(!E)return;E.o[k]=k==='stappen'||k==='aandacht'?lines(v):v;},
  voegAa(a){if(!E)return;E.o.aandacht=E.o.aandacht.concat([a]).slice(0,12);const t=$('eg_aa');if(t)t.value=E.o.aandacht.join('\n');const s=$('eg_sug');if(s){const n=document.createElement('div');n.innerHTML=velden();const ns=n.querySelector('#eg_sug');if(ns)s.replaceWith(ns);else s.remove();}},
@@ -279,7 +323,13 @@ const api={
  fase(f){if(!E)return;E.fase=f;E.sel=-1;tekenOpst();},
  balTerug(){if(!E)return;E.o.bal.pop();tekenSvg();},
  balWis(){if(!E)return;E.o.bal=[];tekenSvg();},
- bewaar,wis,deel,club:clubDeel
+ bewaar,wis,deel,club:clubDeel,
+ kies(k){if(!E)return;E.sj=k;if(k!=='eigen'&&SJ[k]){E.o.p=JSON.parse(JSON.stringify(SJ[k].p));E.o.bal=SJ[k].bal.map(v=>v.slice());if(k==='aangever'&&!E.mini)E.o.door=true;}
+  const w=$('eigDlg').querySelector('.tiles');if(w)w.querySelectorAll('.tile').forEach(b=>{const on=(b.getAttribute('onclick')||'').includes("'"+k+"'");b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});},
+ simpelTekst(v){if(!E)return;const l=lines(v);E.o.stappen=l;E.o.opzet='';},
+ zetS(k,v){if(!E)return;E.o[k]=v;$('eigDlg').querySelectorAll('.es .rw button').forEach(b=>b.classList.toggle('on',b.textContent===v+' min'));},
+ meer(w){if(!E)return;E.meer=true;if(E.o.stappen.length&&!E.o.opzet&&E.o.stappen.length===1){E.o.opzet=E.o.stappen[0];E.o.stappen=[];}teken();
+  if(w==='teken'){E.fase='start';const ev=$('eigDlg').querySelector('.ev');if(ev)ev.scrollIntoView({block:'start'});}}
 };
 let zachtT=0;
 function confirmZacht(){if(Date.now()-zachtT<4000)return true;zachtT=Date.now();melding('Kies nog een keer om de huidige opstelling te vervangen');const s=$('eg_sj');if(s)s.value='';return false;}
@@ -288,7 +338,7 @@ window.eigen=api;
 function bewaar(plaats){
  if(!E)return;const o=E.o;o.t=kort(o.t,80);
  if(!o.t){melding('Geef de oefening eerst een naam');const t=$('eg_t');if(t)t.focus();return;}
- o.min=Math.max(1,Math.min(60,+o.min||10));o.opzet=kort(o.opzet,600);o.variatie=kort(o.variatie,300);o.doel=kort(o.doel,300);
+ raad();o.min=Math.max(1,Math.min(60,+o.min||10));o.opzet=kort(o.opzet,600);o.variatie=kort(o.variatie,300);o.doel=kort(o.doel,300);
  if(!o.id)o.id=nieuwId();o.soort=E.soort;o.tijd=Date.now();
  const L=get().filter(x=>x.id!==o.id);L.unshift(o);
  if(!put(L)){melding('Bewaren lukt niet in deze browser');return;}
