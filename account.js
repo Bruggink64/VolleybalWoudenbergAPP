@@ -90,8 +90,12 @@ async function schrijf(){
  const F=window.vvwFire;if(!F||!user)return false;
  const fields={tijd:{timestampValue:new Date().toISOString()}};
  for(const s in LIJST)fields[s]={stringValue:JSON.stringify(get(LIJST[s].k,[]))};
+ // mijnteam alleen meesturen als er een team gekoppeld is (veld is later bijgekomen in de Firestore-regel)
+ if(fields.mijnteam&&fields.mijnteam.stringValue==='[]')delete fields.mijnteam;
  try{await F.schrijf(COL,user.uid,fields);vuil.set(false);return true;}
  catch(e){
+  // kent de regel mijnteam nog niet: eerst alleen dat veld weglaten, de rest gewoon bewaren
+  if(e&&(e.status===400||e.status===403)&&fields.mijnteam){delete fields.mijnteam;try{await F.schrijf(COL,user.uid,fields);vuil.set(true);return true;}catch(e2){}}
   // zolang de Firestore-regel een later bijgekomen veld (eigen, opbouw) nog niet kent: de rest toch online bewaren
   if(e&&(e.status===400||e.status===403)&&LATER.some(k=>fields[k])){LATER.forEach(k=>delete fields[k]);try{await F.schrijf(COL,user.uid,fields);vuil.set(true);return true;}catch(e2){}}
   vuil.set(true);melding('Online bewaren lukt nu niet; de training staat wel op dit apparaat');return false;}
