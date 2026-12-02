@@ -54,12 +54,13 @@ service cloud.firestore {
     match /trainersopslag/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['minis','senioren','teams','eigen','opbouw','tijd'])
+        && request.resource.data.keys().hasOnly(['minis','senioren','teams','eigen','opbouw','mijnteam','tijd'])
         && request.resource.data.minis is string && request.resource.data.minis.size() <= 100000
         && request.resource.data.senioren is string && request.resource.data.senioren.size() <= 100000
         && (!('teams' in request.resource.data) || (request.resource.data.teams is string && request.resource.data.teams.size() <= 2000))
         && (!('eigen' in request.resource.data) || (request.resource.data.eigen is string && request.resource.data.eigen.size() <= 400000))
         && (!('opbouw' in request.resource.data) || (request.resource.data.opbouw is string && request.resource.data.opbouw.size() <= 20000))
+        && (!('mijnteam' in request.resource.data) || (request.resource.data.mijnteam is string && request.resource.data.mijnteam.size() <= 10000))
         && request.resource.data.tijd is timestamp;
     }
     // spelervolgkaarten van een trainer (leerlijn.js): elke ingelogde trainer (Google of e-mail) heeft één eigen document

@@ -46,6 +46,7 @@ function css(){
  +'.ll .ll-sc{display:flex;gap:4px}.ll .ll-sc button{min-width:38px;padding:7px 0;border-radius:8px;border:1px solid rgba(127,127,127,.45);background:var(--card,#fff);color:inherit;font-weight:700;cursor:pointer}'
  +'.ll .ll-sc button.on{background:var(--accent,#ffd100);color:#111;border-color:transparent}'
  +'.ll .ll-opm{margin-top:8px}.ll .ll-sp{margin:6px 0}.ll .ll-sp summary{cursor:pointer;padding:4px 0}'
+ +'.ll .ll-terug{margin:0 0 6px;padding:6px 12px;border-radius:999px;font-weight:600}'
  +'.ll .ll-mini{margin-left:6px;padding:3px 8px;border-radius:7px;border:1px solid rgba(127,127,127,.45);background:none;color:inherit;font-size:12px;cursor:pointer}'
  +'.ll .ll-vg{border:1px solid rgba(127,127,127,.35);border-radius:12px;padding:10px 12px;margin:8px 0}.ll .ll-vgw{overflow-x:auto}'
  +'.ll .ll-vg td.s,.ll .ll-vg th.s{text-align:center;white-space:nowrap;width:52px}.ll .ll-vg tr.g td{background:rgba(127,127,127,.12);font-weight:700}'
@@ -76,8 +77,8 @@ function kaartHtml(n,k){
 // (regel in tools/firestore.rules). Per kaart alleen voornaam, team, datum, trainer, niveau en de beoordelingen.
 const VK='vvw.spelervolg',COL='spelervolg',MAXK=400;
 const lees=()=>{try{const a=JSON.parse(localStorage.getItem(VK)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
-const zet=a=>{try{localStorage.setItem(VK,JSON.stringify(a));}catch(e){}};
-let K=lees(),edit=null,uid=null,status='',vulOpen=false;const openSp=new Set();
+const zet=a=>{try{localStorage.setItem(VK,JSON.stringify(a));}catch(e){}try{if(window.mijnVerversen)window.mijnVerversen();}catch(e){}};
+let K=lees(),edit=null,uid=null,status='',vulOpen=false,voor=null,vanTeam=false;const openSp=new Set();
 const vandaag=()=>new Date().toISOString().slice(0,10);
 const nlDatum=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?m[3]+'-'+m[2]+'-'+m[1]:(d||'');};
 // bewaartermijn: kaarten van dit en het vorige seizoen (seizoen begint 1 augustus) blijven staan; oudere worden
@@ -102,7 +103,7 @@ async function bewaarOnline(){
 }
 function trainerNaam(){try{return localStorage.getItem('vvw.account.naam')||localStorage.getItem('vvw.spelervolg.trainer')||'';}catch(e){return '';}}
 function formHtml(n){
- const k=edit||{naam:'',team:'',datum:vandaag(),trainer:trainerNaam(),s:{},o:{},opm:''};
+ const k=edit||Object.assign({naam:'',team:'',datum:vandaag(),trainer:trainerNaam(),s:{},o:{},opm:''},voor||{});
  const r=rijen(n);
  return '<div class="ll-form"><div class="ll-velden">'
   +'<label>Voornaam<input id="llNaam" maxlength="40" autocomplete="off" value="'+esc(k.naam)+'"></label>'
@@ -215,15 +216,16 @@ async function inlezen(f){
 function koppel(v,n){
  const q=s=>v.querySelector(s);
  if(q('[data-a="kaart"]'))q('[data-a="kaart"]').onclick=()=>print(n);
- if(q('[data-a="vul"]'))q('[data-a="vul"]').onclick=()=>{edit=null;vulOpen=true;teken();const f=q('#llNaam')||$('llNaam');if(f)f.focus();};
+ if(q('[data-a="vul"]'))q('[data-a="vul"]').onclick=()=>{edit=null;voor=null;vulOpen=true;teken();const f=q('#llNaam')||$('llNaam');if(f)f.focus();};
  if($('llNaam')){
   v.querySelectorAll('.ll-sc button').forEach(b=>b.onclick=()=>{const on=!b.classList.contains('on');b.parentNode.querySelectorAll('button').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false');});if(on){b.classList.add('on');b.setAttribute('aria-pressed','true');}});
-  q('[data-a="annuleer"]').onclick=()=>{edit=null;vulOpen=false;teken();};
+  q('[data-a="annuleer"]').onclick=()=>{edit=null;vulOpen=false;voor=null;if(vanTeam){vanTeam=false;setView('mijn');scrollTo(0,0);}else teken();};
   q('[data-a="bewaar"]').onclick=async()=>{
    if(!$('llNaam').value.trim()){$('llNaam').focus();$('llNaam').placeholder='Vul een voornaam in';return;}
    const k=verzamel(n);try{localStorage.setItem('vvw.spelervolg.trainer',k.trainer);}catch(e){}
-   K=samen(K.filter(x=>x.id!==k.id),[k]);zet(K);edit=null;vulOpen=false;teken();
-   if(uid){await bewaarOnline();teken();}};
+   K=samen(K.filter(x=>x.id!==k.id),[k]);zet(K);edit=null;vulOpen=false;voor=null;
+   if(vanTeam){vanTeam=false;try{if(typeof toast==='function')toast('Kaart bewaard');}catch(e){}setView('mijn');scrollTo(0,0);}else teken();
+   if(uid){await bewaarOnline();if(!vanTeam)teken();}};
  }
  v.querySelectorAll('[data-vg]').forEach(b=>b.onclick=e=>{e.preventDefault();vgStart(b.dataset.vg);teken();const x=$('llVg');if(x&&x.scrollIntoView)x.scrollIntoView({block:'start'});});
  v.querySelectorAll('[data-vgk]').forEach(b=>b.onclick=()=>{const id=b.dataset.vgk;vg.ids.has(id)?vg.ids.delete(id):vg.ids.add(id);teken();});
@@ -246,7 +248,7 @@ function teken(){
  const v=$('v_leerlijn');if(!v)return;css();
  if(!N.length){v.innerHTML='<div class="ll"><h2>Leerlijn</h2><div class="card"><p>'+({laden:'De Leerlijn wordt geladen&hellip;',leeg:'De Leerlijn staat nog niet online. De beheerder zet hem klaar.',geen:'Je hebt (nog) geen toegang tot de Leerlijn. Vraag de beheerder je als officiële trainer aan te wijzen.'}[nStatus]||'De Leerlijn laden lukt nu niet. Controleer je internet en probeer het opnieuw.')+'</p></div></div>';return;}
  const n=N.find(x=>x.id===cur)||N[0];cur=n.id;
- v.innerHTML='<div class="ll"><h2>Leerlijn</h2><p class="note">Wat leren spelers op welk niveau? Kies een niveau. Samengevat in eigen woorden uit de Nevobo-handleiding voor technisch beleid, de Skills Matrix van Volleyball Canada en de FIVB Coaches Manual.</p>'
+ v.innerHTML='<div class="ll">'+(vanTeam?'<button type="button" class="ll-terug noprint" data-a="mijn">&#8249; Terug naar Mijn team</button>':'')+'<h2>Leerlijn</h2><p class="note">Wat leren spelers op welk niveau? Kies een niveau. Samengevat in eigen woorden uit de Nevobo-handleiding voor technisch beleid, de Skills Matrix van Volleyball Canada en de FIVB Coaches Manual.</p>'
   +'<div class="ll-niv" role="tablist">'+N.map(x=>'<button type="button" role="tab" data-ll="'+x.id+'" aria-selected="'+(x.id===n.id)+'" class="'+(x.id===n.id?'on':'')+'">'+esc(x.kort)+'</button>').join('')+'</div>'
   +'<h2>'+esc(n.naam)+'</h2><div class="ll-kop"><span>'+esc(n.lft)+'</span><span>'+esc(n.veld)+'</span><span title="Fase van leren">Fase: '+FASE[n.fase]+'</span></div>'
   +'<p><b>Hoofddoel:</b> '+esc(n.doel)+'</p>'
@@ -256,7 +258,8 @@ function teken(){
   +volgHtml(n)
   +'<h3>Oefeningen meetbaar maken</h3><p class="note">Spelers leren meer als ze weten hoe goed het gaat. Kies bij een oefening één manier om te meten:</p><ul>'+MEET.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'
   +'<p class="note">Spelecht trainen (FIVB, USA Volleyball): met een net, een tegenstander en de volgorde van het spel (pass, set, aanval) leren spelers het meest voor de wedstrijd. Afwisselend oefenen werkt beter dan steeds hetzelfde herhalen. Bij Jeugd &amp; Senioren staat bij zulke oefeningen het label "spelecht".</p></div>';
- v.querySelectorAll('[data-ll]').forEach(b=>b.onclick=()=>{cur=b.dataset.ll;edit=null;vulOpen=false;teken();});
+ v.querySelectorAll('[data-ll]').forEach(b=>b.onclick=()=>{cur=b.dataset.ll;edit=null;vulOpen=false;voor=null;teken();});
+ if(v.querySelector('[data-a="mijn"]'))v.querySelector('[data-a="mijn"]').onclick=()=>{vanTeam=false;edit=null;vulOpen=false;voor=null;setView('mijn');scrollTo(0,0);};
  koppel(v,n);
  v.querySelector('[data-a="oef"]').onclick=()=>{
   if(n.mini){setView('gen');setTimeout(()=>{const b=document.querySelector('#lv button[aria-label="Level '+n.mini+'"]');if(b)b.click();},50);}
@@ -283,7 +286,24 @@ function dicht(){
   +'<div class="row"><button type="button" data-a="home">Naar Home</button></div></div></div>';
  v.querySelector('[data-a="home"]').onclick=()=>{setView('home');scrollTo(0,0);};
 }
-window.leerlijnView=function(aan){zichtbaar=aan;if(!aan)return;if(!magIk()){dicht();return;}K=samen(lees(),[]);teken();laadN();online();};
+window.leerlijnView=function(aan){zichtbaar=aan;if(!aan){vanTeam=false;return;}if(!magIk()){dicht();return;}K=samen(lees(),[]);teken();laadN();online();};
+// voor Mijn team (mijn.js): kaarten en niveaus lezen, en de Leerlijn openen op een niveau, een nieuwe kaart, een kaart of de vergelijking
+window.vvwLeerlijn={
+ mag:magIk,
+ kaarten:()=>{K=samen(lees(),[]);return K.slice();},
+ niveaus:()=>N.slice(),
+ status:()=>nStatus,
+ laad:()=>{if(!magIk())return;laadN().then(()=>{try{if(window.mijnVerversen)mijnVerversen();}catch(e){}});online();},
+ open(o){o=o||{};vanTeam=!!o.vanTeam;edit=null;vulOpen=false;voor=null;vg=null;
+  if(o.niv)cur=o.niv;
+  if(o.kaart){const k=lees().find(x=>x.id===o.kaart);if(k){edit=k;vulOpen=true;if(k.niv)cur=k.niv;}}
+  else if(o.nieuw){voor={naam:o.nieuw.naam||'',team:o.nieuw.team||''};vulOpen=true;}
+  if(o.vergelijk){K=samen(lees(),[]);vgStart(o.vergelijk);}
+  setView('leerlijn');
+  setTimeout(()=>{const f=o.vergelijk?$('llVg'):vulOpen?$('llNaam'):null;if(f&&f.scrollIntoView)f.scrollIntoView({block:'start'});else scrollTo(0,0);if(f&&o.nieuw&&!o.nieuw.naam&&f.focus)f.focus();},60);
+ },
+ spSleutel
+};
 // na inloggen, uitloggen of een nieuwe rol: Home en (als die openstaat) de Leerlijn opnieuw tekenen
-window.leerlijnRol=function(){try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}if(zichtbaar)window.leerlijnView(true);};
+window.leerlijnRol=function(){try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}try{if(window.mijnVerversen)mijnVerversen();}catch(e){}if(zichtbaar)window.leerlijnView(true);};
 })();

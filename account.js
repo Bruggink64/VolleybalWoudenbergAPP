@@ -10,9 +10,9 @@ const NAAMK='vvw.account.naam'; // voornaam voor de welkomsttitel op Home
 // rol voor de Leerlijn (leerlijn.js, home.js): 'beheerder', 'trainer' (officiële trainer, aangewezen door de beheerder) of leeg.
 // Alleen een weergave-vlag: wat online staat (spelervolgkaarten) wordt beschermd door de Firestore-regels.
 const ROLK='vvw.rol',AANK='vvw.aanmelding';
-const LIJST={minis:{k:'vvw.trainingen',max:50},senioren:{k:'vvw.senioren.bewaard',max:20},teams:{k:'vvw.favteams',max:10},eigen:{k:'vvw.eigen',max:100},opbouw:{k:'vvw.senioren.opbouw',max:10}};
+const LIJST={minis:{k:'vvw.trainingen',max:50},senioren:{k:'vvw.senioren.bewaard',max:20},teams:{k:'vvw.favteams',max:10},eigen:{k:'vvw.eigen',max:100},opbouw:{k:'vvw.senioren.opbouw',max:10},mijnteam:{k:'vvw.mijnteam',max:5}};
 // velden die later zijn bijgekomen: staat er online (nog) niets, dan blijft wat op dit apparaat staat
-const LATER=['eigen','opbouw'];
+const LATER=['eigen','opbouw','mijnteam'];
 // eigen oefeningen (eigen.js) samenvoegen per oefening: bij hetzelfde id wint de nieuwste versie
 function samenEigen(online,lokaal,max){const m=new Map();online.concat(lokaal).forEach(o=>{if(!o||!o.id)return;const x=m.get(o.id);if(!x||(o.tijd||0)>(x.tijd||0))m.set(o.id,o);});
  return [...m.values()].sort((a,b)=>(b.tijd||0)-(a.tijd||0)).slice(0,max);}
@@ -52,6 +52,8 @@ async function start(inloggen){
    if(s==='eigen'){if(!fl.eigen||voegToe){const n=L.length;L=samenEigen(L,get(LIJST[s].k,[]),LIJST[s].max);if(fl.eigen)extra+=L.length-n;else if(L.length)vuil.set(true);}put(LIJST[s].k,L);continue;}
    // opbouw-sjablonen (senioren-app.js): zelfde naam = zelfde sjabloon, online wint
    if(s==='opbouw'){if(!fl.opbouw||voegToe){const nm=new Set(L.map(x=>x&&x.name));const lok=get(LIJST[s].k,[]).filter(x=>x&&!nm.has(x.name));if(lok.length){L=L.concat(lok).slice(0,LIJST[s].max);vuil.set(true);}}put(LIJST[s].k,L);continue;}
+   // Mijn team (mijn.js): zelfde teamnaam = zelfde team, online wint
+   if(s==='mijnteam'){if(!fl.mijnteam||voegToe){const nm=new Set(L.map(x=>x&&x.team));const lok=get(LIJST[s].k,[]).filter(x=>x&&!nm.has(x.team));if(lok.length){L=L.concat(lok).slice(0,LIJST[s].max);vuil.set(true);}}put(LIJST[s].k,L);try{if(window.mijnVerversen)window.mijnVerversen();}catch(e){}continue;}
    if(voegToe){const n=L.length;L=samen(L,get(LIJST[s].k,[]),LIJST[s].max);extra+=L.length-n;}
    put(LIJST[s].k,L);
   }
@@ -137,7 +139,7 @@ function html(home){
  if(user){
   h+='<p class="note acc-on">&#9729; Ingelogd als '+esc(user.email)+'. Je favoriete teams en bewaarde trainingen staan in je account; je ziet ze op elk apparaat waar je inlogt.</p>'
    +'<div class="row"><button type="button" data-a="uit">Uitloggen</button><button type="button" data-a="info">'+(open?'Minder':'Wat wordt er bewaard?')+'</button></div>';
-  if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams, je opbouw-sjablonen en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
+  if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams, je opbouw-sjablonen, de koppeling met je eigen team (teamnaam en voornamen van je spelers) en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
    +'<div class="row"><button type="button" data-a="wis">Mijn online gegevens wissen</button></div></div>';
  }else{
   h+='<div class="row"><button type="button" data-a="in">Inloggen met Google</button><button type="button" data-a="mail" aria-expanded="'+mailOpen+'">'+(mailOpen?'Sluiten':'Geen Google? Met e-mail')+'</button></div>'
