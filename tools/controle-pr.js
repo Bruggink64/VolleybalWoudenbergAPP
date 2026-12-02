@@ -1,0 +1,91 @@
+// tools/controle-pr.js – automatische controle bij elke pull request (.github/workflows/controle.yml), ook lokaal te draaien.
+// Gebruik: node tools/controle-pr.js            (alle controles, ook de app in een browser openen; Playwright nodig)
+//          node tools/controle-pr.js --zonder-browser
+// Stopt met foutcode 1 als er iets mis is, zodat de pull request een rood kruisje krijgt.
+'use strict';
+const fs=require('fs'),path=require('path'),vm=require('vm');
+const ROOT=path.join(__dirname,'..');
+const fouten=[],info=[];
+const fout=t=>fouten.push(t);
+
+// 1. alle JavaScript-bestanden van de app zijn geldige code
+const JS=fs.readdirSync(ROOT).filter(f=>f.endsWith('.js'));
+for(const f of JS){try{new vm.Script(fs.readFileSync(path.join(ROOT,f),'utf8'),{filename:f});}catch(e){fout(f+': '+e.message);}}
+info.push(JS.length+' JavaScript-bestanden gecontroleerd');
+
+// 2. elk bestand dat index.html laadt bestaat
+const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+const geladen=[...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!/^https?:/.test(s));
+const later=(/data-later="([^"]+)"/.exec(html)||[,''])[1].split(/\s+/).filter(Boolean);
+for(const f of geladen.concat(later))if(!fs.existsSync(path.join(ROOT,f.split('?')[0])))fout('index.html laadt '+f+', maar dat bestand bestaat niet');
+for(const m of html.matchAll(/<link[^>]+href="([^"]+)"/g))if(!/^(https?:|data:)/.test(m[1])&&!fs.existsSync(path.join(ROOT,m[1].split('?')[0])))fout('index.html verwijst naar '+m[1]+', maar dat bestand bestaat niet');
+
+// 3. oefeningen Jeugd & Senioren: unieke id's, verplichte velden, posities, thema's
+const ctx={window:{},console};ctx.window.window=ctx.window;vm.createContext(ctx);
+const laad=f=>vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),ctx,{filename:f});
+['senioren.js','senioren-themas.js','data.js'].forEach(f=>{try{laad(f);}catch(e){fout(f+' laden: '+e.message);}});
+const W=ctx.window,SEN=W.SEN||[];
+if(!Array.isArray(SEN)||SEN.length<100)fout('senioren.js: lijst SEN ontbreekt of is te kort ('+(SEN.length||0)+')');
+const ids=new Set();
+for(const d of SEN){
+ const w='senioren.js '+(d&&d.id||'?')+': ';
+ if(!d||!d.id){fout('senioren.js: oefening zonder id');continue;}
+ if(ids.has(d.id))fout(w+'id komt twee keer voor');ids.add(d.id);
+ if(!d.t||typeof d.t!=='string')fout(w+'naam (t) ontbreekt');
+ if(!Array.isArray(d.stappen)||!d.stappen.length)fout(w+'stappen ontbreken');
+ if(!(d.min>0&&d.min<=90))fout(w+'minuten ('+d.min+') niet tussen 1 en 90');
+ if(!Array.isArray(d.p))fout(w+'spelers (p) ontbreken');
+ else d.p.forEach((p,i)=>{if(!Array.isArray(p)||!Array.isArray(p[2])||!p[2].length||p[2].some(q=>!Array.isArray(q)||q.length<2||q.some(v=>typeof v!=='number'||!isFinite(v))))fout(w+'speler '+(i+1)+' heeft ongeldige posities');});
+ if(d.bal!=null&&(!Array.isArray(d.bal)||d.bal.some(q=>!Array.isArray(q)||q.some(v=>typeof v!=='number'||!isFinite(v)))))fout(w+'balbaan (bal) is ongeldig');
+}
+info.push(SEN.length+' oefeningen Jeugd & Senioren');
+if(typeof W.senThVan==='function'){
+ const K=new Set(W.SENTHK||[]);let zonder=0;
+ for(const d of SEN){let t;try{t=W.senThVan(d);}catch(e){fout('senThVan('+d.id+'): '+e.message);continue;}
+  if(!Array.isArray(t)||!t.length)zonder++;else t.forEach(x=>{if(!K.has(x))fout('senioren-themas.js '+d.id+': onbekend thema '+x);});}
+ if(zonder)fout(zonder+' oefeningen Jeugd & Senioren hebben geen thema');
+}else fout('senioren-themas.js: senThVan ontbreekt');
+
+// 4. mini-oefeningen (data.js): elke oefening heeft een naam en een level
+const VWX=W.VWX||{};const nMini=Object.keys(VWX).length;
+if(nMini<50)fout('data.js: VWX ontbreekt of is te kort ('+nMini+')');
+for(const [id,o] of Object.entries(VWX)){if(!o||!o.t)fout('data.js '+id+': naam (t) ontbreekt');}
+info.push(nMini+' mini-oefeningen (VolleyWijzer)');
+
+// 5. de leerlijnteksten horen niet in de openbare code (ze staan in Firestore, alleen voor officiële trainers)
+const ll=fs.readFileSync(path.join(ROOT,'leerlijn.js'),'utf8');
+if(/const N=\[\s*\{id:'cmv1'/.test(ll)||/Plezier in bewegen en spelen/.test(ll))fout('leerlijn.js bevat weer de leerlijnteksten; die horen alleen in Firestore (leerlijn/inhoud)');
+
+// 6. de app openen in een browser: geen JavaScript-fouten bij het laden en bij elk scherm
+async function browser(){
+ let chromium;try{({chromium}=require('playwright'));}catch(e){fout('Playwright niet gevonden (npm i playwright), browsercontrole overgeslagen');return;}
+ const http=require('http');
+ const TYPE={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
+ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/,'/index.html'));
+  if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);r.end();return;}
+  r.writeHead(200,{'Content-Type':TYPE[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);});
+ await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+ const url='http://127.0.0.1:'+srv.address().port+'/index.html';
+ const b=await chromium.launch();
+ try{
+  for(const [naam,vp] of [['telefoon',{width:390,height:844}],['computer',{width:1366,height:900}]]){
+   const p=await b.newPage({viewport:vp});const err=[];
+   p.on('pageerror',e=>err.push(e.message));
+   await p.goto(url,{waitUntil:'load'});
+   await p.waitForFunction(()=>window.SEN&&window.VWX&&typeof window.setView==='function'&&typeof window.leerlijnView==='function',null,{timeout:30000});
+   for(const v of ['gen','sen','rot','def','aanval','leerlijn','home']){
+    try{await p.evaluate(v=>window.setView(v),v);await p.waitForTimeout(400);}catch(e){err.push('setView('+v+'): '+e.message);}
+   }
+   err.forEach(e=>fout('browser ('+naam+'): '+e));
+   info.push('app geopend op '+naam+': '+(err.length?err.length+' fout(en)':'geen fouten'));
+   await p.close();
+  }
+ }finally{await b.close();srv.close();}
+}
+
+(async()=>{
+ if(!process.argv.includes('--zonder-browser'))await browser();
+ info.forEach(t=>console.log('✓ '+t));
+ if(fouten.length){console.log('\n'+fouten.length+' probleem/problemen:');fouten.forEach(t=>console.log('✗ '+t));process.exit(1);}
+ console.log('\nAlles in orde.');
+})();

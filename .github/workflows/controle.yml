@@ -1,0 +1,26 @@
+# Automatische controle bij elke pull request (en bij elke wijziging op main): code geldig, alle bestanden aanwezig,
+# oefeningen compleet, leerlijnteksten niet in de openbare code, en de app opent zonder fouten op telefoon en computer.
+# Zie tools/controle-pr.js. Gratis: de repo is openbaar, dus GitHub Actions kost niets.
+name: Controle
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Playwright installeren
+        run: |
+          npm install --no-save --no-package-lock playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - name: Controleren
+        run: node tools/controle-pr.js

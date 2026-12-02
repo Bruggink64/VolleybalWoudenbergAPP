@@ -108,8 +108,19 @@ async function list(){
  return out;
 }
 const setFields=(id,o)=>authed(DB+'/suggesties/'+id+KEY+Object.keys(o).map(k=>'&updateMask.fieldPaths='+k).join(''),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,str(v)]))})});
-const setStatus=(id,s)=>setFields(id,{status:s});
-const remove=id=>authed(DB+'/suggesties/'+id+KEY,{method:'DELETE'});
+// Suggesties in behandeling (BEZIG) zijn zonder inloggen leesbaar (voor Claude). De naam van de inzender hoort daar niet bij:
+// die gaat naar suggestienamen/<id>, dat alleen de beheerder kan lezen, en wordt in de suggestie zelf leeggemaakt.
+async function naamApart(it){
+ if(!it||!it.naam)return;
+ await authed(DB+'/suggestienamen/'+encodeURIComponent(it.id)+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{naam:str(String(it.naam).slice(0,80))}})});
+ await setFields(it.id,{naam:''});
+}
+async function namen(){const m={};let pt='';
+ do{const j=await authed(DB+'/suggestienamen'+KEY+'&pageSize=300'+(pt?'&pageToken='+encodeURIComponent(pt):''));
+  (j.documents||[]).forEach(d=>{m[d.name.split('/').pop()]=val((d.fields||{}).naam);});pt=j.nextPageToken||'';}while(pt);
+ return m;}
+const setStatus=async(id,s)=>{if(BEZIG.includes(s)){const it=items.find(x=>x.id===id);if(it&&it.naam){try{await naamApart(it);}catch(e){}}}return setFields(id,{status:s});};
+const remove=async id=>{await authed(DB+'/suggesties/'+id+KEY,{method:'DELETE'});try{await authed(DB+'/suggestienamen/'+encodeURIComponent(id)+KEY,{method:'DELETE'});}catch(e){}};
 // trainers: iedereen die in de app heeft ingelogd (aanmeldingen/<uid>, account.js) met zijn rol (rollen/<uid>).
 // Alleen de beheerder mag deze lijsten lezen en rollen toekennen (tools/firestore.rules).
 async function trainers(){
@@ -191,6 +202,9 @@ async function admin(stil){
  if(!stil){show('<div class="sgb"><h2>Suggesties <button type="button" data-x>Sluiten</button></h2><p class="sgsub">Laden...</p></div>');
  dlg.querySelector('[data-x]').onclick=close;}
  try{items=await list();
+  // namen van inzenders: apart bewaard (alleen beheerder); oudere suggesties in behandeling worden hier meteen omgezet
+  try{const nm=await namen();items.forEach(i=>{if(!i.naam&&nm[i.id])i.naam=nm[i.id];});
+   for(const i of items)if(BEZIG.includes(i.status)&&i.naam&&!nm[i.id]){try{await naamApart(i);}catch(e){break;}}}catch(e){}
   // aanpassingen.json: oudere verwerkte suggesties met hun aanpassing
   try{AP=await fetch('aanpassingen.json?t='+Date.now()).then(r=>r.ok?r.json():{});}catch(e){AP={};}
   // voorstellen van Claude: pull requests op GitHub met '<!-- suggestie: id -->' in de beschrijving
