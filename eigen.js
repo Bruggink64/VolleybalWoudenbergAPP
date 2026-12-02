@@ -73,7 +73,7 @@ window.eigenSvg=(o,mini)=>animSvg(o,mini);
 // ---------- register: Jeugd & Senioren (window.SEN) en Mini's ----------
 function senObj(o){const p=o.p||[],need=Math.max(1,p.filter(q=>!isTrainer(q)&&!isPion(q)).length);
  let bal=pad5(o.bal);if(!bal.length){const f=p.find(q=>!isPion(q));const v=f?f[2][0]:[280,500];bal=[v,v,v,v,v];}
- return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],min:o.min,opzet:o.opzet||'',doel:o.doel||'',stappen:o.stappen||[],aandacht:o.aandacht||[],variatie:o.variatie||'',
+ return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],min:o.min,opzet:o.opzet||'',doel:o.doel||'',stappen:o.stappen||[],aandacht:o.aandacht||[],variatie:'',
   p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,eigen:!o.club,club:!!o.club,door_naam:o.door_naam||'',vast:!o.door};}
 // clubbibliotheek: door de beheerder goedgekeurde oefeningen van andere trainers (id c + 5 tekens), kopie in localStorage 'vvw.club'
 const CKEY='vvw.club';
@@ -93,7 +93,7 @@ window.eigenSync=sync;
 // voor app.js (Mini's)
 window.eigenMini=id=>{if(!MINI.has(id)){const o=alle().find(x=>x.id===id&&x.soort==='mini');if(o)miniArr(o);}return MINI.get(id)||null;};
 window.eigenMinis=lvl=>alle().filter(o=>o.soort==='mini'&&(!o.lvl||o.lvl===lvl)).map(o=>window.eigenMini(o.id));
-window.eigenMiniX=a=>{const o=a&&a.eigen;if(!o)return null;return {i:[o.opzet,o.doel?'Doel: '+o.doel:''].filter(Boolean).join(' '),b:[],u:o.stappen||[],a:o.aandacht||[],m:[],h:o.variatie?[o.variatie]:[]};};
+window.eigenMiniX=a=>{const o=a&&a.eigen;if(!o)return null;return {i:[o.opzet,o.doel?'Doel: '+o.doel:''].filter(Boolean).join(' '),b:[],u:o.stappen||[],a:o.aandacht||[],m:[],h:[]};};
 
 // ---------- het venster ----------
 let E=null; // {o, ctx:{soort,b,i}, fase, sel, nieuw}
@@ -174,11 +174,11 @@ function vanaf(o,id){
  const eo=alle().find(x=>x.id===id);
  if(eo){const c=JSON.parse(JSON.stringify(eo));['id','tijd','club','door_naam','van'].forEach(k=>delete c[k]);Object.assign(o,c,{t:kort(eo.t+' (eigen versie)',80)});o.van=id;return;}
  if(o.soort==='sen'){const d=(window.SEN||[]).find(x=>x.id===id);if(!d)return;
-  Object.assign(o,{t:kort(d.t+' (eigen versie)',80),min:d.min,blok:d.blok,thema:d.thema.slice(),opzet:d.opzet||'',doel:d.doel||'',stappen:(d.stappen||[]).slice(),aandacht:(d.aandacht||[]).slice(),variatie:d.variatie||'',
+  Object.assign(o,{t:kort(d.t+' (eigen versie)',80),min:d.min,blok:d.blok,thema:d.thema.slice(),opzet:d.opzet||'',doel:d.doel||'',stappen:(d.stappen||[]).slice(),aandacht:(d.aandacht||[]).slice(),variatie:'',
    p:d.p.map(q=>[q[0],q[1],(q[2].length>=4?q[2].slice(0,4):q[2].concat(Array(4).fill(q[2][q[2].length-1])).slice(0,4)).map(v=>v.slice())]),bal:(d.bal||[]).slice(0,5).map(v=>v.slice()),door:!d.vast&&!d.allen&&!['zes','eind'].includes(d.blok)});o.van=id;return;}
  const x=(window.VWX||{})[id];if(!x)return;const a=window.eigenMini&&typeof D!=='undefined'?D.find(r=>r[3]===id):null;
  Object.assign(o,{t:kort((x.t||(a&&a[1])||'Oefening')+' (eigen versie)',80),min:x.min||(a&&a[2])||10,ll:x.c||(a&&a[5])||o.ll,lvl:x.l||o.lvl,opzet:x.i||'',stappen:(x.u||[]).map(String).slice(0,12),aandacht:(x.a||[]).map(v=>Array.isArray(v)?v.join(': '):String(v)).slice(0,12),
-  variatie:(x.h||[]).map(v=>Array.isArray(v)?v.join(': '):String(v)).join(' '),p:JSON.parse(JSON.stringify(SJ.tweetal.p)),bal:SJ.tweetal.bal.map(v=>v.slice())});o.van=id;
+  variatie:'',p:JSON.parse(JSON.stringify(SJ.tweetal.p)),bal:SJ.tweetal.bal.map(v=>v.slice())});o.van=id;
 }
 // suggesties voor aandachtspunten: uit bestaande oefeningen met hetzelfde thema (of dezelfde leerlijn bij de mini's)
 function suggesties(){
@@ -208,7 +208,6 @@ function velden(){
   +'<label class="t" for="eg_st">Verloop, één stap per regel <span class="note">(stap 1 t/m 4 komen onder de animatie)</span></label><textarea id="eg_st" rows="4" maxlength="1200" placeholder="Trainer gooit de bal naar A1&#10;A1 passt naar de spelverdeler&#10;SV zet op naar A2&#10;A2 slaat over het net" oninput="eigen.tekst(\'stappen\',this.value)">'+esc(o.stappen.join('\n'))+'</textarea>'
   +'<label class="t" for="eg_aa">Aandachtspunten, één per regel</label><textarea id="eg_aa" rows="3" maxlength="900" oninput="eigen.tekst(\'aandacht\',this.value)">'+esc(o.aandacht.join('\n'))+'</textarea>'
   +(sug.length?'<div class="sug" id="eg_sug"><span class="note">Tik om toe te voegen:</span>'+sug.map((a,i)=>'<button type="button" data-a="'+esc(a)+'" onclick="eigen.voegAa(this.dataset.a)">+ '+esc(a)+'</button>').join('')+'<button type="button" onclick="eigen.andere()">Andere</button></div>':'')
-  +'<label class="t" for="eg_va">Variatie (makkelijker of moeilijker)</label><input type="text" id="eg_va" maxlength="300" value="'+esc(o.variatie)+'" oninput="eigen.tekst(\'variatie\',this.value)">'
   +(E.mini?'':'<label class="chk" style="margin-top:12px"><input type="checkbox" '+(o.door?'checked ':'')+'onchange="eigen.zet(\'door\',this.checked)">Spelers draaien door na elke bal (met een rij)</label>')
   +'</div>';
 }
