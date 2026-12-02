@@ -1303,6 +1303,9 @@ exec((pathlib.Path(__file__).resolve().parent / 'extra-0112.py').read_text())
 N += NIEUW_R6G
 # 01-12-2026: coachbronnen (tools/extra-0112.py)
 N += NIEUW_0112
+# 02-12-2026: nieuwsbrief yoursportplanner, oefeningen gemaakt door trainers (tools/extra-0212.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-0212.py').read_text())
+N += NIEUW_0212
 
 # Titels en niveaus van de oude oefeningen opschonen
 OUD = {
