@@ -21,17 +21,18 @@ E(ex(614, 'Verdedigen in het middenveld, dan de dropbal', 'tech', ['verdediging'
  [(280, 296), (280, 552), (280, 298), (298, 396), (280, 296), (280, 296)], need=2))
 
 # ------------------------------------------------------------ 615 aanval en verdediging op II en IV vanaf de plint
-E(ex(615, 'Aanvallen vanaf de plint op 2 en 4', 'spel', ['verdediging', 'transitie'], V,
- 'Aan de overkant staan twee spelers op een verhoging (plint of stevige box) vlak achter het net, één op positie 4 en één op positie 2, ieder met een paar ballen. '
- 'In het eigen veld staan drie verdedigers op positie 1, 6 en 5. De overige spelers wachten naast het veld.',
- 'Verdedigen tegen een aanval in de lijn of diagonaal, en de verdedigde bal in drie balcontacten gecontroleerd terugbrengen.',
- ['Een speler op de plint slaat de bal in de lijn of diagonaal; hier van positie 4 schuin naar positie 5.',
-  'De verdediger speelt de bal hoog naar het midden van het veld.',
-  'Een teamgenoot speelt de tweede bal door naar de derde speler.',
-  'Die speelt de bal over het net naar een speler op de plint. Vangt die hem, dan is het een punt (de aanval is de eerste aanraking, dus dit is de vierde). Na elke aanval draaien de verdedigers een plek door; na acht aanvallen komt er een andere speler op de plint.'],
- ['Kijk naar de schouder en de arm van de aanvaller: in de lijn of diagonaal?', 'Elke bal hoog naar het midden, zodat de volgende speler tijd heeft.'],
- 'Makkelijker: de speler op de plint gooit in plaats van slaat. Moeilijker: de plint-speler roept pas tijdens de aanloop of hij in de lijn of diagonaal slaat, of de derde bal moet een echte aanval zijn. '
- 'Wedstrijd: welk drietal haalt in acht aanvallen de meeste punten?',
+E(ex(615, 'Verdedigen tegen de plint: speel de bal in drie keer terug', 'spel', ['verdediging', 'transitie'], V,
+ 'Kort gezegd: een aanvaller op de plint slaat, de drie verdedigers spelen de bal in drie keer terug naar de plint. Vangt de plint-speler de bal, dan is het een punt. '
+ 'Opstelling: aan de overkant staan twee aanvallers op een plint (of stevige box) vlak achter het net: AV4 op positie 4 en AV2 op positie 2, ieder met een paar ballen. '
+ 'In het eigen veld staan drie verdedigers: V5 linksachter, V6 middenachter en V1 rechtsachter. De overige spelers wachten naast het veld.',
+ 'Verdedigen tegen een aanval in de lijn of diagonaal, en daarna de bal met drie gecontroleerde balcontacten terugbrengen.',
+ ['AV4 slaat vanaf de plint over het net; hier schuin (diagonaal) naar V5. Hij mag ook in de lijn slaan, recht naar V1.',
+  'Balcontact 1: V5 verdedigt de bal hoog naar het midden van het veld, naar V6.',
+  'Balcontact 2: V6 speelt de bal bovenhands door naar V1.',
+  'Balcontact 3: V1 speelt de bal over het net naar AV2 op de andere plint. Vangt AV2 hem zonder van de plint te stappen, dan krijgen de verdedigers een punt. Daarna schuiven de verdedigers één plek door (5 naar 6, 6 naar 1, 1 naar 5) en slaat AV2 de volgende bal. Na acht aanvallen gaat er een andere speler op de plint.'],
+ ['Kijk naar de schouder en de arm van de aanvaller: slaat hij in de lijn of schuin?', 'Elke bal hoog en naar het midden, zodat de volgende speler tijd heeft.', 'Niet meer dan drie balcontacten: de derde bal gaat altijd naar de plint.'],
+ 'Makkelijker: de plint-speler gooit in plaats van slaat, of de bal mag naar beide plinten. Moeilijker: de plint-speler beslist pas tijdens de slag of hij in de lijn of schuin slaat, of de derde bal moet een echte aanval zijn die de plint-speler vangt. '
+ 'Wedstrijd: welk groepje verdedigers haalt in acht aanvallen de meeste punten?',
  [['BX1', W, (395, 300)], ['BX2', W, (165, 300)],
   ['AV4', OPP, (395, 300)], ['AV2', OPP, (165, 300)],
   ['V5', Y, (165, 578), (165, 568), (170, 565), (170, 570)],
