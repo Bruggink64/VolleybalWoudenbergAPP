@@ -28,17 +28,36 @@ service cloud.firestore {
       // lezen, goedkeuren/afwijzen en verwijderen: alleen de beheerder
       allow read, update, delete: if request.auth != null && request.auth.token.email == 'BEHEERDER_EMAIL' && request.auth.token.email_verified == true;
     }
+    // clubbibliotheek (eigen.js): een trainer deelt een eigen oefening met de club. Iedereen mag er een insturen
+    // (status nieuw, document-id c + 5 tekens, vaste velden en lengtes, niet overschrijven). Zonder inloggen te lezen
+    // zijn alleen de goedgekeurde; lezen, goedkeuren, afwijzen en verwijderen van de rest: alleen de beheerder.
+    match /cluboefeningen/{id} {
+      allow create: if id.matches('^c[0-9a-z]{5}$')
+        && request.resource.data.keys().hasOnly(['naam','soort','data','door','status','tijd'])
+        && request.resource.data.status == 'nieuw'
+        && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 80
+        && request.resource.data.soort in ['sen','mini']
+        && request.resource.data.data is string && request.resource.data.data.size() <= 20000
+        && request.resource.data.door is string && request.resource.data.door.size() > 0 && request.resource.data.door.size() <= 60
+        && request.resource.data.tijd is timestamp
+        && request.resource.data.tijd > request.time - duration.value(1, 'h')
+        && request.resource.data.tijd < request.time + duration.value(1, 'h');
+      allow read: if resource.data.status == 'goedgekeurd';
+      allow read, update, delete: if beheerder();
+    }
     // bewaarde trainingen van een trainer (account.js): elke trainer met een Google-account heeft één eigen
     // document (document-id = zijn Firebase-uid). Alleen hij zelf mag het lezen, wijzigen of wissen,
-    // met alleen de velden minis en senioren (tekst, max 100.000 tekens), teams (favoriete teams, max 2.000) en tijd.
+    // met alleen de velden minis en senioren (tekst, max 100.000 tekens), teams (favoriete teams, max 2.000),
+    // eigen (eigen oefeningen uit eigen.js, tekst, max 400.000, optioneel) en tijd.
     // Andere trainers zien niets.
     match /trainersopslag/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['minis','senioren','teams','tijd'])
+        && request.resource.data.keys().hasOnly(['minis','senioren','teams','eigen','tijd'])
         && request.resource.data.minis is string && request.resource.data.minis.size() <= 100000
         && request.resource.data.senioren is string && request.resource.data.senioren.size() <= 100000
         && (!('teams' in request.resource.data) || (request.resource.data.teams is string && request.resource.data.teams.size() <= 2000))
+        && (!('eigen' in request.resource.data) || (request.resource.data.eigen is string && request.resource.data.eigen.size() <= 400000))
         && request.resource.data.tijd is timestamp;
     }
     // spelervolgkaarten van een trainer (leerlijn.js): elke ingelogde trainer (Google of e-mail) heeft één eigen document

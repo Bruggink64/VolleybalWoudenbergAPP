@@ -163,7 +163,29 @@ function form(oef){
 }
 
 // beheer: inloggen en de lijst
-let filt='nieuw',items=[],AP={},PR={},TR=[],trFout='',ikUid='';
+let filt='nieuw',items=[],AP={},PR={},TR=[],trFout='',ikUid='',CL=[],clFout='';
+async function clubLijst(){let out=[],pt='';
+ do{const j=await authed(DB+'/cluboefeningen'+KEY+'&pageSize=300'+(pt?'&pageToken='+encodeURIComponent(pt):''));
+  (j.documents||[]).forEach(d=>{const f=d.fields||{};out.push({id:d.name.split('/').pop(),naam:val(f.naam),soort:val(f.soort),data:val(f.data),door:val(f.door),status:val(f.status)||'nieuw',tijd:val(f.tijd)});});
+  pt=j.nextPageToken||'';}while(pt&&out.length<3000);
+ return out.sort((a,b)=>String(b.tijd).localeCompare(String(a.tijd)));}
+const clubZet=(id,st)=>authed(DB+'/cluboefeningen/'+encodeURIComponent(id)+KEY+'&updateMask.fieldPaths=status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{status:str(st)}})});
+const clubWeg=id=>authed(DB+'/cluboefeningen/'+encodeURIComponent(id)+KEY,{method:'DELETE'});
+function clHtml(){
+ const lab={nieuw:'Nieuw',goedgekeurd:'Voor de club zichtbaar',afgewezen:'Afgewezen'};
+ return '<p class="sgsub">Oefeningen die trainers met de club willen delen. Na Goedkeuren ziet elke trainer de oefening bij Kies zelf (met de naam van de trainer erbij). Jij kunt hem altijd weer verbergen.</p>'
+  +(clFout?'<p class="err">'+esc(clFout)+'</p>':'')
+  +(CL.length?CL.map(c=>{const o=window.eigenUitpak?window.eigenUitpak(c.data):null;
+   return '<div class="sgi" data-cl="'+esc(c.id)+'"><h3>'+esc(c.naam)+'<span class="pill '+(c.status==='goedgekeurd'?'verwerkt':c.status==='afgewezen'?'afgewezen':'nieuw')+'">'+esc(lab[c.status]||c.status)+'</span></h3>'
+    +'<p class="m">'+(c.soort==='mini'?"Mini's":'Jeugd &amp; Senioren')+' · '+esc(c.door||'zonder naam')+' · '+esc(when(c.tijd))+'</p>'
+    +(o?'<details><summary>Bekijk de oefening</summary><div style="max-width:360px;margin:8px 0">'+(window.eigenSvg?window.eigenSvg(o,c.soort==='mini'):'')+'</div>'
+     +(o.opzet?'<p class="t">'+esc(o.opzet)+'</p>':'')+(o.stappen.length?'<ol>'+o.stappen.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'')
+     +(o.aandacht.length?'<p class="m">Aandachtspunten:</p><ul>'+o.aandacht.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')
+     +(o.variatie?'<p class="m">Variatie: '+esc(o.variatie)+'</p>':'')+'<p class="m">± '+o.min+' min</p></details>':'<p class="err">Deze oefening kan niet gelezen worden.</p>')
+    +'<div class="sgr">'+(c.status!=='goedgekeurd'?'<button type="button" class="sgo" data-ca="goedgekeurd">Goedkeuren</button>':'<button type="button" data-ca="nieuw">Verbergen voor de club</button>')
+    +(c.status==='nieuw'?'<button type="button" data-ca="afgewezen">Afwijzen</button>':'')+'<button type="button" data-ca="weg">Verwijderen</button></div></div>';}).join('')
+   :(clFout?'':'<p class="sgsub">Nog geen gedeelde oefeningen.</p>'));
+}
 async function admin(stil){
  if(!(await AUTH.token()))return login();
  if(!stil){show('<div class="sgb"><h2>Suggesties <button type="button" data-x>Sluiten</button></h2><p class="sgsub">Laden...</p></div>');
@@ -180,6 +202,7 @@ async function admin(stil){
   // live gezet (pull request gemerged) of oude aanpassing: dan staat de suggestie op Verwerkt
   for(const i of items)if((PR[i.id]&&PR[i.id].merged&&BEZIG.includes(i.status))||(AP[i.id]&&i.status==='goedgekeurd')){try{await setStatus(i.id,'verwerkt');i.status='verwerkt';}catch(e){}}
   try{const {auth}=await fb();ikUid=(auth.currentUser&&auth.currentUser.uid)||'';}catch(e){}
+  try{CL=await clubLijst();clFout='';}catch(e){CL=[];clFout=e.status===403?'De clubbibliotheek staat nog niet aan (Firestore-regels).':'Gedeelde oefeningen laden lukte niet: '+e.message;}
   try{TR=await trainers();trFout='';}catch(e){trFout=e.status===403?'De trainerslijst staat nog niet aan (Firestore-regels).':'Trainerslijst laden lukte niet: '+e.message;}
   try{localStorage.setItem('sgAdmin','1');}catch(e){}
   const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;badge();if(stil===true)msg('Vernieuwd');}
@@ -223,7 +246,7 @@ function trHtml(){
 }
 function draw(){
  const n=s=>items.filter(i=>inTab(i,s)).length;
- const tabs=['nieuw','bezig','verwerkt','afgewezen','alles','trainers'];
+ const tabs=['nieuw','bezig','verwerkt','afgewezen','alles','club','trainers'];
  const rows=items.filter(i=>inTab(i,filt));
  const act=i=>{const b=[],p=PR[i.id],vs=BEZIG.includes(i.status)&&p&&p.open;
   if(i.status==='nieuw'||i.status==='afgewezen')b.push('<button type="button" class="sgo" data-a="goedgekeurd" title="Claude werkt de suggestie uit tot een voorstel">Goedkeuren</button>');
@@ -232,8 +255,8 @@ function draw(){
   if(i.status!=='nieuw')b.push('<button type="button" data-a="nieuw">Terug naar nieuw</button>');
   b.push('<button type="button" data-a="weg">Verwijderen</button>');return b.join('');};
  show('<div class="sgb"><h2>Suggesties <span><button type="button" data-rt>Vernieuwen</button> <button type="button" data-x>Sluiten</button></span></h2>'
-  +'<div class="sgtabs">'+tabs.map(t=>'<button type="button" data-f="'+t+'" class="'+(t===filt?'on':'')+'">'+(t==='trainers'?'Trainers ('+TR.filter(x=>x.officieel&&x.id!==ikUid).length+'/'+TR.filter(x=>x.id!==ikUid).length+')':(ST[t]||'Alles')+' ('+n(t)+')')+'</button>').join('')+'</div>'
-  +(filt==='trainers'?trHtml():rows.length?rows.map(i=>'<div class="sgi" data-id="'+esc(i.id)+'"><h3>'+esc(i.oefening||'Algemeen')+'<span class="pill '+esc(i.status)+'">'+esc(stand(i))+'</span></h3>'
+  +'<div class="sgtabs">'+tabs.map(t=>'<button type="button" data-f="'+t+'" class="'+(t===filt?'on':'')+'">'+(t==='club'?'Club ('+CL.filter(c=>c.status==='nieuw').length+' nieuw)':t==='trainers'?'Trainers ('+TR.filter(x=>x.officieel&&x.id!==ikUid).length+'/'+TR.filter(x=>x.id!==ikUid).length+')':(ST[t]||'Alles')+' ('+n(t)+')')+'</button>').join('')+'</div>'
+  +(filt==='trainers'?trHtml():filt==='club'?clHtml():rows.length?rows.map(i=>'<div class="sgi" data-id="'+esc(i.id)+'"><h3>'+esc(i.oefening||'Algemeen')+'<span class="pill '+esc(i.status)+'">'+esc(stand(i))+'</span></h3>'
     +'<p class="m">'+esc(i.soort)+' · '+esc(i.naam||'zonder naam')+' · '+esc(when(i.tijd))+'</p>'
     +'<p class="t">'+esc(i.tekst)+'</p>'+kader(i)
     +'<div class="sgo2" hidden><label>Wat moet er anders?</label><textarea maxlength="1000"></textarea><div class="sgr" style="margin-top:6px"><button type="button" class="sgo" data-a="opmsend">Versturen</button><button type="button" data-a="opmx">Annuleren</button></div></div>'
@@ -251,6 +274,11 @@ function draw(){
   c.disabled=false;const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;});
  d.querySelectorAll('[data-trw]').forEach(b=>b.onclick=async()=>{if(!(await sure(b)))return;const t=TR.find(x=>x.id===b.dataset.trw);if(!t)return;
   try{await trainerWeg(t);TR=TR.filter(x=>x!==t);msg('Uit de lijst gehaald');draw();}catch(e){msg('Verwijderen lukte niet');}});
+ d.querySelectorAll('[data-ca]').forEach(b=>b.onclick=async()=>{const id=b.closest('[data-cl]').dataset.cl,a=b.dataset.ca,c=CL.find(x=>x.id===id);if(!c)return;
+  if(a==='weg'&&!(await sure(b)))return;b.disabled=true;
+  try{if(a==='weg'){await clubWeg(id);CL=CL.filter(x=>x!==c);}else{await clubZet(id,a);c.status=a;}
+   const sc=d.scrollTop;draw();d.scrollTop=sc;msg(a==='goedgekeurd'?'Alle trainers zien deze oefening nu bij Kies zelf':a==='weg'?'Verwijderd':a==='nieuw'?'Niet meer zichtbaar voor de club':'Afgewezen');}
+  catch(e){b.disabled=false;if(e.status===401||e.status===403)login('Log opnieuw in.');else msg('Opslaan lukte niet');}});
  d.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
   const card=b.closest('.sgi'),id=card.dataset.id,a=b.dataset.a,it=items.find(x=>x.id===id),box=card.querySelector('.sgo2');
   if(a==='prev'){preview(it);return;}
@@ -368,6 +396,22 @@ if(ON)window.vvwFire={
  schrijf:(col,id,fields)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})}),
  wis:(col,id)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY,{method:'DELETE'}),
  lijst:(col,n)=>authed(DB+'/'+col+KEY+'&pageSize='+(n||300))
+};
+// clubbibliotheek (eigen.js): een trainer deelt een eigen oefening met de club (status nieuw); de beheerder keurt goed
+// in het tabblad Club. Goedgekeurde oefeningen zijn zonder inloggen te lezen. Regels: tools/firestore.rules (cluboefeningen).
+if(ON)window.vvwClub={
+ async deel(o){
+  await api(DB+'/cluboefeningen'+KEY+'&documentId='+encodeURIComponent(o.id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{
+   naam:str(o.naam),soort:str(o.soort),data:str(o.data),door:str(o.door),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}})});
+  try{fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+   body:JSON.stringify({access_key:MAILKEY,subject:'Oefening gedeeld met de club: '+String(o.naam).slice(0,80),from_name:'VolleybalApp',
+    message:'Oefening: '+o.naam+'\nVoor: '+(o.soort==='mini'?"Mini's":'Jeugd & Senioren')+'\nGedeeld door: '+o.door+'\n\nBekijken en goedkeuren: '+location.origin+location.pathname+'#beheer (tabblad Club)'})}).catch(()=>{});}catch(e){}
+ },
+ async goedgekeurd(){
+  const j=await api(DB+':runQuery'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'cluboefeningen'}],
+   where:{fieldFilter:{field:{fieldPath:'status'},op:'EQUAL',value:{stringValue:'goedgekeurd'}}},limit:300}})});
+  return (Array.isArray(j)?j:[]).filter(r=>r.document).map(r=>{const f=r.document.fields||{};return {id:r.document.name.split('/').pop(),naam:val(f.naam),soort:val(f.soort),data:val(f.data),door:val(f.door)};});
+ }
 };
 // beheer direct openen met #beheer achter de link
 const hash=()=>{if(ON&&location.hash==='#beheer')admin();};
