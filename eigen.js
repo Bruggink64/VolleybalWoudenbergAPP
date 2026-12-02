@@ -74,21 +74,25 @@ window.eigenSvg=(o,mini)=>animSvg(o,mini);
 function senObj(o){const p=o.p||[],need=Math.max(1,p.filter(q=>!isTrainer(q)&&!isPion(q)).length);
  let bal=pad5(o.bal);if(!bal.length){const f=p.find(q=>!isPion(q));const v=f?f[2][0]:[280,500];bal=[v,v,v,v,v];}
  return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],min:o.min,opzet:o.opzet||'',doel:o.doel||'',stappen:o.stappen||[],aandacht:o.aandacht||[],variatie:o.variatie||'',
-  p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,eigen:true,vast:!o.door};}
+  p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,eigen:!o.club,club:!!o.club,door_naam:o.door_naam||'',vast:!o.door};}
+// clubbibliotheek: door de beheerder goedgekeurde oefeningen van andere trainers (id c + 5 tekens), kopie in localStorage 'vvw.club'
+const CKEY='vvw.club';
+const getClub=()=>{try{const v=JSON.parse(localStorage.getItem(CKEY)||'[]');return Array.isArray(v)?v.filter(o=>o&&/^c[0-9a-z]{5}$/.test(o.id)):[];}catch(e){return [];}};
+const alle=()=>get().concat(getClub());
 const MINI=new Map();
 function miniArr(o){let a=MINI.get(o.id);if(!a){a=[];MINI.set(o.id,a);}
- a.length=0;a.push(o.lvl||0,o.t,o.min,o.id,'eigen-'+o.id,o.ll||'warming');a.eigen=o;return a;}
+ a.length=0;a.push(o.lvl||0,o.t,o.min,o.id,'eigen-'+o.id,o.ll||'warming');a.eigen=o;a.club=!!o.club;return a;}
 function sync(){
- const L=get(),SEN=window.SEN;
- if(Array.isArray(SEN)){for(let i=SEN.length-1;i>=0;i--)if(SEN[i]&&SEN[i].eigen)SEN.splice(i,1);
+ const L=alle(),SEN=window.SEN;
+ if(Array.isArray(SEN)){for(let i=SEN.length-1;i>=0;i--)if(SEN[i]&&(SEN[i].eigen||SEN[i].club))SEN.splice(i,1);
   L.filter(o=>o.soort==='sen').forEach(o=>{const d=senObj(o);SEN.push(d);if(window.senReg)window.senReg(d);});}
  const ids=new Set(L.filter(o=>o.soort==='mini').map(o=>o.id));[...MINI.keys()].forEach(id=>{if(!ids.has(id))MINI.delete(id);});
  L.filter(o=>o.soort==='mini').forEach(miniArr);
 }
 window.eigenSync=sync;
 // voor app.js (Mini's)
-window.eigenMini=id=>{if(!MINI.has(id)){const o=get().find(x=>x.id===id&&x.soort==='mini');if(o)miniArr(o);}return MINI.get(id)||null;};
-window.eigenMinis=lvl=>get().filter(o=>o.soort==='mini'&&(!o.lvl||o.lvl===lvl)).map(o=>window.eigenMini(o.id));
+window.eigenMini=id=>{if(!MINI.has(id)){const o=alle().find(x=>x.id===id&&x.soort==='mini');if(o)miniArr(o);}return MINI.get(id)||null;};
+window.eigenMinis=lvl=>alle().filter(o=>o.soort==='mini'&&(!o.lvl||o.lvl===lvl)).map(o=>window.eigenMini(o.id));
 window.eigenMiniX=a=>{const o=a&&a.eigen;if(!o)return null;return {i:[o.opzet,o.doel?'Doel: '+o.doel:''].filter(Boolean).join(' '),b:[],u:o.stappen||[],a:o.aandacht||[],m:[],h:o.variatie?[o.variatie]:[]};};
 
 // ---------- het venster ----------
@@ -120,11 +124,16 @@ dialog#eigDlg::backdrop{background:rgba(0,0,0,.5)}
 @media(max-width:600px){#eigDlg .ef{padding:8px 12px;flex-wrap:nowrap}#eigDlg .ef button{padding:9px 10px;font-size:13.5px}}
 #eigDlg .note{font-size:12.5px;color:var(--mut);margin:4px 0}
 .chip.eig{background:var(--acc);color:#1d1d1b;font-weight:700}
+.eigv{background:#2b303b!important}
+.chip.clb{background:#0089fe;color:#fff;font-weight:700}
+#eigDlg .egclub{margin:0 16px 10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--chip)}
+#eigDlg .egclub .egok{background:#1d1d1b;color:var(--acc);border:0;border-radius:10px;font-weight:800;padding:9px 14px}
+#eigDlg .egclub input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .pkeig{display:block;width:100%;margin:0 0 6px;border-style:dashed!important;font-weight:700}
 `;
+function css(){if($('eig_css'))return;const st=document.createElement('style');st.id='eig_css';st.textContent=CSS;document.head.appendChild(st);}
 function ensure(){
- if($('eigDlg'))return;
- const st=document.createElement('style');st.id='eig_css';st.textContent=CSS;document.head.appendChild(st);
+ if($('eigDlg'))return;css();
  const d=document.createElement('dialog');d.id='eigDlg';d.setAttribute('aria-label','Eigen oefening');document.body.appendChild(d);
  d.addEventListener('close',()=>{E=null;d.innerHTML='';});
 }
@@ -146,6 +155,8 @@ function open(ctx){
 }
 // tekst (en bij Jeugd & Senioren de opstelling) overnemen van een bestaande oefening
 function vanaf(o,id){
+ const eo=alle().find(x=>x.id===id);
+ if(eo){const c=JSON.parse(JSON.stringify(eo));['id','tijd','club','door_naam','van'].forEach(k=>delete c[k]);Object.assign(o,c,{t:kort(eo.t+' (eigen versie)',80)});o.van=id;return;}
  if(o.soort==='sen'){const d=(window.SEN||[]).find(x=>x.id===id);if(!d)return;
   Object.assign(o,{t:kort(d.t+' (eigen versie)',80),min:d.min,blok:d.blok,thema:d.thema.slice(),opzet:d.opzet||'',doel:d.doel||'',stappen:(d.stappen||[]).slice(),aandacht:(d.aandacht||[]).slice(),variatie:d.variatie||'',
    p:d.p.map(q=>[q[0],q[1],(q[2].length>=4?q[2].slice(0,4):q[2].concat(Array(4).fill(q[2][q[2].length-1])).slice(0,4)).map(v=>v.slice())]),bal:(d.bal||[]).slice(0,5).map(v=>v.slice()),door:!d.vast&&!d.allen&&!['zes','eind'].includes(d.blok)});o.van=id;return;}
@@ -219,6 +230,7 @@ function teken(){
   +'<div class="eb">'+velden()+opstelling()+'</div>'
   +'<div class="ef">'+(!E.nieuw?'<button type="button" class="weg" onclick="eigen.wis(this)">Verwijder oefening</button>':'')
   +'<button type="button" onclick="eigen.deel()" title="Stuur deze oefening als link, bijvoorbeeld via WhatsApp">Deel link</button>'
+  +(window.vvwClub?'<button type="button" onclick="eigen.club(1)" title="Na goedkeuring van de beheerder ziet elke trainer deze oefening">Deel met de club</button>':'')
   +(plek&&E.nieuw?'<button type="button" onclick="eigen.bewaar(false)">Alleen bewaren</button>':'')
   +'<button type="button" class="egok" onclick="eigen.bewaar('+(plek?'true':'false')+')">'+(plek&&E.nieuw?'Bewaar en zet in de training':'Bewaar')+'</button></div>';
  bind();
@@ -262,7 +274,7 @@ const api={
  fase(f){if(!E)return;E.fase=f;E.sel=-1;tekenOpst();},
  balTerug(){if(!E)return;E.o.bal.pop();tekenSvg();},
  balWis(){if(!E)return;E.o.bal=[];tekenSvg();},
- bewaar,wis,deel
+ bewaar,wis,deel,club:clubDeel
 };
 let zachtT=0;
 function confirmZacht(){if(Date.now()-zachtT<4000)return true;zachtT=Date.now();melding('Kies nog een keer om de huidige opstelling te vervangen');const s=$('eg_sj');if(s)s.value='';return false;}
@@ -314,7 +326,33 @@ function vanLink(){
  try{if(typeof setView==='function')setView(o.soort==='mini'?'gen':'sen');}catch(e){}
  setTimeout(()=>open({soort:o.soort,data:o}),300);
 }
+// ---------- delen met de club (komt als voorstel bij de beheerder) ----------
+function clubDeel(stap){
+ if(!E)return;const o=E.o;
+ if(stap===1){if(!kort(o.t,80)){melding('Geef de oefening eerst een naam');return;}
+  let nm='';try{nm=localStorage.getItem('vvw.account.naam')||localStorage.getItem('vvw.club.naam')||'';}catch(e){}
+  let b=$('eg_club');if(!b){b=document.createElement('div');b.id='eg_club';b.className='egclub';$('eigDlg').querySelector('.ef').before(b);}
+  b.innerHTML='<b>Deel met de club</b><p class="note">De beheerder bekijkt de oefening eerst. Na goedkeuring staat hij bij Kies zelf voor alle trainers, met jouw naam erbij. Jouw eigen versie blijft gewoon van jou.</p>'
+   +'<div class="rw"><input type="text" id="eg_cn" maxlength="60" placeholder="Jouw naam" value="'+esc(nm)+'" style="flex:1;min-width:0"><button type="button" class="egok" onclick="eigen.club(2)">Versturen</button><button type="button" onclick="this.closest(\'.egclub\').remove()">Annuleren</button></div>';
+  b.scrollIntoView({block:'nearest'});const i=$('eg_cn');if(i&&!nm)i.focus();return;}
+ const naam=kort(($('eg_cn')||{}).value,60);if(!naam){melding('Vul je naam in');return;}
+ try{localStorage.setItem('vvw.club.naam',naam);}catch(e){}
+ o.soort=E.soort;const id='c'+nieuwId().slice(1),btn=$('eg_club').querySelector('.egok');btn.disabled=true;
+ window.vvwClub.deel({id,naam:kort(o.t,80),soort:E.soort,data:pak(o),door:naam}).then(()=>{const b=$('eg_club');if(b)b.innerHTML='<b>Verstuurd</b><p class="note">Dank je! De beheerder bekijkt de oefening. Na goedkeuring zien alle trainers hem bij Kies zelf.</p>';melding('Verstuurd naar de beheerder');},
+  e=>{btn.disabled=false;melding(e&&e.status===403?'Delen met de club staat nog niet aan':'Versturen lukt nu niet (geen internet?)');});
+}
+// goedgekeurde cluboefeningen ophalen (zonder inloggen); bij geen internet blijft de vorige lijst staan
+async function laadClub(n){
+ if(!window.vvwClub){if((n||0)<20)setTimeout(()=>laadClub((n||0)+1),500);return;}
+ try{const L=await window.vvwClub.goedgekeurd(),out=[];
+  L.forEach(r=>{try{if(!/^c[0-9a-z]{5}$/.test(r.id))return;const o=uitpak(r.data);if(!o)return;o.id=r.id;o.club=true;o.door_naam=kort(r.door,60);out.push(o);}catch(e){}});
+  const oud=localStorage.getItem(CKEY)||'[]',nw=JSON.stringify(out);if(oud===nw)return;
+  localStorage.setItem(CKEY,nw);sync();if(window.senEigen)window.senEigen.ververs();if(window.miniEigen)window.miniEigen.ververs();
+ }catch(e){}
+}
+window.eigenUitpak=c=>{try{return uitpak(c);}catch(e){return null;}};
 window.addEventListener('hashchange',vanLink);
-sync();
+css();sync();
 vanLink();
+setTimeout(laadClub,800);
 })();

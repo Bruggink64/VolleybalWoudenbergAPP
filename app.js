@@ -101,10 +101,10 @@ function render(){
   +items.map((d,i)=>{const p=plan(d[5]),id=d[3],pinned=S.pins.has(id);return '<div class="dr'+(pinned?' pin':'')+'" data-oid="'+esc(id)+'"><div class="dh"><h3>'+esc(d[1])+'</h3><div class="tools noprint">'
    +'<button class="'+(pinned?'on':'')+'" aria-pressed="'+pinned+'" title="Blijft staan bij een nieuwe training" onclick="pin(\''+id+'\')">'+(pinned?'Vastgezet':'Vastzetten')+'</button>'
    +'<button title="Willekeurige andere oefening" onclick="swap('+b+','+i+')">Wissel</button><button onclick="openPick('+b+','+i+')">Kies zelf</button>'
-   +(d.eigen?'<button onclick="eigen.open({soort:\'mini\',id:\''+id+'\'})">Bewerk</button>':'<button title="Maak een eigen oefening op basis van deze" onclick="eigen.open({soort:\'mini\',b:'+b+',i:'+i+',van:\''+id+'\'})">Eigen versie</button>')
+   +(d.eigen&&!d.club?'<button onclick="eigen.open({soort:\'mini\',id:\''+id+'\'})">Bewerk</button>':'<button title="Maak een eigen oefening op basis van deze" onclick="eigen.open({soort:\'mini\',b:'+b+',i:'+i+',van:\''+id+'\'})">Eigen versie</button>')
    +'<button aria-label="Eerder in de training" title="Eerder" onclick="mv('+b+','+i+',-1)">↑</button><button aria-label="Later in de training" title="Later" onclick="mv('+b+','+i+',1)">↓</button>'
    +'<button aria-label="Verwijder '+esc(d[1])+'" onclick="del('+b+','+i+')">Verwijder</button></div></div>'
-   +'<div class="meta">'+(d.eigen?'<span class="chip eig">eigen oefening</span>':'')+'<span class="chip">± '+d[2]+' min</span><span class="chip">'+esc(LL[d[5]]||'')+'</span></div>'
+   +'<div class="meta">'+(d.club?'<span class="chip clb">cluboefening'+(d.eigen.door_naam?' van '+esc(d.eigen.door_naam):'')+'</span>':d.eigen?'<span class="chip eig">eigen oefening</span>':'')+'<span class="chip">± '+d[2]+' min</span><span class="chip">'+esc(LL[d[5]]||'')+'</span></div>'
    +'<div class="body"><div>'+anim(d)+(d.eigen?'':'<button class="flag noprint'+(FLAGS[id]?' on':'')+'" aria-pressed="'+!!FLAGS[id]+'" onclick="flag(\''+id+'\')">'+(FLAGS[id]?'Gemeld: animatie klopt niet':'Animatie klopt niet?')+'</button>')+'</div><div><p class="plan">'+esc(p.txt)+'</p>'+detail(d,false)+'</div></div></div>';}).join('')
   +'<button class="noprint add" onclick="openPick('+b+',-1)">Oefening toevoegen aan '+NAMES[b].toLowerCase()+'</button></div></section>';}).join('');
 }
@@ -139,14 +139,14 @@ function pickClose(){const dg=$('pick');if(dg.close)dg.close();else dg.removeAtt
 function pickList(){const q=$('pq').value.trim().toLowerCase(),ll=$('pl').value,inT=new Set(S.slots.flat().map(d=>d[3]));
  const eig=window.eigenMinis?window.eigenMinis(S.lvl):[];
  const list=eig.concat(D.filter(d=>d[0]===S.lvl)).filter(d=>(ll==='all'||d[5]===ll)&&(!q||d[1].toLowerCase().includes(q)));
- $('plist').innerHTML='<button class="pkeig" onclick="pickClose();eigen.open({soort:\'mini\',b:'+PK.b+',i:'+PK.i+'})">+ Eigen oefening maken voor '+NAMES[PK.b].toLowerCase()+'</button>'+(list.length?list.map(d=>'<button '+(inT.has(d[3])?'disabled ':'')+'onclick="choose(\''+d[3]+'\')"><b>'+esc(d[1])+'</b><span>'+(d.eigen?'Mijn oefening, ':'')+esc(LL[d[5]]||'')+', ± '+d[2]+' min'+(inT.has(d[3])?', staat al in de training':'')+'</span></button>').join(''):'<p class="note">Geen oefening gevonden. Pas de zoekterm of de leerlijn aan.</p>');}
+ $('plist').innerHTML='<button class="pkeig" onclick="pickClose();eigen.open({soort:\'mini\',b:'+PK.b+',i:'+PK.i+'})">+ Eigen oefening maken voor '+NAMES[PK.b].toLowerCase()+'</button>'+(list.length?list.map(d=>'<button '+(inT.has(d[3])?'disabled ':'')+'onclick="choose(\''+d[3]+'\')"><b>'+esc(d[1])+'</b><span>'+(d.club?'Club, ':d.eigen?'Mijn oefening, ':'')+esc(LL[d[5]]||'')+', ± '+d[2]+' min'+(inT.has(d[3])?', staat al in de training':'')+'</span></button>').join(''):'<p class="note">Geen oefening gevonden. Pas de zoekterm of de leerlijn aan.</p>');}
 function choose(id){const d=D[IDX.get(id)]||(window.eigenMini?window.eigenMini(id):null);if(!d||!PK)return;if(PK.i<0)S.slots[PK.b].push(d);else{S.pins.delete(S.slots[PK.b][PK.i][3]);S.slots[PK.b][PK.i]=d;}pickClose();render();}
 // ---------- bewaren en delen ----------
 // code = t<level>-<duur>-<spelers>-<velden>-<blok1>-<blok2>-<blok3>-<blok4>; per blok 2 tekens per oefening (index in D, base36), x = leeg
 function encode(){return 't'+S.lvl+'-'+S.dur+'-'+S.n+'-'+S.courts+'-'+S.slots.map(b=>b.length?b.map(d=>d.eigen?'_'+d[3]:IDX.get(d[3]).toString(36).padStart(2,'0')).join(''):'x').join('-');}
 function decode(code){const m=/^t([1-5])-(\d{2,3})-(\d{1,2})-([1-3])-([0-9a-z_-]+)$/.exec(code||'');if(!m)return false;
  const bl=m[5].split('-');if(bl.length!==4)return false;
- S.slots=bl.map(s=>s==='x'?[]:(s.match(/_e[0-9a-z]{5}|[0-9a-z]{2}/g)||[]).map(c=>c[0]==='_'?(window.eigenMini?window.eigenMini(c.slice(1)):null):D[parseInt(c,36)]).filter(Boolean));
+ S.slots=bl.map(s=>s==='x'?[]:(s.match(/_[ec][0-9a-z]{5}|[0-9a-z]{2}/g)||[]).map(c=>c[0]==='_'?(window.eigenMini?window.eigenMini(c.slice(1)):null):D[parseInt(c,36)]).filter(Boolean));
  S.lvl=+m[1];S.dur=60; // mini's trainen altijd 60 minuten (oude links met een andere duur worden omgezet)S.n=Math.max(2,Math.min(18,+m[3]));S.courts=+m[4];S.ll='all';S.pins=new Set();
  $('n').value=S.n;$('nv').textContent=S.n;S.later=false;controls();render();return true;}
 function savedUI(){const a=LS.get('vvw.trainingen',[]);$('saved').innerHTML=a.length?a.map((t,i)=>'<div class="sv"><button class="lnk" title="Open deze training" onclick="loadSaved('+i+')">'+esc(t.name)+'</button><button onclick="delSaved('+i+',this)">Verwijder</button></div>').join(''):'<p class="note" style="margin:8px 0 0">Nog geen bewaarde trainingen.</p>';if(window.vvwAcc)vvwAcc.ui();}
