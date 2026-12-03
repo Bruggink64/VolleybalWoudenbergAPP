@@ -525,6 +525,40 @@ function teamKaart(team){
 // stuiterende volleybal in het welkomstblok (staat stil bij "minder beweging")
 // de bal uit het clublogo (zelfde tekening als favicon.svg); draait tijdens het stuiteren
 const BAL='<div class="hm-bal" aria-hidden="true"><svg viewBox="6 6 52 52"><defs><clipPath id="hmG0"><path d="M32.00 32.00 L31.35 32.76 L30.74 33.57 L30.19 34.41 L29.69 35.28 L29.24 36.18 L28.85 37.10 L28.51 38.05 L28.24 39.02 L28.02 40.00 L27.87 40.99 L27.78 42.00 L27.75 43.00 L27.78 44.00 L27.87 45.01 L28.02 46.00 L28.24 46.98 L28.51 47.95 L28.85 48.90 L29.24 49.82 L29.69 50.72 L30.19 51.59 L30.74 52.43 L31.35 53.24 L32.00 54.00 L30.72 53.96 L29.45 53.85 L28.18 53.67 L26.93 53.41 L25.69 53.08 L24.48 52.67 L23.29 52.20 L22.13 51.66 L21.00 51.05 L19.91 50.38 L18.86 49.65 L17.86 48.85 L16.90 48.00 L16.00 47.10 L15.15 46.14 L14.35 45.14 L13.62 44.09 L12.95 43.00 L12.34 41.87 L11.80 40.71 L11.33 39.52 L10.92 38.31 L10.59 37.07 L10.33 35.82 L10.15 34.55 L10.04 33.28 L10.00 32.00 L10.04 30.72 L10.15 29.45 L10.33 28.18 L10.59 26.93 L10.92 25.69 L11.33 24.48 L11.80 23.29 L12.34 22.13 L12.95 21.00 L13.94 20.82 L14.93 20.69 L15.94 20.63 L16.94 20.63 L17.95 20.70 L18.94 20.82 L19.93 21.01 L20.91 21.25 L21.86 21.56 L22.80 21.92 L23.71 22.34 L24.60 22.82 L25.45 23.35 L26.28 23.93 L27.06 24.56 L27.80 25.23 L28.50 25.96 L29.16 26.72 L29.76 27.52 L30.32 28.36 L30.82 29.23 L31.27 30.13 L31.66 31.05 L32.00 32.00Z"/></clipPath><clipPath id="hmG1"><path d="M32.00 32.00 L31.66 31.05 L31.27 30.13 L30.82 29.23 L30.32 28.36 L29.76 27.52 L29.16 26.72 L28.50 25.96 L27.80 25.23 L27.06 24.56 L26.28 23.93 L25.45 23.35 L24.60 22.82 L23.71 22.34 L22.80 21.92 L21.86 21.56 L20.91 21.25 L19.93 21.01 L18.94 20.82 L17.95 20.70 L16.94 20.63 L15.94 20.63 L14.93 20.69 L13.94 20.82 L12.95 21.00 L13.62 19.91 L14.35 18.86 L15.15 17.86 L16.00 16.90 L16.90 16.00 L17.86 15.15 L18.86 14.35 L19.91 13.62 L21.00 12.95 L22.13 12.34 L23.29 11.80 L24.48 11.33 L25.69 10.92 L26.93 10.59 L28.18 10.33 L29.45 10.15 L30.72 10.04 L32.00 10.00 L33.28 10.04 L34.55 10.15 L35.82 10.33 L37.07 10.59 L38.31 10.92 L39.52 11.33 L40.71 11.80 L41.87 12.34 L43.00 12.95 L44.09 13.62 L45.14 14.35 L46.14 15.15 L47.10 16.00 L48.00 16.90 L48.85 17.86 L49.65 18.86 L50.38 19.91 L51.05 21.00 L50.72 21.95 L50.32 22.87 L49.88 23.77 L49.37 24.64 L48.82 25.48 L48.21 26.28 L47.55 27.04 L46.85 27.77 L46.11 28.44 L45.33 29.07 L44.51 29.65 L43.65 30.18 L42.77 30.66 L41.85 31.08 L40.92 31.44 L39.96 31.75 L38.98 31.99 L38.00 32.18 L37.00 32.30 L35.99 32.37 L34.99 32.37 L33.99 32.31 L32.99 32.18 L32.00 32.00Z"/></clipPath><clipPath id="hmG2"><path d="M32.00 32.00 L32.99 32.18 L33.99 32.31 L34.99 32.37 L35.99 32.37 L37.00 32.30 L38.00 32.18 L38.98 31.99 L39.96 31.75 L40.92 31.44 L41.85 31.08 L42.77 30.66 L43.65 30.18 L44.51 29.65 L45.33 29.07 L46.11 28.44 L46.85 27.77 L47.55 27.04 L48.21 26.28 L48.82 25.48 L49.37 24.64 L49.88 23.77 L50.32 22.87 L50.72 21.95 L51.05 21.00 L51.66 22.13 L52.20 23.29 L52.67 24.48 L53.08 25.69 L53.41 26.93 L53.67 28.18 L53.85 29.45 L53.96 30.72 L54.00 32.00 L53.96 33.28 L53.85 34.55 L53.67 35.82 L53.41 37.07 L53.08 38.31 L52.67 39.52 L52.20 40.71 L51.66 41.87 L51.05 43.00 L50.38 44.09 L49.65 45.14 L48.85 46.14 L48.00 47.10 L47.10 48.00 L46.14 48.85 L45.14 49.65 L44.09 50.38 L43.00 51.05 L41.87 51.66 L40.71 52.20 L39.52 52.67 L38.31 53.08 L37.07 53.41 L35.82 53.67 L34.55 53.85 L33.28 53.96 L32.00 54.00 L31.35 53.24 L30.74 52.43 L30.19 51.59 L29.69 50.72 L29.24 49.82 L28.85 48.90 L28.51 47.95 L28.24 46.98 L28.02 46.00 L27.87 45.01 L27.78 44.00 L27.75 43.00 L27.78 42.00 L27.87 40.99 L28.02 40.00 L28.24 39.02 L28.51 38.05 L28.85 37.10 L29.24 36.18 L29.69 35.28 L30.19 34.41 L30.74 33.57 L31.35 32.76 L32.00 32.00Z"/></clipPath></defs><circle cx="32" cy="32" r="25.2" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2"/><g class="hm-rol"><g transform="translate(64 0) scale(-1 1)"><g clip-path="url(#hmG0)"><rect width="64" height="64" fill="#e8101a"/><circle cx="44.100" cy="43.000" r="31.166" fill="#ffffff"/><circle cx="44.100" cy="43.000" r="23.760" fill="#1e90ff"/></g><g clip-path="url(#hmG1)"><rect width="64" height="64" fill="#1e90ff"/><circle cx="16.424" cy="36.979" r="31.166" fill="#ffffff"/><circle cx="16.424" cy="36.979" r="23.760" fill="#ffd100"/></g><g clip-path="url(#hmG2)"><rect width="64" height="64" fill="#ffd100"/><circle cx="35.476" cy="16.021" r="31.166" fill="#ffffff"/><circle cx="35.476" cy="16.021" r="23.760" fill="#e8101a"/></g></g><circle cx="32" cy="32" r="22.0" fill="none" stroke="#9a9a9a" stroke-width="0.8"/></g></svg><i></i></div>';
+// ---- Mijn trainingen en Mijn team (ook gebruikt door mijn.js) ----
+// Bewaarde trainingen van Mini's (vvw.trainingen) en Jeugd & Senioren (vvw.senioren.bewaard) samen, nieuwste eerst.
+// Nieuwe trainingen hebben een tijd (t); oudere zonder tijd komen daarna, in de volgorde van hun eigen lijst.
+const KORTMND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+function mijnLijst(){
+ const M=get('vvw.trainingen',[]),J=get('vvw.senioren.bewaard',[]),L=[];
+ (Array.isArray(M)?M:[]).forEach((x,i)=>{if(!x||!x.code)return;const m=/^t([1-5])-/.exec(x.code);L.push({s:'m',i,name:x.name||'Training',t:+x.t||0,soort:'Mini’s'+(m?' level '+m[1]:'')});});
+ (Array.isArray(J)?J:[]).forEach((x,i)=>{if(!x)return;const n=Array.isArray(x.items)?x.items.filter(y=>y&&y.id).length:0;L.push({s:'s',i,name:x.name||'Training',t:+x.t||0,soort:'Jeugd & Senioren'+(n?', '+n+(n===1?' oefening':' oefeningen'):'')});});
+ const met=L.filter(x=>x.t).sort((a,b)=>b.t-a.t),zonder=L.filter(x=>!x.t);
+ // zonder tijd: om en om uit beide lijsten (beide staan al met de nieuwste bovenaan)
+ const zm=zonder.filter(x=>x.s==='m'),zs=zonder.filter(x=>x.s==='s'),z=[];for(let k=0;k<Math.max(zm.length,zs.length);k++){if(zm[k])z.push(zm[k]);if(zs[k])z.push(zs[k]);}
+ return met.concat(z);
+}
+const mijnDatum=t=>{if(!t)return '';const d=new Date(t);return d.getDate()+' '+KORTMND[d.getMonth()];};
+const mijnTeams=()=>{const a=get('vvw.mijnteam',[]);return Array.isArray(a)?a.filter(x=>x&&typeof x.team==='string'&&x.team):[];};
+function openTraining(s,i){
+ if(!window.__appKlaar||typeof setView!=='function'){window.__wilTr=[s,i];try{toast('Even laden...');}catch(e){}setView(s==='m'?'gen':'sen');return;}
+ if(s==='m'){setView('gen');if(typeof loadSaved==='function')loadSaved(i);}
+ else{setView('sen');if(window.senLoad)window.senLoad(i);}
+ window.scrollTo(0,0);
+}
+window.vvwOpenTraining=openTraining;
+window.vvwMijnLijst=mijnLijst;
+function mijnBlok(llOk){
+ const L=mijnLijst(),T=mijnTeams();
+ if(!L.length&&!T.length&&!llOk)return '';
+ let h='<section class="card hm-mijn noprint"><div class="hm-mijn-k"><h3>Mijn</h3><button type="button" class="hm-mijn-al" data-v="mijn">Alles bekijken &#8250;</button></div>';
+ if(T.length)h+='<div class="hm-mijn-t">'+T.map((t,k)=>'<button type="button" data-mt="'+k+'"><span class="hm-mijn-ic" aria-hidden="true">&#9733;</span><span><b>Mijn team</b><small>'+esc(t.team)+'</small></span><i aria-hidden="true">&#8250;</i></button>').join('')+'</div>';
+ else if(llOk)h+='<div class="hm-mijn-t"><button type="button" data-v="mijn"><span class="hm-mijn-ic" aria-hidden="true">+</span><span><b>Mijn team</b><small>Koppel je team: spelers, kaarten en Leerlijn bij elkaar</small></span><i aria-hidden="true">&#8250;</i></button></div>';
+ h+='<h4>Mijn trainingen'+(L.length>3?' <span>('+L.length+')</span>':'')+'</h4>';
+ h+=L.length?'<ul class="hm-mijn-l">'+L.slice(0,3).map(x=>'<li><button type="button" data-tr="'+x.s+x.i+'"><b>'+esc(x.name)+'</b><small>'+esc(x.soort)+(x.t?' · '+mijnDatum(x.t):'')+'</small></button></li>').join('')+'</ul>'
+  :'<p class="hm-leeg">Nog geen bewaarde trainingen. Maak een training bij Mini’s of Jeugd &amp; Senioren en kies Bewaar; dan staat hij hier.</p>';
+ return h+'</section>';
+}
 function teken(){
  const naam=(()=>{try{return localStorage.getItem('vvw.account.naam')||'';}catch(e){return '';}})();
  const el=$('v_home');if(!el)return;
@@ -539,6 +573,7 @@ function teken(){
  el.innerHTML='<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(WELKOM_KORT)+'</p>'
   +'<div class="hm-snel"><button type="button" data-v="gen">Training mini’s</button><button type="button" data-v="sen">Training jeugd &amp; senioren</button>'
   +'<button type="button" data-v="rot">5-1 rotaties</button><button type="button" data-v="def">Verdediging</button><button type="button" data-v="aanval">Aanval</button>'+(llOk?'<button type="button" data-v="leerlijn">Leerlijn</button>':'')+'</div>'+(llOk?'<button type="button" class="hm-llk" data-v="leerlijn">Leerlijn per niveau &#8250;</button>':'')+'</section>'
+  +mijnBlok(llOk)
   +'<div class="hm-kop"><label for="hm_team">Team</label><select id="hm_team">'+opt+'</select><button type="button" id="hm_ver" class="hm-ver" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span>Vernieuwen</span></button>'
   +(team?'<button type="button" id="hm_fav" class="hm-ver hm-favknop'+(fav.includes(team)?' aan':'')+'" aria-pressed="'+fav.includes(team)+'" title="'+(fav.includes(team)?'Geen favoriet meer':'Markeer als favoriet')+'" aria-label="'+(fav.includes(team)?'Geen favoriet meer':'Markeer als favoriet')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg><span>Favoriet</span></button>':'')+'</div>'
   +(fav.length?'<div class="hm-favs" aria-label="Favoriete teams">'+fav.map(t=>'<button type="button" data-fav="'+esc(t)+'" aria-pressed="'+(t===team)+'">&#9733; '+esc(t)+'</button>').join('')+'<button type="button" data-fav="" aria-pressed="'+(!team)+'">Alle teams</button>'+'</div>':'')
@@ -550,6 +585,9 @@ function teken(){
   +stand(team)
   +'<section class="card hm-acc noprint" id="hm_acc" style="display:none"></section>'
   +'<p class="note hm-bron">'+((fout||bij)?esc(fout||bij)+'. ':'')+(S?'#3 = huidige plek in de competitiestand. ':'')+'Wedstrijdgegevens: Nevobo (volleybal.nl). Tik op een wedstrijd voor alle details. Meer over de club op <a href="https://www.volleybalwoudenberg.nl" target="_blank" rel="noopener">volleybalwoudenberg.nl</a>.</p>';
+ el.querySelectorAll('.hm-mijn [data-tr]').forEach(b=>b.onclick=()=>openTraining(b.dataset.tr[0],+b.dataset.tr.slice(1)));
+ el.querySelectorAll('.hm-mijn [data-mt]').forEach(b=>b.onclick=()=>{window.__mijnTeam=+b.dataset.mt;setView('mijn');window.scrollTo(0,0);});
+ el.querySelectorAll('.hm-mijn [data-v]').forEach(b=>b.onclick=()=>{setView('mijn');window.scrollTo(0,0);});
  el.querySelectorAll('.hm-snel button,.hm-llk').forEach(b=>b.onclick=()=>{setView(b.dataset.v);window.scrollTo(0,0);});
  $('hm_team').onchange=e=>{put(TEAMK,e.target.value);meerP=meerU=false;teken();};
  $('hm_ver').onclick=ververs;
@@ -579,7 +617,7 @@ async function ververs(){
 }
 
 // voor de wedstrijdpagina (wedstrijd.js)
-window.HM={get D(){return D;},get S(){return S;},get LIVE(){return LIVE;},API,CLUB,EXTRA,allePaginas,teamPad,isW,isWb,isX,teamVan,naam,esc,dag,tijd,dagKey,isThuis,isBeker,bekerTag,liveKey,plek,sleutel,verloopBlok,bolL,mini,seizoen};
+window.HM={teams,extraTeam,volgBlok,kiesTeam:t=>{put(TEAMK,t);meerP=meerU=false;teken();},mijnDatum,get D(){return D;},get S(){return S;},get LIVE(){return LIVE;},API,CLUB,EXTRA,allePaginas,teamPad,isW,isWb,isX,teamVan,naam,esc,dag,tijd,dagKey,isThuis,isBeker,bekerTag,liveKey,plek,sleutel,verloopBlok,bolL,mini,seizoen};
 D=get(LSK,null);S=get(STK,null);teken();ververs().then(checkLive);
 setInterval(checkLive,10000);
 // uitslagen elke 5 minuten opnieuw ophalen zolang de homepagina open staat; de statistieken worden daarna vanzelf opnieuw berekend
