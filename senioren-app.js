@@ -398,7 +398,7 @@ function build(){
   +'<p class="note" style="margin:4px 0 0">Met posities kiest de app oefeningen die passen bij wie er is: spelverdeler, midden, buiten, diagonaal en libero. Zet een positie op 0 als die er niet is.</p>'
   +'<button class="go" onclick="senGen()">Vul automatisch</button><p class="note" style="margin:4px 0 8px">Geeft elke oefening die niet vastgezet is een nieuwe oefening uit hetzelfde thema.</p><button class="quiet" onclick="window.print()">Training printen</button><p class="note" id="s_info"></p><hr>'
   +'<label class="t" for="s_name">Deze training bewaren</label><div class="row"><input type="text" id="s_name" maxlength="40" placeholder="Naam, bijv. dinsdag dames 2"><button onclick="senSave()">Bewaar</button></div><div id="s_saved"></div>'
-  +'<label class="t">Delen met een trainer</label><div class="row"><button onclick="senShare()">Kopieer als tekst</button></div><textarea id="s_box" readonly style="display:none" aria-label="Gekopieerde tekst"></textarea></aside>'
+  +'<label class="t">Delen met een trainer</label><div class="row"><button onclick="senShare()">Kopieer als tekst</button><button onclick="window.vvwWhatsApp&&vvwWhatsApp(senText())">WhatsApp</button></div><textarea id="s_box" readonly style="display:none" aria-label="Gekopieerde tekst"></textarea></aside>'
   +'<main><div id="s_out"></div><details class="card noprint" style="margin-top:6px"><summary><b>Alle oefeningen per thema</b></summary><div class="lib" id="s_lib"></div></details>'
   +'<p class="note">Oefeningen voor jeugd en senioren zijn eigen beschrijvingen van Volleybalvereniging Woudenberg. De trainer bepaalt zelf of een oefening past bij het niveau van de groep. De animatie toont de opstelling op een heel veld; het eigen team staat onder het net.</p></main>'
   +'<dialog id="s_pick"><div class="pkh"><h2>Kies een oefening <button onclick="this.closest(\'dialog\').close()">Sluiten</button></h2><div class="row"><input type="search" id="s_pq" placeholder="Zoek op woord, bijv. blok of pass" oninput="senPickList()" aria-label="Zoek op woord" autocomplete="off"></div>'
@@ -412,7 +412,10 @@ function build(){
 function fit(){const u=used(),goed=d=>d.need<=T.n&&okR(d)&&okF(d);
  T.items.forEach(it=>{const d=it.d;if(!d||it.pin||goed(d))return;
   const p=pool(it.th).filter(x=>!u.has(x.id)&&goed(x));if(p.length){const x=rnd(p);u.delete(d.id);u.add(x.id);it.d=x;}});}
-window.senGen=gen;window.senAnim=anim;window.__sen={T,verdeling,okF,ontbreekt,reqOf};
+window.senGen=gen;window.senAnim=anim;
+// Mijn team (mijn.js): training op het aantal aanwezigen, en de tekst om te delen
+window.senAantal=n=>{if(!T.built)build();T.pm=false;T.n=Math.max(NMIN,Math.min(NMAX,n|0));if($('s_n')){$('s_n').value=T.n;$('s_nv').textContent=T.n;}controls();fit();render();};
+window.senText=()=>asText();window.__sen={T,verdeling,okF,ontbreekt,reqOf};
 window.senView=()=>{if(!T.built)build();};
 // ---------- stap voor stap afspelen (Vorige / Afspelen / Volgende / Opnieuw / Groot) ----------
 // De animatie duurt 9 s; elke stap is één balbeweging. Stapgrenzen in fracties van de looptijd.

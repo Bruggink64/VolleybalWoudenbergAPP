@@ -60,7 +60,7 @@ service cloud.firestore {
         && (!('teams' in request.resource.data) || (request.resource.data.teams is string && request.resource.data.teams.size() <= 2000))
         && (!('eigen' in request.resource.data) || (request.resource.data.eigen is string && request.resource.data.eigen.size() <= 400000))
         && (!('opbouw' in request.resource.data) || (request.resource.data.opbouw is string && request.resource.data.opbouw.size() <= 20000))
-        && (!('mijnteam' in request.resource.data) || (request.resource.data.mijnteam is string && request.resource.data.mijnteam.size() <= 10000))
+        && (!('mijnteam' in request.resource.data) || (request.resource.data.mijnteam is string && request.resource.data.mijnteam.size() <= 60000))
         && request.resource.data.tijd is timestamp;
     }
     // spelervolgkaarten van een trainer (leerlijn.js): elke ingelogde trainer (Google of e-mail) heeft één eigen document

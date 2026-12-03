@@ -79,7 +79,8 @@ function rotModel(n){
  const R=ROT[n],P=v=>[MX(v[0]),MZ(my(v[1]))];
  const eio=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
  const tgCol=new Set(R.tg.map(t=>t.col));
- const items=Object.entries(R.players).map(([k,o])=>({kind:'player',label:k,color:o.c,
+ const RN=window.vvwRotNamen&&window.vvwRotNamen.n||{};
+ const items=Object.entries(R.players).map(([k,o])=>({kind:'player',label:k,naam:RN[k]?String(RN[k]).slice(0,9):'',color:o.c,
   pos:f=>{const F=f*4,seg=Math.min(3,Math.floor(F)),lt=F-seg;if(seg===3)return P(rotP4(n,k,lt));const st=eio(lt),a=P(o.kf[seg]),b=P(o.kf[seg+1]||o.kf[seg]);if(seg===1&&o.via){const c=P(o.via),u=1-st;return [u*u*a[0]+2*u*st*c[0]+st*st*b[0],u*u*a[1]+2*u*st*c[1]+st*st*b[1]];}let x=a[0]+(b[0]-a[0])*st;const z=a[1]+(b[1]-a[1])*st;if(seg===0&&o.arc0)x+=Math.sin(st*Math.PI)*MX(280+o.arc0);return [x,z];},
   lift:f=>{const F=f*4;return F>=2&&F<3.2&&tgCol.has(o.c)&&k!=='SV'?bump(F,2.85,.2,.65):0;}}));
  // serveerder van de tegenstander achter de achterlijn: van hem komt de service
@@ -381,7 +382,7 @@ function build(model){
   const arms=[-1,1].map(s=>M(R.arm,vcol,s*.26,1.38,0));arms.forEach((a,i)=>{a.rotation.z=(i?1:-1)*.08;});
   const legs=[-1,1].map(s=>M(R.leg,vcol,s*.105,.76,0));
   fig.scale.setScalar(k);body.add(fig);g.add(body);
-  if(it.label||it.tag){const lb=label(THREE,it.label||it.tag,it.tag?'#ffffff':it.color);lb.position.y=2.12*k;g.add(lb);}
+  if(it.label||it.tag){const lb=label(THREE,it.naam||it.label||it.tag,it.tag?'#ffffff':it.color);lb.position.y=2.12*k;g.add(lb);}
   const ring=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({map:ringT,color:it.color,transparent:true,depthWrite:false}));ring.position.y=.018;ring.scale.setScalar(k);scene.add(ring);
   let hl=null;if(it.ring){hl=new THREE.Mesh(new THREE.RingGeometry(.55,.62,40),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.9,depthWrite:false}));hl.rotation.x=-Math.PI/2;hl.position.y=.02;scene.add(hl);}
   scene.add(g);actors.push({it,g,body,fig,legs,arms,ring,hl,k,ang:null,amp:0,dist:0,prev:null});
@@ -593,7 +594,7 @@ function frameOf(h){
  if(h.kind==='def')return (typeof dF!=='undefined'?dF:0)/3;
  return 0;
 }
-function sigOf(h){if(h.kind==='rot')return 'r'+rotN;if(h.kind==='def'){const g=getDef();return g.key+dMode+dInsp+dAll;}
+function sigOf(h){if(h.kind==='rot')return 'r'+rotN+(window.vvwRotNamen?JSON.stringify(window.vvwRotNamen.n):'');if(h.kind==='def'){const g=getDef();return g.key+dMode+dInsp+dAll;}
  if(h.kind==='sen'){const st=h.wrap.closest('.stp');return 's'+(st&&st.dataset.senid);}
  return 'm'+h.svg.getAttribute('aria-label')+h.svg.childElementCount;}
 function addHost(kind,target){

@@ -302,7 +302,9 @@ window.vvwLeerlijn={
   setView('leerlijn');
   setTimeout(()=>{const f=o.vergelijk?$('llVg'):vulOpen?$('llNaam'):null;if(f&&f.scrollIntoView)f.scrollIntoView({block:'start'});else scrollTo(0,0);if(f&&o.nieuw&&!o.nieuw.naam&&f.focus)f.focus();},60);
  },
- spSleutel
+ spSleutel,
+ rijen:id=>{const n=N.find(x=>x.id===id);return n?rijen(n):[];},
+ sleutel
 };
 // na inloggen, uitloggen of een nieuwe rol: Home en (als die openstaat) de Leerlijn opnieuw tekenen
 window.leerlijnRol=function(){try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}try{if(window.mijnVerversen)mijnVerversen();}catch(e){}if(zichtbaar)window.leerlijnView(true);};
