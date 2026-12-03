@@ -163,6 +163,13 @@ function delSaved(i,btn){if(!btn.dataset.sure){btn.dataset.sure=1;btn.textConten
 function asText(){let t0=0;return 'Training mini\'s level '+S.lvl+' ('+S.dur+' minuten, '+S.n+' spelers)\n\n'+S.slots.map((b,k)=>{const s=t0;t0+=SPL[S.dur][k];return 'Minuut '+s+': '+NAMES[k]+' ('+SPL[S.dur][k]+' min)\n'+(b.length?b.map(d=>'- '+d[1]+' (± '+d[2]+' min)').join('\n'):'- nog geen oefening');}).join('\n\n');}
 function copyOut(text,msg){const box=$('shareBox');box.value=text;box.style.display='block';const fail=()=>{box.focus();box.select();toast('Kopiëren lukt hier niet automatisch. De tekst staat geselecteerd in het vak.');};
  try{navigator.clipboard.writeText(text).then(()=>toast(msg),fail);}catch(e){fail();}}
+// Mijn team (mijn.js): training op het aantal aanwezigen (2-18), en tekst + link om te delen
+window.miniAantal=(n,lvl)=>{if(lvl>=1&&lvl<=5)S.lvl=lvl;S.n=Math.max(2,Math.min(18,n|0));$('n').value=S.n;$('nv').textContent=S.n;S.ll='all';controls();gen();};
+window.miniText=()=>asText();
+// leerlijnen (met minuten) van een bewaarde mini-training, voor de seizoensplanning in Mijn team
+window.miniThemas=code=>{const m=/^t[1-5]-\d+-\d+-\d-([0-9a-z_-]+)$/.exec(code||'');const o={};if(!m)return o;m[1].split('-').forEach(b=>{if(b==='x')return;(b.match(/_[ec][0-9a-z]{5}|[0-9a-z]{2}/g)||[]).forEach(c=>{if(c[0]==='_')return;const d=D[parseInt(c,36)];if(d&&d[5])o[d[5]]=(o[d[5]]||0)+(+d[2]||0);});});return o;};
+window.miniLLNamen=()=>Object.assign({},LL);
+window.miniLink=()=>location.href.split('#')[0]+'#'+encode();
 function shareText(){$('shareNote').textContent='';copyOut(asText(),'Training gekopieerd als tekst');}
 function shareLink(){const code=encode();try{location.hash=code;}catch(e){}
  const local=location.protocol==='file:',preview=/claude/.test(location.hostname);
@@ -265,11 +272,15 @@ function rotP4(n,k,lt){
 const rotCap4=n=>'Fase 4: punt gescoord! Volgende serveerder: '+rotSrv(n)+'. Het team draait een positie door: '+rotSrv(n)+' (Pos 2) loopt naar Pos 1 en serveert';
 let rotN=1,rotF=0,rotPlay=true;
 function setView(v){if(v==='gen'&&S.later){S.later=false;gen();}kopNaam(v==='home');if(v!=='home')document.querySelector('header h1').textContent=v==='sen'?'Trainingsgenerator Jeugd & Senioren':v==='aanval'?'Aanval: codes en combinaties':v==='leerlijn'?'Leerlijn per niveau':v==='mijn'?'Mijn team & trainingen':'Trainingsgenerator Mini’s';document.title=v==='home'?'Volleybalvereniging Woudenberg':'Volleybalvereniging Woudenberg: '+({gen:'Mini’s',sen:'Jeugd & Senioren',rot:'5-1 rotaties',def:'Verdediging',aanval:'Aanval',leerlijn:'Leerlijn',mijn:'Mijn team & trainingen'}[v]||'Trainers');['home','gen','sen','rot','def','aanval','leerlijn','mijn'].forEach(k=>{const e=$('v_'+k),t=$('t_'+k);if(e)e.style.display=k===v?'':'none';if(t)t.className=k===v?'on':'';});if(v==='sen')senView();if(v==='rot')rotView();if(v==='def')defView();if(window.aanvalView)aanvalView(v==='aanval');if(window.leerlijnView)leerlijnView(v==='leerlijn');if(window.mijnView)mijnView(v==='mijn');if(v==='home'&&window.vvwHomeTeken)vvwHomeTeken();}
+// namen van de eigen basisopstelling (Mijn team, mijn.js): window.vvwRotNamen={team, n:{SV:'Sanne',...}}
+const rotNaam=k=>{const R=window.vvwRotNamen;return R&&R.n&&R.n[k]?String(R.n[k]).slice(0,10):'';};
+const rotNaamTxt=(x,y,k)=>{const n=rotNaam(k);return n?'<text x="'+x+'" y="'+(y+29)+'" fill="#fff" font-size="11" font-weight="800" text-anchor="middle" paint-order="stroke" stroke="#0b1220" stroke-width="3.5">'+esc(n)+'</text>':'';};
 function rotView(){
  $('rotBtns').innerHTML=[1,2,3,4,5,6].map(r=>'<button class="'+(r===rotN?'on':'')+'" onclick="rotN='+r+';rotF=0;rotView()">Rotatie '+r+' (SV pos '+[1,6,5,4,3,2][r-1]+')</button>').join('');
  const R=ROT[rotN];
  $('rotTitle').textContent=R.title;$('rotSummary').textContent=R.summary+' Na een gescoord punt (fase 4) draait het team door: '+rotSrv(rotN)+' staat dan op Pos 2, loopt naar Pos 1 en serveert. Scoort het team op eigen service, dan serveert dezelfde speler gewoon opnieuw.';
- $('rotRoles').innerHTML=Object.entries(R.players).map(([k,o])=>'<div class="rl"><span class="tag" style="background:'+o.c+'">'+k+'</span><span>'+esc(o.role)+'</span></div>').join('');
+ const RN=window.vvwRotNamen;
+ $('rotRoles').innerHTML=(RN&&RN.n?'<div class="plan rotnm">Met de namen van <b>'+esc(RN.team||'je team')+'</b> <button type="button" onclick="window.vvwRotNamen=null;rotView()">Zonder namen</button></div>':'')+Object.entries(R.players).map(([k,o])=>'<div class="rl"><span class="tag" style="background:'+o.c+'">'+k+'</span><span>'+(rotNaam(k)?'<b>'+esc(rotNaam(k))+'</b>: ':'')+esc(o.role)+'</span></div>').join('');
  rotDraw();
 }
 // staat de 3D-weergave over de 2D-tekening heen, dan hoeft de (verborgen) 2D-tekening niet elk beeldje opnieuw: dat maakt 3D vloeiender
@@ -284,7 +295,7 @@ function rotDraw(){
   if(seg===3){
    const q=rotP4(rotN,k,lt),px=q[0],py=mapY(q[1]),pos=rotPos(rotN)[k],b0=RPOS[pos],c0=RPOS[RNEXT[pos]],isS=k===rotSrv(rotN);
    if(lt>=.3&&lt<.9)ps+='<line x1="'+b0[0]+'" y1="'+mapY(b0[1])+'" x2="'+c0[0]+'" y2="'+mapY(c0[1])+'" stroke="'+o.c+'" stroke-width="2.4" stroke-dasharray="5,4" opacity=".7"/>';
-   ps+=S2D.tok(px,py,k,o.c,16,{fs:10.5});
+   ps+=S2D.tok(px,py,k,o.c,16,{fs:10.5})+rotNaamTxt(px,py,k);
    if(isS&&lt>=.4)ps+='<circle cx="'+px+'" cy="'+py+'" r="22" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 3"/>'+S2D.ball(px+21,py-14);
    if(isS){const tw=lt>=.85?72:112;ps+='<rect x="'+(px-tw/2)+'" y="'+(py+25)+'" width="'+tw+'" height="15" rx="3" fill="#1d1d1b" fill-opacity=".9" stroke="#fde047"/><text x="'+px+'" y="'+(py+36)+'" fill="#fde047" font-size="8.5" font-weight="900" text-anchor="middle">'+(lt>=.85?'SERVEERT':'SERVEERT ALS VOLGENDE')+'</text>';}
    return;}
@@ -294,7 +305,7 @@ function rotDraw(){
   else
   if(seg===0&&o.arc0){x+=Math.sin(st*Math.PI)*o.arc0;g='<path d="M '+ax+' '+ay+' Q '+((ax+bx)/2+o.arc0*1.35)+' '+((ay+by)/2)+' '+bx+' '+by+'" fill="none" stroke="'+o.c+'" stroke-width="2.4" stroke-dasharray="5,4" opacity=".8"/>';}
   else if(Math.hypot(bx-ax,by-ay)>5)g='<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke="'+o.c+'" stroke-width="2.4" stroke-dasharray="5,4" opacity=".75"/>';
-  ps+=g+S2D.tok(x,y,k,o.c,16,{fs:10.5});
+  ps+=g+S2D.tok(x,y,k,o.c,16,{fs:10.5})+rotNaamTxt(x,y,k);
  });
  const rv=R.players[R.recv].kf[0],pass=[rv[0],mapY(rv[1])],sv=[336,mapY(188)],srv=[296,26];
  let bs='';

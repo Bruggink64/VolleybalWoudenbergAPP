@@ -250,7 +250,7 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
  <div class="row"><input type="text" id="sname" maxlength="40" placeholder="Naam, bijv. dinsdag mini's"><button onclick="saveCur()">Bewaar</button></div>
  <div id="saved"></div>
  <label class="t">Delen met een trainer</label>
- <div class="row"><button onclick="shareText()">Kopieer als tekst</button><button onclick="shareLink()">Kopieer link</button></div>
+ <div class="row"><button onclick="shareText()">Kopieer als tekst</button><button onclick="shareLink()">Kopieer link</button><button onclick="window.vvwWhatsApp&&vvwWhatsApp(miniText()+'\n\nOpenen in de app: '+miniLink())">WhatsApp</button></div>
  <textarea id="shareBox" readonly style="display:none" aria-label="Gekopieerde tekst"></textarea>
  <p class="note" id="shareNote"></p>
  <details id="flagsBox"><summary>Gemelde animaties (<span id="flagN">0</span>)</summary><div id="flagList"></div><button onclick="copyFlags()">Kopieer lijst</button></details>
