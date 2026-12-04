@@ -330,7 +330,7 @@ async function bouwProef(sha,oid){
  // bij een Jeugd & Senioren-oefening direct de goede oefening tonen
  if(oid){const spring=function(id){try{setView('sen');var d=SEN.find(function(x){return x.id===id;});if(!d)return;
    senPick(['wu','insp','tech','spel','zes','eind'].indexOf(d.blok),-1);senTake(id);
-   setTimeout(function(){var e=document.querySelector('.dr[data-oid="'+id+'"]');if(!e)return;
+   setTimeout(function(){var e=document.querySelector('.dr[data-oid="'+id+'"]');if(!e){if(window.senToon)senToon(id);return;}
     var x=e.querySelector('.owexp');if(x&&e.classList.contains('closed'))x.click();
     // de kaart blijft op zijn plek (verplaatsen stopt de animatie); al het andere wordt verborgen
     for(var n=e;n&&n!==document.body;n=n.parentNode){Array.prototype.forEach.call(n.parentNode.children,function(c){if(c!==n&&c.tagName!=='SCRIPT'&&c.tagName!=='STYLE')c.style.display='none';});if(n!==e){n.style.display='block';n.style.maxWidth='900px';n.style.margin='0 auto';n.style.width='100%';}}
