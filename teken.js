@@ -1,0 +1,295 @@
+// teken.js – tekenbord voor een eigen oefening (dec. 2026, keuze Yannick: "A. Tekenbord").
+// Zet spelers en materiaal neer, trek pijlen: "Loopt" (een speler loopt) en "Bal gaat" (de bal gaat ergens heen).
+// Elke pijl krijgt een nummer: dat is de stap waarin het gebeurt (maximaal 5 stappen). Alles uit dezelfde stap gebeurt tegelijk.
+// Er wordt niets nieuws opgeslagen: het tekenbord leest en schrijft de gewone oefening (o.p met 7 posities per speler,
+// o.bal met 6 punten, zoals de oefeningen van Jeugd & Senioren). Daardoor werken de 2D-animatie, 3D, printen en delen vanzelf.
+// Materiaal staat in o.p met de namen uit senioren-obj.js (PN pion, BX kast, M mat, HP hoepel, ZN doelvak, KAR ballenkar, ...).
+// Losse tekst op het veld staat in o.tx als [x, y, tekst].
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const melding=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};
+const MAXS=5,MAXP=24;
+const S2=()=>window.S2D;
+
+// ---------- wat kun je neerzetten ----------
+const MENS={A:{n:'Speler',k:'#ffcc00',pre:'A'},SV:{n:'Spelverdeler',k:'#c084fc',pre:'SV'},O:{n:'Tegenstander',k:'#f87171',pre:'O'},T:{n:'Trainer',k:'#2dd4bf',pre:'T'}};
+const MAT={pion:{n:'Pion',pre:'PN'},box:{n:'Kast',pre:'BX'},mat:{n:'Mat',pre:'M'},hoepel:{n:'Hoepel',pre:'HP'},zone:{n:'Doelvak',pre:'ZN'},
+ kar:{n:'Ballenkar',pre:'KAR'},korf:{n:'Korf',pre:'KO'},ladder:{n:'Ladder',pre:'LAD'},lint:{n:'Lint',pre:'LINT'}};
+// zelfde herkenning als senioren-obj.js (dat bestand is er bij de mini's niet altijd)
+function soortMat(p){const n=String(p&&p[0]||'');
+ if(/^(PN|KG)\d*$|^KE$/.test(n))return 'pion';if(/^M\d?$/.test(n))return 'mat';if(/^HP\d*$/.test(n))return 'hoepel';if(/^KO\d*$/.test(n))return 'korf';
+ if(/^(BX|BOX)\d*$/.test(n))return 'box';if(/^LAD\d*$/.test(n))return 'ladder';if(/^LINT\d*$/.test(n))return 'lint';if(/^(Z|GZ|ZN\d*)$/.test(n))return 'zone';
+ if(/^KAR\d*$/.test(n))return 'kar';if(/^KT\d*$/.test(n))return 'kaarten';return null;}
+const isMat=p=>!!soortMat(p);
+
+// tekening van materiaal (veld 560x680), zelfde vormen als in de training (senioren-app.js)
+function matSvg(k,x,y){
+ const t=(tx,c)=>'<text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" font-size="12" font-weight="800" fill="'+(c||'#1d1d1b')+'">'+tx+'</text>';
+ switch(k){
+  case 'mat':return '<rect x="'+(x-32)+'" y="'+(y-18)+'" width="64" height="36" rx="5" fill="#e2e8f0" fill-opacity=".92" stroke="#1d1d1b" stroke-width="2.5"/>'+t('mat');
+  case 'pion':return '<ellipse cx="'+x+'" cy="'+(y+9)+'" rx="13" ry="5" fill="#000" fill-opacity=".28"/><path d="M'+(x-12)+' '+(y+9)+' L'+x+' '+(y-14)+' L'+(x+12)+' '+(y+9)+' Z" fill="#f97316" stroke="#7c2d12" stroke-width="2" stroke-linejoin="round"/><path d="M'+(x-6.5)+' '+(y-1)+' L'+(x+6.5)+' '+(y-1)+' L'+(x+8)+' '+(y+2.5)+' L'+(x-8)+' '+(y+2.5)+' Z" fill="#fff"/>';
+  case 'hoepel':return '<circle cx="'+x+'" cy="'+y+'" r="22" fill="none" stroke="#f8fafc" stroke-width="5"/><circle cx="'+x+'" cy="'+y+'" r="22" fill="none" stroke="#e11d48" stroke-width="2" stroke-dasharray="6 6"/>';
+  case 'korf':return '<circle cx="'+x+'" cy="'+y+'" r="17" fill="#fb923c" fill-opacity=".25" stroke="#fb923c" stroke-width="4"/><path d="M'+(x-10)+' '+(y-6)+' L'+(x+10)+' '+(y+6)+' M'+(x+10)+' '+(y-6)+' L'+(x-10)+' '+(y+6)+'" stroke="#fb923c" stroke-width="2"/>';
+  case 'box':return '<rect x="'+(x-26)+'" y="'+(y-18)+'" width="52" height="36" rx="3" fill="#92400e" stroke="#fde68a" stroke-width="2.5"/>'+t('kast','#fde68a');
+  case 'kar':return '<rect x="'+(x-20)+'" y="'+(y-14)+'" width="40" height="28" rx="4" fill="#64748b" stroke="#fff" stroke-width="2"/><circle cx="'+(x-8)+'" cy="'+(y-3)+'" r="6" fill="#fde047"/><circle cx="'+(x+6)+'" cy="'+(y+4)+'" r="6" fill="#fde047"/><circle cx="'+(x+8)+'" cy="'+(y-6)+'" r="5" fill="#fde047"/>';
+  case 'ladder':{let r='<rect x="'+(x-22)+'" y="'+(y-90)+'" width="44" height="180" fill="none" stroke="#fde047" stroke-width="3"/>';for(let i=1;i<6;i++)r+='<line x1="'+(x-22)+'" y1="'+(y-90+i*30)+'" x2="'+(x+22)+'" y2="'+(y-90+i*30)+'" stroke="#fde047" stroke-width="3"/>';return r;}
+  case 'lint':return '<rect x="'+(x-5)+'" y="'+(y-22)+'" width="10" height="44" rx="3" fill="#e11d48" stroke="#fff" stroke-width="1.5"/>';
+  case 'kaarten':return '<rect x="'+(x-12)+'" y="'+(y-16)+'" width="24" height="32" rx="3" fill="#fff" stroke="#1d1d1b" stroke-width="2"/>';
+  case 'zone':return '<rect x="'+(x-40)+'" y="'+(y-30)+'" width="80" height="60" rx="6" fill="#fde047" fill-opacity=".22" stroke="#fde047" stroke-width="3" stroke-dasharray="8 5"/>'+t('doel','#fde047');
+ }
+ return '';
+}
+// losse tekst op het veld (ook gebruikt door senioren-app.js en eigen.js)
+function txSvg(tx){return (Array.isArray(tx)?tx:[]).map(v=>'<text x="'+v[0]+'" y="'+v[1]+'" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" stroke="#14171f" stroke-width="5" stroke-linejoin="round" paint-order="stroke" class="tktx">'+esc(v[2])+'</text>').join('');}
+
+// ---------- van oefening naar pijlen en terug ----------
+// Een oefening heeft per speler 4 (oud) of 7 posities en een bal met 5 of 6 punten, op vaste tijden.
+// Stap k (1..5) = van positie k-1 naar positie k. Bij 4 posities zijn er 3 loopstappen; de bal heeft er 4.
+const same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<4;
+function uitOefening(o){
+ const pl=(o.p||[]).map(p=>({n:p[0],k:p[1],s:p[2][0].slice()})),arr=[];
+ // een looproute die over een paar stappen in dezelfde richting doorgaat (oude tekeningen met tussenpunten) wordt één pijl,
+ // met het nummer van de stap waarin de speler aankomt
+ (o.p||[]).forEach(p=>{if(isMat(p))return;const q=p[2],L=Math.min(MAXS,q.length===7?5:q.length-1);let vorige=null;
+  for(let k=1;k<=L;k++){if(same(q[k],q[k-1])){vorige=null;continue;}
+   const dir=Math.atan2(q[k][1]-q[k-1][1],q[k][0]-q[k-1][0]);
+   if(vorige&&vorige.n===k-1&&Math.abs(Math.atan2(Math.sin(dir-vorige.dir),Math.cos(dir-vorige.dir)))<.35){vorige.n=k;vorige.to=q[k].slice();continue;}
+   vorige={k:'loop',n:k,w:p[0],to:q[k].slice(),dir};arr.push(vorige);}});
+ arr.forEach(a=>delete a.dir);
+ const b=(o.bal||[]).slice(0,MAXS+1),T={pl,arr,b0:b.length?b[0].slice():null,tx:(o.tx||[]).map(v=>v.slice())};
+ for(let k=1;k<b.length;k++)if(!same(b[k],b[k-1]))arr.push({k:'bal',n:k,to:b[k].slice()});
+ // hoort een balpijl bij een speler (de bal gaat naar die speler)? Dan blijft hij aan die speler vast als je de speler versleept
+ arr.filter(a=>a.k==='bal').forEach(a=>{const w=pl.find(x=>!isMat([x.n])&&same(posAt(T,x.n,a.n),a.to));if(w)a.sp=w.n;});
+ if(T.b0){const w=pl.find(x=>!isMat([x.n])&&same(x.s,T.b0));if(w)T.b0w=w.n;}
+ return T;
+}
+function posAt(T,w,k){const p=T.pl.find(x=>x.n===w);if(!p)return [280,340];let v=p.s;
+ for(let s=1;s<=k;s++){const a=T.arr.find(x=>x.k==='loop'&&x.w===w&&x.n===s);if(a)v=a.to;}return v;}
+function ballAt(T,k){let v=T.b0w?posAt(T,T.b0w,0):T.b0;if(!v)return null;
+ for(let s=1;s<=k;s++){const a=T.arr.find(x=>x.k==='bal'&&x.n===s);if(a)v=a.sp?posAt(T,a.sp,s):a.to;}return v;}
+const maxBal=T=>T.arr.filter(a=>a.k==='bal').reduce((m,a)=>Math.max(m,a.n),0);
+const lastLoop=(T,w)=>T.arr.filter(a=>a.k==='loop'&&a.w===w).reduce((m,a)=>Math.max(m,a.n),0);
+const rnd=v=>[Math.round(v[0]),Math.round(v[1])];
+function naarOefening(T,o){
+ o.p=T.pl.map(p=>{if(isMat([p.n]))return [p.n,p.k,[0,0,0,0].map(()=>rnd(p.s))];
+  const q=[0,1,2,3,4,5].map(k=>rnd(posAt(T,p.n,k)));q.push(q[5].slice());return [p.n,p.k,q];});
+ const heeftBal=T.arr.some(a=>a.k==='bal');
+ o.bal=!T.b0&&!T.b0w?[]:heeftBal?[0,1,2,3,4,5].map(k=>rnd(ballAt(T,k))):[rnd(ballAt(T,0))];
+ o.tx=T.tx.map(v=>[Math.round(v[0]),Math.round(v[1]),String(v[2]).slice(0,40)]).filter(v=>v[2].trim()).slice(0,12);
+ if(!o.tx.length)delete o.tx;
+}
+
+// ---------- het tekenbord ----------
+let B=null; // {o, T, mini, mode, sel, hist, play, meer, opt}
+const CSS=`
+#tkb{display:grid;gap:10px;padding:10px 12px 12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){#tkb{grid-template-columns:minmax(0,1fr) 330px;align-items:start;padding:14px 16px}}
+#tkb .tkv{position:relative}
+#tkb .tkv svg{display:block;width:100%;max-width:min(100%,calc((100dvh - 470px) * 560 / 680));min-width:220px;height:auto;max-height:none!important;margin:0 auto;border-radius:12px;background:#2b303b;touch-action:none;user-select:none;-webkit-user-select:none}
+@media(min-width:860px){#tkb .tkv svg{max-width:min(100%,calc((94vh - 150px) * 560 / 680))}}
+#tkb .tkh{font-size:12.5px;color:var(--mut);margin:0;min-height:2.6em;line-height:1.35}
+#tkb .tkl{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin:8px 0 4px}
+#tkb .tkr{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+@media(min-width:860px){#tkb .tkr{flex-wrap:wrap;overflow:visible}}
+#tkb .tkr button{flex:none;width:62px;min-height:60px;padding:4px 2px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:1.1;background:var(--chip);border:1px solid var(--line);color:var(--ink)}
+#tkb .tkr button svg{width:30px;height:28px;flex:none;pointer-events:none;background:none!important;border:0;border-radius:0;max-height:none}
+#tkb .tkr button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:859px){#tkb .tkr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}#tkb .tkr.t3{grid-template-columns:repeat(3,minmax(0,1fr))}#tkb .tkr button{width:auto;min-width:0;min-height:52px;font-size:11px;padding:3px 1px}#tkb .tkr button svg{width:26px;height:24px}}
+#tkb .tkr button.on{background:var(--acc);border-color:var(--acc);color:#1d1d1b;font-weight:800}
+#tkb .tkr button.on .ic-l{stroke:#1d1d1b}
+#tkb .tks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--chip);border-radius:12px;padding:8px 10px;margin-top:8px;font-size:13.5px}
+#tkb .tks b{margin-right:auto}
+#tkb .tks button{padding:6px 10px;font-size:13px;border-radius:9px}
+#tkb .tks button.on{background:var(--acc);color:#1d1d1b;border-color:var(--acc);font-weight:800}
+#tkb .tks .st{min-width:34px}
+#tkb .tks input{flex:1 1 140px;min-width:0;font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);color:var(--ink)}
+#tkb .tks .weg{color:#d14343}
+#tkb .tkp{display:flex;gap:8px;margin-top:10px}
+#tkb .tkp button{flex:1;padding:11px 6px;border-radius:12px;font-weight:800;font-size:14px}
+#tkb .tkp .y{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}
+#tkb .tkleg{font-size:12px;color:var(--mut);margin:6px 0 0;display:flex;gap:12px;flex-wrap:wrap}
+#tkb .tkleg i{display:inline-block;width:22px;height:0;border-top:3px dashed #ffcc00;vertical-align:middle;margin-right:4px}
+#tkb .tkleg i.b{border-top:3px solid var(--ink)}
+`;
+function css(){if($('tk_css'))return;const s=document.createElement('style');s.id='tk_css';s.textContent=CSS;document.head.appendChild(s);}
+
+const IC={
+ A:k=>'<svg viewBox="0 0 40 40">'+S2().tok(20,20,k==='SV'?'SV':k,MENS[k].k,13,{fs:k==='SV'?9:11})+'</svg>',
+ bal:()=>'<svg viewBox="0 0 40 40">'+S2().ball(20,20,10)+'</svg>',
+ mat:k=>{const s=matSvg(k,0,0),sc=k==='ladder'?.17:k==='zone'?.38:k==='mat'?.48:.75;return '<svg viewBox="-20 -20 40 40"><g transform="scale('+sc+')">'+s+'</g></svg>';},
+ zet:()=>'<svg viewBox="0 0 40 40"><path d="M14 31V14a3 3 0 0 1 6 0v8m0-10a3 3 0 0 1 6 0v10m0-6a3 3 0 0 1 6 0v9c0 6-4 9-9 9h-2c-4 0-6-2-8-5l-4-7a3 3 0 0 1 5-3l2 3" fill="none" class="ic-l" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ loop:()=>'<svg viewBox="0 0 40 40"><path d="M6 32L31 11" fill="none" class="ic-l" stroke="#ffcc00" stroke-width="3.5" stroke-dasharray="6 4"/><path d="M33 9l-10 2l7 7z" fill="#ffcc00" class="ic-f"/></svg>',
+ balg:()=>'<svg viewBox="0 0 40 40"><path d="M6 32Q12 6 32 12" fill="none" class="ic-l" stroke="currentColor" stroke-width="3"/><path d="M35 13l-9 4l1 -9z" fill="currentColor"/>'+S2().ball(9,31,5)+'</svg>',
+ tekst:()=>'<svg viewBox="0 0 40 40"><text x="20" y="28" text-anchor="middle" font-size="21" font-weight="900" fill="currentColor">Aa</text></svg>',
+ meer:()=>'<svg viewBox="0 0 40 40"><circle cx="10" cy="20" r="3.4" fill="currentColor"/><circle cx="20" cy="20" r="3.4" fill="currentColor"/><circle cx="30" cy="20" r="3.4" fill="currentColor"/></svg>'
+};
+
+// B.opt: {mini, veld():svg-string, voorbeeld(o):svg-string, d3(o) (optioneel), klaar()}
+function open(host,o,opt){
+ css();B={o,T:uitOefening(o),mini:!!opt.mini,mode:'zet',sel:null,hist:[],play:false,meer:false,opt};
+ host.innerHTML='<div id="tkb"><div class="tkv" id="tk_v"></div><div class="tkt" id="tk_t"></div></div>';
+ teken();
+}
+function sluit(){B=null;}
+function hint(){
+ if(B.play)return 'Zo speelt de animatie in de training. De nummers zijn de stappen; wat hetzelfde nummer heeft, gebeurt tegelijk.';
+ const T=B.T,np=T.pl.filter(p=>!isMat([p.n])).length;
+ if(B.mode==='loop')return np?'Sleep vanaf een speler naar de plek waar hij naartoe loopt. Nog een stuk verder? Sleep dan vanaf het lichte bolletje aan het eind.':'Zet eerst een speler neer.';
+ if(B.mode==='bal'){if(!T.b0&&!T.b0w)return 'Tik waar de bal begint, bijvoorbeeld op de trainer.';const n=maxBal(T)+1;return n>MAXS?'De bal heeft al 5 stappen. Tik op een nummer om het te veranderen of te verwijderen.':'Tik waar de bal heen gaat (stap '+n+'). Tik op een speler: de bal gaat naar die speler.';}
+ if(!T.pl.length)return 'Zet spelers en materiaal neer met de knoppen. Daarna kun je alles verslepen.';
+ return 'Sleep om te verplaatsen. Tik op iets om het te kiezen. Met Loopt en Bal gaat teken je pijlen; het nummer is de stap.';
+}
+function teken(){if(!B)return;tekenVeld();tekenTools();}
+function tekenVeld(){const v=$('tk_v');if(!v)return;
+ if(B.play){v.innerHTML=B.opt.voorbeeld(B.o);return;}
+ v.innerHTML=svg();}
+function svg(drawing){
+ const S=S2(),T=B.T,sel=B.sel;let s='<svg viewBox="0 0 560 680" id="tk_svg" role="application" aria-label="Tekenbord: veld om de oefening te tekenen">'+B.opt.veld();
+ s+='<defs>'+['#fff','#ffcc00','#c084fc','#f87171','#2dd4bf'].map(c=>'<marker id="tkm'+c.slice(1)+'" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0L10,5L0,10z" fill="'+c+'"/></marker>').join('')+'</defs>';
+ // materiaal
+ T.pl.forEach((p,i)=>{const k=soortMat([p.n]);if(!k)return;const on=sel&&sel.t==='o'&&sel.i===i;
+  s+='<g data-k="o:'+i+'" style="cursor:grab">'+matSvg(k,p.s[0],p.s[1])+'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="26" fill="transparent"'+(on?' stroke="#fff" stroke-width="2" stroke-dasharray="4 4"':'')+'/></g>';});
+ // pijlen: lopen (stippel in de kleur van de speler) en bal (wit met boog)
+ const badges=[];
+ T.arr.forEach((a,i)=>{const on=sel&&sel.t==='a'&&sel.i===i;let A,C,d,col;
+  if(a.k==='loop'){A=posAt(T,a.w,a.n-1);C=a.to;const p=T.pl.find(x=>x.n===a.w);col=S.bright(p?p.k:'#ffcc00');
+   const L=Math.hypot(C[0]-A[0],C[1]-A[1])||1,k=Math.min(.45,22/L),ex=C[0]-(C[0]-A[0])*k,ey=C[1]-(C[1]-A[1])*k,sx=A[0]+(C[0]-A[0])*Math.min(.3,18/L),sy=A[1]+(C[1]-A[1])*Math.min(.3,18/L);
+   d='M'+sx.toFixed(1)+' '+sy.toFixed(1)+' L'+ex.toFixed(1)+' '+ey.toFixed(1);
+   const mk=['#ffcc00','#c084fc','#f87171','#2dd4bf'].includes(col)?col.slice(1):'ffcc00';
+   s+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+(on?5:4)+'" stroke-dasharray="10 7" stroke-linecap="round" marker-end="url(#tkm'+mk+')"/>';
+   badges.push([(sx+ex)/2+((ey-sy)?10:0),(sy+ey)/2,a.n,i,on]);}
+  else{A=ballAt(T,a.n-1)||a.to;C=a.sp?posAt(T,a.sp,a.n):a.to;const L=Math.hypot(C[0]-A[0],C[1]-A[1]);if(L<6)return;
+   const k=Math.min(.4,20/L),ex=C[0]-(C[0]-A[0])*k,ey=C[1]-(C[1]-A[1])*k,bend=L<40?0:Math.min(.18,.07+L/3000),cx=(A[0]+ex)/2+(ey-A[1])*bend,cy=(A[1]+ey)/2-(ex-A[0])*bend;
+   d='M'+A[0]+' '+A[1]+' Q'+cx.toFixed(1)+' '+cy.toFixed(1)+' '+ex.toFixed(1)+' '+ey.toFixed(1);
+   s+='<path d="'+d+'" fill="none" stroke="#fff" stroke-width="'+(on?4.5:3.5)+'" stroke-linecap="round" marker-end="url(#tkmfff)"/>';
+   badges.push([.25*A[0]+.5*cx+.25*ex,.25*A[1]+.5*cy+.25*ey,a.n,i,on]);}
+  s+='<path d="'+d+'" fill="none" stroke="transparent" stroke-width="24" data-k="a:'+i+'" style="cursor:pointer"/>';});
+ // lichte bolletjes: waar een speler naartoe loopt (daar kun je verder tekenen of het eind verslepen)
+ T.arr.forEach((a,i)=>{if(a.k!=='loop')return;const p=T.pl.find(x=>x.n===a.w);if(!p)return;
+  s+='<g data-k="g:'+i+'" opacity=".5" style="cursor:grab">'+S.tok(a.to[0],a.to[1],p.n,p.k,15,{fs:10})+'<circle cx="'+a.to[0]+'" cy="'+a.to[1]+'" r="22" fill="transparent"/></g>';});
+ // spelers op hun beginplek
+ T.pl.forEach((p,i)=>{if(isMat([p.n]))return;const on=sel&&sel.t==='o'&&sel.i===i;
+  s+='<g data-k="o:'+i+'" style="cursor:grab">'+(on?'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="28" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 4"/>':'')+S.tok(p.s[0],p.s[1],p.n,p.k,18,{fs:11})+'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="25" fill="transparent"/></g>';});
+ // tekst
+ T.tx.forEach((v,i)=>{const on=sel&&sel.t==='x'&&sel.i===i;s+='<g data-k="x:'+i+'" style="cursor:grab">'+txSvg([v])+'<rect x="'+(v[0]-Math.max(30,String(v[2]).length*6))+'" y="'+(v[1]-20)+'" width="'+(2*Math.max(30,String(v[2]).length*6))+'" height="28" rx="6" fill="transparent"'+(on?' stroke="#fff" stroke-width="2" stroke-dasharray="4 4"':'')+'/></g>';});
+ // bal op de beginplek
+ const b0=ballAt(T,0);if(b0){const on=sel&&sel.t==='b',o=T.b0w?[13,-13]:[0,0];
+  s+='<g data-k="b" style="cursor:grab">'+(on?'<circle cx="'+(b0[0]+o[0])+'" cy="'+(b0[1]+o[1])+'" r="17" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>':'')+S.ball(b0[0]+o[0],b0[1]+o[1],10)+'<circle cx="'+(b0[0]+o[0])+'" cy="'+(b0[1]+o[1])+'" r="18" fill="transparent"/></g>';}
+ // nummers (stap) bovenop
+ badges.forEach(([x,y,n,i,on])=>{s+='<g data-k="a:'+i+'" style="cursor:pointer"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(on?15:13)+'" fill="#ffd100" stroke="'+(on?'#fff':'#1d1d1b')+'" stroke-width="'+(on?3:2.5)+'"/><text x="'+x.toFixed(1)+'" y="'+(y+5.5).toFixed(1)+'" text-anchor="middle" font-size="16" font-weight="900" fill="#1d1d1b">'+n+'</text></g>';});
+ // lijn die je nu aan het trekken bent
+ if(drawing)s+='<line x1="'+drawing[0][0]+'" y1="'+drawing[0][1]+'" x2="'+drawing[1][0]+'" y2="'+drawing[1][1]+'" stroke="'+drawing[2]+'" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round" opacity=".9"/>';
+ return s+'</svg>';
+}
+function knop(act,ic,n,on,extra){return '<button type="button" class="'+(on?'on':'')+'" onclick="vvwTeken.'+act+'" '+(extra||'')+'>'+ic+'<span>'+n+'</span></button>';}
+function tekenTools(){const t=$('tk_t');if(!t)return;const T=B.T,m=B.mode;
+ let h='<p class="tkh" id="tk_h">'+esc(hint())+'</p>';
+ if(!B.play){
+  h+='<div class="tkl">Zet neer</div><div class="tkr">'+Object.keys(MENS).filter(k=>!(B.mini&&k==='SV')).map(k=>knop("voeg('"+k+"')",IC.A(k),MENS[k].n.replace('Tegenstander','Tegenst.').replace('Spelverdeler','Spelverd.').replace('Trainer','Trainer'))).join('')
+   +knop("voeg('bal')",IC.bal(),'Bal')+knop("voeg('pion')",IC.mat('pion'),'Pion')+knop("voeg('tekst')",IC.tekst(),'Tekst')+knop('meer()',IC.meer(),B.meer?'Minder':'Meer',B.meer)+'</div>';
+  if(B.meer)h+='<div class="tkr" style="margin-top:6px">'+Object.keys(MAT).filter(k=>k!=='pion').map(k=>knop("voeg('"+k+"')",IC.mat(k),MAT[k].n)).join('')+'</div>';
+  h+='<div class="tkl">Teken</div><div class="tkr t3" role="group" aria-label="Wat doe je op het veld?">'+knop("modus('zet')",IC.zet(),'Verplaats',m==='zet','aria-pressed="'+(m==='zet')+'"')
+   +knop("modus('loop')",IC.loop(),'Loopt',m==='loop','aria-pressed="'+(m==='loop')+'"')+knop("modus('bal')",IC.balg(),'Bal gaat',m==='bal','aria-pressed="'+(m==='bal')+'"')+'</div>';
+  h+=selBalk();
+ }
+ h+='<div class="tkp"><button type="button" onclick="vvwTeken.terug()"'+(B.hist.length&&!B.play?'':' disabled')+'>&#8630; Terug</button>'
+  +'<button type="button" class="y" onclick="vvwTeken.speel()">'+(B.play?'&#9632; Stop':'&#9654; Afspelen')+'</button>'
+  +(B.opt.d3?'<button type="button" onclick="vvwTeken.d3()">3D</button>':'')+'</div>'
+  +'<p class="tkleg"><span><i></i>speler loopt</span><span><i class="b"></i>bal gaat</span><span>nummer = stap</span></p>';
+ t.innerHTML=h;}
+function selBalk(){const s=B.sel,T=B.T;if(!s)return '';
+ const stapKn=a=>'<span style="display:inline-flex;gap:4px;align-items:center">Stap '+[1,2,3,4,5].map(n=>'<button type="button" class="st'+(a.n===n?' on':'')+'" onclick="vvwTeken.stap('+n+')">'+n+'</button>').join('')+'</span>';
+ const weg='<button type="button" class="weg" onclick="vvwTeken.weg()">Verwijder</button>';
+ if(s.t==='o'){const p=T.pl[s.i];if(!p)return '';const k=soortMat([p.n]);return '<div class="tks"><b>'+esc(k?MAT[k]?MAT[k].n:k:p.n)+'</b>'+weg+'</div>';}
+ if(s.t==='a'){const a=T.arr[s.i];if(!a)return '';return '<div class="tks"><b>'+(a.k==='bal'?'Bal gaat':esc(a.w)+' loopt')+'</b>'+stapKn(a)+weg+'</div>';}
+ if(s.t==='x'){const v=T.tx[s.i];if(!v)return '';return '<div class="tks"><input type="text" id="tk_in" maxlength="40" value="'+esc(v[2])+'" aria-label="Tekst op het veld" oninput="vvwTeken.tekst(this.value)">'+weg+'</div>';}
+ if(s.t==='b')return '<div class="tks"><b>Bal</b><span class="note" style="font-size:12.5px">Verwijder haalt ook de balpijlen weg</span>'+weg+'</div>';
+ return '';}
+
+// ---------- bewerken ----------
+const snap=()=>JSON.stringify({pl:B.T.pl,arr:B.T.arr,b0:B.T.b0,b0w:B.T.b0w||null,tx:B.T.tx});
+function bewaarStap(){B.hist.push(snap());if(B.hist.length>60)B.hist.shift();}
+function klaarMet(){naarOefening(B.T,B.o);}
+function naam(pre){const has=new Set(B.T.pl.map(p=>p.n));if((pre==='T'||pre==='SV'||pre==='M')&&!has.has(pre))return pre;
+ for(let i=1;i<40;i++){const n=pre+i;if(pre==='M'&&i>9)break;if(!has.has(n))return n;}return null;}
+function plekVrij(k){const own=k==='O'?[280,170]:k==='T'?[280,600]:MENS[k]?[280,500]:[280,440];
+ for(let r=0;r<9;r++)for(let a=0;a<8;a++){const x=own[0]+Math.round(Math.cos(a*.8)*r*48),y=own[1]+Math.round(Math.sin(a*.8)*r*34);
+  if(x<40||x>520||y<30||y>650)continue;if(!B.T.pl.some(p=>Math.hypot(p.s[0]-x,p.s[1]-y)<44))return [x,y];}
+ return own;}
+const api={open,sluit,matSvg,txSvg,isMat,soortMat,
+ voeg(k){if(!B)return;const T=B.T;bewaarStap();
+  if(k==='bal'){const t=T.pl.find(p=>p.n==='T')||T.pl.find(p=>!isMat([p.n]));if(t){T.b0w=t.n;T.b0=null;}else{T.b0=[280,450];T.b0w=null;}B.sel={t:'b'};B.mode='zet';teken();return;}
+  if(k==='tekst'){T.tx.push([280,330+(T.tx.length%5)*26,'Tekst']);B.sel={t:'x',i:T.tx.length-1};B.mode='zet';teken();const i=$('tk_in');if(i){i.focus();i.select();}return;}
+  if(T.pl.length>=MAXP){B.hist.pop();melding('Maximaal '+MAXP+' spelers en materiaal');return;}
+  const pre=MENS[k]?MENS[k].pre:MAT[k].pre,n=naam(pre);if(!n){B.hist.pop();melding('Er staan er al genoeg van');return;}
+  const v=plekVrij(k);T.pl.push({n,k:MENS[k]?MENS[k].k:'#fb923c',s:v});B.sel={t:'o',i:T.pl.length-1};B.mode='zet';
+  // telefoon: lijst met materiaal weer dicht en het veld in beeld, zodat je ziet waar het staat
+  if(MAT[k]&&k!=='pion'&&window.innerWidth<860)B.meer=false;klaarMet();teken();if(window.innerWidth<860){const v2=$('tk_v');if(v2)v2.scrollIntoView({block:'nearest',behavior:'smooth'});}},
+ meer(){if(!B)return;B.meer=!B.meer;tekenTools();},
+ modus(m){if(!B)return;B.mode=m;B.sel=null;teken();},
+ stap(n){if(!B||!B.sel||B.sel.t!=='a')return;const T=B.T,a=T.arr[B.sel.i];if(!a||a.n===n)return;bewaarStap();
+  // zelfde soort pijl al op die stap (bal, of dezelfde speler)? Dan ruilen ze van stap
+  const b=T.arr.find(x=>x!==a&&x.k===a.k&&x.n===n&&(a.k==='bal'||x.w===a.w));if(b)b.n=a.n;a.n=n;klaarMet();teken();},
+ weg(){if(!B||!B.sel)return;const T=B.T,s=B.sel;bewaarStap();
+  if(s.t==='o'){const p=T.pl[s.i];if(p){T.pl.splice(s.i,1);T.arr=T.arr.filter(a=>a.w!==p.n);T.arr.forEach(a=>{if(a.sp===p.n){a.to=a.to||[280,340];delete a.sp;}});if(T.b0w===p.n){T.b0=p.s.slice();T.b0w=null;}}}
+  else if(s.t==='a')T.arr.splice(s.i,1);
+  else if(s.t==='x')T.tx.splice(s.i,1);
+  else if(s.t==='b'){T.b0=null;T.b0w=null;T.arr=T.arr.filter(a=>a.k!=='bal');}
+  B.sel=null;klaarMet();teken();},
+ tekst(v){if(!B||!B.sel||B.sel.t!=='x')return;const x=B.T.tx[B.sel.i];if(!x)return;x[2]=String(v).slice(0,40);klaarMet();tekenVeld();},
+ terug(){if(!B||!B.hist.length)return;const h=JSON.parse(B.hist.pop());Object.assign(B.T,h);B.sel=null;klaarMet();teken();},
+ speel(){if(!B)return;B.play=!B.play;B.sel=null;klaarMet();teken();},
+ d3(){if(!B||!B.opt.d3)return;klaarMet();B.opt.d3(B.o);},
+ // voor de test en de schermafdrukken
+ _staat:()=>B&&{T:B.T,o:B.o}
+};
+window.vvwTeken=api;
+
+// ---------- slepen, pijlen trekken en tikken ----------
+let DR=null;
+function pt(e){const sv=$('tk_svg');const m=sv&&sv.getScreenCTM();if(!m)return [0,0];const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const r=p.matrixTransform(m.inverse());
+ return [Math.round(Math.max(12,Math.min(548,r.x))),Math.round(Math.max(12,Math.min(668,r.y)))];}
+function doel(e){const g=e.target&&e.target.closest&&e.target.closest('[data-k]');if(!g)return null;const [t,i]=g.dataset.k.split(':');return {t,i:i==null?-1:+i};}
+document.addEventListener('pointerdown',e=>{
+ if(!B||B.play||!e.target.closest||!e.target.closest('#tk_svg'))return;if(e.pointerType==='mouse'&&e.button!==0)return;
+ const T=B.T,d=doel(e),v=pt(e);e.preventDefault();
+ if(B.mode==='bal'){DR={bal:true,id:e.pointerId,v};return;}
+ if(B.mode==='loop'){
+  if(d&&d.t==='o'&&T.pl[d.i]&&!isMat([T.pl[d.i].n])){const w=T.pl[d.i].n,k=lastLoop(T,w);DR={loop:true,w,k,id:e.pointerId,v:posAt(T,w,k),cur:v};return;}
+  if(d&&d.t==='g'&&T.arr[d.i]){const a=T.arr[d.i];DR={loop:true,w:a.w,k:a.n,id:e.pointerId,v:a.to.slice(),cur:v};return;}
+  if(d&&d.t==='a'){B.sel={t:'a',i:d.i};teken();return;}
+  melding('Begin op een speler en sleep naar waar hij loopt');return;}
+ // verplaatsen
+ if(!d){if(B.sel){B.sel=null;teken();}return;}
+ if(d.t==='a'){B.sel={t:'a',i:d.i};teken();return;}
+ DR={mv:d,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+},{passive:false});
+document.addEventListener('pointermove',e=>{const d=DR;if(!d||!B||e.pointerId!==d.id)return;e.preventDefault();const T=B.T,v=pt(e);
+ if(d.loop){d.cur=v;const p=T.pl.find(x=>x.n===d.w);$('tk_v').innerHTML=svg([d.v,v,S2().bright(p?p.k:'#ffcc00')]);return;}
+ if(d.bal)return;
+ if(!d.moved){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;d.moved=true;bewaarStap();}
+ const m=d.mv;
+ if(m.t==='o'&&T.pl[m.i])T.pl[m.i].s=v;
+ else if(m.t==='g'&&T.arr[m.i])T.arr[m.i].to=v;
+ else if(m.t==='x'&&T.tx[m.i]){T.tx[m.i][0]=v[0];T.tx[m.i][1]=v[1];}
+ else if(m.t==='b'){T.b0=v;T.b0w=null;}
+ tekenVeld();},{passive:false});
+function los(e){const d=DR;if(!d||e.pointerId!==d.id)return;DR=null;if(!B)return;const T=B.T;
+ if(d.loop){const v=d.cur||d.v;
+  if(Math.hypot(v[0]-d.v[0],v[1]-d.v[1])<20){tekenVeld();return;}
+  let n=Math.max(d.k+1,d.k===0?Math.max(1,maxBal(T)):d.k+1);
+  if(n>MAXS){melding('Maximaal 5 stappen');tekenVeld();return;}
+  bewaarStap();T.arr=T.arr.filter(a=>!(a.k==='loop'&&a.w===d.w&&a.n===n));T.arr.push({k:'loop',n,w:d.w,to:v});
+  B.sel=null;klaarMet();teken();return;}
+ if(d.bal){const v=pt(e);
+  // speler dichtbij? Dan gaat de bal naar die speler (op de plek waar hij in die stap staat)
+  const bij=k=>{let best=null,bd=38;T.pl.forEach(p=>{if(isMat([p.n]))return;const q=posAt(T,p.n,k),dd=Math.hypot(q[0]-v[0],q[1]-v[1]);if(dd<bd){bd=dd;best=p.n;}});return best;};
+  if(!T.b0&&!T.b0w){bewaarStap();const w=bij(0);if(w)T.b0w=w;else T.b0=v;klaarMet();teken();return;}
+  const n=maxBal(T)+1;if(n>MAXS){melding('De bal heeft al 5 stappen');return;}
+  bewaarStap();const w=bij(n),a={k:'bal',n,to:w?posAt(T,w,n).slice():v};if(w)a.sp=w;T.arr.push(a);klaarMet();teken();return;}
+ if(!d.moved){const m=d.mv;B.sel=m.t==='g'?{t:'a',i:m.i}:{t:m.t,i:m.i};teken();if(m.t==='x'){const i=$('tk_in');if(i)i.focus();}return;}
+ klaarMet();teken();}
+document.addEventListener('pointerup',los);document.addEventListener('pointercancel',los);
+})();
