@@ -13,17 +13,17 @@ const G=9.81;
 // We kijken vanaf de eigen achterlijn naar het net, de spelverdeler staat rechts van het midden.
 const SV=[1.2,.6],LIB=[-1.1,6.6];
 const PLEK={
- '5':{x:-4.1,rij:'v',naam:'buiten, bij de linker antenne'},
- '4':{x:-3.0,rij:'v',naam:'iets binnen de linker antenne'},
- '3':{x:-1.8,rij:'v',naam:'tussen buiten en midden in'},
- '2':{x:-.6,rij:'v',naam:'een stukje voor de spelverdeler'},
- '1':{x:.4,rij:'v',naam:'vlak voor de spelverdeler (midden)'},
- 'A':{x:2.0,rij:'a',naam:'achterover, dichtbij de spelverdeler'},
- 'B':{x:3.0,rij:'a',naam:'achterover, verder van de spelverdeler'},
- 'C':{x:4.1,rij:'a',naam:'achterover, bij de rechter antenne'},
- '7':{x:-3.0,rij:'b',naam:'achteraanval links (zelden)'},
- '8':{x:0,rij:'b',naam:'pipe: achteraanval in het midden'},
- '9':{x:3.0,rij:'b',naam:'dia achteraanval rechts'}};
+ '5':{x:-4.1,rij:'v',kort:'buiten links',naam:'buiten, bij de linker antenne'},
+ '4':{x:-3.0,rij:'v',kort:'iets binnen links',naam:'iets binnen de linker antenne'},
+ '3':{x:-1.8,rij:'v',kort:'tussen buiten/midden',naam:'tussen buiten en midden in'},
+ '2':{x:-.6,rij:'v',kort:'stukje voor de SV',naam:'een stukje voor de spelverdeler'},
+ '1':{x:.4,rij:'v',kort:'vlak voor de SV',naam:'vlak voor de spelverdeler (midden)'},
+ 'A':{x:2.0,rij:'a',kort:'achterover, dichtbij',naam:'achterover, dichtbij de spelverdeler'},
+ 'B':{x:3.0,rij:'a',kort:'achterover, verder',naam:'achterover, verder van de spelverdeler'},
+ 'C':{x:4.1,rij:'a',kort:'achterover, rechts',naam:'achterover, bij de rechter antenne'},
+ '7':{x:-3.0,rij:'b',kort:'achter links',naam:'achteraanval links (zelden)'},
+ '8':{x:0,rij:'b',kort:'pipe, midden achter',naam:'pipe: achteraanval in het midden'},
+ '9':{x:3.0,rij:'b',kort:'dia achter rechts',naam:'dia achteraanval rechts'}};
 const VOOR=['5','4','3','2','1'],ACHTER=['A','B','C'],ACHTERAANVAL=['7','8','9'];
 const SNEL={
  '1':{naam:'heel snel',uitleg:'De bal gaat bijna recht en net boven de netband naar de aanvaller. De aanvaller springt al als de spelverdeler de bal raakt.'},
@@ -333,7 +333,7 @@ function kiesCode(code){
  const P=plan([{rol,code}],0);P.sig=code;zet(uitleg,P);
 }
 function codeOpties(sel){
- const grp=(lab,ps)=>'<optgroup label="'+lab+'">'+ps.flatMap(p=>['1','2','3'].map(s=>{const c=p+s;return '<option value="'+c+'"'+(c===sel?' selected':'')+'>'+c+' · '+SNEL[s].naam+', '+esc(PLEK[p].naam)+'</option>';})).join('')+'</optgroup>';
+ const grp=(lab,ps)=>'<optgroup label="'+lab+'">'+ps.flatMap(p=>['1','2','3'].map(s=>{const c=p+s;return '<option value="'+c+'"'+(c===sel?' selected':'')+' title="'+esc(tekst(c))+'">'+c+' · '+SNEL[s].naam+', '+esc(PLEK[p].kort)+'</option>';})).join('')+'</optgroup>';
  return grp('Langs het net, vóór de SV',VOOR)+grp('Achterover, achter de SV',ACHTER)+grp('Achteraanval, achter de 3 m',ACHTERAANVAL);
 }
 function comboUI(){
