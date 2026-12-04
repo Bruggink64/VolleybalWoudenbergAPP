@@ -206,6 +206,7 @@ function anim(d){
   const pts=q.filter((v,i)=>!i||Math.hypot(v[0]-q[i-1][0],v[1]-q[i-1][1])>2),z=pts[pts.length-1],y=pts[pts.length-2],L=Math.hypot(z[0]-y[0],z[1]-y[1])||1,k=Math.min(L*.5,15)/L;
   const end=[z[0]-(z[0]-y[0])*k,z[1]-(z[1]-y[1])*k];
   o+='<polyline points="'+pts.slice(0,-1).concat([end]).map(v=>v.map(n=>+(+n).toFixed(1)).join(',')).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity=".75" marker-end="url(#'+id+')"/>';});
+ if(d.tx&&window.vvwTeken)o+=window.vvwTeken.txSvg(d.tx); // tekst op het veld (tekenbord, teken.js)
  const b=d.bal;o+=balBaan(d,b);
  const rm=rolMap(d);
  d.p.filter(p=>!isObj(p)).forEach(p=>{const q=p[2],to=dest[p[0]]||q[0],vs=q.length===7?[...q,q[6]]:[...q,q[3],to,to,q[0]],vx=vs.map(v=>v[0]).join(';'),vy=vs.map(v=>v[1]).join(';');

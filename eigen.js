@@ -25,6 +25,8 @@ const MLL={aanvallen:'Aanvallen',blokkeren:'Blokkeren',bovenhands:'Bovenhands sp
 const SOORT={A:{n:'Speler',k:'#ffcc00',pre:'A'},SV:{n:'Spelverdeler',k:'#c084fc',pre:'SV'},O:{n:'Tegenstander',k:'#f87171',pre:'O'},T:{n:'Trainer',k:'#2dd4bf',pre:'T'},PN:{n:'Pion',k:'#fb923c',pre:'PN'}};
 const isPion=p=>/^PN\d*$/.test(p[0]);
 const isTrainer=p=>p[1]==='#2dd4bf';
+// materiaal (pion, kast, mat, hoepel, doelvak, ...): zelfde namen als senioren-obj.js, zie teken.js
+const isMat=p=>window.vvwTeken?window.vvwTeken.isMat(p):isPion(p);
 
 // ---------- opstellingen om mee te beginnen (veld 560x680, net op y=340, eigen veld onder) ----------
 const st=(x,y)=>[[x,y],[x,y],[x,y],[x,y]];
@@ -50,22 +52,27 @@ const pion=(x,y)=>'<path d="M'+(x-10)+' '+(y+9)+'L'+x+' '+(y-13)+'L'+(x+10)+' '+
 const pad5=b=>{b=(b||[]).slice(0,5);if(!b.length)return [];while(b.length<5)b.push(b[b.length-1]);return b;};
 // animatie (zelfde tijden als Jeugd & Senioren: stappen op 0, .15, .3, .45 en .6 van 9 seconden)
 function animSvg(o,mini){
- const S=K();if(!S)return '';const D=9,kt='0;0.15;0.3;0.45;0.6;0.82;0.96;1',an=(n,v)=>'<animate attributeName="'+n+'" values="'+v+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>';
+ const S=K();if(!S)return '';const D=9,an=(n,v,kt)=>'<animate attributeName="'+n+'" values="'+v+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>';
+ // 4 posities (oud): heen en terug; 7 posities (tekenbord): stap 1 t/m 5 en dan stil tot het opnieuw begint
+ const KT='0;0.15;0.3;0.45;0.6;0.82;0.96;1',KB='0;0.15;0.3;0.45;0.6;0.7;0.96;1';
  let s='<svg viewBox="0 0 560 680" class="eigv" role="img" aria-label="Animatie: '+esc(o.t)+'">'+veld(mini);
  const mk='em'+Math.random().toString(36).slice(2,7);
  s+='<defs><marker id="'+mk+'" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#fff"/></marker></defs>';
- (o.p||[]).filter(isPion).forEach(p=>s+=pion(p[2][0][0],p[2][0][1]));
- const sp=(o.p||[]).filter(p=>!isPion(p));
- sp.forEach(p=>{const q=p[2];if(Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1])<8)return;
+ const TK=window.vvwTeken;
+ (o.p||[]).filter(isMat).forEach(p=>{const v=p[2][0];s+=TK?TK.matSvg(TK.soortMat(p),v[0],v[1]):pion(v[0],v[1]);});
+ const sp=(o.p||[]).filter(p=>!isMat(p));
+ sp.forEach(p=>{const q=p[2].filter((v,i,a)=>!i||Math.hypot(v[0]-a[i-1][0],v[1]-a[i-1][1])>=4);if(q.length<2||Math.hypot(q[q.length-1][0]-q[0][0],q[q.length-1][1]-q[0][1])<8&&q.length<3)return;
   s+='<polyline points="'+q.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="'+S.bright(p[1])+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity=".7" marker-end="url(#'+mk+')"/>';});
- const b=pad5(o.bal);
+ const six=(o.bal||[]).length===6,b=six?o.bal.slice():pad5(o.bal);
  for(let k=1;k<b.length;k++){const a=b[k-1],c=b[k];if(Math.hypot(c[0]-a[0],c[1]-a[1])<6)continue;
   const mx=(a[0]+c[0])/2,my=(a[1]+c[1])/2-Math.min(40,Math.hypot(c[0]-a[0],c[1]-a[1])*.18);
   s+='<path d="M'+a[0]+' '+a[1]+' Q'+mx+' '+my+' '+c[0]+' '+c[1]+'" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 6" opacity=".75" marker-end="url(#'+mk+')"/><text x="'+mx+'" y="'+(my-6)+'" text-anchor="middle" font-size="15" font-weight="900" fill="#ffd60a" stroke="#1d1d1b" stroke-width="4" paint-order="stroke">'+k+'</text>';}
- sp.forEach(p=>{const q=p[2],vs=[q[0],q[1],q[2],q[3],q[3],q[3],q[0],q[0]],vx=vs.map(v=>v[0]).join(';'),vy=vs.map(v=>v[1]).join(';'),ty=S.tdy(p[0],17,11);
-  s+='<g>'+S.tok(q[0][0],q[0][1],p[0],p[1],17,{fs:11,a:an('cx',vx)+an('cy',vy),ta:an('x',vx)+an('y',vs.map(v=>v[1]+ty).join(';'))})+'</g>';});
- if(b.length&&!b.every(v=>v[0]===b[0][0]&&v[1]===b[0][1])){const bs=[...b,b[4],b[0],b[0]];
-  s+=S.ball(b[0][0],b[0][1],9,an('cx',bs.map(v=>v[0]).join(';'))+an('cy',bs.map(v=>v[1]).join(';')));}
+ if(TK&&o.tx)s+=TK.txSvg(o.tx);
+ sp.forEach(p=>{const q=p[2],vs=q.length>=7?[...q.slice(0,7),q[6]]:[q[0],q[1],q[2],q[3],q[3],q[3],q[0],q[0]],vx=vs.map(v=>v[0]).join(';'),vy=vs.map(v=>v[1]).join(';'),ty=S.tdy(p[0],17,11);
+  s+='<g>'+S.tok(q[0][0],q[0][1],p[0],p[1],17,{fs:11,a:an('cx',vx,KT)+an('cy',vy,KT),ta:an('x',vx,KT)+an('y',vs.map(v=>v[1]+ty).join(';'),KT)})+'</g>';});
+ if(b.length&&!b.every(v=>v[0]===b[0][0]&&v[1]===b[0][1])){const bs=six?[...b,b[5],b[5]]:[...b,b[4],b[0],b[0]];
+  s+=S.ball(b[0][0],b[0][1],9,an('cx',bs.map(v=>v[0]).join(';'),six?KT:KB)+an('cy',bs.map(v=>v[1]).join(';'),six?KT:KB));}
+ else if(b.length)s+=S.ball(b[0][0]+12,b[0][1]-12,9);
  return s+'</svg>';
 }
 window.eigenSvg=(o,mini)=>animSvg(o,mini);
@@ -74,10 +81,10 @@ window.eigenSvg=(o,mini)=>animSvg(o,mini);
 // aandachtspunten die bij 'Eigen versie' ongemerkt van het origineel zijn meegekomen, niet tonen: alleen wat de trainer zelf schreef
 function eigenAa(o){const a=o.aandacht||[];if(!o.van||!a.length)return a;const d=(window.SEN||[]).find(x=>x.id===o.van&&!x.eigen&&!x.club),x=(window.VWX||{})[o.van];
  const org=new Set(((d&&d.aandacht)||(x&&x.a)||[]).map(v=>Array.isArray(v)?v.join(': '):String(v)));return a.filter(v=>!org.has(v));}
-function senObj(o){const p=o.p||[],geenTek=!p.some(q=>!isPion(q)),need=Math.max(1,p.filter(q=>!isTrainer(q)&&!isPion(q)).length);
- let bal=pad5(o.bal);if(!bal.length){const f=p.find(q=>!isPion(q));const v=f?f[2][0]:[280,500];bal=[v,v,v,v,v];}
+function senObj(o){const p=o.p||[],geenTek=!p.some(q=>!isMat(q)),need=Math.max(1,p.filter(q=>!isTrainer(q)&&!isMat(q)).length);
+ let bal=(o.bal||[]).length===6?o.bal.map(v=>v.slice()):pad5(o.bal);if(!bal.length){const f=p.find(q=>!isMat(q));const v=f?f[2][0]:[280,500];bal=[v,v,v,v,v];}
  return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],th:Array.isArray(o.th)?o.th.slice():[],min:o.min,opzet:o.opzet||'',doel:'',stappen:o.stappen||[],aandacht:eigenAa(o),variatie:'',geenTek,
-  p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,eigen:!o.club,club:!!o.club,door_naam:o.door_naam||'',vast:!o.door};}
+  p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,tx:Array.isArray(o.tx)?o.tx.map(v=>v.slice()):undefined,eigen:!o.club,club:!!o.club,door_naam:o.door_naam||'',vast:!o.door};}
 // clubbibliotheek: door de beheerder goedgekeurde oefeningen van andere trainers (id c + 5 tekens), kopie in localStorage 'vvw.club'
 const CKEY='vvw.club';
 const getClub=()=>{try{const v=JSON.parse(localStorage.getItem(CKEY)||'[]');return Array.isArray(v)?v.filter(o=>o&&/^c[0-9a-z]{5}$/.test(o.id)):[];}catch(e){return [];}};
@@ -148,13 +155,17 @@ dialog#eigDlg.simpel{width:min(640px,96vw)}
 #eigDlg .egclub{margin:0 16px 10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--chip)}
 #eigDlg .egclub .egok{background:#1d1d1b;color:var(--acc);border:0;border-radius:10px;font-weight:800;padding:9px 14px}
 #eigDlg .egclub input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
+dialog#eigDlg.bord{width:min(1060px,98vw);max-height:98vh}
+#eigDlg.bord .eh .egok{background:#1d1d1b;color:var(--acc);border:0;border-radius:10px;font-weight:800;padding:9px 18px}
+#eigDlg .egtk{display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;font-weight:800;background:var(--acc);color:#1d1d1b;border-color:var(--acc)}
+#eigDlg .egleeg{aspect-ratio:560/680;max-width:260px;margin:0 auto;display:grid;place-items:center;border-radius:10px;background:var(--chip);color:var(--mut);font-weight:700}
 .pkeig{display:block;width:100%;margin:0 0 6px;border-style:dashed!important;font-weight:700}
 `;
 function css(){if($('eig_css'))return;const st=document.createElement('style');st.id='eig_css';st.textContent=CSS;document.head.appendChild(st);}
 function ensure(){
  if($('eigDlg'))return;css();
  const d=document.createElement('dialog');d.id='eigDlg';d.setAttribute('aria-label','Eigen oefening');document.body.appendChild(d);
- d.addEventListener('close',()=>{E=null;d.innerHTML='';});
+ d.addEventListener('close',()=>{E=null;d.innerHTML='';d.classList.remove('bord');if(window.vvwTeken)window.vvwTeken.sluit();});
 }
 const lines=v=>String(v||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12);
 const kort=(s,n)=>String(s||'').trim().slice(0,n);
@@ -214,31 +225,12 @@ function velden(){
   +(E.mini?'':'<label class="chk" style="margin-top:12px"><input type="checkbox" '+(o.door?'checked ':'')+'onchange="eigen.zet(\'door\',this.checked)">Spelers draaien door na elke bal (met een rij)</label>')
   +'</div>';
 }
+// tekening in "Meer aanpassen": voorbeeld + knop naar het tekenbord (teken.js)
 function opstelling(){
- const f=E.fase;
- return '<div class="ev"><label class="t">Opstelling en animatie</label>'
-  +'<div class="rw"><select id="eg_sj" aria-label="Begin met een opstelling" onchange="eigen.sjabloon(this.value)"><option value="">Begin met een opstelling…</option>'+Object.entries(SJ).filter(([k,s])=>!(s.sen&&E.mini)).map(([k,s])=>'<option value="'+k+'">'+s.n+'</option>').join('')+'</select></div>'
-  +'<div class="rw" style="margin-top:6px">'+Object.entries(SOORT).map(([k,s])=>'<button type="button" onclick="eigen.voeg(\''+k+'\')">+ '+s.n+'</button>').join('')+'</div>'
-  +'<div class="rw fase" role="group" aria-label="Wat sleep je?" style="margin-top:8px">'+[['start','1. Begin'],['eind','2. Looproute'],['bal','3. Bal'],['kijk','▶ Afspelen']].map(([k,n])=>'<button type="button" class="'+(f===k?'on':'')+'" onclick="eigen.fase(\''+k+'\')">'+n+'</button>').join('')+'</div>'
-  +'<p class="hint" id="eg_hint">'+hint()+'</p><div id="eg_svg">'+(f==='kijk'?animSvg(E.o,E.mini):editSvg())+'</div>'
-  +'<div class="rw" style="margin-top:6px">'+(f==='bal'?'<button type="button" onclick="eigen.balTerug()">Laatste baltik terug</button><button type="button" onclick="eigen.balWis()">Wis de bal</button>':'')
-  +(E.sel>=0&&f!=='bal'&&f!=='kijk'?'<button type="button" onclick="eigen.weg()">Verwijder '+esc(E.o.p[E.sel]?E.o.p[E.sel][0]:'')+'</button>':'')+'</div></div>';
-}
-function hint(){const f=E.fase,n=E.o.p.length;
- if(f==='kijk')return 'Zo ziet de animatie eruit in de training.';
- if(f==='bal')return 'Tik in volgorde waar de bal heen gaat (maximaal 5 tikken). Tik op een speler: de bal gaat naar die speler. '+E.o.bal.length+' van 5.';
- if(!n)return 'Kies hierboven een opstelling of zet spelers neer met de knoppen. Daarna kun je ze slepen.';
- return f==='eind'?'Sleep elke speler die loopt naar waar hij naartoe gaat. De lijn toont de looproute.':'Sleep de spelers en pionnen naar hun beginplek. Tik op een speler om hem te verwijderen.';}
-function editSvg(){
- const S=K();if(!S)return '';const o=E.o,f=E.fase;let s='<svg viewBox="0 0 560 680" id="eg_veld" role="application" aria-label="Veld om spelers te plaatsen">'+veld(E.mini);
- o.p.forEach((p,i)=>{if(!isPion(p))return;const v=p[2][0];s+='<g data-i="'+i+'" style="cursor:grab">'+pion(v[0],v[1])+'<circle cx="'+v[0]+'" cy="'+v[1]+'" r="22" fill="transparent"/></g>';});
- o.p.forEach((p,i)=>{if(isPion(p))return;const q=p[2];if(Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1])>=8)s+='<line x1="'+q[0][0]+'" y1="'+q[0][1]+'" x2="'+q[3][0]+'" y2="'+q[3][1]+'" stroke="'+S.bright(p[1])+'" stroke-width="2.5" stroke-dasharray="6 5" opacity=".75"/>';});
- if(f==='bal'||o.bal.length){const b=o.bal;for(let k=1;k<b.length;k++)s+='<line x1="'+b[k-1][0]+'" y1="'+b[k-1][1]+'" x2="'+b[k][0]+'" y2="'+b[k][1]+'" stroke="#ffd60a" stroke-width="2.5" stroke-dasharray="4 6" opacity="'+(f==='bal'?.95:.4)+'"/>';
-  if(f==='bal')b.forEach((v,k)=>{s+=S.ball(v[0],v[1],10)+'<text x="'+(v[0]+14)+'" y="'+(v[1]-10)+'" font-size="15" font-weight="900" fill="#ffd60a" stroke="#1d1d1b" stroke-width="4" paint-order="stroke">'+(k+1)+'</text>';});}
- o.p.forEach((p,i)=>{if(isPion(p))return;const q=p[2],a=f==='eind'?q[3]:q[0],g=f==='eind'?q[0]:q[3];
-  if(Math.hypot(g[0]-a[0],g[1]-a[1])>=8)s+='<g opacity=".3">'+S.tok(g[0],g[1],p[0],p[1],15,{fs:10})+'</g>';
-  s+='<g data-i="'+i+'" style="cursor:'+(f==='bal'?'pointer':'grab')+'">'+(E.sel===i?'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="27" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>':'')+S.tok(a[0],a[1],p[0],p[1],17,{fs:11})+'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="24" fill="transparent"/></g>';});
- return s+'</svg>';
+ const o=E.o,leeg=!(o.p||[]).length;
+ return '<div class="ev"><label class="t">Tekening op het veld</label>'
+  +(leeg?'<div class="tleeg egleeg">Nog geen tekening</div>':animSvg(o,E.mini))
+  +'<button type="button" class="egtk" onclick="eigen.bord()">&#9998; '+(leeg?'Teken de oefening op het veld':'Tekening aanpassen')+'</button></div>';
 }
 // ---------- eenvoudig scherm (standaard): naam, wat doen de spelers, kies een tekening ----------
 // Welke kant-en-klare tekening is het nu? (anders 'eigen': zelf getekend of overgenomen van een oefening)
@@ -249,7 +241,7 @@ function simpel(){
  Object.entries(SJ).filter(([k,s])=>k!=='leeg'&&!(s.sen&&mini)).forEach(([k,s])=>tegels.push([k,s.n,s]));
  const tg=tegels.map(([k,n,x])=>'<button type="button" class="tile'+(E.sj===k?' on':'')+'" aria-pressed="'+(E.sj===k)+'" onclick="eigen.kies(\''+k+'\')">'+animSvg({t:n,p:x.p,bal:x.bal},mini)+'<span>'+esc(n)+'</span></button>').join('')
   +'<button type="button" class="tile'+(E.sj==='leeg'?' on':'')+'" aria-pressed="'+(E.sj==='leeg')+'" onclick="eigen.kies(\'leeg\')"><div class="tleeg">Geen tekening</div><span>Alleen tekst</span></button>'
-  +'<button type="button" class="tile" onclick="eigen.meer(\'teken\')"><div class="tleeg" style="font-size:32px">&#9998;</div><span>Zelf tekenen</span></button>';
+  +'<button type="button" class="tile" onclick="eigen.bord()"><div class="tleeg" style="font-size:32px">&#9998;</div><span>Zelf tekenen</span></button>';
  const tekst=[o.opzet].concat(o.stappen).filter(Boolean).join('\n');
  return '<div class="es">'
   +'<label class="t" for="eg_t"><b class="nr">1</b> Hoe heet de oefening?</label><input type="text" id="eg_t" maxlength="80" value="'+esc(o.t)+'" placeholder="Bijv. Passen op doel" oninput="eigen.tekst(\'t\',this.value)">'
@@ -257,7 +249,7 @@ function simpel(){
   +'<textarea id="eg_st" rows="4" maxlength="1200" placeholder="Trainer gooit de bal over het net&#10;Speler passt naar de spelverdeler&#10;Spelverdeler zet op, speler slaat" oninput="eigen.simpelTekst(this.value)">'+esc(tekst)+'</textarea>'
   +'<label class="t"><b class="nr">3</b> Kies een tekening <span class="note">De animatie komt vanzelf in de training</span></label><div class="tiles">'+tg+'</div>'
   +'<label class="t">Duur</label><div class="rw">'+[5,10,15,20].map(m=>'<button type="button" class="'+(o.min===m?'on':'')+'" onclick="eigen.zetS(\'min\','+m+')">'+m+' min</button>').join('')+'</div>'
-  +'<button type="button" class="meer" onclick="eigen.meer()">Meer aanpassen <span>soort, thema\'s, aandachtspunten, spelers verslepen</span></button>'
+  +'<button type="button" class="meer" onclick="eigen.meer()">Meer aanpassen <span>soort, thema\'s, aandachtspunten</span></button>'
   +'</div>';
 }
 // thema of leerlijn raden uit de tekst (alleen als de trainer het niet zelf koos)
@@ -279,39 +271,19 @@ function teken(){
   +(plek&&E.nieuw&&E.meer?'<button type="button" onclick="eigen.bewaar(false)">Alleen bewaren</button>':'')
   +'<button type="button" class="egok" onclick="eigen.bewaar('+(plek?'true':'false')+')">'+(plek&&E.nieuw?'Bewaar en zet in de training':'Bewaar')+'</button></div>';
  $('eigDlg').classList.toggle('simpel',!E.meer);
- bind();
 }
-function tekenOpst(){const ev=$('eigDlg').querySelector('.ev');if(!ev)return;const t=document.createElement('div');t.innerHTML=opstelling();ev.replaceWith(t.firstChild);bind();}
-function tekenSvg(){const w=$('eg_svg');if(w&&E.fase!=='kijk'){w.innerHTML=editSvg();bind();}const h=$('eg_hint');if(h)h.textContent=hint();}
-// slepen en tikken op het veld
-// Het veld wordt bij elke beweging opnieuw getekend (nieuw <svg>-element). Daarom staat de sleepstatus hier buiten
-// bind() en luistert het slepen op het hele document: zo gaat het slepen door, ook als het veld onder de muis wordt vervangen.
-let DRAG=null;
-function pt(e){const sv=$('eg_veld');const m=sv&&sv.getScreenCTM();if(!m)return [0,0];const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const r=p.matrixTransform(m.inverse());return [Math.round(Math.max(12,Math.min(548,r.x))),Math.round(Math.max(12,Math.min(668,r.y)))];}
-function bind(){
- const sv=$('eg_veld');if(!sv)return;
- sv.ondragstart=e=>e.preventDefault();
- sv.onpointerdown=e=>{if(!E||(e.pointerType==='mouse'&&e.button!==0))return;const g=e.target.closest('[data-i]'),f=E.fase;
-  if(f==='bal'){e.preventDefault();let v=pt(e);if(g){const p=E.o.p[+g.dataset.i],k=Math.min(3,E.o.bal.length);v=(p[2][k]||p[2][0]).slice();}
-   if(E.o.bal.length>=5){melding('De bal heeft al 5 plekken; tik op "Laatste baltik terug"');return;}E.o.bal.push(v);tekenSvg();return;}
-  if(!g)return;e.preventDefault();DRAG={i:+g.dataset.i,x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};};
+// ---------- tekenbord (teken.js): spelers en materiaal neerzetten, pijlen voor lopen en bal, nummer = stap ----------
+function bord(){
+ if(!E||!window.vvwTeken)return;E.bord=true;const dg=$('eigDlg');
+ dg.innerHTML='<div class="eh"><h2>Teken de oefening</h2><button type="button" class="egok" onclick="eigen.bordKlaar()">Klaar</button></div><div id="eg_bord"></div>';
+ dg.classList.remove('simpel');dg.classList.add('bord');
+ window.vvwTeken.open($('eg_bord'),E.o,{mini:E.mini,veld:()=>veld(E.mini),
+  voorbeeld:o=>!E.mini&&window.senAnim?window.senAnim(Object.assign(senObj(Object.assign({},o,{id:'etk'})),{id:'etk'})):animSvg(o,E.mini),
+  d3:E.mini?null:o=>{const SEN=window.SEN;if(!Array.isArray(SEN)||!window.d3Sen){melding('3D is nog niet geladen');return;}
+   const d=senObj(Object.assign({},o,{id:'etk00',t:o.t||'Eigen oefening'}));SEN.push(d);try{window.d3Sen('etk00');}finally{const i=SEN.indexOf(d);if(i>=0)SEN.splice(i,1);}}});
 }
-document.addEventListener('pointermove',e=>{const d=DRAG;if(!d||!E||e.pointerId!==d.id)return;
- if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<4)return;d.moved=true;e.preventDefault();
- const v=pt(e),p=E.o.p[d.i];if(!p)return;const q=p[2];
- if(E.fase==='eind'&&!isPion(p))p[2]=loop(q[0],v);
- else{const mv=Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1])>=8;p[2]=mv?loop(v,q[3]):st(v[0],v[1]);}
- tekenSvg();},{passive:false});
-const losLaten=e=>{const d=DRAG;if(!d||e.pointerId!==d.id)return;DRAG=null;if(!E)return;
- if(!d.moved){E.sel=E.sel===d.i?-1:d.i;tekenOpst();}else{const h=$('eg_hint');if(h)h.textContent=hint();}};
-document.addEventListener('pointerup',losLaten);document.addEventListener('pointercancel',losLaten);
-function naam(pre){const has=new Set(E.o.p.map(p=>p[0]));if(pre==='T'||pre==='SV'){if(!has.has(pre))return pre;}
- for(let i=1;i<40;i++){const n=pre+i;if(!has.has(n))return n;}return pre+Math.floor(Math.random()*900+100);}
-function plekVrij(k){const own=k==='O'?[280,170]:k==='T'?[280,620]:k==='PN'?[280,450]:[280,500];
- for(let r=0;r<8;r++)for(let a=0;a<6;a++){const x=own[0]+Math.round(Math.cos(a)*r*45),y=own[1]+Math.round(Math.sin(a)*r*30);
-  if(x<30||x>530||y<20||y>660)continue;if(!E.o.p.some(p=>Math.hypot(p[2][0][0]-x,p[2][0][1]-y)<36))return [x,y];}
- return own;}
-
+function bordKlaar(){if(!E)return;if(window.vvwTeken)window.vvwTeken.sluit();E.bord=false;$('eigDlg').classList.remove('bord');E.sj=sjVan(E.o);teken();
+ const ev=$('eigDlg').querySelector(E.meer?'.ev':'.tiles');if(ev)ev.scrollIntoView({block:'nearest'});}
 const api={
  open,
  zet(k,v){if(!E)return;E.o[k]=v;if(k==='ll')E.llGezet=true;if(k==='min'||k==='ll'||k==='lvl'||k==='blok'){const f=$('eigDlg').querySelector('.eb>div');if(f){const t=document.createElement('div');t.innerHTML=velden();f.replaceWith(t.firstChild);}}},
@@ -319,22 +291,14 @@ const api={
  tekst(k,v){if(!E)return;E.o[k]=k==='stappen'||k==='aandacht'?lines(v):v;},
  voegAa(a){if(!E)return;E.o.aandacht=E.o.aandacht.concat([a]).slice(0,12);const t=$('eg_aa');if(t)t.value=E.o.aandacht.join('\n');const s=$('eg_sug');if(s){const n=document.createElement('div');n.innerHTML=velden();const ns=n.querySelector('#eg_sug');if(ns)s.replaceWith(ns);else s.remove();}},
  andere(){if(!E)return;E.sugOff=(E.sugOff||0)+5;const s=$('eg_sug');if(s){const n=document.createElement('div');n.innerHTML=velden();const ns=n.querySelector('#eg_sug');if(ns)s.replaceWith(ns);}},
- sjabloon(k){if(!E||!SJ[k])return;if(E.o.p.length&&!confirmZacht())return;E.o.p=JSON.parse(JSON.stringify(SJ[k].p));E.o.bal=SJ[k].bal.map(v=>v.slice());if(k==='aangever'&&!E.mini)E.o.door=true;E.sel=-1;E.fase='start';tekenOpst();},
- voeg(k){if(!E)return;const s=SOORT[k];if(E.o.p.length>=24){melding('Maximaal 24 spelers en pionnen');return;}const v=plekVrij(k);E.o.p.push([naam(s.pre),s.k,st(v[0],v[1])]);if(E.fase==='kijk'||E.fase==='bal')E.fase='start';E.sel=-1;tekenOpst();},
- weg(){if(!E||E.sel<0)return;E.o.p.splice(E.sel,1);E.sel=-1;tekenOpst();},
- fase(f){if(!E)return;E.fase=f;E.sel=-1;tekenOpst();},
- balTerug(){if(!E)return;E.o.bal.pop();tekenSvg();},
- balWis(){if(!E)return;E.o.bal=[];tekenSvg();},
- bewaar,wis,deel,club:clubDeel,
+ bewaar,wis,deel,club:clubDeel,bord,bordKlaar,
  kies(k){if(!E)return;E.sj=k;if(k!=='eigen'&&SJ[k]){E.o.p=JSON.parse(JSON.stringify(SJ[k].p));E.o.bal=SJ[k].bal.map(v=>v.slice());if(k==='aangever'&&!E.mini)E.o.door=true;}
   const w=$('eigDlg').querySelector('.tiles');if(w)w.querySelectorAll('.tile').forEach(b=>{const on=(b.getAttribute('onclick')||'').includes("'"+k+"'");b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});},
  simpelTekst(v){if(!E)return;const l=lines(v);E.o.stappen=l;E.o.opzet='';},
  zetS(k,v){if(!E)return;E.o[k]=v;$('eigDlg').querySelectorAll('.es .rw button').forEach(b=>b.classList.toggle('on',b.textContent===v+' min'));},
  meer(w){if(!E)return;E.meer=true;if(E.o.stappen.length&&!E.o.opzet&&E.o.stappen.length===1){E.o.opzet=E.o.stappen[0];E.o.stappen=[];}teken();
-  if(w==='teken'){E.fase='start';const ev=$('eigDlg').querySelector('.ev');if(ev)ev.scrollIntoView({block:'start'});}}
+  if(w==='teken')bord();}
 };
-let zachtT=0;
-function confirmZacht(){if(Date.now()-zachtT<4000)return true;zachtT=Date.now();melding('Kies nog een keer om de huidige opstelling te vervangen');const s=$('eg_sj');if(s)s.value='';return false;}
 window.eigen=api;
 
 function bewaar(plaats){
@@ -362,13 +326,14 @@ function wis(btn){
 // De hele oefening zit in de link (geen server nodig): naam, duur, blok, thema of leerlijn, teksten en de opstelling.
 const b64=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
-function pak(o){return b64(JSON.stringify({v:1,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,t2:o.th,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:o.aandacht,va:o.variatie,dr:o.door?1:0,p:o.p,bl:o.bal}));}
+function pak(o){return b64(JSON.stringify({v:1,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,t2:o.th,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:o.aandacht,va:o.variatie,dr:o.door?1:0,p:o.p,bl:o.bal,tx:o.tx&&o.tx.length?o.tx:undefined}));}
 function uitpak(c){const x=JSON.parse(unb64(c));if(!x||x.v!==1)return null;const n=v=>Array.isArray(v)&&v.length===2&&v.every(z=>typeof z==='number'&&isFinite(z))?[Math.max(0,Math.min(560,Math.round(v[0]))),Math.max(0,Math.min(680,Math.round(v[1])))]:null;
  const soort=x.s==='mini'?'mini':'sen',txt=(v,k)=>kort(typeof v==='string'?v:'',k),lst=v=>(Array.isArray(v)?v:[]).filter(z=>typeof z==='string').map(z=>kort(z,300)).slice(0,12);
- const p=(Array.isArray(x.p)?x.p:[]).slice(0,24).map(q=>{if(!Array.isArray(q)||typeof q[0]!=='string'||!Array.isArray(q[2]))return null;const pos=q[2].map(n).filter(Boolean);if(pos.length!==4)return null;
-  const kl=Object.values(SOORT).map(z=>z.k).includes(q[1])?q[1]:'#ffcc00';return [q[0].replace(/[^A-Za-z0-9]/g,'').slice(0,4)||'A',kl,pos];}).filter(Boolean);
+ const p=(Array.isArray(x.p)?x.p:[]).slice(0,24).map(q=>{if(!Array.isArray(q)||typeof q[0]!=='string'||!Array.isArray(q[2]))return null;const pos=q[2].map(n).filter(Boolean);if(pos.length!==4&&pos.length!==7)return null;
+  const kl=Object.values(SOORT).map(z=>z.k).includes(q[1])?q[1]:'#ffcc00';return [q[0].replace(/[^A-Za-z0-9]/g,'').slice(0,5)||'A',kl,pos];}).filter(Boolean);
  return {soort,t:txt(x.t,80),min:Math.max(1,Math.min(60,+x.m||10)),blok:soort==='sen'?(SBLOK.includes(x.b)?x.b:'tech'):Math.max(0,Math.min(3,+x.b||0)),
-  thema:lst(x.th).filter(k=>STHEMA[k]),th:lst(x.t2).filter(k=>(window.SENTHN||{})[k]),ll:MLL[x.ll]?x.ll:'warming',lvl:Math.max(0,Math.min(5,+x.l||0)),opzet:txt(x.op,600),doel:'',stappen:lst(x.st),aandacht:lst(x.aa),variatie:txt(x.va,300),door:!!x.dr,p,bal:(Array.isArray(x.bl)?x.bl:[]).map(n).filter(Boolean).slice(0,5)};}
+  thema:lst(x.th).filter(k=>STHEMA[k]),th:lst(x.t2).filter(k=>(window.SENTHN||{})[k]),ll:MLL[x.ll]?x.ll:'warming',lvl:Math.max(0,Math.min(5,+x.l||0)),opzet:txt(x.op,600),doel:'',stappen:lst(x.st),aandacht:lst(x.aa),variatie:txt(x.va,300),door:!!x.dr,p,bal:(Array.isArray(x.bl)?x.bl:[]).map(n).filter(Boolean).slice(0,6),
+  tx:(Array.isArray(x.tx)?x.tx:[]).filter(v=>Array.isArray(v)&&n(v.slice(0,2))&&typeof v[2]==='string').slice(0,12).map(v=>n(v.slice(0,2)).concat([kort(v[2],40)]))};}
 function deel(){
  if(!E)return;const o=E.o;if(!kort(o.t,80)){melding('Geef de oefening eerst een naam');return;}o.soort=E.soort;
  const url=location.origin+location.pathname+'#eigen='+pak(o),tekst='Oefening "'+o.t+'" uit de trainersapp van VV Woudenberg. Open de link om hem te bekijken en te bewaren:';
