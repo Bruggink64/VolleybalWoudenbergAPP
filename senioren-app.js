@@ -325,7 +325,7 @@ window.senShare=()=>{const t=asText();(navigator.clipboard?navigator.clipboard.w
 // ---------- bewaren en laden ----------
 // Nieuw formaat: items [{th,id,min}]. Voor oudere versies van de app (nog in de cache) schrijven we ook slots (6 blokken) mee.
 const KEY='vvw.senioren.bewaard',OBLOK=['wu','insp','tech','spel','zes','eind'];
-function savedUI(){const L=LS.get(KEY,[]);$('s_saved').innerHTML=L.map((s,i)=>'<div class="row"><button style="flex:3" onclick="senLoad('+i+')">'+esc(s.name)+'</button><button aria-label="Verwijder '+esc(s.name)+'" onclick="senForget('+i+')">×</button></div>').join('');if(window.vvwAcc)vvwAcc.ui();}
+function savedUI(){const L=LS.get(KEY,[]);$('s_saved').innerHTML=L.map((s,i)=>'<div class="row sv-rij"><button class="sv-naam" onclick="senLoad('+i+')">'+esc(s.name)+'</button><button aria-label="Verwijder '+esc(s.name)+'" onclick="senForget('+i+')">×</button></div>').join('');if(window.vvwAcc)vvwAcc.ui();}
 window.senSavedUI=()=>{if($('s_saved'))savedUI();};
 window.senSave=()=>{if(!T.items.some(it=>it.d)){toast('Deze training is nog leeg');return;}const name=$('s_name').value.trim()||'Training '+new Date().toLocaleDateString('nl-NL');
  const slots=OBLOK.map(k=>T.items.filter(it=>it.d&&it.d.blok===k).map(it=>it.d.id));
@@ -343,7 +343,7 @@ window.senLoad=i=>{const s=LS.get(KEY,[])[i];if(!s)return;
 window.senForget=i=>{const L=LS.get(KEY,[]);L.splice(i,1);LS.set(KEY,L);savedUI();if(window.vvwAcc)vvwAcc.bewaard();};
 // ---------- opbouw als sjabloon (alleen thema's en minuten), op dit apparaat en ingelogd ook in het account (account.js) ----------
 const SKEY='vvw.senioren.opbouw';
-function sjabUI(){if(!$('s_sj'))return;const L=LS.get(SKEY,[]);$('s_sj').innerHTML='<option value="std">Standaard: 7 oefeningen, 90 min</option>'+L.map((s,i)=>'<option value="'+i+'">'+esc(s.name)+'</option>').join('');
+function sjabUI(){if(!$('s_sj'))return;const L=LS.get(SKEY,[]);$('s_sj').innerHTML='<option value="std">Standaard: 7 oefeningen</option>'+L.map((s,i)=>'<option value="'+i+'">'+esc(s.name)+'</option>').join('');
  $('s_sjdel').style.display=L.length?'':'none';}
 window.senSjabUI=sjabUI;
 const sjabOnline=()=>{try{if(window.vvwAcc)vvwAcc.bewaard();}catch(e){}};
@@ -390,7 +390,7 @@ function build(){
  if(!document.getElementById('s_css')){const st=document.createElement('style');st.id='s_css';st.textContent=CSS;document.head.appendChild(st);}
  const v=$('v_sen');
  v.innerHTML='<aside class="card noprint"><p class="note" style="margin:0 0 12px">Een training voor jeugd en senioren duurt '+TOT+' minuten op 1 veld. Kies per oefening een thema; de app zoekt er een oefening bij.</p>'
-  +'<label class="t" for="s_sj">Opbouw</label><div class="row"><select id="s_sj" style="flex:3"></select><button onclick="senSjabloon()">Gebruik</button></div>'
+  +'<label class="t" for="s_sj">Opbouw</label><div class="row"><select id="s_sj"></select><button onclick="senSjabloon()">Gebruik</button></div>'
   +'<div class="row" style="margin-top:6px"><input type="text" id="s_sjn" maxlength="40" placeholder="Naam, bijv. blok-avond" aria-label="Naam van de opbouw"><button onclick="senSjBewaar()">Bewaar opbouw</button></div>'
   +'<p class="note" style="margin:4px 0 0">Een opbouw is de volgorde van thema\'s en minuten, zonder oefeningen. Ingelogd staat hij ook in je account. <button class="linkb" id="s_sjdel" onclick="senSjWeg()">Gekozen opbouw verwijderen</button></p>'
   +'<div id="s_slw"><label class="t" for="s_n">Aantal spelers: <b id="s_nv">12</b></label><input type="range" id="s_n" min="'+NMIN+'" max="'+NMAX+'" value="12"></div>'

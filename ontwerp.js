@@ -26,7 +26,7 @@ const I={
 };
 const phone=()=>window.matchMedia('(max-width:700px)').matches;
 // brede schermen (pc, laptop, tablet liggend): drie kolommen, instellingen | lijst | gekozen oefening
-const WIDEQ=window.matchMedia('(min-width:1100px)');
+const WIDEQ=window.matchMedia('(min-width:1280px)');
 const wide=()=>WIDEQ.matches;
 let busy=false;
 
@@ -117,8 +117,11 @@ function timebar(outId){
  let tot=0;const segs=blks.map((b,i)=>{const len=parseInt((q('.bh span',b)||{}).textContent,10)||10;tot+=len;
   if(!b.id)b.id=outId+'_blk'+i;return {id:b.id,len,name:(q('.bh h2',b)||{}).textContent||''};});
  const h='<div class="tbh"><span>Opbouw van de training</span><span>'+tot+' min'+(wide()?'':' · <button type="button" class="owall">'+(isAllOpen(out)?'Alles inklappen':'Alles uitklappen')+'</button>')+'</span></div><div class="tbs">'
-  +segs.map((s,i)=>'<a href="#'+s.id+'" style="flex:'+s.len+'" title="'+s.name+', '+s.len+' minuten"><i style="background:'+COL[i%COL.length]+'"></i><span>'+s.name+'</span></a>').join('')+'</div>';
- if(tb._h!==h){tb._h=h;tb.innerHTML=h;const ab=q('.owall',tb);if(ab)ab.onclick=()=>{allOpen=!isAllOpen(out);OPEN.clear();qa('.dr',out).forEach(d=>setOpen(d,allOpen));timebar(outId);};}
+  +segs.map((s,i)=>'<a href="#'+s.id+'" style="flex:'+s.len+'" title="'+s.name+', '+s.len+' minuten"><i style="background:'+COL[i%COL.length]+'"></i><span data-k="'+((s.name.match(/^\d+/)||[i+1])[0])+'">'+s.name+'</span></a>').join('')+'</div>';
+ const nieuw=tb._h!==h;
+ if(nieuw){tb._h=h;tb.innerHTML=h;const ab=q('.owall',tb);if(ab)ab.onclick=()=>{allOpen=!isAllOpen(out);OPEN.clear();qa('.dr',out).forEach(d=>setOpen(d,allOpen));timebar(outId);};}
+ // namen die niet passen worden alleen een nummer (volledige naam staat in de tooltip en in de lijst)
+ const w=tb.clientWidth;if(w&&(nieuw||tb._w!==w)){tb._w=w;qa('.tbs span',tb).forEach((sp,i)=>{const naam=segs[i].name;if(sp.textContent!==naam)sp.textContent=naam;if(sp.scrollWidth>sp.clientWidth+1)sp.textContent=sp.dataset.k;});}
 }
 function isAllOpen(out){const d=qa('.dr',out);return d.length>0&&d.every(x=>x.classList.contains('open'));}
 
@@ -159,6 +162,7 @@ function apply(){if(busy)return;busy=true;
 }
 apply();
 let t;new MutationObserver(()=>{if(busy)return;clearTimeout(t);t=setTimeout(apply,0);}).observe(document.body,{childList:true,subtree:true,characterData:true});
+window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(apply,120);});
 document.addEventListener('input',()=>setTimeout(sheets,0));
 document.addEventListener('change',()=>setTimeout(sheets,0));
 })();

@@ -26,13 +26,14 @@
 .av-ctl button.on{background:#1d1d1b;color:var(--acc);border-color:#1d1d1b}
 .av-ctl .av-groot{margin-left:auto}
 .av-vb button{font-size:13px}
-.av-rij{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.7fr) 40px;gap:6px;align-items:center;margin:6px 0}
+.av-rij{display:grid;grid-template-columns:44px minmax(0,1fr) 40px;gap:6px;align-items:center;margin:6px 0 12px}
+.av-rij select[data-k=code]{grid-column:1/-1;grid-row:2}.av-rij button{grid-column:3;grid-row:1}
 .av-rij select{min-width:0;width:100%}
 .av-rij button{padding:6px 0;min-height:38px}
 .av-dot{display:flex;align-items:center;justify-content:center;height:34px;border-radius:17px;font:800 13px var(--disp);color:#1d1d1b;border:2px solid #1d1d1b}
 .av-meer summary{cursor:pointer;font-weight:700;margin-top:6px}
 .av-warn{color:#b45309}
-@media(max-width:560px){.av-rij{grid-template-columns:40px minmax(0,1fr) 40px}.av-rij select[data-k=code]{grid-column:2/4;grid-row:2}.av-rij button{grid-column:3;grid-row:1}.av-code b{font-size:28px}}
+@media(max-width:560px){.av-rij{grid-template-columns:40px minmax(0,1fr) 40px}.av-code b{font-size:28px}}
 @media print{.av-anim,.av-combi .row,.av-snel{display:none}}
 /* nooit breder dan het scherm: rasterkolommen mogen krimpen, canvas en tekeningen schalen mee */
 .wrap2.av{grid-template-columns:minmax(0,1fr)}
