@@ -29,6 +29,7 @@ function voorstellen(i,opnieuw){const a=A(),it=W.items[i];a.T.n=W.n;a.T.pm=false
  const uit=[];if(it.d&&!opnieuw)uit.push(it.d);
  while(uit.length<3&&q.length){const d=rnd(q);q=q.filter(x=>x!==d);if(!uit.includes(d))uit.push(d);}
  W.toon=uit;}
+const kaart=(d,it)=>'<div class="stc'+(it.d&&it.d.id===d.id?' gek':'')+'"><button class="stcb" data-kies="'+esc(d.id)+'"><span class="stthb">'+plaatje(d)+'</span><span class="sttx"><b>'+esc(d.t)+'</b><span>'+esc(kort(d.opzet||(d.stappen||[])[0],120))+'</span><small>± '+d.min+' min'+(d.eigen?' · mijn oefening':d.club?' · cluboefening':'')+'</small></span></button><button class="stvbk" data-vb="'+esc(d.id)+'">'+(d.p&&d.p.length?'Bekijk animatie':'Bekijk uitleg')+'</button></div>';
 const dl=()=>document.getElementById('stDlg');
 function teken(){const el=dl();if(!el)return;const a=A(),N=W.items.length;
  const dots='<div class="stdots" aria-hidden="true">'+(N?W.items.map((x,i)=>'<i class="'+(W.stap>i?'on':'')+(W.stap===i+1?' nu':'')+'"></i>').join(''):'')+'</div>';
@@ -42,18 +43,20 @@ function teken(){const el=dl();if(!el)return;const a=A(),N=W.items.length;
    +(W.opb==='std'?'<div class="stl">Waar wil je vooral op trainen? <span>(hoeft niet, hooguit 3)</span></div><div class="stchips">'+FOC().map(k=>'<button class="'+(W.focus.includes(k)?'on':'')+'" data-foc="'+k+'">'+esc(a.TN[k])+'</button>').join('')+'</div>':'')
    +'<div class="stbtm"><button class="stp1" data-st="begin">Begin</button></div>';}
  else if(W.stap<=N){const i=W.stap-1,it=W.items[i],s0=W.items.slice(0,i).reduce((t,x)=>t+x.min,0);
-  if(W.vb){const d=a.byId.get(W.vb);
+  if(W.vb){const d=a.byId.get(W.vb)||(window.SEN||[]).find(x=>x.id===W.vb);
    h='<div class="sthd"><button class="stx" data-st="vbterug" aria-label="Terug">←</button><h2>'+esc(d.t)+'</h2></div>'
     +'<div class="stvb"><div class="meta">'+a.chips(d)+'</div><div class="body">'+a.badge(d)+(d.p.length?a.stpWrap(d,a.anim(d)):'')+(d.geenTek?'':a.LEGS)+(d.geenTek?'':'<p class="plan">'+esc(a.plan(d))+'</p>')+a.detail(d,false)+'</div></div>'
     +'<div class="stbtm"><button data-st="vbterug">Terug</button><button class="stp1" data-kies="'+esc(d.id)+'">Kies deze</button></div>';}
   else if(W.thKies){
    h='<div class="sthd"><button class="stx" data-st="thterug" aria-label="Terug">←</button><h2>Ander thema voor deel '+W.stap+'</h2></div>'
     +'<div class="stchips stth">'+a.TK.map(k=>'<button class="'+(it.th===k?'on':'')+'" data-th="'+k+'">'+esc(a.TN[k])+'</button>').join('')+'</div>';}
-  else{
+  else{const mijn=(window.SEN||[]).filter(d=>d.eigen||d.club),L=W.mijn?mijn:W.toon;
    h='<div class="sthd"><button class="stx" data-st="terug" aria-label="Vorige stap">←</button><div class="stt">'+dots+'</div><button class="stx" data-st="dicht" aria-label="Sluiten">✕</button></div>'
     +'<div class="stq">Deel '+W.stap+' van '+N+': '+esc(a.TN[it.th]||'')+'</div>'
     +'<div class="stsub stmin"><span>Minuut '+s0+' tot '+(s0+it.min)+' · '+W.n+' spelers · kies er één</span><span class="stdur"><button data-min="-5" aria-label="5 minuten korter"'+(it.min<=5?' disabled':'')+'>−</button><b>'+it.min+' min</b><button data-min="5" aria-label="5 minuten langer"'+(it.min>=60?' disabled':'')+'>+</button></span></div>'
-    +'<div class="stkaart">'+(W.toon.length?W.toon.map(d=>'<div class="stc'+(it.d&&it.d.id===d.id?' gek':'')+'"><button class="stcb" data-kies="'+esc(d.id)+'"><span class="stthb">'+plaatje(d)+'</span><span class="sttx"><b>'+esc(d.t)+'</b><span>'+esc(kort(d.opzet||d.stappen[0],120))+'</span><small>± '+d.min+' min'+(d.eigen?' · mijn oefening':d.club?' · cluboefening':'')+'</small></span></button><button class="stvbk" data-vb="'+esc(d.id)+'">Bekijk animatie</button></div>').join(''):'<p class="note">Geen oefening gevonden in dit thema. Kies een ander thema.</p>')+'</div>'
+    +(W.mijn?'<div class="stl">Mijn eigen oefeningen <button class="stlk" data-st="mijnuit">terug naar de voorstellen</button></div>':'')
+    +'<div class="stkaart">'+(L.length?L.map(d=>kaart(d,it)).join(''):'<p class="note">Geen oefening gevonden in dit thema. Kies een ander thema.</p>')+'</div>'
+    +'<div class="steig"><button data-st="eigen">+ Eigen oefening maken</button>'+(mijn.length&&!W.mijn?'<button data-st="mijn">Mijn eigen oefeningen ('+mijn.length+')</button>':'')+'</div>'
     +'<div class="stlinks"><button data-st="meer">Andere 3 laten zien</button><button data-st="thema">Ander thema</button><button data-st="over">Dit deel overslaan</button></div>';}}
  else{const tot=W.items.reduce((t,x)=>t+x.min,0);let t0=0;
   h='<div class="sthd"><button class="stx" data-st="terug" aria-label="Vorige stap">←</button><div class="stt">'+dots+'</div><button class="stx" data-st="dicht" aria-label="Sluiten">✕</button></div>'
@@ -74,14 +77,17 @@ function klik(e){const b=e.target.closest('button');if(!b||!dl().contains(b))ret
  if(b.dataset.vb){W.vb=b.dataset.vb;return teken();}
  if(b.dataset.th){it.th=b.dataset.th;it.d=null;W.thKies=false;voorstellen(W.stap-1);return teken();}
  if(b.dataset.naar){W.terug=true;W.stap=+b.dataset.naar;W.vb='';voorstellen(W.stap-1);return teken();}
- if(b.dataset.kies){const d=a.byId.get(b.dataset.kies);if(!d)return;it.d=d;W.vb='';volgende();return;}
+ if(b.dataset.kies){const d=a.byId.get(b.dataset.kies)||(window.SEN||[]).find(x=>x.id===b.dataset.kies);if(!d)return;it.d=d;W.vb='';W.mijn=false;volgende();return;}
  if(st==='dicht')return sluit();
  if(st==='begin'){W.terug=false;W.items=opbouwL();W.stap=1;voorstellen(0);return teken();}
  if(st==='terug'){if(W.stap>W.items.length){W.stap=W.items.length;}else W.stap--;W.vb='';if(W.stap>0)voorstellen(W.stap-1);return teken();}
  if(st==='vbterug'){W.vb='';return teken();}
  if(st==='thema'){W.thKies=true;return teken();}
  if(st==='thterug'){W.thKies=false;return teken();}
- if(st==='meer'){voorstellen(W.stap-1,true);return teken();}
+ if(st==='eigen'){W.wacht=W.stap-1;if(window.eigen)eigen.open({soort:'sen',th:it.th,b:2,i:W.wacht});return;}
+ if(st==='mijn'){W.mijn=true;return teken();}
+ if(st==='mijnuit'){W.mijn=false;return teken();}
+ if(st==='meer'){W.mijn=false;voorstellen(W.stap-1,true);return teken();}
  if(st==='over'){W.items.splice(W.stap-1,1);W.stap--;volgende();return;}
  if(st==='bewaar'){zetOver();const n=$('stNaam'),s=$('s_name');W.naam=n?n.value.trim():'';if(s)s.value=W.naam||((W.team||'Training')+', '+DAG());if(window.senSave)senSave();return;}
  if(st==='aanpassen'){zetOver();sluit();toast('Pas de training hier verder aan');return;}
@@ -95,10 +101,13 @@ function open(){if(typeof setView==='function'&&$('v_sen').style.display==='none
  const a=A();if(!a)return;let el=dl();
  if(!el){el=document.createElement('dialog');el.id='stDlg';el.className='noprint';el.setAttribute('aria-label','Training maken, stap voor stap');document.body.appendChild(el);el.addEventListener('click',klik);
   el.addEventListener('close',()=>{document.body.classList.remove('st-open');if(!W.over)A().T.n=W.n0;});}
- W.stap=0;W.vb='';W.thKies=false;W.n=a.T.n||12;W.n0=a.T.n;W.over=false;W.naam='';W.terug=false;
+ W.stap=0;W.vb='';W.thKies=false;W.mijn=false;W.wacht=null;W.n=a.T.n||12;W.n0=a.T.n;W.over=false;W.naam='';W.terug=false;
  teken();if(!el.open)try{el.showModal();}catch(e){el.setAttribute('open','');}document.body.classList.add('st-open');}
 function sluit(){const el=dl();if(el&&el.open)el.close();}
 window.stapOpen=open;
+// eigen oefening gemaakt terwijl stap voor stap open staat: die oefening kiezen voor dit deel
+(function(){const se=window.senEigen;if(!se||!se.plaats)return;const o=se.plaats;
+ se.plaats=function(b,i,d){const el=dl();if(el&&el.open&&W.wacht!=null&&W.items[W.wacht]){const it=W.items[W.wacht];W.wacht=null;it.d=d;W.mijn=false;W.stap=W.items.indexOf(it)+1;volgende();return;}return o.apply(this,arguments);};})();
 // ---------- zaal: één oefening tegelijk groot in beeld, met een klok (zelfde scherm als bij de mini's) ----------
 const HZ={on:false,i:0};
 const zaalL=()=>A().T.items.filter(it=>it.d);
@@ -117,11 +126,11 @@ window.senZaal=zaal;
 let geladen=false,alGezien=false;
 ['senLoad','senAantal','senPick'].forEach(f=>{const o=window[f];if(typeof o==='function')window[f]=function(){geladen=true;return o.apply(this,arguments);};});
 window.stapBanner=()=>{const el=$('s_stap');if(!el)return;
- el.innerHTML='<div class="stban"><div><b>Training maken, stap voor stap</b><span>Per deel kies je uit drie oefeningen. In een minuut klaar.</span></div><button class="stp1" onclick="stapOpen()">Begin</button><button onclick="senZaal()">Start in de zaal</button></div>';
+ el.innerHTML='<div class="stban"><div><b>Training maken, stap voor stap</b><span>Per deel kies je uit drie oefeningen. In een minuut klaar.</span></div><button class="stp1" onclick="stapOpen()">Begin</button><button onclick="senZaal()">Start in de zaal</button><button onclick="eigen.open({soort:\'sen\',th:\'tech\',b:2,i:-1})">Eigen oefening maken</button></div>';
  // eerste keer Jeugd & Senioren openen: meteen stap voor stap (niet als er net een bewaarde training of oefening geopend wordt)
  setTimeout(()=>{if(!geladen&&!alGezien&&$('v_sen').style.display!=='none'){alGezien=true;open();}},60);};
 const CSS='.stban{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:var(--r,16px);box-shadow:var(--shadow);padding:12px 14px;margin:0 0 14px;border-left:5px solid var(--acc)}'
- +'.stban>div{flex:1 1 100%;min-width:0}.stban button{flex:1 1 0}.stban b{display:block;font:800 16px var(--disp)}.stban span{display:block;font-size:13.5px;color:var(--mut)}.stban button{min-height:42px;border-radius:12px;font-weight:700;padding:8px 14px}'
+ +'.stban>div{flex:1 1 100%;min-width:0}.stban button{flex:1 1 140px}.stban b{display:block;font:800 16px var(--disp)}.stban span{display:block;font-size:13.5px;color:var(--mut)}.stban button{min-height:42px;border-radius:12px;font-weight:700;padding:8px 14px}'
  +'.stp1{background:var(--blue)!important;color:#fff!important;border-color:var(--blue)!important}'
  +'#stDlg{border:0;padding:0;width:min(760px,calc(100vw - 24px));max-height:92vh;border-radius:22px;background:var(--bg,#eef1f6);color:var(--ink);overflow:hidden}#stDlg::backdrop{background:rgba(0,0,0,.5)}'
  +'.stin{padding:0 18px 18px;max-height:92vh;overflow:auto;box-sizing:border-box}'
@@ -139,7 +148,7 @@ const CSS='.stban{display:flex;align-items:center;gap:10px;flex-wrap:wrap;backgr
  +'.stthb{flex:none;width:120px;height:96px;border-radius:10px;overflow:hidden;background:#2a3446;display:block}.stthb svg{width:100%;height:100%;max-height:none;display:block}.stnt{display:grid;place-items:center;height:100%;color:#cbd5e1;font-size:12px;text-align:center;padding:4px}'
  +'.sttx{flex:1;min-width:0}.sttx b{display:block;font:700 16px/1.25 var(--disp);margin-bottom:3px}.sttx span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.35;color:var(--mut)}.sttx small{display:block;margin-top:4px;font-size:12.5px;color:var(--mut);font-weight:600}'
  +'.stvbk{display:block;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--link);font-weight:600;font-size:13.5px;padding:8px;min-height:0}'
- +'.stlinks{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;margin:14px 0 4px}.stlinks button{border:0;background:none;color:var(--link);font-weight:700;padding:6px 2px;min-height:0}'
+ +'.steig{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.steig button{flex:1 1 200px;min-height:46px;border-radius:14px;font-weight:700;background:var(--card);border:2px dashed var(--line)}.stlk{border:0;background:none;color:var(--link);font-weight:600;padding:0 0 0 8px;min-height:0;font-size:13.5px}.stlinks{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;margin:14px 0 4px}.stlinks button{border:0;background:none;color:var(--link);font-weight:700;padding:6px 2px;min-height:0}'
  +'.stov{background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}.stol{display:flex;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:10px 12px;color:var(--ink);align-items:flex-start}.stol:last-child{border-bottom:0}.stol:hover{background:var(--chip)}'
  +'.stm{width:30px;flex:none;font:800 16px var(--disp);text-align:right}.stol small{display:block;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}.stol b{display:block;font:700 15px/1.3 var(--disp)}'
  +'.stbew{display:flex;gap:8px;margin-top:10px}.stbew input{flex:1;min-width:0;font-size:16px;padding:10px 12px;border-radius:12px}.stbew button{min-height:46px;border-radius:12px;font-weight:700;padding:0 16px}'
