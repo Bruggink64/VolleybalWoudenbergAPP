@@ -399,13 +399,13 @@ function build(){
   +'<button class="go" onclick="senGen()">Vul automatisch</button><p class="note" style="margin:4px 0 8px">Geeft elke oefening die niet vastgezet is een nieuwe oefening uit hetzelfde thema.</p><button class="quiet" onclick="window.print()">Training printen</button><p class="note" id="s_info"></p><hr>'
   +'<label class="t" for="s_name">Deze training bewaren</label><div class="row"><input type="text" id="s_name" maxlength="40" placeholder="Naam, bijv. dinsdag dames 2"><button onclick="senSave()">Bewaar</button></div><div id="s_saved"></div>'
   +'<label class="t">Delen met een trainer</label><div class="row"><button onclick="senShare()">Kopieer als tekst</button><button onclick="window.vvwWhatsApp&&vvwWhatsApp(senText())">WhatsApp</button></div><textarea id="s_box" readonly style="display:none" aria-label="Gekopieerde tekst"></textarea></aside>'
-  +'<main><div id="s_out"></div><details class="card noprint" style="margin-top:6px"><summary><b>Alle oefeningen per thema</b></summary><div class="lib" id="s_lib"></div></details>'
+  +'<main><div id="s_stap" class="noprint"></div><div id="s_out"></div><details class="card noprint" style="margin-top:6px"><summary><b>Alle oefeningen per thema</b></summary><div class="lib" id="s_lib"></div></details>'
   +'<p class="note">Oefeningen voor jeugd en senioren zijn eigen beschrijvingen van Volleybalvereniging Woudenberg. De trainer bepaalt zelf of een oefening past bij het niveau van de groep. De animatie toont de opstelling op een heel veld; het eigen team staat onder het net.</p></main>'
   +'<dialog id="s_pick"><div class="pkh"><h2>Kies een oefening <button onclick="this.closest(\'dialog\').close()">Sluiten</button></h2><div class="row"><input type="search" id="s_pq" placeholder="Zoek op woord, bijv. blok of pass" oninput="senPickList()" aria-label="Zoek op woord" autocomplete="off"></div>'
   +'<div class="pkth" id="s_pt" role="group" aria-label="Thema\'s"></div><label class="pkg"><input type="checkbox" id="s_pg" onchange="senPickList()"> Alleen oefeningen die passen bij mijn groep</label></div><div id="s_plist"></div></dialog>';
  $('s_n').oninput=e=>{T.n=+e.target.value;$('s_nv').textContent=T.n;};
  $('s_n').onchange=e=>{T.n=+e.target.value;$('s_nv').textContent=T.n;fit();render();toast('Training aangepast aan '+T.n+' spelers');};
- T.built=true;controls();savedUI();sjabUI();opbouw(OPB);
+ T.built=true;controls();savedUI();sjabUI();opbouw(OPB);if(window.stapBanner)stapBanner();
 }
 // ander aantal spelers of andere posities: niet-vastgezette oefeningen die niet (meer) passen vervangen
 // (te veel spelers nodig, een positie die ontbreekt, of te veel spelers in de rij)
@@ -477,4 +477,7 @@ function stpWrap(d,svg){const {l,h}=stpLabels(d);
  setInterval(tick,100);
 })();
 
+// voor stap voor stap maken (stappen.js)
+window.senAPI={T,TN,TK,OPB,TOT,NMIN,NMAX,pool,used,thOf,anim,plan,detail,chips,badge,stpWrap,byId,okR,okF,render,controls,fit,LEGS,LEGP,
+ sjablonen:()=>LS.get('vvw.senioren.opbouw',[]),zet(items,n){T.items=items.map(x=>({th:x.th,min:x.min,d:x.d||null,pin:false}));if(n){T.pm=false;T.n=n;}if(T.built){controls();render();}}};
 })();

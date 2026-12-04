@@ -621,7 +621,7 @@ function addHost(kind,target){
 }
 function drop(h){const i=hosts.indexOf(h);if(i>=0)hosts.splice(i,1);if(io)io.unobserve(h.wrap);if(ro)ro.unobserve(h.wrap);if(h.B)h.B.dispose();h.B=null;}
 function scan(){
- document.querySelectorAll('svg.scn,svg.senv').forEach(s=>{if(!bySvg.has(s))addHost(s.classList.contains('scn')?'mini':'sen',s);});
+ document.querySelectorAll('svg.scn,svg.senv').forEach(s=>{if(!bySvg.has(s)&&!s.classList.contains('tmsv'))addHost(s.classList.contains('scn')?'mini':'sen',s);});
  ['rotSvg','dSvg'].forEach(id=>{const el=document.getElementById(id);if(el&&!hosts.some(h=>h.wrap.contains(el)))addHost(id==='rotSvg'?'rot':'def',el);});
  kick();
 }
