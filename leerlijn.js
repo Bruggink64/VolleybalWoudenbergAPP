@@ -77,7 +77,7 @@ function kaartHtml(n,k){
 // (regel in tools/firestore.rules). Per kaart alleen voornaam, team, datum, trainer, niveau en de beoordelingen.
 const VK='vvw.spelervolg',COL='spelervolg',MAXK=400;
 const lees=()=>{try{const a=JSON.parse(localStorage.getItem(VK)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
-const zet=a=>{try{localStorage.setItem(VK,JSON.stringify(a));}catch(e){}try{if(window.mijnVerversen)window.mijnVerversen();}catch(e){}};
+const zet=a=>{try{localStorage.setItem(VK,JSON.stringify(a));}catch(e){}try{if(window.mijnVerversen)window.mijnVerversen();}catch(e){}try{if(window.vvwTeam)vvwTeam.wijzig();}catch(e){}};
 let K=lees(),edit=null,uid=null,status='',vulOpen=false,voor=null,vanTeam=false;const openSp=new Set();
 const vandaag=()=>new Date().toISOString().slice(0,10);
 const nlDatum=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?m[3]+'-'+m[2]+'-'+m[1]:(d||'');};
@@ -241,7 +241,7 @@ function koppel(v,n){
   if(b.dataset.k==='open'){edit=k;vulOpen=true;cur=nv.id;teken();const f=$('llNaam');if(f&&f.scrollIntoView)f.scrollIntoView({block:'center'});}
   else if(b.dataset.k==='print')print(nv,k);
   else if(b.dataset.k==='wis'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Zeker weten?';return;}
-   K=K.filter(x=>x.id!==k.id);zet(K);if(edit&&edit.id===k.id){edit=null;vulOpen=false;}if(vg)vg.ids.delete(k.id);teken();if(uid){await bewaarOnline();}}
+   K=K.filter(x=>x.id!==k.id);try{if(window.vvwTeam)vvwTeam.kaartWeg(k);}catch(e){}zet(K);if(edit&&edit.id===k.id){edit=null;vulOpen=false;}if(vg)vg.ids.delete(k.id);teken();if(uid){await bewaarOnline();}}
  });
 }
 function teken(){
@@ -291,6 +291,8 @@ window.leerlijnView=function(aan){zichtbaar=aan;if(!aan){vanTeam=false;return;}i
 window.vvwLeerlijn={
  mag:magIk,
  kaarten:()=>{K=samen(lees(),[]);return K.slice();},
+ // na het ophalen van de kaarten van je team (team.js): opnieuw lezen, ook in je eigen online opslag zetten en tekenen
+ herlaad(){K=samen(lees(),[]);if(uid)bewaarOnline();if(zichtbaar&&N.length&&magIk())teken();},
  niveaus:()=>N.slice(),
  status:()=>nStatus,
  laad:()=>{if(!magIk())return;laadN().then(()=>{try{if(window.mijnVerversen)mijnVerversen();}catch(e){}});online();},

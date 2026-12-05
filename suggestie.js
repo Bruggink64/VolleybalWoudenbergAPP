@@ -39,6 +39,7 @@ css.textContent='.sug{font-size:12.5px;padding:5px 9px;background:none}.sugg{mar
 +'.sgd .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}'
 +'.sgd .sgtabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.sgd .sgtabs button{font-size:13px;padding:6px 10px}'
 +'.sgd .sgi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}'
++'.sgd .sgteams{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.sgd .sgchip{display:inline-flex;align-items:center;gap:4px;background:rgba(255,209,0,.18);border:1px solid #ffd100;border-radius:999px;padding:2px 4px 2px 10px;font-weight:600;font-size:.9em}.sgd .sgchip button{border:0;background:none;padding:0 6px;cursor:pointer;font-size:1.1em;line-height:1;color:inherit}.sgd .sgteams select{width:auto}'
 +'.sgd .sgi h3{font:700 14.5px var(--disp);margin:0 0 2px}'
 +'.sgd .sgi .m{color:var(--mut);font-size:12.5px;margin:0 0 6px}'
 +'.sgd .sgi p.t{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}'
@@ -126,12 +127,27 @@ const remove=async id=>{await authed(DB+'/suggesties/'+id+KEY,{method:'DELETE'})
 async function trainers(){
  const docs=async c=>{let out=[],pt='';do{const j=await authed(DB+'/'+c+KEY+'&pageSize=300'+(pt?'&pageToken='+encodeURIComponent(pt):''));out=out.concat(j.documents||[]);pt=j.nextPageToken||'';}while(pt&&out.length<3000);return out;};
  const [A,R]=await Promise.all([docs('aanmeldingen'),docs('rollen')]);const rol={};
- R.forEach(d=>{const f=d.fields||{};rol[d.name.split('/').pop()]=!!(f.officieel&&f.officieel.booleanValue);});
- return A.map(d=>{const f=d.fields||{},id=d.name.split('/').pop();return {id,naam:val(f.naam),email:val(f.email),tijd:val(f.tijd),officieel:!!rol[id]};})
+ R.forEach(d=>{const f=d.fields||{};let tn=[];try{tn=JSON.parse(val(f.teamnamen)||'[]');}catch(e){tn=[];}
+  rol[d.name.split('/').pop()]={off:!!(f.officieel&&f.officieel.booleanValue),teams:Array.isArray(tn)?tn.filter(x=>typeof x==='string'&&teamId(x)):[]};});
+ return A.map(d=>{const f=d.fields||{},id=d.name.split('/').pop(),r=rol[id]||{};return {id,naam:val(f.naam),email:val(f.email),tijd:val(f.tijd),officieel:!!r.off,teams:r.teams||[]};})
   .sort((a,b)=>(b.officieel-a.officieel)||String(a.naam||a.email).localeCompare(String(b.naam||b.email),'nl'));
 }
+// teams van een trainer (team.js): in rollen/<uid> staan de team-id's (teams, voor de Firestore-regels) en de teamnamen (voor de weergave).
+// Team-id = teamnaam zonder spaties, hoofdletters en clubnaam: "DS 3" -> ds3 (zelfde als in mijn.js en team.js).
+const teamId=n=>String(n||'').toLowerCase().replace(/v\.?v\.?\s|volleybalvereniging|woudenberg/g,'').replace(/[^a-z0-9]/g,'').slice(0,30);
 const setRol=(t,aan)=>authed(DB+'/rollen/'+encodeURIComponent(t.id)+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},
- body:JSON.stringify({fields:{officieel:{booleanValue:!!aan},naam:str(String(t.naam||t.email).slice(0,80)),tijd:{timestampValue:new Date().toISOString()}}})});
+ body:JSON.stringify({fields:{officieel:{booleanValue:!!aan},naam:str(String(t.naam||t.email).slice(0,80)),
+  teams:{arrayValue:{values:(t.teams||[]).map(n=>str(teamId(n)))}},teamnamen:str(JSON.stringify(t.teams||[])),tijd:{timestampValue:new Date().toISOString()}}})});
+// namen van de trainers in het gedeelde teamdocument zetten (alleen dat veld; de rest van het team blijft staan)
+async function teamTrainers(naam){
+ const id=teamId(naam);if(!id)return;
+ const n=TR.filter(x=>(x.officieel||x.id===ikUid)&&(x.teams||[]).some(y=>teamId(y)===id)).map(x=>String(x.naam||x.email).split(/\s+/)[0]).filter(Boolean);
+ const m=['naam','trainers','tijd'].map(k=>'&updateMask.fieldPaths='+k).join('');
+ await authed(DB+'/teamdata/'+id+KEY+m,{method:'PATCH',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({fields:{naam:str(String(naam).slice(0,40)),trainers:str(JSON.stringify(n)),tijd:{timestampValue:new Date().toISOString()}}})});
+}
+// clubteams voor de teamkeuze bij een trainer (uit de homepagina; teams van andere clubs niet)
+const clubTeams=()=>{try{const H=window.HM;return H&&H.teams?H.teams().filter(t=>!(H.extraTeam&&H.extraTeam(t))):[];}catch(e){return [];}};
 async function trainerWeg(t){await authed(DB+'/aanmeldingen/'+encodeURIComponent(t.id)+KEY,{method:'DELETE'});try{await authed(DB+'/rollen/'+encodeURIComponent(t.id)+KEY,{method:'DELETE'});}catch(e){}}
 
 // ---------- venster ----------
@@ -250,12 +266,22 @@ function kader(i){const p=PR[i.id],a=AP[i.id];
  if(i.status==='live')h+='<p><small>Je hebt op Live zetten gedrukt. Wordt binnen een uur verwerkt.</small></p>';
  else if(i.status==='aanpassen')h+='<p><small>Jouw aanpassing: '+esc(i.opmerking)+'</small></p>';
  return h+'</div>';}
+// teams van een trainer: chips met een kruisje, en een keuzelijst om er een team bij te zetten
+function trTeams(t){
+ const ct=clubTeams().filter(x=>!(t.teams||[]).some(y=>teamId(y)===teamId(x)));
+ return '<div class="sgteams" data-tt="'+esc(t.id)+'"><small>Traint:</small> '
+  +((t.teams||[]).length?t.teams.map(n=>'<span class="sgchip">'+esc(n)+' <button type="button" data-tx="'+esc(n)+'" aria-label="'+esc(n)+' weghalen bij '+esc(t.naam||t.email)+'" title="Weghalen">&times;</button></span>').join(' '):'<small>(nog geen team)</small>')
+  +((t.teams||[]).length<10?' <select data-ta aria-label="Team toevoegen voor '+esc(t.naam||t.email)+'"><option value="">+ Team</option>'+ct.map(n=>'<option>'+esc(n)+'</option>').join('')+'<option value="__ander">Andere naam&hellip;</option></select>'
+   +'<input data-tan maxlength="40" placeholder="Bijv. MB 1" hidden style="width:110px"><button type="button" data-tok hidden>Toevoegen</button>':'')
+  +'</div>';
+}
 function trHtml(){
  return '<p class="sgsub">Iedereen die in de app heeft ingelogd. Vink aan wie officiële trainer is: alleen zij (en jij) zien de Leerlijn en kunnen spelervolgkaarten bewaren. Komt iemand er pas bij? Vraag hem eerst één keer in te loggen op Home (Mijn account).</p>'
+  +'<p class="sgsub">Kies ook welk team iemand traint. Trainers (en assistenten) van hetzelfde team zien bij <b>Mijn team</b> dezelfde spelers, aanwezigheid, opstelling, spelervolgkaarten en gedeelde trainingen. Wie een team krijgt, wordt vanzelf officiële trainer.</p>'
   +(trFout?'<p class="err">'+esc(trFout)+'</p>':'')
-  +(TR.length?TR.map(t=>t.id===ikUid?'<div class="sgi sgtr"><p style="margin:0"><b>'+esc(t.naam||'(geen naam)')+'</b> <small>'+esc(t.email)+'</small></p><div class="sgr"><span class="pill verwerkt">Beheerder (altijd toegang)</span></div></div>':'<div class="sgi sgtr"><label style="display:flex;gap:10px;align-items:center;margin:0;font-weight:600"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+' style="width:20px;height:20px">'
+  +(TR.length?TR.map(t=>t.id===ikUid?'<div class="sgi sgtr"><p style="margin:0"><b>'+esc(t.naam||'(geen naam)')+'</b> <small>'+esc(t.email)+'</small></p><div class="sgr"><span class="pill verwerkt">Beheerder (altijd toegang)</span></div>'+trTeams(t)+'</div>':'<div class="sgi sgtr"><label style="display:flex;gap:10px;align-items:center;margin:0;font-weight:600"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+' style="width:20px;height:20px">'
    +'<span>'+esc(t.naam||'(geen naam)')+'<br><small style="font-weight:400">'+esc(t.email)+' · laatst ingelogd '+esc(when(t.tijd))+'</small></span></label>'
-   +'<div class="sgr"><span class="pill '+(t.officieel?'verwerkt':'nieuw')+'">'+(t.officieel?'Officiële trainer':'Geen toegang')+'</span><button type="button" data-trw="'+esc(t.id)+'">Verwijderen</button></div></div>').join('')
+   +'<div class="sgr"><span class="pill '+(t.officieel?'verwerkt':'nieuw')+'">'+(t.officieel?'Officiële trainer':'Geen toegang')+'</span><button type="button" data-trw="'+esc(t.id)+'">Verwijderen</button></div>'+trTeams(t)+'</div>').join('')
    :(trFout?'':'<p class="sgsub">Nog niemand heeft ingelogd.</p>'));
 }
 function draw(){
@@ -286,6 +312,21 @@ function draw(){
   try{await setRol(t,c.checked);t.officieel=c.checked;msg(c.checked?(t.naam||t.email)+' is nu officiële trainer':(t.naam||t.email)+' is geen officiële trainer meer');}
   catch(e){c.checked=!c.checked;msg(e.status===403?'Opslaan mag niet (Firestore-regels).':'Opslaan lukte niet');}
   c.disabled=false;const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;});
+ // team bij een trainer zetten of weghalen; wie een team krijgt wordt ook officiële trainer
+ const zetTeams=async(t,teams,weg)=>{const oud=t.teams||[],oudOff=t.officieel;
+  t.teams=teams;if(teams.length&&t.id!==ikUid)t.officieel=true;if(t.id===ikUid)t.officieel=true;
+  try{await setRol(t,t.officieel);
+   for(const n of new Set(oud.concat(teams))){try{await teamTrainers(n);}catch(e){}}
+   msg(weg?weg+' weggehaald bij '+(t.naam||t.email):(t.naam||t.email)+' traint nu '+teams[teams.length-1]+(oudOff||t.id===ikUid?'':' (en is officiële trainer)'));}
+  catch(e){t.teams=oud;t.officieel=oudOff;msg(e.status===403?'Opslaan mag niet (Firestore-regels).':'Opslaan lukte niet');}
+  const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;};
+ d.querySelectorAll('[data-tt]').forEach(w=>{const t=TR.find(x=>x.id===w.dataset.tt);if(!t)return;
+  const sel=w.querySelector('[data-ta]'),inp=w.querySelector('[data-tan]'),ok=w.querySelector('[data-tok]');
+  const voeg=n=>{n=String(n||'').trim().replace(/\s+/g,' ').slice(0,40);if(!teamId(n))return;
+   if((t.teams||[]).some(y=>teamId(y)===teamId(n))){msg(n+' staat er al');return;}zetTeams(t,(t.teams||[]).concat(n));};
+  if(sel)sel.onchange=()=>{if(sel.value==='__ander'){inp.hidden=false;ok.hidden=false;inp.focus();return;}if(sel.value)voeg(sel.value);};
+  if(ok)ok.onclick=()=>voeg(inp.value);if(inp)inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();voeg(inp.value);}};
+  w.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{const n=b.dataset.tx;zetTeams(t,(t.teams||[]).filter(y=>y!==n),n);});});
  d.querySelectorAll('[data-trw]').forEach(b=>b.onclick=async()=>{if(!(await sure(b)))return;const t=TR.find(x=>x.id===b.dataset.trw);if(!t)return;
   try{await trainerWeg(t);TR=TR.filter(x=>x!==t);msg('Uit de lijst gehaald');draw();}catch(e){msg('Verwijderen lukte niet');}});
  d.querySelectorAll('[data-ca]').forEach(b=>b.onclick=async()=>{const id=b.closest('[data-cl]').dataset.cl,a=b.dataset.ca,c=CL.find(x=>x.id===id);if(!c)return;
@@ -407,7 +448,8 @@ if(ON)window.vvwFire={
  login:()=>AUTH.login(),logout:()=>AUTH.logout(),mail:(a,w,n)=>AUTH.mail(a,w,n),reset:a=>AUTH.reset(a),
  async user(){try{const {auth}=await fb();const u=auth.currentUser;return u?{uid:u.uid,email:u.email||'',naam:u.displayName||''}:null;}catch(e){return null;}},
  async lees(col,id){try{return await authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY);}catch(e){if(e.status===404)return null;throw e;}},
- schrijf:(col,id,fields)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})}),
+ // mask: alleen deze velden wijzigen (de rest van het document blijft staan), bijv. bij de gedeelde teamgegevens (team.js)
+ schrijf:(col,id,fields,mask)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY+(mask||[]).map(k=>'&updateMask.fieldPaths='+k).join(''),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})}),
  wis:(col,id)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY,{method:'DELETE'}),
  lijst:(col,n)=>authed(DB+'/'+col+KEY+'&pageSize='+(n||300))
 };
