@@ -122,7 +122,7 @@ async function sync(){
   }
   laatst=Date.now();
   if(anders){try{if(window.vvwAcc)vvwAcc.bewaard();}catch(e){}}
- })().finally(()=>{bezig=null;try{if(window.mijnVerversen)mijnVerversen();}catch(e){}try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}});
+ })().finally(()=>{bezig=null;try{if(window.mijnVerversen)mijnVerversen();}catch(e){}try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}try{keuzeVeld();}catch(e){}});
  return bezig;
 }
 // na een wijziging op dit apparaat: even wachten (meerdere tikken achter elkaar) en dan delen
@@ -131,9 +131,9 @@ function wijzig(){if(!toegewezen().length)return;clearTimeout(timer);timer=setTi
 // een training delen met het team (kopie van de bewaarde training)
 function deel(id,s,data){
  if(!data)return false;const all=get(TRK,{}),L=all[id]||[];
- const naam=String(data.name||'Training').slice(0,80);
+ const naam=String(data.name||'Training').slice(0,80);data=Object.assign({},data);delete data.tid;delete data.tteam;
  const x={id:'tr'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),s,naam,data,door:naamIk(),t:Date.now()};
- all[id]=[x].concat(L);put(TRK,all);wijzig();return true;
+ all[id]=[x].concat(L);put(TRK,all);wijzig();return x.id;
 }
 function weg(id,trId){const all=get(TRK,{}),L=all[id]||[];all[id]=L.map(x=>x.id===trId?{id:x.id,weg:1,t:Date.now()}:x);put(TRK,all);wijzig();}
 // een gedeelde training openen: als kopie bij mijn bewaarde trainingen zetten (of de kopie die er al staat) en openen
@@ -146,11 +146,46 @@ function open(id,trId){
   try{if(window.vvwAcc)vvwAcc.bewaard();}catch(e){}}
  vvwOpenTraining(x.s,i);
 }
+// ---- bij het bewaren van een training: "Voor team" ----
+// Naast het bewaarveld (Mini's: #sname, Jeugd & Senioren: #s_name) staat een keuzelijst met je gedeelde teams. Kies je een team,
+// dan wordt de training na Bewaar meteen met de andere trainers van dat team gedeeld (Mijn team > Trainingen).
+// Standaard staat het team klaar dat je bij Mijn team gekozen hebt (als dat gedeeld is), anders je eerste gedeelde team.
+const VELD=[['sname','tmKeuzeM'],['s_name','tmKeuzeS']];
+const gedeeld=()=>{const a=get(MT,[]);return Array.isArray(a)?a.filter(x=>x&&x.gid&&x.team):[];};
+function standaard(){const a=get(MT,[]),G=gedeeld();let k=0;try{k=+(localStorage.getItem('vvw.mijnteam.keuze')||0);}catch(e){}
+ const x=Array.isArray(a)?a[k]:null;return x&&x.gid?x.gid:(G[0]?G[0].gid:'');}
+let gekozen={}; // keuze per bewaarveld zolang de pagina open is
+function keuzeVeld(){
+ const G=gedeeld();
+ VELD.forEach(([inp,sid])=>{const i=document.getElementById(inp);if(!i)return;let sel=document.getElementById(sid);
+  if(!G.length){if(sel&&sel.closest('.tm-keuze'))sel.closest('.tm-keuze').remove();return;}
+  const opts='<option value="">Alleen voor mij</option>'+G.map(x=>'<option value="'+x.gid+'">'+String(x.team).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</option>').join('');
+  if(!sel){const w=document.createElement('label');w.className='tm-keuze';w.style.cssText='display:flex;gap:8px;align-items:center;margin:6px 0 0;font-size:14px;font-weight:600';
+   w.innerHTML='&#128101; Delen met team <select id="'+sid+'" style="width:auto;flex:0 1 auto"></select>';
+   const r=i.closest('.row')||i.parentNode;r.parentNode.insertBefore(w,r.nextSibling);sel=w.querySelector('select');
+   sel.onchange=()=>{gekozen[sid]=sel.value;};}
+  if(sel.dataset.o!==opts){sel.innerHTML=opts;sel.dataset.o=opts;}
+  const v=sid in gekozen?gekozen[sid]:standaard();if(sel.value!==v&&[...sel.options].some(o=>o.value===v))sel.value=v;});
+}
+let kvT=0;new MutationObserver(()=>{if(kvT)return;kvT=setTimeout(()=>{kvT=0;keuzeVeld();},200);}).observe(document.documentElement,{childList:true,subtree:true});
+// voor een team (stappen.js: "Voor welk team?"): dat team klaarzetten bij Jeugd & Senioren, of "Alleen voor mij" als het geen gedeeld team is
+function kies(s,naam){const sid=s==='m'?'tmKeuzeM':'tmKeuzeS',x=gedeeld().find(y=>zelfde(y.team,naam));gekozen[sid]=x?x.gid:'';keuzeVeld();}
+// na Bewaar (app.js saveCur, senioren-app.js senSave): de net bewaarde training (bovenaan de lijst) delen met het gekozen team
+function naBewaren(s){
+ const sel=document.getElementById(s==='m'?'tmKeuzeM':'tmKeuzeS'),id=sel&&sel.value;if(!id)return '';
+ const G=gedeeld().find(x=>x.gid===id);if(!G)return '';
+ const k=s==='m'?'vvw.trainingen':'vvw.senioren.bewaard',a=get(k,[]);if(!Array.isArray(a)||!a[0])return '';
+ const tid=deel(id,s,Object.assign({},a[0]));if(!tid)return '';
+ a[0].tid=tid;a[0].tteam=G.team;put(k,a);try{if(window.vvwAcc)vvwAcc.bewaard();}catch(e){}
+ try{if(typeof toast==='function')setTimeout(()=>toast('Bewaard en gedeeld met de trainers van '+G.team),50);}catch(e){}
+ return G.team;
+}
+
 // een spelervolgkaart is verwijderd (leerlijn.js): bij het team ook als verwijderd zetten
 function kaartWeg(k){if(!k||!k.id||!toegewezen().some(n=>zelfde(n,k.team)))return;const L=get(WK,[]);L.push({id:k.id,team:k.team,t:Date.now()});put(WK,L.slice(-200));wijzig();}
 
 window.vvwTeam={
- sync,wijzig,deel,weg,open,kaartWeg,toegewezen,teamId,
+ sync,wijzig,deel,weg,open,kaartWeg,toegewezen,teamId,kies,naBewaren,keuzeVeld,
  trainingen:id=>((get(TRK,{})[id])||[]).filter(x=>!x.weg),
  info:id=>info[id]||{},
  // eens per minuut opnieuw ophalen zolang Mijn open staat (zie mijn.js)

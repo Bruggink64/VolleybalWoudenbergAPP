@@ -538,8 +538,8 @@ const BAL='<div class="hm-bal" aria-hidden="true"><svg viewBox="6 6 52 52"><defs
 const KORTMND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
 function mijnLijst(){
  const M=get('vvw.trainingen',[]),J=get('vvw.senioren.bewaard',[]),L=[];
- (Array.isArray(M)?M:[]).forEach((x,i)=>{if(!x||!x.code)return;const m=/^t([1-5])-/.exec(x.code);L.push({s:'m',i,name:x.name||'Training',t:+x.t||0,soort:'Mini’s'+(m?' level '+m[1]:'')});});
- (Array.isArray(J)?J:[]).forEach((x,i)=>{if(!x)return;const n=Array.isArray(x.items)?x.items.filter(y=>y&&y.id).length:0;L.push({s:'s',i,name:x.name||'Training',t:+x.t||0,soort:'Jeugd & Senioren'+(n?', '+n+(n===1?' oefening':' oefeningen'):'')});});
+ (Array.isArray(M)?M:[]).forEach((x,i)=>{if(!x||!x.code)return;const m=/^t([1-5])-/.exec(x.code);L.push({s:'m',i,name:x.name||'Training',t:+x.t||0,soort:'Mini’s'+(m?' level '+m[1]:'')+(x.tteam?' · gedeeld met '+x.tteam:'')});});
+ (Array.isArray(J)?J:[]).forEach((x,i)=>{if(!x)return;const n=Array.isArray(x.items)?x.items.filter(y=>y&&y.id).length:0;L.push({s:'s',i,name:x.name||'Training',t:+x.t||0,soort:'Jeugd & Senioren'+(n?', '+n+(n===1?' oefening':' oefeningen'):'')+(x.tteam?' · gedeeld met '+x.tteam:'')});});
  const met=L.filter(x=>x.t).sort((a,b)=>b.t-a.t),zonder=L.filter(x=>!x.t);
  // zonder tijd: om en om uit beide lijsten (beide staan al met de nieuwste bovenaan)
  const zm=zonder.filter(x=>x.s==='m'),zs=zonder.filter(x=>x.s==='s'),z=[];for(let k=0;k<Math.max(zm.length,zs.length);k++){if(zm[k])z.push(zm[k]);if(zs[k])z.push(zs[k]);}

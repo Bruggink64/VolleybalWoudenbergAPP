@@ -89,7 +89,7 @@ function klik(e){const b=e.target.closest('button');if(!b||!dl().contains(b))ret
  if(st==='mijnuit'){W.mijn=false;return teken();}
  if(st==='meer'){W.mijn=false;voorstellen(W.stap-1,true);return teken();}
  if(st==='over'){W.items.splice(W.stap-1,1);W.stap--;volgende();return;}
- if(st==='bewaar'){zetOver();const n=$('stNaam'),s=$('s_name');W.naam=n?n.value.trim():'';if(s)s.value=W.naam||((W.team||'Training')+', '+DAG());if(window.senSave)senSave();return;}
+ if(st==='bewaar'){zetOver();const n=$('stNaam'),s=$('s_name');W.naam=n?n.value.trim():'';if(s)s.value=W.naam||((W.team||'Training')+', '+DAG());try{if(window.vvwTeam)vvwTeam.kies('s',W.team);}catch(e){}if(window.senSave)senSave();return;}
  if(st==='aanpassen'){zetOver();sluit();toast('Pas de training hier verder aan');return;}
  if(st==='zaal'){zetOver();sluit();zaal();return;}
 }

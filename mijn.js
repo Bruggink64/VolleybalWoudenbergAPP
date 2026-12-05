@@ -66,7 +66,7 @@ function css(){
  +'.mj .mj-tr .mj-open b{display:block;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mj .mj-tr .mj-open small{color:var(--mut);font-size:12.5px}'
  +'.mj .mj-tr .mj-weg{flex:none;background:none;border:1px solid var(--line);border-radius:10px;padding:0 10px;color:var(--mut);font-size:13px}'
  +'.mj .mj-wed{margin:8px 0 0}.mj .mj-wed .hm-next{margin:0}'
- +'.mj .mj-tabs{display:flex;gap:4px;overflow-x:auto;margin:10px 0 4px;padding-bottom:2px;border-bottom:1px solid var(--line)}'
+ +'.mj .mj-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px;padding-bottom:2px;border-bottom:1px solid var(--line)}'
  +'.mj .mj-tabs button{flex:none;border:0;background:none;border-radius:8px 8px 0 0;padding:8px 12px;font:600 14px var(--disp);color:var(--mut);border-bottom:3px solid transparent}'
  +'.mj .mj-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}'
  +'@media(max-width:520px){.mj .mj-tabs{flex-wrap:wrap;overflow:visible;gap:2px}.mj .mj-tabs button{flex:1 1 auto;padding:7px 6px;font-size:13px}}'
@@ -149,7 +149,7 @@ function trgHtml(t){
  return '<h3>Trainingen van '+esc(t.team)+'</h3>'
   +(L.length?'<ul class="mj-tr">'+L.map(x=>'<li><button type="button" class="mj-open" data-trgo="'+esc(x.id)+'"><b>'+esc(x.naam)+'</b><small>'+(x.s==='m'?'Mini’s':'Jeugd &amp; Senioren')+(x.door?' · gedeeld door '+esc(x.door):'')+(x.t?' · '+D(x.t):'')+'</small></button>'
    +'<button type="button" class="mj-weg" data-trgw="'+esc(x.id)+'" aria-label="Haal '+esc(x.naam)+' weg bij het team">'+(trZeker==='g'+x.id?'Zeker?':'&times;')+'</button></li>').join('')+'</ul>'
-   :'<p class="mj-geen">Nog geen gedeelde trainingen. Kies bij <b>Mijn trainingen</b> bij een training <b>Team</b>; dan staat hij hier voor alle trainers van '+esc(t.team)+'.</p>')
+   :'<p class="mj-geen">Nog geen gedeelde trainingen. Bewaar je een training met <b>Delen met team: '+esc(t.team)+'</b> (staat onder het bewaarveld), dan staat hij hier meteen voor alle trainers van '+esc(t.team)+'. Een oudere training deel je bij Mijn trainingen met de knop <b>Team</b>.</p>')
   +'<p class="note">Openen zet een kopie bij je eigen bewaarde trainingen. Wijzig je die, deel hem dan opnieuw met het team.</p>';
 }
 const vandaag=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
@@ -390,9 +390,10 @@ function teamHtml(){
  if(keuze>=T.length)keuze=0;
  const t=T[keuze],P=spelers(t),HM=window.HM,club=HM&&HM.teams&&HM.teams().includes(t.team);
  let h='';
- if(T.length>1||T.length<MAXT)h+='<div class="mj-chips">'+T.map((x,i)=>'<button type="button" data-tk="'+i+'" aria-pressed="'+(i===keuze)+'">&#9733; '+esc(x.team)+'</button>').join('')+(T.length<MAXT?'<button type="button" data-a="extra">+ Team</button>':'')+'</div>';
+ if(T.length>1||T.length<MAXT)h+='<div class="mj-chips">'+T.map((x,i)=>'<button type="button" data-tk="'+i+'" aria-pressed="'+(i===keuze)+'"'+(x.gid?' title="Gedeeld team, gekoppeld door de beheerder"':' title="Persoonlijk team, alleen voor jou"')+'>'+(x.gid?'&#128101; ':'&#9733; ')+esc(x.team)+'</button>').join('')+(T.length<MAXT?'<button type="button" data-a="extra">+ Team</button>':'')+'</div>';
  h+='<div class="mj-k"><h2>'+esc(t.team)+(t.niv?'<span class="mj-niv">'+esc(nivNaam(t.niv))+'</span>':'')+'</h2><div><button type="button" class="mj-klein" data-a="wijzig">Wijzigen</button>'+(t.gid?'':' <button type="button" class="mj-klein" data-a="ontkoppel">'+(form===false?'Zeker weten?':'Ontkoppelen')+'</button>')+'</div></div>';
  if(t.gid)h+=gedeeldHtml(t);
+ else h+='<p class="note mj-ged">&#128274; Persoonlijk team: alleen jij ziet wat je hier invult. Een gedeeld team met de andere trainers koppelt de beheerder.</p>';
  if(!t.gid&&tab==='trg')tab='over';
  h+='<div class="mj-tabs" role="tablist">'+(t.gid?TABS_G:TABS).map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
  if(tab==='aanw')return h+aanwHtml(t,P);
