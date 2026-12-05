@@ -34,7 +34,7 @@ function bouwMenu(){
  document.body.appendChild(menu);
  menu.addEventListener('click',e=>{
   if(e.target===menu){dicht();return;}
-  const t=e.target.closest('[data-t]');if(t){zetThema(t.dataset.t);return;}
+  const t=e.target.closest('[data-t]');if(t){const f=()=>zetThema(t.dataset.t);if(window.vvwWissel)vvwWissel(f,e.clientX,e.clientY);else f();return;}
   const a=e.target.closest('[data-a]');if(!a)return;const w=a.dataset.a;dicht();
   if(w==='acc'){naar('home');setTimeout(()=>{const x=$('hm_acc')||$('hm_fav');if(x)x.scrollIntoView({behavior:'smooth',block:'center'});},400);}
   else if(w==='leer')naar('leerlijn');
