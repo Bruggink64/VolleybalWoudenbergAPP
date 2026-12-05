@@ -232,5 +232,15 @@ function open(w){
  const i=dlg.querySelector('.wd-in');if(i)i.scrollTop=0;
  if(!cur.klaar&&!cur.bezig){cur.bij=Date.now();laad(cur);}
 }
-window.VVW_WED={open,ververs:()=>{const b=dlg&&dlg.open&&cur&&dlg.querySelector('.wd-livebox');if(b)b.innerHTML=live(cur);},_analyse:analyse,_uitslagKansen:uitslagKansen,_setKans:setKans};
+// voor Mijn team > Tegenstander (mijn.js): dezelfde gegevens en analyse, zonder de wedstrijdpagina te openen.
+// na() wordt één keer aangeroepen zodra het laden klaar is.
+function info(w,na){
+ const k=H.liveKey(w),c=cache[k]||(cache[k]={w});c.w=w;
+ if(c.klaar&&Date.now()-(c.bij||0)>10*60e3)c.klaar=false;
+ if(!c.klaar&&!c.bezig){c.bij=Date.now();c.p=laad(c);c.na=false;}
+ if(!c.klaar&&c.p&&na&&!c.na){c.na=true;c.p.then(()=>{try{na();}catch(e){}});}
+ let A=null;if(c.klaar)try{A=analyse(c);}catch(e){}
+ return {klaar:!!c.klaar,fout:!!c.pouleFout,A};
+}
+window.VVW_WED={open,info,ververs:()=>{const b=dlg&&dlg.open&&cur&&dlg.querySelector('.wd-livebox');if(b)b.innerHTML=live(cur);},_analyse:analyse,_uitslagKansen:uitslagKansen,_setKans:setKans};
 })();

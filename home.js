@@ -250,7 +250,7 @@ function bouwSets(lijst){
 const UIT={};
 const VERLOOP_SINDS=Date.parse('2026-11-28T00:00:00+01:00');   // vanaf deze dag worden punten bijgehouden
 async function laadUitslagVerloop(w){
- const k=liveKey(w);UIT[k]={open:true,laadt:true};teken();
+ const k=liveKey(w);UIT[k]={open:true,laadt:true};tekenAlles();
  try{
   const dk=dagKey(new Date(w.t)),dt='&datum[after]='+dk+'&datum[before]='+dk+'T23:59:59';
   const l=(await allePaginas('/competitie/wedstrijden?vereniging=/relatiebeheer/verenigingen/'+CLUB.toLowerCase()+dt))
@@ -261,7 +261,7 @@ async function laadUitslagVerloop(w){
   const n=Object.keys(sets).map(Number).filter(i=>sets[i].length);
   UIT[k]={open:true,v:n.length?{set:Math.max(...n),sets}:null};
  }catch(e){UIT[k]={open:true,fout:true};}
- teken();
+ tekenAlles();
 }
 function uitslagVerloop(w){
  if(!(w.t>=VERLOOP_SINDS)||!w.sets)return '';
@@ -286,6 +286,13 @@ async function haalVerloop(id,k){
 }
 // gekozen set per wedstrijd (tik op een set-blokje) en of de uitleg bij "N eerder" open staat
 const setKeuze={},eerderOpen={};
+// knoppen bij het puntenverloop (ook gebruikt door Mijn team > Tegenstander, mijn.js)
+const tekenAlles=()=>{teken();try{if(window.mijnVerversen)mijnVerversen();}catch(e){}};
+function koppelVerloop(el){
+ el.querySelectorAll('.hm-uv-knop').forEach(b=>b.onclick=()=>{const k=b.dataset.k,u=UIT[k];if(u&&u.open){u.open=false;tekenAlles();return;}if(u&&(u.v||u.laadt)){u.open=true;tekenAlles();return;}const w=D&&D.u.find(x=>liveKey(x)===k);if(w)laadUitslagVerloop(w);});
+ el.querySelectorAll('.hm-set[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,i=+b.dataset.s,v=(LIVE[k]&&LIVE[k].v)||(UIT[k]&&UIT[k].v);setKeuze[k]=(setKeuze[k]===i||(setKeuze[k]==null&&v&&v.set===i))?null:i;tekenAlles();});
+ el.querySelectorAll('.hm-pn-voor[data-k]').forEach(b=>b.onclick=()=>{eerderOpen[b.dataset.k]=!eerderOpen[b.dataset.k];tekenAlles();});
+}
 function verloopBlok(w,v,k,klaar){
  if(!v||!v.sets)return '';
  const kz=setKeuze[k];
@@ -597,9 +604,7 @@ function teken(){
  el.querySelectorAll('.hm-favs button').forEach(b=>b.onclick=()=>{put(TEAMK,b.dataset.fav);meerP=meerU=false;teken();});
  el.querySelectorAll('.hm-meerstat').forEach(b=>b.onclick=()=>{meerStat=!meerStat;teken();});
  el.querySelectorAll('.hm-stab button').forEach(b=>b.onclick=()=>{statTab=b.dataset.s;teken();});
- el.querySelectorAll('.hm-uv-knop').forEach(b=>b.onclick=()=>{const k=b.dataset.k,u=UIT[k];if(u&&u.open){u.open=false;teken();return;}if(u&&(u.v||u.laadt)){u.open=true;teken();return;}const w=D&&D.u.find(x=>liveKey(x)===k);if(w)laadUitslagVerloop(w);});
- el.querySelectorAll('.hm-set[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,i=+b.dataset.s,v=(LIVE[k]&&LIVE[k].v)||(UIT[k]&&UIT[k].v);setKeuze[k]=(setKeuze[k]===i||(setKeuze[k]==null&&v&&v.set===i))?null:i;teken();});
- el.querySelectorAll('.hm-pn-voor[data-k]').forEach(b=>b.onclick=()=>{eerderOpen[b.dataset.k]=!eerderOpen[b.dataset.k];teken();});
+ koppelVerloop(el);
  el.querySelectorAll('.hm-seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;teken();});
  el.querySelectorAll('.hm-meer').forEach(b=>b.onclick=()=>{if(b.dataset.m==='p')meerP=!meerP;else meerU=!meerU;teken();});
  // tik op een wedstrijd uit het programma: de wedstrijdpagina (wedstrijd.js) openen; is die er (nog) niet, dan de Nevobo-site
@@ -617,7 +622,7 @@ async function ververs(){
 }
 
 // voor de wedstrijdpagina (wedstrijd.js)
-window.HM={teams,extraTeam,volgBlok,kiesTeam:t=>{put(TEAMK,t);meerP=meerU=false;teken();},mijnDatum,get D(){return D;},get S(){return S;},get LIVE(){return LIVE;},API,CLUB,EXTRA,allePaginas,teamPad,isW,isWb,isX,teamVan,naam,esc,dag,tijd,dagKey,isThuis,isBeker,bekerTag,liveKey,plek,sleutel,verloopBlok,bolL,mini,seizoen};
+window.HM={teams,extraTeam,volgBlok,kiesTeam:t=>{put(TEAMK,t);meerP=meerU=false;teken();},mijnDatum,get D(){return D;},get S(){return S;},get LIVE(){return LIVE;},API,CLUB,EXTRA,allePaginas,teamPad,isW,isWb,isX,teamVan,naam,esc,dag,tijd,dagKey,isThuis,isBeker,bekerTag,liveKey,plek,sleutel,verloopBlok,bolL,mini,seizoen,uitslagVerloop,koppelVerloop,VERLOOP_SINDS};
 D=get(LSK,null);S=get(STK,null);teken();ververs().then(checkLive);
 setInterval(checkLive,10000);
 // uitslagen elke 5 minuten opnieuw ophalen zolang de homepagina open staat; de statistieken worden daarna vanzelf opnieuw berekend
