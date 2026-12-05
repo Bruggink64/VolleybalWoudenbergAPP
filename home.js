@@ -566,6 +566,35 @@ function mijnBlok(llOk){
   :'<p class="hm-leeg">Nog geen bewaarde trainingen. Maak een training bij Mini’s of Jeugd &amp; Senioren en kies Bewaar; dan staat hij hier.</p>';
  return h+'</section>';
 }
+
+// ---- "next level" (december 2026): groot beeld van de zaal met begroeting, en de eerstvolgende wedstrijd uitgelicht ----
+function groet(){const u=+new Date().toLocaleString('nl-NL',{...TZ,hour:'numeric',hour12:false});return u<6?'Goedenacht':u<12?'Goedemorgen':u<18?'Goedemiddag':'Goedenavond';}
+function heldBlok(naam){
+ const v=(naam||'').trim().split(/\s+/)[0];
+ return '<section class="nl-held" aria-label="Welkom"><div class="nl-held-t"><span class="nl-datum">'+esc(dag(new Date()))+'</span>'
+  +'<h2 class="nl-groet">'+(v?esc(groet())+',<br><span>'+esc(v)+'</span>':'Welkom bij<br><span>Woudenberg</span>')+'</h2>'
+  +'<p class="nl-held-p">'+esc(WELKOM_KORT)+'</p></div></section>';
+}
+const letters=s=>{const w=String(s).replace(/\s+[A-Z]{1,3}\s*\d+(\s+\d+)?$/,'').replace(/[^\p{L}\s]/gu,' ').trim().split(/\s+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,2)).toUpperCase();};
+function spotBlok(team){
+ if(!D)return '';
+ const fav=get(FAVK,[]).filter(t=>typeof t==='string');
+ const kand=team?[team]:fav.length?fav:null;
+ const nu=Date.now()-2*3600e3;
+ const v=D.p.filter(w=>w.t>=nu&&(kand?kand.includes(w.team):(!extraTeam(w.team)&&!mini(w.team)))).sort((a,b)=>a.t-b.t)[0];
+ if(!v)return '';
+ const ons=isW(v.a)?v.a:v.b,opp=isW(v.a)?v.b:v.a,tm=v.team,d=new Date(v.t),thuis=isThuis(v),p=plek(tm,opp),pw=plek(tm,ons);
+ const ymd=x=>x.toLocaleDateString('en-CA',TZ),vd=ymd(new Date()),dd=ymd(d),n=Math.round((Date.parse(dd)-Date.parse(vd))/864e5);
+ const tel=LIVE[liveKey(v)]?'<b class="nl-tel nl-live">'+LIVE[liveKey(v)].stand.join('–')+'</b><small>live</small>'
+  :dd===vd?'<b class="nl-tel">'+esc(tijd(d))+'</b><small>vandaag</small>':(n===1?'<b class="nl-tel">1</b><small>dag</small>':n>1?'<b class="nl-tel">'+n+'</b><small>dagen</small>':'<b class="nl-tel">'+esc(tijd(d))+'</b><small>&nbsp;</small>');
+ const kort=t=>esc(String(t).replace(/^.*woudenberg\s+/i,''));
+ return '<section class="nl-spot" aria-label="Volgende wedstrijd"><div class="nl-spot-k"><span class="nl-pil">Volgende wedstrijd</span><span class="nl-wanneer">'+esc(dag(d))+' · '+esc(tijd(d))+' · '+(thuis?'thuis':'uit')+'</span></div>'
+  +'<div class="nl-vs"><div><span class="nl-wapen nl-wij">'+kort(tm)+'</span><b>Woudenberg</b><span class="nl-sub">'+(pw?pw[0]+'e van '+pw[1]:esc(tm))+'</span></div>'
+  +'<div class="nl-mid">'+tel+'</div>'
+  +'<div><span class="nl-wapen">'+esc(letters(opp))+'</span><b>'+esc(opp)+'</b><span class="nl-sub">'+(p?p[0]+'e van '+p[1]:'&nbsp;')+'</span></div></div>'
+  +'<div class="nl-spot-b"><button type="button" class="nl-k1" data-spot="'+esc(liveKey(v))+'">Wedstrijd bekijken</button>'
+  +(v.adres?'<a class="nl-k2" href="https://www.google.com/maps/dir/?api=1&amp;destination='+encodeURIComponent(v.adres)+'" target="_blank" rel="noopener">Route</a>':'')+'</div></section>';
+}
 function teken(){
  const naam=(()=>{try{return localStorage.getItem('vvw.account.naam')||'';}catch(e){return '';}})();
  const el=$('v_home');if(!el)return;
@@ -577,7 +606,7 @@ function teken(){
  // Leerlijn alleen voor officiële trainers en de beheerder (rol uit account.js)
  let llOk=false;try{llOk=!!localStorage.getItem('vvw.rol');}catch(e){}
  const bij=D?'Bijgewerkt '+new Date(D.bij).toLocaleString('nl-NL',{...TZ,weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
- el.innerHTML='<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(WELKOM_KORT)+'</p>'
+ el.innerHTML='<div class="nl-top">'+heldBlok(naam)+spotBlok(team)+'</div>'+'<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(WELKOM_KORT)+'</p>'
   +'<div class="hm-snel"><button type="button" data-v="gen">Training mini’s</button><button type="button" data-v="sen">Training jeugd &amp; senioren</button>'
   +'<button type="button" data-v="rot">5-1 rotaties</button><button type="button" data-v="def">Verdediging</button><button type="button" data-v="aanval">Aanval</button>'+(llOk?'<button type="button" data-v="leerlijn">Leerlijn</button>':'')+'</div>'+(llOk?'<button type="button" class="hm-llk" data-v="leerlijn">Leerlijn per niveau &#8250;</button>':'')+'</section>'
   +mijnBlok(llOk)
@@ -604,6 +633,7 @@ function teken(){
  el.querySelectorAll('.hm-favs button').forEach(b=>b.onclick=()=>{put(TEAMK,b.dataset.fav);meerP=meerU=false;teken();});
  el.querySelectorAll('.hm-meerstat').forEach(b=>b.onclick=()=>{meerStat=!meerStat;teken();});
  el.querySelectorAll('.hm-stab button').forEach(b=>b.onclick=()=>{statTab=b.dataset.s;teken();});
+ el.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>{const w=D&&D.p.find(x=>liveKey(x)===b.dataset.spot);if(w&&window.VVW_WED)window.VVW_WED.open(w);else if(w)window.open(w.url,'_blank','noopener');});
  koppelVerloop(el);
  el.querySelectorAll('.hm-seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;teken();});
  el.querySelectorAll('.hm-meer').forEach(b=>b.onclick=()=>{if(b.dataset.m==='p')meerP=!meerP;else meerU=!meerU;teken();});
