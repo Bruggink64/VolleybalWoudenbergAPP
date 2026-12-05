@@ -1,150 +1,139 @@
-/* beweging.css – beweging en micro-animaties (versie 1.3, december 2026)
-   Laatste laag na nl.css. Alleen transform en opacity (snel, ook op oudere telefoons).
-   Alles staat binnen prefers-reduced-motion:no-preference: wie "minder beweging" aan heeft, ziet een rustige app.
-   Hover-effecten alleen bij een muis (hover:hover en pointer:fine); tik-feedback bij aanraken. */
+/* beweging.css – beweging en micro-animaties (versie 1.3.1, december 2026). Hoort bij beweging.js.
+   Vloeiend gemaakt: ALLEEN transform en opacity bewegen (dat doet de grafische chip, de rest van de pagina hoeft
+   niet opnieuw getekend te worden). Geen doorlopende effecten die elk beeld opnieuw tekenen, geen blur, geen
+   bewegende schaduwen. Muis-effecten lopen via één losse laag buiten de pagina (zie beweging.js).
+   Alles binnen prefers-reduced-motion:no-preference: wie "minder beweging" aan heeft, ziet een rustige app. */
 
 @media (prefers-reduced-motion:no-preference){
 :root{--bw-snel:cubic-bezier(.2,.8,.2,1);--bw-veer:cubic-bezier(.34,1.56,.64,1)}
 
 /* ---------- binnenkomen van een tabblad ---------- */
-@keyframes bw-op{from{opacity:0;transform:translate3d(0,18px,0) scale(.985)}to{opacity:1;transform:none}}
+@keyframes bw-op{from{opacity:0;transform:translate3d(0,16px,0)}to{opacity:1;transform:none}}
 @keyframes bw-in{from{opacity:0}to{opacity:1}}
 .bw-rv{opacity:0}
-.bw-rv.bw-zien{animation:bw-op .62s var(--bw-snel) both;animation-delay:calc(var(--bw-i,0) * 55ms)}
+.bw-rv.bw-zien{animation:bw-op .55s var(--bw-snel) both;animation-delay:calc(var(--bw-i,0) * 60ms)}
+/* glazen kaart (backdrop-filter): alleen vervagen, verschuiven is daar duur */
+.nl-spot.bw-rv.bw-zien{animation-name:bw-in}
 
 /* ---------- Home: zaal en begroeting ---------- */
-@keyframes bw-zaal{from{transform:scale(1.12) translate3d(0,1.5%,0)}to{transform:scale(1.02) translate3d(0,0,0)}}
-@keyframes bw-woord{from{opacity:0;transform:translate3d(0,.55em,0) rotate(2deg);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes bw-zaal{from{transform:scale(1.14)}to{transform:scale(1.04)}}
+@keyframes bw-drijf{0%,100%{transform:scale(1.04) translate3d(0,0,0)}50%{transform:scale(1.07) translate3d(-1.2%,-.8%,0)}}
+@keyframes bw-woord{from{opacity:0;transform:translate3d(0,.5em,0)}to{opacity:1;transform:none}}
 .nl-held{background:none!important}
-.nl-held::before{content:"";position:absolute;inset:-4%;z-index:-2;background:url(img/zaal.jpg) center 35%/cover;
- transform:translate3d(var(--bw-px,0),var(--bw-py,0),0) scale(1.06);transition:transform .9s var(--bw-snel);will-change:transform}
-.bw-held-in .nl-held::before{animation:bw-zaal 2.4s var(--bw-snel) both}
-.bw-held-in .nl-groet .bw-w{display:inline-block;animation:bw-woord .8s var(--bw-snel) both;animation-delay:calc(120ms + var(--bw-j,0) * 90ms)}
-.bw-held-in .nl-datum,.bw-held-in .nl-held-p{animation:bw-in .9s ease both .5s}
-/* licht dat over de zaal strijkt */
-@keyframes bw-veeg{0%{transform:translate3d(-60%,0,0) skewX(-18deg);opacity:0}20%{opacity:.55}100%{transform:translate3d(260%,0,0) skewX(-18deg);opacity:0}}
-.nl-held .bw-glans{position:absolute;top:0;bottom:0;left:0;width:30%;z-index:-1;pointer-events:none;
- background:linear-gradient(90deg,transparent,rgba(255,226,120,.16),transparent);animation:bw-veeg 2.2s ease-out .35s both}
+.nl-held::before{content:"";position:absolute;inset:0;z-index:-2;background:url(img/zaal.jpg) center 35%/cover;
+ transform:scale(1.04);animation:bw-drijf 24s ease-in-out infinite;backface-visibility:hidden}
+.bw-held-in .nl-held::before{animation:bw-zaal 2.2s var(--bw-snel) both,bw-drijf 24s ease-in-out 2.2s infinite}
+.bw-held-in .nl-groet .bw-w{display:inline-block;animation:bw-woord .7s var(--bw-snel) both;animation-delay:calc(120ms + var(--bw-j,0) * 90ms)}
+.bw-held-in .nl-datum,.bw-held-in .nl-held-p{animation:bw-in .8s ease both .45s}
+/* licht dat één keer over de zaal strijkt */
+@keyframes bw-veeg{0%{transform:translate3d(-100%,0,0) skewX(-18deg);opacity:0}25%{opacity:1}100%{transform:translate3d(420%,0,0) skewX(-18deg);opacity:0}}
+.nl-held .bw-glans{position:absolute;top:0;bottom:0;left:0;width:26%;z-index:-1;pointer-events:none;opacity:0;
+ background:linear-gradient(90deg,transparent,rgba(255,226,120,.14),transparent);animation:bw-veeg 2s ease-out .35s both}
 
-/* uitgelichte wedstrijd: zacht gloeiende rand */
-@keyframes bw-rand{to{--bw-hoek:360deg}}
-@property --bw-hoek{syntax:'<angle>';initial-value:0deg;inherits:false}
+/* uitgelichte wedstrijd: gouden rand (stil) en een zachte gloed om ons team (alleen opacity) */
 .nl-spot::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
- background:conic-gradient(from var(--bw-hoek),transparent 0 70%,rgba(255,209,0,.85) 82%,transparent 94%);
- -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
- animation:bw-rand 6s linear infinite}
-.nl-wij{animation:bw-pols 3.2s ease-in-out infinite}
-@keyframes bw-pols{0%,100%{box-shadow:0 0 0 0 rgba(255,209,0,0)}50%{box-shadow:0 0 0 6px rgba(255,209,0,.14),0 0 26px rgba(255,209,0,.35)}}
+ background:linear-gradient(135deg,rgba(255,209,0,.75),transparent 35%,transparent 65%,rgba(255,209,0,.45));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.nl-wij{position:relative}
+.nl-wij::after{content:"";position:absolute;inset:-6px;border-radius:22px;pointer-events:none;
+ box-shadow:0 0 0 6px rgba(255,209,0,.14),0 0 26px rgba(255,209,0,.4);opacity:0;animation:bw-gloed 3.2s ease-in-out infinite}
+@keyframes bw-gloed{0%,100%{opacity:0}50%{opacity:1}}
 
-/* live: kloppende stip */
+/* live: kloppende stip (transform en opacity) */
 @keyframes bw-live{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
-.hm-livetag,.mj-live,.nl-tel.nl-live{position:relative}
-.hm-livetag::before,.mj-live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff4d4d;margin-right:5px;vertical-align:1px;box-shadow:0 0 0 0 #ff4d4d}
+.hm-livetag,.mj-live{position:relative}
+.hm-livetag::before,.mj-live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff4d4d;margin-right:5px;vertical-align:1px}
 .hm-livetag::after,.mj-live::after{content:"";position:absolute;left:0;top:50%;width:7px;height:7px;margin-top:-4px;border-radius:50%;background:#ff4d4d;animation:bw-live 1.4s ease-out infinite}
 
 /* ---------- cijfers en grafieken ---------- */
 .bw-tel{font-variant-numeric:tabular-nums}
 @keyframes bw-groei{from{transform:translateX(-50%) scaleY(0)}to{transform:translateX(-50%) scaleY(1)}}
-.bw-zien .mj-vb li i,.mj-vb.bw-zien li i{animation:bw-groei .7s var(--bw-veer) both;animation-delay:calc(var(--bw-k,0) * 60ms + 150ms)}
+.mj-vb.bw-groei li i{animation:bw-groei .65s var(--bw-veer) both;animation-delay:calc(var(--bw-k,0) * 55ms + 120ms)}
 .mj-vb li.w i{transform-origin:bottom}.mj-vb li.v i{transform-origin:top}
-.mj-bars em{transform-origin:left;animation:bw-balk .9s var(--bw-snel) both .2s}
-@keyframes bw-balk{from{transform:scaleX(0)}to{transform:none}}
 
 /* ---------- menu en vensters ---------- */
-.nl-menu{backdrop-filter:blur(0);transition:opacity .3s,backdrop-filter .3s}
-.nl-menu.on{backdrop-filter:blur(6px)}
-.nl-menu .nl-mi{opacity:0;transform:translate3d(14px,0,0);transition:opacity .35s,transform .45s var(--bw-snel)}
+.nl-menu .nl-mi{opacity:0;transform:translate3d(14px,0,0);transition:opacity .3s,transform .4s var(--bw-snel)}
 .nl-menu.on .nl-mi{opacity:1;transform:none}
 .nl-menu.on .nl-mi:nth-of-type(2){transition-delay:40ms}.nl-menu.on .nl-mi:nth-of-type(3){transition-delay:80ms}
 .nl-menu.on .nl-mi:nth-of-type(4){transition-delay:120ms}.nl-menu.on .nl-mi:nth-of-type(5){transition-delay:160ms}
-dialog[open]{animation:bw-dlg .32s var(--bw-snel)}
+dialog[open]{animation:bw-dlg .3s var(--bw-snel)}
 dialog[open]::backdrop{animation:bw-in .3s ease}
-@keyframes bw-dlg{from{opacity:0;transform:translate3d(0,22px,0) scale(.97)}to{opacity:1;transform:none}}
+@keyframes bw-dlg{from{opacity:0;transform:translate3d(0,20px,0)}to{opacity:1;transform:none}}
 
-/* ---------- schuivende markering in dock en zijbalk ---------- */
+/* ---------- schuivende markering in dock, zijbalk en keuzebalk ---------- */
 .bw-mark{position:absolute;left:0;top:0;z-index:0;border-radius:13px;pointer-events:none;background:var(--acc);
- transition:transform .5s var(--bw-veer),width .5s var(--bw-veer),height .5s var(--bw-veer),opacity .2s;opacity:0}
+ width:var(--bw-w,0);height:var(--bw-h,0);transition:transform .45s var(--bw-veer);opacity:0;will-change:transform}
 .bw-mark.aan{opacity:1}
-header .tabs button{position:relative;z-index:1}
-header .tabs.bw-m button.on{background:none!important}
-/* telefoon: zachte gloed achter het actieve icoon */
+header .tabs button,.nl-sys button{position:relative;z-index:1}
+.nl-sys{position:relative}
+header .tabs:has(>.bw-mark.aan) button.on,.nl-sys:has(>.bw-mark.aan) button[aria-current="page"]{background:none!important}
+/* tekst wordt pas donker als de markering eronder is aangekomen */
+header .tabs:has(>.bw-mark.aan) button,.nl-sys:has(>.bw-mark.aan) button{transition:color .15s,transform .18s}
+header .tabs:has(>.bw-mark.aan) button.on,.nl-sys:has(>.bw-mark.aan) button[aria-current="page"]{transition:color .15s ease .3s,transform .18s}
+.nl-sys .bw-mark{border-radius:12px;background:var(--acc)!important}
 @media (max-width:1099px),(pointer:coarse){
  header .tabs .bw-mark{background:radial-gradient(closest-side,rgba(255,209,0,.24),rgba(255,209,0,.09) 60%,transparent);border-radius:20px}
  :root[data-theme="light"] header .tabs .bw-mark{background:rgba(0,0,0,.06)}
- header .tabs button .ic{transition:transform .45s var(--bw-veer)}
+ header .tabs button .ic{transition:transform .4s var(--bw-veer)}
  header .tabs button.on .ic{transform:translate3d(0,-3px,0) scale(1.12)}
  header .tabs button:active .ic{transform:scale(.86)}
 }
-/* pc-zijbalk: de gele balk schuift mee, de tekst wordt donker */
 @media (min-width:1100px) and (pointer:fine){
- header .tabs.bw-m button.on{color:#111!important}
+ header .tabs:has(>.bw-mark.aan) button.on{color:#111!important}
 }
-.nl-sys{position:relative}.nl-sys button{position:relative;z-index:1}
-.nl-sys .bw-mark{border-radius:12px;background:var(--acc)!important}
-.nl-sys.bw-m button[aria-current="page"]{background:none!important}
 
-/* ---------- tik-feedback (telefoon en muis) ---------- */
-button,.go,.nl-k1,.nl-k2,.hm-w,.chip,[role="tab"]{transition:transform .18s var(--bw-snel),background-color .2s,border-color .2s,box-shadow .25s,color .2s}
+/* ---------- tik-feedback ---------- */
+button,.go,.nl-k1,.nl-k2,.hm-w,.chip,[role="tab"]{transition:transform .18s var(--bw-snel),background-color .2s,border-color .2s,color .2s}
 button:active,.go:active,.nl-k1:active,.nl-k2:active,.hm-w:active{transform:scale(.965)}
-.bw-golf{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.18;transform:scale(0);animation:bw-golf .55s ease-out forwards}
+.go,.nl-k1,.nl-k2,.mj-2,.stp1,.hm-snel button{position:relative;overflow:hidden}
+.bw-golf{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.18;transform:scale(0);animation:bw-golf .5s ease-out forwards}
 @keyframes bw-golf{to{transform:scale(1);opacity:0}}
 
 /* ---------- thema wisselen: cirkel vanaf je vinger ---------- */
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
-::view-transition-new(root){animation:bw-cirkel .6s var(--bw-snel)}
+::view-transition-new(root){animation:bw-cirkel .55s var(--bw-snel)}
 @keyframes bw-cirkel{from{clip-path:circle(0 at var(--bw-cx,90%) var(--bw-cy,6%))}to{clip-path:circle(var(--bw-r,150vmax) at var(--bw-cx,90%) var(--bw-cy,6%))}}
 }
 
 /* ---------- alleen met een muis: hover ---------- */
 @media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
- /* kaarten tillen op en volgen de muis met een lichtvlek */
- .card,.hm-card,.nl-spot,.dr,.mj-stats>div,.mj-vorm{transition:transform .35s var(--bw-snel),box-shadow .35s,border-color .35s}
- .bw-vlek{position:relative}
- .bw-vlek::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;
-  background:radial-gradient(380px circle at var(--bw-mx,50%) var(--bw-my,50%),rgba(255,209,0,.09),transparent 45%)}
- .bw-vlek:hover::after{opacity:1}
- .card:hover,.hm-card:hover,.dr:hover{border-color:rgba(255,209,0,.28)!important}
- #v_home .card:hover,#v_home .hm-card:hover,.mj-trs:hover,.dr:hover{transform:translate3d(0,-3px,0);box-shadow:0 18px 40px rgba(0,0,0,.35),0 0 0 1px rgba(255,209,0,.06)}
- :root[data-theme="light"] #v_home .card:hover{box-shadow:0 16px 34px rgba(0,0,0,.1)}
- .nl-spot:hover{transform:translate3d(0,-4px,0)}
- .mj-stats>div:hover{transform:translate3d(0,-3px,0);border-color:rgba(255,209,0,.3)}
- /* knoppen */
- .go:hover,.nl-k1:hover,.stp1:hover{transform:translate3d(0,-2px,0);box-shadow:0 10px 26px rgba(255,209,0,.38)!important}
- .go,.nl-k1{position:relative;overflow:hidden}
+ /* kaarten op Home tillen op; de schaduw verschijnt via een laag die alleen in doorzichtigheid verandert */
+ #v_home .card,#v_home .hm-card,.mj-trs,.mj-stats>div{transition:transform .3s var(--bw-snel),border-color .3s}
+ #v_home .card::after,#v_home .hm-card::after,.mj-trs::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  box-shadow:0 18px 40px rgba(0,0,0,.35);opacity:0;transition:opacity .3s}
+ :root[data-theme="light"] #v_home .card::after{box-shadow:0 16px 34px rgba(0,0,0,.1)}
+ #v_home .card:hover,#v_home .hm-card:hover,.mj-trs:hover,.mj-stats>div:hover{transform:translate3d(0,-3px,0)}
+ #v_home .card:hover::after,#v_home .hm-card:hover::after,.mj-trs:hover::after{opacity:1}
+ .card:hover,.hm-card:hover,.dr:hover,.mj-stats>div:hover{border-color:rgba(255,209,0,.28)!important}
+ /* knoppen: optillen en een glans-veeg (transform) */
+ .go:hover,.nl-k1:hover,.stp1:hover{transform:translate3d(0,-2px,0)}
  .go::after,.nl-k1::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;transform:skewX(-20deg) translate3d(-120%,0,0);
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);pointer-events:none}
  .go:hover::after,.nl-k1:hover::after{transition:transform .7s ease;transform:skewX(-20deg) translate3d(560%,0,0)}
- .nl-k2:hover,.mj-2:hover,.mj-klein:hover,.chip:hover{border-color:rgba(255,209,0,.45)!important;transform:translate3d(0,-1px,0)}
+ .nl-k2:hover,.mj-2:hover,.mj-klein:hover,.chip:hover{border-color:rgba(255,209,0,.45)!important}
  /* zijbalk */
  header .tabs button:not(.on):hover{color:var(--ink)!important}
- header .tabs button .ic{transition:transform .35s var(--bw-veer)}
+ header .tabs button .ic{transition:transform .3s var(--bw-veer)}
  header .tabs button:hover .ic{transform:translate3d(3px,0,0) rotate(-6deg)}
- .nl-av:hover{transform:scale(1.06);box-shadow:0 0 0 4px rgba(255,209,0,.18)}
- .nl-av{transition:transform .3s var(--bw-veer),box-shadow .3s}
+ .nl-av{transition:transform .3s var(--bw-veer)}
+ .nl-av:hover{transform:scale(1.06)}
  /* lijsten: programma, uitslagen, trainingen */
- .hm-w,.mj-open,.hm-mijn-t button,.hm-mijn-l button{position:relative;transition:background-color .25s,transform .3s var(--bw-snel)}
+ .hm-w,.hm-mijn-t button,.hm-mijn-l button{position:relative}
  .hm-w:hover,.hm-mijn-t button:hover,.hm-mijn-l button:hover{background:rgba(255,209,0,.06)!important;transform:translate3d(4px,0,0)}
  .hm-w::before{content:"";position:absolute;left:-10px;top:20%;bottom:20%;width:3px;border-radius:3px;background:var(--acc);transform:scaleY(0);transition:transform .3s var(--bw-veer)}
  .hm-w:hover::before{transform:scaleY(1)}
- .hm-stand tbody tr{transition:background-color .2s}
  .hm-stand tbody tr:hover{background:rgba(255,209,0,.07)}
- .mj-vb li:hover i{filter:brightness(1.2);transform:translateX(-50%) scaleX(1.25)}
- /* oefeningen en bladeren */
- .ex,.oef,.tm-row,.blk{transition:transform .3s var(--bw-snel),background-color .25s}
- .ex:hover,.oef:hover{transform:translate3d(0,-2px,0)}
+ .mj-vb li:hover i{filter:brightness(1.2)}
+ /* lichtvlek: één losse laag die met de muis meeschuift (beweging.js) */
+ .bw-vlek{position:fixed;left:0;top:0;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;pointer-events:none;z-index:1;
+  background:radial-gradient(closest-side,rgba(255,209,0,.08),transparent);opacity:0;transition:opacity .3s;will-change:transform}
+ .bw-vlek.aan{opacity:1}
+ :root[data-theme="light"] .bw-vlek{background:radial-gradient(closest-side,rgba(255,180,0,.12),transparent)}
 }
 
 /* zwakke telefoons: niets dat doorloopt */
-.bw-licht .nl-spot::before,.bw-licht .bw-glans{display:none}
-.bw-licht .nl-wij,.bw-licht .hm-livetag::after,.bw-licht .mj-live::after{animation:none}
-.bw-licht .nl-menu.on{backdrop-filter:none}
-.bw-licht .bw-held-in .nl-groet .bw-w{filter:none;animation-name:bw-op}
+.bw-licht .nl-held::before,.bw-licht .nl-wij::after,.bw-licht .hm-livetag::after,.bw-licht .mj-live::after{animation:none!important}
+.bw-licht .bw-glans{display:none}
 
-/* tabbladen zonder beweging blijven gewoon zichtbaar */
-@media (prefers-reduced-motion:reduce){.bw-rv{opacity:1!important}.bw-mark{display:none}}
-@media print{.bw-rv{opacity:1!important;animation:none!important}.bw-mark,.bw-golf,.bw-glans{display:none!important}}
-/* tekst wordt pas donker als de markering eronder is aangekomen (leesbaar tijdens het schuiven) */
-@media (prefers-reduced-motion:no-preference){
- header .tabs.bw-m button,.nl-sys.bw-m button{transition:color .15s,transform .18s}
- header .tabs.bw-m button.on,.nl-sys.bw-m button[aria-current="page"]{transition:color .15s ease .32s,transform .18s}
-}
+@media (prefers-reduced-motion:reduce){.bw-rv{opacity:1!important}.bw-mark,.bw-vlek{display:none}}
+@media print{.bw-rv{opacity:1!important;animation:none!important}.bw-mark,.bw-golf,.bw-glans,.bw-vlek{display:none!important}}

@@ -1,7 +1,8 @@
 {
-  "versie": "1.3",
+  "versie": "1.3.1",
   "datum": "2026-12",
   "nieuw": [
+    "Alle animaties lopen nu vloeiend: geen haperingen meer bij het wisselen van tabblad, scrollen en met de muis over Home.",
     "De app beweegt: kaarten schuiven binnen als je een onderdeel opent, cijfers tellen op en de vorm-staafjes groeien.",
     "Home: de zaal zoomt in, de begroeting verschijnt woord voor woord en op de pc beweegt de zaal mee met je muis.",
     "De markering in de onderbalk, de zijbalk en bij 5-1, Verdediging en Aanval schuift naar je keuze.",
