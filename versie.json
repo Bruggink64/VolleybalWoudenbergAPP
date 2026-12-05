@@ -1,13 +1,10 @@
 {
-  "versie": "1.3.2",
+  "versie": "1.4",
   "datum": "2026-12",
   "nieuw": [
-    "De grote zaal bovenaan Home komt nu in één vloeiende beweging in beeld bij het laden, zonder haperen.",
-    "Alle animaties lopen nu vloeiend: geen haperingen meer bij het wisselen van tabblad, scrollen en met de muis over Home.",
-    "De app beweegt: kaarten schuiven binnen als je een onderdeel opent, cijfers tellen op en de vorm-staafjes groeien.",
-    "Home: de zaal zoomt in, de begroeting verschijnt woord voor woord en op de pc beweegt de zaal mee met je muis.",
-    "De markering in de onderbalk, de zijbalk en bij 5-1, Verdediging en Aanval schuift naar je keuze.",
-    "Op de pc reageren kaarten en knoppen als je eroverheen gaat; op de telefoon geven knoppen een golf als je tikt.",
-    "Licht en donker wisselen met een cirkel vanaf waar je tikt. Staat 'minder beweging' aan op je toestel, dan blijft alles rustig."
+    "Jeugd & Senioren: 18 kant-en-klare trainingen van 90 minuten, zoals Side-out op orde, Blok en verdediging, Transitie, Kleine groep en Laatste training voor de wedstrijd. Eén tik en de training staat klaar; daarna kun je alles nog aanpassen.",
+    "De Leerlijn heeft de nieuwe stijl: een grote kop, een niveauladder om door te schuiven, leeftijd, veld en fase van leren in één oogopslag, en genummerde onderdelen.",
+    "Mini's: bovenaan staat voor trainers het doel van de leerlijn bij het gekozen level, met één tik naar de Leerlijn.",
+    "Jeugd & Senioren: deel een training als link. De andere trainer opent precies dezelfde training; de link gaat ook mee in WhatsApp."
   ]
 }

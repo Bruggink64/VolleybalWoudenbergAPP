@@ -248,16 +248,22 @@ function teken(){
  const v=$('v_leerlijn');if(!v)return;css();
  if(!N.length){v.innerHTML='<div class="ll"><h2>Leerlijn</h2><div class="card"><p>'+({laden:'De Leerlijn wordt geladen&hellip;',leeg:'De Leerlijn staat nog niet online. De beheerder zet hem klaar.',geen:'Je hebt (nog) geen toegang tot de Leerlijn. Vraag de beheerder je als officiële trainer aan te wijzen.'}[nStatus]||'De Leerlijn laden lukt nu niet. Controleer je internet en probeer het opnieuw.')+'</p></div></div>';return;}
  const n=N.find(x=>x.id===cur)||N[0];cur=n.id;
- v.innerHTML='<div class="ll">'+(vanTeam?'<button type="button" class="ll-terug noprint" data-a="mijn">&#8249; Terug naar Mijn team</button>':'')+'<h2>Leerlijn</h2><p class="note">Wat leren spelers op welk niveau? Kies een niveau. Samengevat in eigen woorden uit de Nevobo-handleiding voor technisch beleid, de Skills Matrix van Volleyball Canada en de FIVB Coaches Manual.</p>'
-  +'<div class="ll-niv" role="tablist">'+N.map(x=>'<button type="button" role="tab" data-ll="'+x.id+'" aria-selected="'+(x.id===n.id)+'" class="'+(x.id===n.id?'on':'')+'">'+esc(x.kort)+'</button>').join('')+'</div>'
-  +'<h2>'+esc(n.naam)+'</h2><div class="ll-kop"><span>'+esc(n.lft)+'</span><span>'+esc(n.veld)+'</span><span title="Fase van leren">Fase: '+FASE[n.fase]+'</span></div>'
-  +'<p><b>Hoofddoel:</b> '+esc(n.doel)+'</p>'
-  +'<div class="ll-g">'+n.g.map(([t,a])=>'<section><h3>'+esc(t)+'</h3><ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>').join('')+'</div>'
-  +(n.tips&&n.tips.length?'<h3>Tips voor de trainer</h3><ul>'+n.tips.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')
-  +'<div class="ll-knop noprint"><button type="button" data-a="oef">'+(n.mini?'Mini-oefeningen level '+n.mini:'Trainingen jeugd & senioren')+'</button></div>'
-  +volgHtml(n)
-  +'<h3>Oefeningen meetbaar maken</h3><p class="note">Spelers leren meer als ze weten hoe goed het gaat. Kies bij een oefening één manier om te meten:</p><ul>'+MEET.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'
-  +'<p class="note">Spelecht trainen (FIVB, USA Volleyball): met een net, een tegenstander en de volgorde van het spel (pass, set, aanval) leren spelers het meest voor de wedstrijd. Afwisselend oefenen werkt beter dan steeds hetzelfde herhalen. Bij Jeugd &amp; Senioren staat bij zulke oefeningen het label "spelecht".</p></div>';
+ const ni=N.indexOf(n),fi='abcd'.indexOf(n.fase);
+ const veld=String(n.veld||'').replace(/^Veld\s*/i,'');
+ v.innerHTML='<div class="ll">'+(vanTeam?'<button type="button" class="ll-terug noprint" data-a="mijn">&#8249; Terug naar Mijn team</button>':'')
+  +'<div class="ll-held"><div class="ll-lbl">Leerlijn &middot; niveau '+(ni+1)+' van '+N.length+'</div><h2 class="ll-tt">Wat leren spelers op<br><em>'+esc(n.naam)+'?</em></h2>'
+  +'<p class="note">Kies een niveau. Samengevat in eigen woorden uit de Nevobo-handleiding voor technisch beleid, de Skills Matrix van Volleyball Canada en de FIVB Coaches Manual.</p></div>'
+  +'<div class="ll-niv" role="tablist" aria-label="Niveau">'+N.map((x,i)=>'<button type="button" role="tab" data-ll="'+x.id+'" aria-selected="'+(x.id===n.id)+'" class="'+(x.id===n.id?'on':i<ni?'af':'')+'"><b>'+String(i+1).padStart(2,'0')+'</b>'+esc(x.kort)+'</button>').join('')+'</div>'
+  +'<div class="ll-stats"><div class="ll-st"><span>Leeftijd</span><b>'+esc(n.lft)+'</b></div><div class="ll-st"><span>Veld</span><b>'+esc(veld)+'</b></div>'
+  +'<div class="ll-st" title="Fase van leren"><span>Fase van leren</span><b>'+FASE[n.fase]+'</b><i class="ll-fase" aria-hidden="true">'+[0,1,2,3].map(i=>'<u'+(i<=fi?' class="on"':'')+'></u>').join('')+'</i></div></div>'
+  +'<div class="ll-doel"><span>Hoofddoel</span><p>'+esc(n.doel)+'</p></div>'
+  +'<div class="ll-g">'+n.g.map(([t,a],i)=>'<section><div class="ll-gh"><b>'+String(i+1).padStart(2,'0')+'</b><h3>'+esc(t)+'</h3></div><ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>').join('')+'</div>'
+  +'<div class="ll-duo">'+(n.tips&&n.tips.length?'<section class="ll-blok ll-tips"><h3>Tips voor de trainer</h3><ul>'+n.tips.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'
+  +'<div class="ll-knop noprint"><button type="button" data-a="oef">'+(n.mini?'Mini-oefeningen level '+n.mini:'Trainingen jeugd & senioren')+' &rsaquo;</button></div></section>':'<div class="ll-knop noprint"><button type="button" data-a="oef">'+(n.mini?'Mini-oefeningen level '+n.mini:'Trainingen jeugd & senioren')+' &rsaquo;</button></div>')
+  +'<section class="ll-blok"><h3>Oefeningen meetbaar maken</h3><p class="note">Spelers leren meer als ze weten hoe goed het gaat. Kies bij een oefening één manier om te meten:</p><ol class="ll-meet">'+MEET.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'
+  +'<p class="note">Spelecht trainen (FIVB, USA Volleyball): met een net, een tegenstander en de volgorde van het spel (pass, set, aanval) leren spelers het meest voor de wedstrijd. Afwisselend oefenen werkt beter dan steeds hetzelfde herhalen. Bij Jeugd &amp; Senioren staat bij zulke oefeningen het label "spelecht".</p></section></div>'
+  +'<section class="ll-blok ll-volg">'+volgHtml(n)+'</section></div>';
+ const on=v.querySelector('.ll-niv .on');if(on&&on.parentNode.scrollWidth>on.parentNode.clientWidth)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.clientWidth/2+on.offsetWidth/2;
  v.querySelectorAll('[data-ll]').forEach(b=>b.onclick=()=>{cur=b.dataset.ll;edit=null;vulOpen=false;voor=null;teken();});
  if(v.querySelector('[data-a="mijn"]'))v.querySelector('[data-a="mijn"]').onclick=()=>{vanTeam=false;edit=null;vulOpen=false;voor=null;setView('mijn');scrollTo(0,0);};
  koppel(v,n);
@@ -308,6 +314,17 @@ window.vvwLeerlijn={
  rijen:id=>{const n=N.find(x=>x.id===id);return n?rijen(n):[];},
  sleutel
 };
+// Mini's: kaartje boven de training met het hoofddoel van de leerlijn bij het gekozen level (alleen voor trainers)
+function miniKaart(){const m=document.querySelector('#v_gen main'),o=$('g_ll');
+ let lvl=0;try{lvl=S.lvl;}catch(e){}
+ const n=magIk()&&N.find(x=>x.mini===lvl);
+ if(!m||!n){if(o)o.remove();return;}
+ const h='<span class="ll-mk-l">Leerlijn &middot; level '+lvl+'</span><b>'+esc(n.doel)+'</b><span class="ll-mk-a">Bekijk wat ze leren &rsaquo;</span>';
+ let b=o;if(!b){b=document.createElement('button');b.type='button';b.id='g_ll';b.className='ll-mk noprint';b.onclick=()=>{const x=N.find(y=>y.id===b.dataset.niv);window.vvwLeerlijn.open({niv:x&&x.id});};
+  const sb=m.querySelector('.startbar');m.insertBefore(b,sb?sb.nextSibling:m.firstChild);}
+ if(b.dataset.niv!==n.id){b.dataset.niv=n.id;b.innerHTML=h;}}
+(function(){const o=window.setView;if(typeof o!=='function')return;window.setView=function(v){const r=o.apply(this,arguments);if(v==='gen')setTimeout(miniKaart,0);return r;};})();
+document.addEventListener('click',e=>{if(e.composedPath().some(x=>x.id==='lv'))setTimeout(miniKaart,0);});
 // na inloggen, uitloggen of een nieuwe rol: Home en (als die openstaat) de Leerlijn opnieuw tekenen
-window.leerlijnRol=function(){try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}try{if(window.mijnVerversen)mijnVerversen();}catch(e){}if(zichtbaar)window.leerlijnView(true);};
+window.leerlijnRol=function(){try{miniKaart();}catch(e){}try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}try{if(window.mijnVerversen)mijnVerversen();}catch(e){}if(zichtbaar)window.leerlijnView(true);};
 })();
