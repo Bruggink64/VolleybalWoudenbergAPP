@@ -89,7 +89,7 @@ function css(){
  +'.mj .mj-niet{display:flex;flex-wrap:wrap;gap:6px}.mj .mj-niet span{border:1px dashed var(--line);border-radius:999px;padding:3px 10px;font-size:13px}'
  +'.mj .mj-tr .mj-wa{color:#15803d;font-weight:700}'
  +'.mj .mj-tg-kop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:10px 0 4px}.mj .mj-tg-kop h3{margin:2px 0 0;font:800 19px var(--disp)}.mj .mj-tg-kop small{color:var(--mut);font-size:13px}'
- +'.mj .mj-tg-vorm{display:flex;gap:4px;margin:0 0 6px}.mj .mj-tg-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}'
+ +'.mj .mj-tg-vorm{display:flex;align-items:center;gap:4px;margin:0 0 6px}.mj .mj-tg-vorm small{color:var(--mut);font-size:12px;margin-left:6px}.mj .mj-tg-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}'
  +'.mj .mj-tg-l li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--card)}.mj .mj-tg-l li>span{min-width:0;flex:1}.mj .mj-tg-l small{display:block;color:var(--mut);font-size:12.5px}'
  +'.mj .mj-tg-c{flex:none;font-style:normal;font:800 14px var(--disp);border-radius:7px;padding:3px 8px;min-width:40px;text-align:center}.mj .mj-tg-c.w{background:#bbf7d0;color:#14532d}.mj .mj-tg-c.v{background:#fecaca;color:#7f1d1d}.mj .mj-tg-c.g{background:var(--chip)}'
  +'.mj .mj-ons{font-style:normal;font-size:11.5px;background:var(--acc);color:#1d1d1b;border-radius:999px;padding:0 7px;margin-left:4px}'
@@ -240,7 +240,7 @@ function tegHtml(t){
   else if(!z)h+='<p class="note">'+(I.fout?'De stand kon niet worden geladen (geen internet?).':'De tegenstander staat (nog) niet in de stand van deze poule.')+'</p>';
   if(z&&z.res.length){
    const L=z.res.slice(-5).reverse();
-   h+='<h3>Vorm: laatste '+L.length+'</h3><div class="mj-tg-vorm">'+HM.bolL(vormS)+'</div><ul class="mj-tg-l">'+L.map(r=>{const tg=A.T[r.teg],ons=tg&&HM.isW(tg.naam);
+   h+='<h3>Vorm: laatste '+L.length+'</h3><div class="mj-tg-vorm">'+HM.bolL(vormS)+'<small>oudste links, nieuwste rechts</small></div><ul class="mj-tg-l">'+L.map(r=>{const tg=A.T[r.teg],ons=tg&&HM.isW(tg.naam);
     return '<li><i class="mj-tg-c '+(r.u==='W'?'w':r.u==='V'?'v':'g')+'">'+r.a+'-'+r.b+'</i><span><b>'+(r.u==='W'?'Won van ':r.u==='V'?'Verloor van ':'Gelijk tegen ')+esc(kortNaam(tg?tg.naam:'?'))+'</b>'+(tg?' <span class="hm-r">#'+tg.pos+'</span>':'')+(ons?' <em class="mj-ons">ons team</em>':'')
      +'<small>'+esc(new Date(r.t).toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short'}))+(r.sets.length?' · '+esc(r.sets.join(', ')):'')+'</small></span></li>';}).join('')+'</ul>';
    // sets
