@@ -16,15 +16,18 @@
 .nl-spot.bw-rv.bw-zien{animation-name:bw-in}
 
 /* ---------- Home: zaal en begroeting ---------- */
-@keyframes bw-zaal{from{transform:scale(1.14)}to{transform:scale(1.04)}}
+@keyframes bw-zaal{from{transform:scale(1.14);opacity:0}30%{opacity:1}to{transform:scale(1.04);opacity:1}}
 @keyframes bw-drijf{0%,100%{transform:scale(1.04) translate3d(0,0,0)}50%{transform:scale(1.07) translate3d(-1.2%,-.8%,0)}}
 @keyframes bw-woord{from{opacity:0;transform:translate3d(0,.5em,0)}to{opacity:1;transform:none}}
+/* De zaal start pas als de foto klaar is (beweging.js zet dan .bw-in); tot dan onzichtbaar, zodat er niets verspringt.
+   Eén vaste lijst animaties op hetzelfde element (geen wissel van animatie halverwege = geen sprong). */
 .nl-held{background:none!important}
 .nl-held::before{content:"";position:absolute;inset:0;z-index:-2;background:url(img/zaal.jpg) center 35%/cover;
- transform:scale(1.04);animation:bw-drijf 24s ease-in-out infinite;backface-visibility:hidden}
-.bw-held-in .nl-held::before{animation:bw-zaal 2.2s var(--bw-snel) both,bw-drijf 24s ease-in-out 2.2s infinite}
-.bw-held-in .nl-groet .bw-w{display:inline-block;animation:bw-woord .7s var(--bw-snel) both;animation-delay:calc(120ms + var(--bw-j,0) * 90ms)}
-.bw-held-in .nl-datum,.bw-held-in .nl-held-p{animation:bw-in .8s ease both .45s}
+ transform:scale(1.04);backface-visibility:hidden}
+.bw-js .nl-held:not(.bw-in)::before,.bw-js .nl-held:not(.bw-in) .nl-groet,.bw-js .nl-held:not(.bw-in) .nl-datum,.bw-js .nl-held:not(.bw-in) .nl-held-p{opacity:0}
+.nl-held.bw-in::before{opacity:1;animation:bw-zaal 2.2s var(--bw-snel) both,bw-drijf 24s ease-in-out 2.2s infinite}
+.nl-held.bw-in .nl-groet .bw-w{display:inline-block;animation:bw-woord .7s var(--bw-snel) both;animation-delay:calc(120ms + var(--bw-j,0) * 90ms)}
+.nl-held.bw-in .nl-datum,.nl-held.bw-in .nl-held-p{animation:bw-in .8s ease both .45s}
 /* licht dat één keer over de zaal strijkt */
 @keyframes bw-veeg{0%{transform:translate3d(-100%,0,0) skewX(-18deg);opacity:0}25%{opacity:1}100%{transform:translate3d(420%,0,0) skewX(-18deg);opacity:0}}
 .nl-held .bw-glans{position:absolute;top:0;bottom:0;left:0;width:26%;z-index:-1;pointer-events:none;opacity:0;
@@ -132,7 +135,8 @@ button:active,.go:active,.nl-k1:active,.nl-k2:active,.hm-w:active{transform:scal
 }
 
 /* zwakke telefoons: niets dat doorloopt */
-.bw-licht .nl-held::before,.bw-licht .nl-wij::after,.bw-licht .hm-livetag::after,.bw-licht .mj-live::after{animation:none!important}
+.bw-licht .nl-held::before{animation:bw-in .4s ease both!important}
+.bw-licht .nl-wij::after,.bw-licht .hm-livetag::after,.bw-licht .mj-live::after{animation:none!important}
 .bw-licht .bw-glans{display:none}
 
 @media (prefers-reduced-motion:reduce){.bw-rv{opacity:1!important}.bw-mark,.bw-vlek{display:none}}
