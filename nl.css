@@ -347,3 +347,94 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
 .klaar-k.on small::before{content:"\2713  Gekozen \00b7  "}
 .klaar-k:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (hover:hover){.klaar-k:hover{border-color:var(--acc);transform:translateY(-2px)}}
+
+/* ================= Systeem: 5-1 rotaties en verdediging (1.5) ================= */
+#rotBtns,#dBtns{display:grid!important;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#dBtns{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:700px){#rotBtns{grid-template-columns:repeat(6,minmax(0,1fr))}#dBtns{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+#rotBtns button,#dBtns button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:var(--nl-s2);color:var(--ink);min-width:0;transition:transform .2s,border-color .2s,background .2s}
+#rotBtns small{font:700 10.5px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+#rotBtns b{font:800 34px/.9 var(--nl-d)}
+#rotBtns span,#dBtns span{font:600 12.5px/1.25 Inter,system-ui,sans-serif;color:var(--mut)}
+#dBtns b{font:800 18px/1.05 var(--nl-d);text-transform:uppercase}
+#rotBtns button.on,#dBtns button.on{background:var(--acc,#ffd100)!important;border-color:transparent;color:#111!important;box-shadow:var(--nl-glow)}
+#rotBtns button.on small,#rotBtns button.on span,#dBtns button.on span{color:#3a3000}
+#rotBtns button:focus-visible,#dBtns button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (hover:hover){#rotBtns button:not(.on):hover,#dBtns button:not(.on):hover{border-color:var(--acc);transform:translateY(-2px)}}
+/* soort verdediging: schuifschakelaar */
+.fmode{display:flex!important;gap:4px;padding:4px;border-radius:16px;background:var(--nl-s2);border:1px solid var(--line)}
+.fmode button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;text-align:center;padding:10px 8px;border-radius:12px;font:700 14px/1.2 Inter,system-ui,sans-serif;color:var(--mut)}
+.fmode button.on{background:var(--card)!important;color:var(--ink)!important;border:0!important;box-shadow:0 2px 10px rgba(0,0,0,.25),inset 0 0 0 1px var(--acc)}
+.fmode button:focus-visible{outline:2px solid var(--acc)}
+/* fase: label + tekst */
+.ffase{margin:12px 0 6px}
+.ffase b{display:block;font:600 15px/1.4 Inter,system-ui,sans-serif}
+.ffase i{display:block;font:800 13px/1 var(--nl-d);font-style:normal;text-transform:uppercase;letter-spacing:.6px;color:var(--link);margin-bottom:4px}
+/* fasestappen als tijdlijn */
+.fstap{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;counter-reset:f}
+.fstap button{all:unset;box-sizing:border-box;cursor:pointer;position:relative;padding:12px 8px 8px;text-align:center;font:600 13px/1.25 Inter,system-ui,sans-serif;color:var(--mut);border-radius:12px}
+.fstap button::before{content:"";position:absolute;left:4px;right:4px;top:0;height:4px;border-radius:9px;background:var(--line);transition:background .25s}
+.fstap button.on{color:var(--ink)}.fstap button.on::before{background:var(--acc)}
+.fstap button:focus-visible{outline:2px solid var(--acc)}
+@media (hover:hover){.fstap button:hover{color:var(--ink)}}
+/* afspelen / opnieuw */
+.fbed{display:flex!important;gap:8px}
+.fbed button{flex:1;border-radius:14px!important;min-height:46px;font-weight:700!important;background:var(--nl-s2)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+#rotPlay.on,#dPlayBtn.on{background:var(--nl-s2)!important;color:var(--ink)!important}
+#rotTitle,#dTitle{font:800 24px/1.05 var(--nl-d)!important;text-transform:uppercase}
+input#rotSlider,input#dSlider{accent-color:var(--acc)}
+
+/* ================= Oefeningkaarten (1.5) ================= */
+.dr{transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s}
+:root[data-theme="dark"] .dr,:root:not([data-theme]) .dr{background:radial-gradient(120% 90% at 0% 0%,rgba(255,209,0,.07),transparent 55%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012)),var(--card)!important}
+.dr.closed{grid-template-columns:116px 1fr!important;gap:6px 14px!important;padding:12px!important}
+.dr.closed .thumb{width:116px!important;padding:5px;background:radial-gradient(circle at 50% 30%,#2a3a5c,#0f1522 75%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 8px 18px rgba(0,0,0,.35)}
+.dr.closed .thumb svg{border-radius:10px!important;max-height:132px!important}
+.dr h3{font:800 21px/1.02 var(--nl-d)!important;text-transform:uppercase;letter-spacing:.2px}
+.dr.closed h3{font-size:20px!important}
+.dr .meta{gap:5px!important}
+.dr .meta .chip{font:600 11.5px/1 Inter,system-ui,sans-serif!important;padding:6px 9px!important;background:transparent!important;border:1px solid var(--line)!important;color:var(--mut)!important}
+.dr .meta .chip:first-child{border-color:rgba(255,209,0,.45)!important;color:var(--ink)!important;background:rgba(255,209,0,.08)!important}
+.dr .owexp{background:rgba(255,209,0,.1)!important;border-radius:99px!important;padding:7px 12px!important;margin-top:2px;font-weight:700!important}
+:root[data-theme="light"] .dr .owexp{background:rgba(0,0,0,.05)!important}
+:root[data-theme="light"] .dr .meta .chip:first-child{border-color:rgba(0,0,0,.25)!important;background:rgba(0,0,0,.04)!important}
+:root[data-theme="light"] .dr.closed .thumb{background:#e9edf4;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+@media (hover:hover){.dr.closed:hover{transform:translateY(-3px);border-color:rgba(255,209,0,.45)!important;box-shadow:0 14px 30px rgba(0,0,0,.35)}}
+/* tijdlijn: blokkop met lijn */
+.blk .bh h2{font-size:26px!important}
+.blk .bh{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:10px}
+
+/* ================= Hele app: één uitstraling (1.5) =================
+   Lage specificiteit (:where) zodat eigen stijlen van onderdelen blijven winnen. */
+/* achtergrond: zaallicht van boven en een vage veldlijn */
+:root[data-theme="dark"] body,:root:not([data-theme]) body{background:
+ radial-gradient(1100px 520px at 70% -120px,rgba(255,209,0,.11),transparent 70%),
+ radial-gradient(800px 600px at -10% 30%,rgba(31,111,168,.12),transparent 70%),
+ linear-gradient(180deg,#0b0c0f 0%,#08090b 100%) fixed;background-color:#0a0b0d}
+:root[data-theme="light"] body{background:radial-gradient(1100px 520px at 70% -120px,rgba(255,209,0,.18),transparent 70%),#f3f3ef fixed}
+::selection{background:rgba(255,209,0,.35)}
+/* kaarten: lichtrand bovenaan en zachte diepte */
+:where(.card,.hm-card,.ll-blok,.ll-st){position:relative}
+:root[data-theme="dark"] :where(.card,.hm-card),:root:not([data-theme]) :where(.card,.hm-card){box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 40px -18px rgba(0,0,0,.6)}
+:where(.card,.dr){border-radius:22px!important}
+/* gewone knoppen (zonder eigen klasse) overal gelijk */
+:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_leerlijn,dialog,aside) button:where(:not([class])),
+:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_leerlijn,dialog,aside) button.quiet{
+ border-radius:14px;border:1px solid var(--line);background:var(--nl-s2);color:var(--ink);font-weight:600;min-height:42px;transition:border-color .2s,transform .15s,background .2s}
+@media (hover:hover){:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_leerlijn,dialog,aside) button:where(:not([class])):hover{border-color:var(--acc)}}
+:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_leerlijn,dialog,aside) button:where(:not([class])):active{transform:scale(.97)}
+/* aan/uit-knoppen: altijd geel gevuld, nooit alleen gele letters */
+:where(.row,.seg) > button.on,#dZones.on{background:var(--acc)!important;color:#111!important;border-color:transparent!important}
+/* invoervelden en keuzelijsten */
+select,input[type=text],input[type=search],input[type=email],input[type=number],textarea{border-radius:14px!important;min-height:44px;padding-left:12px;transition:border-color .2s,box-shadow .2s}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--acc)!important;box-shadow:0 0 0 3px rgba(255,209,0,.22)}
+input[type=range]{accent-color:var(--acc)}
+input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
+label.t{font:700 12px Inter,system-ui,sans-serif!important;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+/* paginakop op de telefoon: geel streepje onder de titel */
+@media (max-width:1099px){header:not(.kop-home) h1{position:relative;padding-bottom:6px;font-size:30px!important}
+ header:not(.kop-home) h1::after{content:"";position:absolute;left:0;bottom:0;width:34px;height:4px;border-radius:9px;background:var(--acc)}}
+/* tekst: rustiger notities, koppen in kaarten in scorebordletters */
+.card>h2,.card>h3,.card h2:first-child{font-family:var(--nl-d)!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.2px}
+/* dunne schuifbalken op de pc */
+@media (pointer:fine){*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}}
