@@ -10,10 +10,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffd100">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="VV Woudenberg">
+<meta name="apple-mobile-web-app-title" content="Woudenberg">
 <meta name="description" content="Trainingen, oefeningen en wedstrijden voor de trainers van Volleybalvereniging Woudenberg.">
 <!-- voorbeeld bij delen in WhatsApp en andere apps -->
-<meta property="og:title" content="Volleybalvereniging Woudenberg: trainers">
+<meta property="og:title" content="Volleybalvereniging Woudenberg">
 <meta property="og:description" content="Trainingen maken, oefeningen met animaties, wedstrijden en live standen.">
 <meta property="og:image" content="https://bruggink64.github.io/VolleybalWoudenbergAPP/icon-512.png">
 <meta property="og:type" content="website">
@@ -29,7 +29,7 @@
  if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);})();
 </script>
 <style>
-:root{--bg:#eef1f6;--card:#fff;--ink:#0b1b33;--mut:#55637c;--line:#d8deea;--acc:#ffd100;--navy:#1d1d1b;--navy2:#0b2b4f;--blue:#0089fe;--court:#3b97d6;--a:#1d4ed8;--b:#059669;--ball:#f59e0b;--chip:#edf1f7;--link:#006fd1;--rail:#1d1d1b;
+:root{--bg:#eef1f6;--card:#fff;--ink:#0b1b33;--mut:#55637c;--line:#d8deea;--acc:#ffd100;--navy:#1d1d1b;--navy2:#0b2b4f;--blue:#0072d6;--court:#3b97d6;--a:#1d4ed8;--b:#059669;--ball:#f59e0b;--chip:#edf1f7;--link:#0066c4;--rail:#1d1d1b;
 --disp:Poppins,"Century Gothic","Avenir Next","Segoe UI",system-ui,sans-serif;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#06101f;--card:#0d1d33;--ink:#e8eefb;--mut:#9fb0cc;--line:#213654;--court:#1f6fa8;--a:#60a5fa;--b:#34d399;--chip:#142845;--link:#7cc4ff;--rail:#ffd100}}
@@ -243,7 +243,7 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
  zet(lees());hd.appendChild(w);})();
 </script>
 <div class="net" aria-hidden="true"></div>
-<div id="v_home" style="display:none"></div>
+<div id="v_home" role="main" style="display:none"></div>
 <div class="wrap" id="v_gen">
 <aside class="card noprint">
  <p class="note" style="margin:0 0 12px">Een minitraining duurt 60 minuten.</p>
@@ -273,18 +273,18 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
 </main>
 </div>
 <div class="wrap" id="v_sen" style="display:none"></div>
-<div class="wrap2" id="v_rot" style="display:none">
+<div class="wrap2" id="v_rot" role="main" style="display:none">
  <div class="card">
   <div class="row" id="rotBtns"></div>
   <div id="rotSvg" style="margin-top:10px"></div>
   <p><b id="rotPhase"></b></p>
-  <input type="range" id="rotSlider" min="0" max="3.99" step="0.02" value="0">
+  <input type="range" id="rotSlider" aria-label="Tijdlijn van de rotatie" min="0" max="3.99" step="0.02" value="0">
   <div class="row" style="margin-top:8px"><button onclick="scrubRot(0.1)">1. Service</button><button onclick="scrubRot(1.1)">2. Pass naar SV</button><button onclick="scrubRot(2.1)">3. Set-up en aanloop</button></div>
   <div class="row" style="margin-top:8px"><button id="rotPlay" class="on" onclick="toggleRot()">Pauzeer</button><button onclick="restartRot()">Opnieuw</button></div>
  </div>
  <div class="card"><h2 id="rotTitle" style="margin-top:0;font-size:17px"></h2><p id="rotSummary"></p><div id="rotRoles"></div></div>
 </div>
-<div class="wrap2" id="v_def" style="display:none">
+<div class="wrap2" id="v_def" role="main" style="display:none">
  <div class="card" style="grid-column:1/-1">
   <div class="row"><button id="dm_f" class="on" onclick="setDefMode('field_defense')">Blok en veldverdediging</button><button id="dm_c" onclick="setDefMode('attack_coverage')">Eigen blokdekking (2-3 cup)</button></div>
   <div class="row" id="dBtns" style="margin-top:8px"></div>
@@ -292,7 +292,7 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
  <div class="card">
   <div id="dSvg"></div>
   <p><b id="dPhase"></b></p>
-  <input type="range" id="dSlider" min="0" max="2.99" step="0.02" value="0">
+  <input type="range" id="dSlider" aria-label="Tijdlijn van de verdediging" min="0" max="2.99" step="0.02" value="0">
   <div class="row" style="margin-top:8px"><button onclick="scrubDef(0.15)">1. Pass</button><button onclick="scrubDef(1.45)">2. Set en verplaatsen</button><button onclick="scrubDef(2.35)">3. Blok</button></div>
   <div class="row" style="margin-top:8px"><button id="dPlayBtn" class="on" onclick="toggleDef()">Pauzeer</button><button onclick="restartDef()">Opnieuw</button></div>
  </div>
@@ -303,9 +303,9 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
   <div class="plan" id="dCard"></div><div id="dAll"></div>
  </div>
 </div>
-<div class="wrap2 av" id="v_aanval" style="display:none"></div>
-<div class="wrap2" id="v_leerlijn" style="display:none"></div>
-<div id="v_mijn" style="display:none"></div>
+<div class="wrap2 av" id="v_aanval" role="main" style="display:none"></div>
+<div class="wrap2" id="v_leerlijn" role="main" style="display:none"></div>
+<div id="v_mijn" role="main" style="display:none"></div>
 <dialog id="pick"><div class="pkh"><h2>Kies een oefening <button onclick="pickClose()">Sluiten</button></h2><div class="row"><input type="search" id="pq" placeholder="Zoek op woord, bijv. bal of onderhands" oninput="pickList()" aria-label="Zoek op woord" autocomplete="off"><select id="pl" onchange="pickList()" aria-label="Leerlijn"></select></div></div><div id="plist"></div></dialog>
 <div id="hall" role="dialog" aria-label="Zaalweergave">
  <div class="hbar"><span id="hallTop"></span><b id="hallClock" title="Tijd sinds de start">0:00</b><button onclick="hallReset()">Klok op nul</button><button onclick="hallClose()">Sluiten</button></div>

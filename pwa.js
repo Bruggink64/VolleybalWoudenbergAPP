@@ -52,7 +52,7 @@ function blok(){
  if(!losseApp()&&!weg&&(prompt||iPhone)){
   h+='<div class="vvw-pwa"><div><b>Zet de app op je beginscherm</b><span>'+(prompt?'Dan opent hij als een gewone app met een eigen icoon, en werkt hij ook zonder internet in de zaal.'
    :'Tik onderin Safari op <b>Deel</b> (vierkantje met pijl omhoog) en kies <b>Zet op beginscherm</b>. Dan opent hij als een gewone app en werkt hij ook zonder internet in de zaal.')+'</span></div>'
-   +(prompt?'<button type="button" data-p="in" class="vvw-pwa-ok">Zet op beginscherm</button>':'')+'<button type="button" data-p="weg" aria-label="Niet meer tonen">Niet nu</button></div>';
+   +(prompt?'<button type="button" data-p="in" class="vvw-pwa-ok">Zet op beginscherm</button>':'')+'<button type="button" data-p="weg" title="Niet meer tonen">Niet nu</button></div>';
  }
  h+='<p class="note vvw-versie">Versie '+esc(V?V.versie:'1.0')+' · <button type="button" data-p="nieuw" class="linkbtn">Wat is nieuw</button></p>';
  return h;
