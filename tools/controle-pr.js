@@ -122,6 +122,8 @@ async function handelingen(b,url){
  if(axe)await stap('toegankelijkheid (WCAG A en AA) op alle tabbladen',async()=>{const fouten=[];
   for(const v of ['home','gen','sen','rot','def','aanval','leerlijn','mijn']){
    await p.evaluate(v=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());setView(v);},v);await p.waitForTimeout(400);
+   // wachten tot de binnenkomst-animaties (beweging.js) klaar zijn: axe meet het contrast van de rustige pagina, niet van halfdoorzichtige kaarten
+   await p.waitForFunction(()=>!document.getAnimations||document.getAnimations().every(a=>a.playState!=='running'||a.effect.getComputedTiming().iterations===Infinity),null,{timeout:4000}).catch(()=>{});
    if(!await p.evaluate(()=>!!window.axe))await p.evaluate(axe);
    const r=await p.evaluate(async v=>(await axe.run('#v_'+v+', header, nav',{runOnly:['wcag2a','wcag2aa']})).violations.map(x=>x.id+' ('+x.nodes.length+')'),v);
    r.forEach(x=>fouten.push(v+': '+x));}
