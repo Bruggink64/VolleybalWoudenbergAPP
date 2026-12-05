@@ -258,8 +258,9 @@ function tegHtml(t){
   h+='<h3>Eerder tegen '+esc(kortNaam(opp))+'</h3>';
   if(!U.length)h+='<p class="mj-geen">Dit seizoen nog niet tegen elkaar gespeeld.</p>';
   else h+='<ul class="mj-tg-l mj-tg-u">'+U.map(u=>{const wij=HM.isW(u.a),a=wij?u.sa:u.sb,b=wij?u.sb:u.sa,c=a>b?'w':a<b?'v':'g';
-   const sets=String(u.sets||'').split(/,\s*/).filter(Boolean).map(x=>{const m=/(\d+)\s*-\s*(\d+)/.exec(x);return m?(wij?m[1]+'-'+m[2]:m[2]+'-'+m[1]):x;});
-   return '<li><i class="mj-tg-c '+c+'">'+a+'-'+b+'</i><span><b>'+(c==='w'?'Gewonnen':c==='v'?'Verloren':'Gelijk')+(wij?' (thuis)':' (uit)')+'</b> '+HM.bekerTag(u)
+   // setstanden zoals bij de uitslag (eerstgenoemde team eerst), net als de set-blokjes van het puntenverloop
+   const sets=String(u.sets||'').split(/,\s*/).filter(Boolean);
+   return '<li><i class="mj-tg-c '+c+'" title="'+(c==='w'?'Gewonnen':c==='v'?'Verloren':'Gelijk')+'">'+a+'-'+b+'</i><span><b>'+esc(kortNaam(u.a))+' – '+esc(kortNaam(u.b))+' '+u.sa+'-'+u.sb+'</b> '+HM.bekerTag(u)
     +'<small>'+esc(new Date(u.t).toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',weekday:'short',day:'numeric',month:'short'}))+(sets.length?' · '+esc(sets.join(', ')):'')+'</small>'
     +(HM.uitslagVerloop?'<span class="mj-tg-uv">'+HM.uitslagVerloop(u)+'</span>':'')+'</span></li>';}).join('')+'</ul>';
  }
