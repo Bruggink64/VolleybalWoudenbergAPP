@@ -84,7 +84,7 @@ function eigenAa(o){const a=o.aandacht||[];if(!o.van||!a.length)return a;const d
 function senObj(o){const p=o.p||[],geenTek=!p.some(q=>!isMat(q)),need=Math.max(1,p.filter(q=>!isTrainer(q)&&!isMat(q)).length);
  let bal=(o.bal||[]).length===6?o.bal.map(v=>v.slice()):pad5(o.bal);if(!bal.length){const f=p.find(q=>!isMat(q));const v=f?f[2][0]:[280,500];bal=[v,v,v,v,v];}
  return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],th:Array.isArray(o.th)?o.th.slice():[],min:o.min,opzet:o.opzet||'',doel:'',stappen:o.stappen||[],aandacht:eigenAa(o),variatie:'',geenTek,
-  p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,tx:Array.isArray(o.tx)?o.tx.map(v=>v.slice()):undefined,eigen:!o.club,club:!!o.club,door_naam:o.door_naam||'',vast:!o.door};}
+  p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,tx:Array.isArray(o.tx)?o.tx.map(v=>v.slice()):undefined,dna:o.door&&o.dna>=1&&o.dna<=5?o.dna:undefined,eigen:!o.club,club:!!o.club,door_naam:o.door_naam||'',vast:!o.door};}
 // clubbibliotheek: door de beheerder goedgekeurde oefeningen van andere trainers (id c + 5 tekens), kopie in localStorage 'vvw.club'
 const CKEY='vvw.club';
 const getClub=()=>{try{const v=JSON.parse(localStorage.getItem(CKEY)||'[]');return Array.isArray(v)?v.filter(o=>o&&/^c[0-9a-z]{5}$/.test(o.id)):[];}catch(e){return [];}};
@@ -156,6 +156,9 @@ dialog#eigDlg.simpel{width:min(640px,96vw)}
 #eigDlg .egclub .egok{background:#1d1d1b;color:var(--acc);border:0;border-radius:10px;font-weight:800;padding:9px 14px}
 #eigDlg .egclub input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 dialog#eigDlg.bord{width:min(1060px,98vw);max-height:98vh}
+@media(max-width:859px){dialog#eigDlg.bord{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
+ #eigDlg.bord[open]{display:flex;flex-direction:column}#eigDlg.bord .eh{flex:none;padding:8px 12px}#eigDlg.bord .eh h2{font-size:17px}
+ #eigDlg.bord #eg_bord{flex:1 1 auto;min-height:0;overflow:auto}}
 #eigDlg.bord .eh .egok{background:#1d1d1b;color:var(--acc);border:0;border-radius:10px;font-weight:800;padding:9px 18px}
 #eigDlg .egtk{display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;font-weight:800;background:var(--acc);color:#1d1d1b;border-color:var(--acc)}
 #eigDlg .egleeg{aspect-ratio:560/680;max-width:260px;margin:0 auto;display:grid;place-items:center;border-radius:10px;background:var(--chip);color:var(--mut);font-weight:700}
@@ -277,7 +280,7 @@ function bord(){
  if(!E||!window.vvwTeken)return;E.bord=true;const dg=$('eigDlg');
  dg.innerHTML='<div class="eh"><h2>Teken de oefening</h2><button type="button" class="egok" onclick="eigen.bordKlaar()">Klaar</button></div><div id="eg_bord"></div>';
  dg.classList.remove('simpel');dg.classList.add('bord');
- window.vvwTeken.open($('eg_bord'),E.o,{mini:E.mini,veld:()=>veld(E.mini),
+ window.vvwTeken.open($('eg_bord'),E.o,{mini:E.mini,door:!E.mini,veld:()=>veld(E.mini),
   voorbeeld:o=>!E.mini&&window.senAnim?window.senAnim(Object.assign(senObj(Object.assign({},o,{id:'etk'})),{id:'etk'})):animSvg(o,E.mini),
   d3:E.mini?null:o=>{const SEN=window.SEN;if(!Array.isArray(SEN)||!window.d3Sen){melding('3D is nog niet geladen');return;}
    const d=senObj(Object.assign({},o,{id:'etk00',t:o.t||'Eigen oefening'}));SEN.push(d);try{window.d3Sen('etk00');}finally{const i=SEN.indexOf(d);if(i>=0)SEN.splice(i,1);}}});
@@ -326,13 +329,13 @@ function wis(btn){
 // De hele oefening zit in de link (geen server nodig): naam, duur, blok, thema of leerlijn, teksten en de opstelling.
 const b64=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
-function pak(o){return b64(JSON.stringify({v:1,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,t2:o.th,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:o.aandacht,va:o.variatie,dr:o.door?1:0,p:o.p,bl:o.bal,tx:o.tx&&o.tx.length?o.tx:undefined}));}
+function pak(o){return b64(JSON.stringify({v:1,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,t2:o.th,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:o.aandacht,va:o.variatie,dr:o.door?1:0,dn:o.door&&o.dna?o.dna:undefined,p:o.p,bl:o.bal,tx:o.tx&&o.tx.length?o.tx:undefined}));}
 function uitpak(c){const x=JSON.parse(unb64(c));if(!x||x.v!==1)return null;const n=v=>Array.isArray(v)&&v.length===2&&v.every(z=>typeof z==='number'&&isFinite(z))?[Math.max(0,Math.min(560,Math.round(v[0]))),Math.max(0,Math.min(680,Math.round(v[1])))]:null;
  const soort=x.s==='mini'?'mini':'sen',txt=(v,k)=>kort(typeof v==='string'?v:'',k),lst=v=>(Array.isArray(v)?v:[]).filter(z=>typeof z==='string').map(z=>kort(z,300)).slice(0,12);
  const p=(Array.isArray(x.p)?x.p:[]).slice(0,24).map(q=>{if(!Array.isArray(q)||typeof q[0]!=='string'||!Array.isArray(q[2]))return null;const pos=q[2].map(n).filter(Boolean);if(pos.length!==4&&pos.length!==7)return null;
   const kl=Object.values(SOORT).map(z=>z.k).includes(q[1])?q[1]:'#ffcc00';return [q[0].replace(/[^A-Za-z0-9]/g,'').slice(0,5)||'A',kl,pos];}).filter(Boolean);
  return {soort,t:txt(x.t,80),min:Math.max(1,Math.min(60,+x.m||10)),blok:soort==='sen'?(SBLOK.includes(x.b)?x.b:'tech'):Math.max(0,Math.min(3,+x.b||0)),
-  thema:lst(x.th).filter(k=>STHEMA[k]),th:lst(x.t2).filter(k=>(window.SENTHN||{})[k]),ll:MLL[x.ll]?x.ll:'warming',lvl:Math.max(0,Math.min(5,+x.l||0)),opzet:txt(x.op,600),doel:'',stappen:lst(x.st),aandacht:lst(x.aa),variatie:txt(x.va,300),door:!!x.dr,p,bal:(Array.isArray(x.bl)?x.bl:[]).map(n).filter(Boolean).slice(0,6),
+  thema:lst(x.th).filter(k=>STHEMA[k]),th:lst(x.t2).filter(k=>(window.SENTHN||{})[k]),ll:MLL[x.ll]?x.ll:'warming',lvl:Math.max(0,Math.min(5,+x.l||0)),opzet:txt(x.op,600),doel:'',stappen:lst(x.st),aandacht:lst(x.aa),variatie:txt(x.va,300),door:!!x.dr,dna:x.dr&&x.dn>=1&&x.dn<=5?Math.round(x.dn):undefined,p,bal:(Array.isArray(x.bl)?x.bl:[]).map(n).filter(Boolean).slice(0,6),
   tx:(Array.isArray(x.tx)?x.tx:[]).filter(v=>Array.isArray(v)&&n(v.slice(0,2))&&typeof v[2]==='string').slice(0,12).map(v=>n(v.slice(0,2)).concat([kort(v[2],40)]))};}
 function deel(){
  if(!E)return;const o=E.o;if(!kort(o.t,80)){melding('Geef de oefening eerst een naam');return;}o.soort=E.soort;

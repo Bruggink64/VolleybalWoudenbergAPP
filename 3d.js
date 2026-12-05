@@ -71,7 +71,9 @@ function senModel(d){
  people.forEach((p,j)=>{const tr=tracks[j];for(let k=0;k<5;k++){const a=tr[k],c=tr[k+1];if(Math.hypot(c[0]-a[0],c[1]-a[1])<22)continue;
   guides.push({kind:'loop',t0:kt[k],t1:kt[k+1],color:p[1],from:[MX(a[0]),MZ(a[1])],to:[MX(c[0]),MZ(c[1])]});}});
  const st=(d.stappen||[]).slice(0,4);
- const cap=f=>{for(let i=1;i<STB.length;i++)if(f<STB[i])return i<=st.length?'Stap '+i+': '+st[i-1]:'';return six?'Stap 5: '+(d.stappen[d.stappen.length-1]||''):'Terug naar de beginopstelling';};
+ // doordraaien tussendoor (eigen oefening, d.dna): dat tijdslot heet 'Doordraaien', de stappen erna schuiven één op
+ const dsl=d.dna>=1&&d.dna<5?d.dna+1:0;
+ const cap=f=>{for(let i=1;i<STB.length;i++)if(f<STB[i]){if(dsl&&i===dsl)return 'Doordraaien';const j=dsl&&i>dsl?i-1:i;return j<=st.length?'Stap '+j+': '+st[j-1]:'';}return six?'Stap 5: '+(d.stappen[d.stappen.length-1]||''):'Terug naar de beginopstelling';};
  return {title:d.t,dur:9,items,balls,cap,guides};
 }
 // 5-1 rotaties: vier fases (service, pass naar SV, set-up en aanloop, punt en wie er serveert), zoals op het tabblad 5-1 rotaties

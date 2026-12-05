@@ -143,7 +143,7 @@ function balBaan(d,b){
   const mx=.25*a[0]+.5*cx+.25*ex,my=.25*a[1]+.5*cy+.25*ey;nr.push([mx,my,n]);
   o+='<path d="M'+a[0]+' '+a[1]+' Q'+cx.toFixed(1)+' '+cy.toFixed(1)+' '+ex.toFixed(1)+' '+ey.toFixed(1)+'" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" marker-end="url(#bp'+d.id+')" opacity=".4">'+hiAnim(n,.4,1)+'</path>';});
  if(!d.baan)nr.forEach(([x,y,n])=>{
-  o+='<g opacity=".55">'+hiAnim(n,.55,1)+'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="11" fill="#1d1d1b" stroke="#fff" stroke-width="2"/><text x="'+x.toFixed(1)+'" y="'+(y+4.5).toFixed(1)+'" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">'+n+'</text></g>';});
+  o+='<g opacity=".55">'+hiAnim(n,.55,1)+'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="11" fill="#1d1d1b" stroke="#fff" stroke-width="2"/><text x="'+x.toFixed(1)+'" y="'+(y+4.5).toFixed(1)+'" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">'+(d.dna&&n>d.dna+1?n-1:n)+'</text></g>';});
  return o+'</g>';
 }
 // Aanraking: een ring die even opflitst op de plek waar de bal aankomt (bij de speler die hem raakt of waar hij landt)
@@ -177,11 +177,12 @@ function anim(d){
  const gap=Math.min(34,240/Math.max(1,v.rij-1)),ry=i=>420+i*gap,RX=55;
  // waar gaat elke speler heen bij het doordraaien?
  const dest={};ord.forEach((nm,i)=>{if(i<ord.length-1)dest[nm]=start(ord[i+1]);else dest[nm]=v.rij?[RX,ry(v.rij-1)]:start(ord[0]);});
- const op='0;0;0;0;0;1;1;0';
+ // doordraaien: standaard na stap 5 (tijdslot 6); bij een eigen oefening uit het tekenbord kan de trainer kiezen na welke stap (d.dna)
+ const ds=d.dna>=1&&d.dna<=5?d.dna+1:6,op=[0,1,2,3,4,5,6,7].map(i=>i===ds-1||i===ds?1:0).join(';');
  // pijlen en tekst tijdens het doordraaien
  if(ord.length>1||(ord.length&&v.rij)){
   o+='<defs><marker id="ah'+d.id+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#fff"/></marker></defs><g opacity="0"><animate attributeName="opacity" values="'+op+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>';
-  ord.forEach(nm=>{const p=d.p.find(x=>x[0]===nm);if(!p||!dest[nm])return;const a=p[2][3],b=dest[nm];if(Math.hypot(b[0]-a[0],b[1]-a[1])<8)return;
+  ord.forEach(nm=>{const p=d.p.find(x=>x[0]===nm);if(!p||!dest[nm])return;const a=p[2].length===7?p[2][ds-1]:p[2][3],b=dest[nm];if(Math.hypot(b[0]-a[0],b[1]-a[1])<8)return;
    const mx=(a[0]+b[0])/2+(b[1]-a[1])*.18,my=(a[1]+b[1])/2-(b[0]-a[0])*.18;
    o+='<path d="M'+a[0]+' '+a[1]+' Q'+mx+' '+my+' '+b[0]+' '+b[1]+'" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ah'+d.id+')"/>';});
   if(v.rij&&start(ord[0])){const b=start(ord[0]);o+='<path d="M'+RX+' '+ry(0)+' Q'+((RX+b[0])/2)+' '+(Math.min(ry(0),b[1])-40)+' '+b[0]+' '+b[1]+'" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ah'+d.id+')"/>';}
@@ -189,7 +190,7 @@ function anim(d){
  }
  // spelers in de rij: links naast het veld; bij doordraaien schuift de voorste het veld in en de rest op
  for(let i=0;i<v.rij;i++){const y=ry(i),to=i===0&&ord.length&&start(ord[0])?start(ord[0]):[RX,ry(i-1)];
-  const xs=[RX,RX,RX,RX,RX,to[0],to[0],RX].join(';'),ys=[y,y,y,y,y,to[1],to[1],y].join(';');
+  const dr=i=>i>=ds-1&&i<=6,xs=[0,1,2,3,4,5,6,7].map(i=>dr(i)?to[0]:RX).join(';'),ys=[0,1,2,3,4,5,6,7].map(i=>dr(i)?to[1]:y).join(';');
   o+='<circle cx="'+RX+'" cy="'+y+'" r="13" fill="#14171f" stroke="#ffd100" stroke-opacity=".7" stroke-width="2.5">'+(ord.length?'<animate attributeName="cx" values="'+xs+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+ys+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>':'')+'</circle>';}
  if(v.rij)o+='<text x="55" y="404" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" fill-opacity=".85">rij</text>';
  // label 'N× groep' alleen als de tekening minder spelers toont dan er meedoen
