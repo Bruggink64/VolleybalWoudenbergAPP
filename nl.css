@@ -167,3 +167,38 @@ body:has(header.kop-home) #v_home{padding-top:0}
 header.kop-home .brand{visibility:hidden}
 .nl-datum{text-transform:none}.nl-datum::first-letter{text-transform:uppercase}
 #v_home .nl-tel{font:800 46px/1 var(--nl-d)!important}
+
+/* ================= Trainen en Mini's ================= */
+.blk::before{background:var(--line)!important}
+.tm{background:var(--acc)!important;color:#111!important;box-shadow:0 0 0 4px var(--bg),0 0 18px rgba(255,209,0,.35)}
+.bh h2{color:var(--ink)}
+.dr h3,.stp h3{font-family:Inter,system-ui,sans-serif;font-weight:700}
+.dr.closed .thumb,.dr .thumb svg{border-radius:14px!important}
+.setsum{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:18px!important}
+.setsum b{background:var(--acc)!important;color:#111!important;border-radius:10px!important}
+.stban{border-left:0!important;border:1px solid var(--line)!important;border-radius:22px!important;background:radial-gradient(420px 200px at 100% 0%,rgba(255,209,0,.14),transparent 70%),var(--card)!important}
+.stban b{font:800 24px/1 var(--nl-d)!important;text-transform:uppercase;letter-spacing:.2px}
+.add{border:1px dashed var(--line)!important;color:var(--mut)!important}
+.plan{background:rgba(255,209,0,.1)!important;color:var(--ink)!important;border:1px solid rgba(255,209,0,.25)!important}
+.wrap>aside.card.sheet{background:var(--card)!important}
+
+/* ================= Zaalmodus ================= */
+#hall{background:radial-gradient(700px 420px at 50% 0%,rgba(255,209,0,.10),transparent 70%),#050506!important;--card:#14161a;--chip:#1e2126;--line:rgba(255,255,255,.09);--link:#ffd84d}
+#hall .hbar{background:rgba(5,5,6,.8)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.08)!important}
+#hall .hbar b{font:800 44px/1 var(--nl-d)!important;font-variant-numeric:tabular-nums;color:#fff}
+#hall .hbar button{background:#1e2126!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:12px!important}
+#hallBody h2{font:800 40px/1 var(--nl-d)!important;text-transform:uppercase;letter-spacing:.2px}
+#hall .hnav{background:rgba(5,5,6,.85)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.08)!important}
+#hall .hnav button{border-radius:16px!important;min-height:54px;background:#1e2126!important;color:#fff!important;border:1px solid rgba(255,255,255,.08)!important;font-weight:700}
+#hall .hnav #hallNext{background:var(--acc)!important;color:#111!important;border-color:var(--acc)!important;box-shadow:var(--nl-glow)}
+
+/* ================= 3D-venster en dialogen ================= */
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line)!important;border-radius:24px}
+dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
+#d3{background:#0a0b0d!important;color:#f3f4f6;border:1px solid rgba(255,255,255,.08)!important}
+#d3 .d3h b{font:800 28px/1 var(--nl-d);text-transform:uppercase;letter-spacing:.2px}
+#d3 .d3c{border-radius:20px!important;overflow:hidden}
+#d3 .d3bar button,#d3 .d3h button{background:#1e2126!important;color:#f3f4f6!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:12px!important;min-height:44px}
+#d3 .d3bar button.on,#d3 .d3bar button[aria-pressed="true"]{background:var(--acc)!important;color:#111!important;border-color:var(--acc)!important}
+#d3 .d3cap{color:#d6d9de;font-size:15px}
+:focus-visible{outline-color:var(--acc)!important}
