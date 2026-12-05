@@ -226,3 +226,5 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
  header .thm{display:none!important}
  #hall,dialog{z-index:60}
 }
+/* Systeem-keuzebalk staat in het .wrap2-raster: eigen volle rij, anders schuift de rest op */
+.wrap2>.nl-sys{grid-column:1/-1;width:100%;justify-self:start}
