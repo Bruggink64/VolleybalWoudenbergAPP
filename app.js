@@ -276,7 +276,7 @@ function setView(v){if(v==='gen'&&S.later){S.later=false;gen();}kopNaam(v==='hom
 const rotNaam=k=>{const R=window.vvwRotNamen;return R&&R.n&&R.n[k]?String(R.n[k]).slice(0,10):'';};
 const rotNaamTxt=(x,y,k)=>{const n=rotNaam(k);return n?'<text x="'+x+'" y="'+(y+29)+'" fill="#fff" font-size="11" font-weight="800" text-anchor="middle" paint-order="stroke" stroke="#0b1220" stroke-width="3.5">'+esc(n)+'</text>':'';};
 function rotView(){
- $('rotBtns').innerHTML=[1,2,3,4,5,6].map(r=>'<button class="'+(r===rotN?'on':'')+'" onclick="rotN='+r+';rotF=0;rotView()">Rotatie '+r+' (SV pos '+[1,6,5,4,3,2][r-1]+')</button>').join('');
+ $('rotBtns').innerHTML=[1,2,3,4,5,6].map(r=>'<button class="'+(r===rotN?'on':'')+'" onclick="rotN='+r+';rotF=0;rotView()" aria-label="Rotatie '+r+', spelverdeler op positie '+[1,6,5,4,3,2][r-1]+'"><small>Rotatie</small><b>'+r+'</b><span>SV op '+[1,6,5,4,3,2][r-1]+'</span></button>').join('');
  const R=ROT[rotN];
  $('rotTitle').textContent=R.title;$('rotSummary').textContent=R.summary+' Na een gescoord punt (fase 4) draait het team door: '+rotSrv(rotN)+' staat dan op Pos 2, loopt naar Pos 1 en serveert. Scoort het team op eigen service, dan serveert dezelfde speler gewoon opnieuw.';
  const RN=window.vvwRotNamen;
@@ -287,7 +287,7 @@ function rotView(){
 function skip2d(id){const e=$(id),w=e&&e.parentNode;return !!(w&&w.classList&&w.classList.contains('a3on')&&e.firstChild);}
 function rotDraw(){
  const R=ROT[rotN],seg=Math.min(3,Math.floor(rotF)),lt=rotF-seg,st=ease(lt);
- $('rotPhase').textContent=['Fase 1: Service onderweg: SV, MID1 en DIA maken direct ruimte','Fase 2: Pass naar SV: alle 4 de aanvallers halen uit om aan te lopen','Fase 3: 4 set-up opties vanuit SV: iedereen loopt tegelijk aan!',rotCap4(rotN)][seg];
+ faseZet('rotPhase','rotSt',['Fase 1: Service onderweg: SV, MID1 en DIA maken direct ruimte','Fase 2: Pass naar SV: alle 4 de aanvallers halen uit om aan te lopen','Fase 3: 4 set-up opties vanuit SV: iedereen loopt tegelijk aan!',rotCap4(rotN)][seg],seg);
  const sl=$('rotSlider');if(document.activeElement!==sl)sl.value=rotF.toFixed(2);
  if(skip2d('rotSvg'))return;
  let ps='';
@@ -317,6 +317,9 @@ function rotDraw(){
  const tg=S2D.tok(280,20,'TEG','#ef4444',15,{fs:9})+(seg===0&&lt<.15?'<text x="318" y="24" fill="#fca5a5" font-size="9" font-weight="900">SERVEERT</text>':'');
  $('rotSvg').innerHTML='<svg viewBox="0 0 560 680" class="tac" style="max-height:560px" role="img" aria-label="5-1 rotatie '+rotN+'">'+S2D.court560()+tg+ps+bs+'</svg>';
 }
+// fasetekst met label ("Fase 2") en de actieve stapknop; alleen schrijven als er iets verandert
+function faseZet(id,st,t,seg){const e=$(id);if(!e||e._t===t)return;e._t=t;const m=/^Fase (\d+):\s*(.*)$/.exec(t);
+ e.innerHTML='<i>'+(m?'Fase '+m[1]:'Na het punt')+'</i>'+esc(m?m[2]:t);const b=$(st);if(b)[...b.children].forEach((x,k)=>x.classList.toggle('on',k===seg));}
 function scrubRot(v){rotPlay=false;rotF=parseFloat(v);$('rotPlay').textContent='Afspelen';rotDraw();}
 function toggleRot(){rotPlay=!rotPlay;$('rotPlay').textContent=rotPlay?'Pauzeer':'Afspelen';}
 function restartRot(){rotF=0;rotPlay=true;$('rotPlay').textContent='Pauzeer';rotDraw();}
@@ -362,7 +365,7 @@ function getDef(){
 function defView(){
  $('dm_f').className=dMode==='field_defense'?'on':'';$('dm_c').className=dMode==='attack_coverage'?'on':'';
  const items=dMode==='field_defense'?[['left_attack','Buitenaanval (hun Pos 4)'],['middle_attack','1e-tempo midden (hun Pos 3)'],['right_attack','Diagonaalaanval (hun Pos 2)'],['all_three_cycle','Cyclus: buiten → midden → dia']]:[['cov_pos4','Eigen aanval Pos 4 (buiten)'],['cov_mid','Eigen 1e-tempo midden (Pos 3)'],['cov_pos2','Eigen aanval Pos 2 (dia)']];
- $('dBtns').innerHTML=items.map(i=>'<button class="'+(dSc===i[0]?'on':'')+'" onclick="pickDef(\''+i[0]+'\')">'+i[1]+'</button>').join('');
+ $('dBtns').innerHTML=items.map(i=>{const m=/^(.*?)\s*\((.*)\)$/.exec(i[1]);return '<button class="'+(dSc===i[0]?'on':'')+'" onclick="pickDef(\''+i[0]+'\')"><b>'+(m?m[1]:i[1])+'</b>'+(m?'<span>'+m[2]+'</span>':'')+'</button>';}).join('');
  const sc=getDef().sc;
  $('dTitle').textContent=sc.title;$('dSummary').textContent=sc.summary;
  $('dRoleBtns').innerHTML=DROLES.map(r=>'<button onclick="inspDef(\''+r+'\')" style="background:'+sc.players[r].c+';color:#1d1d1b;font-weight:800;'+(r===dInsp?'outline:3px solid var(--ink)':'')+'">'+r+'</button>').join('');
@@ -374,7 +377,7 @@ function defView(){
 function defDraw(){
  const {key,sc}=getDef(),seg=Math.min(2,Math.floor(dF)),lt=dF-seg,st=ease(lt),fd=dMode==='field_defense';
  const sl=$('dSlider');if(document.activeElement!==sl)sl.value=dF.toFixed(2);
- $('dPhase').textContent=(fd?['Fase 1: pass onderweg naar hun setter (team wacht in 1e uitgangspositie)','Fase 2: setter speelt naar aanvaller → verplaatsen van 1e naar 2e uitgangspositie','Fase 3: slagmoment → blok sluiten en stilzitten uit de blokschaduw']:['Fase 1: pass naar onze spelverdeler (aanloop start)','Fase 2: set onderweg → 2-3 cup blokdekking sluit onder de aanvaller','Fase 3: slag en afgeketste blokbal oprapen in de 1e of 2e ring'])[seg];
+ faseZet('dPhase','dSt',(fd?['Fase 1: pass onderweg naar hun setter (team wacht in 1e uitgangspositie)','Fase 2: setter speelt naar aanvaller → verplaatsen van 1e naar 2e uitgangspositie','Fase 3: slagmoment → blok sluiten en stilzitten uit de blokschaduw']:['Fase 1: pass naar onze spelverdeler (aanloop start)','Fase 2: set onderweg → 2-3 cup blokdekking sluit onder de aanvaller','Fase 3: slag en afgeketste blokbal oprapen in de 1e of 2e ring'])[seg],seg);
  if(skip2d('dSvg'))return;
  let zs='';
  if(fd&&DEFZ[key])Object.entries(DEFZ[key]).forEach(([r,z])=>{const sel=r===dInsp;if(!dAll&&!sel)return;

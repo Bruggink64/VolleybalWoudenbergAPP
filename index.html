@@ -281,24 +281,24 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
  <div class="card">
   <div class="row" id="rotBtns"></div>
   <div id="rotSvg" style="margin-top:10px"></div>
-  <p><b id="rotPhase"></b></p>
+  <p class="ffase"><b id="rotPhase"></b></p>
   <input type="range" id="rotSlider" aria-label="Tijdlijn van de rotatie" min="0" max="3.99" step="0.02" value="0">
-  <div class="row" style="margin-top:8px"><button onclick="scrubRot(0.1)">1. Service</button><button onclick="scrubRot(1.1)">2. Pass naar SV</button><button onclick="scrubRot(2.1)">3. Set-up en aanloop</button></div>
-  <div class="row" style="margin-top:8px"><button id="rotPlay" class="on" onclick="toggleRot()">Pauzeer</button><button onclick="restartRot()">Opnieuw</button></div>
+  <div class="row fstap" id="rotSt" style="margin-top:8px"><button onclick="scrubRot(0.1)">1. Service</button><button onclick="scrubRot(1.1)">2. Pass naar SV</button><button onclick="scrubRot(2.1)">3. Set-up en aanloop</button></div>
+  <div class="row fbed" style="margin-top:8px"><button id="rotPlay" class="on" onclick="toggleRot()">Pauzeer</button><button onclick="restartRot()">Opnieuw</button></div>
  </div>
  <div class="card"><h2 id="rotTitle" style="margin-top:0;font-size:17px"></h2><p id="rotSummary"></p><div id="rotRoles"></div></div>
 </div>
 <div class="wrap2" id="v_def" role="main" style="display:none">
  <div class="card" style="grid-column:1/-1">
-  <div class="row"><button id="dm_f" class="on" onclick="setDefMode('field_defense')">Blok en veldverdediging</button><button id="dm_c" onclick="setDefMode('attack_coverage')">Eigen blokdekking (2-3 cup)</button></div>
+  <div class="row fmode" role="group" aria-label="Soort verdediging"><button id="dm_f" class="on" onclick="setDefMode('field_defense')">Blok en veldverdediging</button><button id="dm_c" onclick="setDefMode('attack_coverage')">Eigen blokdekking (2-3 cup)</button></div>
   <div class="row" id="dBtns" style="margin-top:8px"></div>
  </div>
  <div class="card">
   <div id="dSvg"></div>
-  <p><b id="dPhase"></b></p>
+  <p class="ffase"><b id="dPhase"></b></p>
   <input type="range" id="dSlider" aria-label="Tijdlijn van de verdediging" min="0" max="2.99" step="0.02" value="0">
-  <div class="row" style="margin-top:8px"><button onclick="scrubDef(0.15)">1. Pass</button><button onclick="scrubDef(1.45)">2. Set en verplaatsen</button><button onclick="scrubDef(2.35)">3. Blok</button></div>
-  <div class="row" style="margin-top:8px"><button id="dPlayBtn" class="on" onclick="toggleDef()">Pauzeer</button><button onclick="restartDef()">Opnieuw</button></div>
+  <div class="row fstap" id="dSt" style="margin-top:8px"><button onclick="scrubDef(0.15)">1. Pass</button><button onclick="scrubDef(1.45)">2. Set en verplaatsen</button><button onclick="scrubDef(2.35)">3. Blok</button></div>
+  <div class="row fbed" style="margin-top:8px"><button id="dPlayBtn" class="on" onclick="toggleDef()">Pauzeer</button><button onclick="restartDef()">Opnieuw</button></div>
  </div>
  <div class="card">
   <h2 id="dTitle" style="margin-top:0;font-size:17px"></h2><p id="dSummary"></p>
