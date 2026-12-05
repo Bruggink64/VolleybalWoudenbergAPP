@@ -297,7 +297,7 @@ function aanwHtml(t,P){
   +(n&&n!==nn?'<p class="note">'+(mini?'Mini-trainingen':'Trainingen jeugd &amp; senioren')+' gaan uit van '+min+' tot '+max+' spelers; de training wordt gemaakt voor '+nn+'.</p>':'')
   +'<p class="note">De app vult een nieuwe training'+(mini?' (mini’s level '+nv.mini+')':' (jeugd &amp; senioren)')+' met oefeningen die passen bij het aantal aanwezigen. Vastgezette oefeningen blijven staan.</p>';
  const oud=L.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,12);
- if(oud.length)h+='<h3>Eerdere trainingen</h3><ul class="mj-hist">'+oud.map(x=>'<li><button type="button" class="mj-open" data-ad="'+x.d+'"><b>'+esc(nlDatum(x.d))+'</b><small>'+x.s.length+' aanwezig'+(x.tr&&x.tr.n?' · '+esc(x.tr.n):'')+'</small></button><button type="button" class="mj-weg" data-adw="'+x.d+'" aria-label="Verwijder '+esc(nlDatum(x.d))+'">'+(aWeg===x.d?'Zeker?':'&times;')+'</button></li>').join('')+'</ul>';
+ if(oud.length)h+='<h3>Eerdere trainingen</h3><ul class="mj-hist">'+oud.map(x=>'<li><button type="button" class="mj-open" data-ad="'+esc(x.d)+'"><b>'+esc(nlDatum(x.d))+'</b><small>'+(Array.isArray(x.s)?x.s.length:0)+' aanwezig'+(x.tr&&x.tr.n?' · '+esc(x.tr.n):'')+'</small></button><button type="button" class="mj-weg" data-adw="'+esc(x.d)+'" aria-label="Verwijder '+esc(nlDatum(x.d))+'">'+(aWeg===x.d?'Zeker?':'&times;')+'</button></li>').join('')+'</ul>';
  return h;
 }
 function zetAanw(t,fn){const a=teamsL(),x=a[keuze];if(!x)return;let L=aanwL(x);let r=L.find(y=>y.d===aDatum);if(!r){r={d:aDatum,s:[]};L.push(r);}

@@ -7,13 +7,39 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email == 'BEHEERDER_EMAIL' && request.auth.token.email_verified == true;
     }
     // officiële trainer: aangewezen door de beheerder in rollen/<uid> (beheerpagina, tabblad Trainers)
+    // bevestigd e-mailadres: Google-accounts altijd; e-mail en wachtwoord pas na de link in de bevestigingsmail (december 2026)
+    function bevestigd() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
     function officieel() {
       return request.auth != null && (beheerder()
-        || get(/databases/$(database)/documents/rollen/$(request.auth.uid)).data.get('officieel', false) == true);
+        || (bevestigd() && get(/databases/$(database)/documents/rollen/$(request.auth.uid)).data.get('officieel', false) == true));
+    }
+    // limiet tegen spam (anoniem.js, december 2026): wie iets instuurt zonder account krijgt onzichtbaar een anoniem
+    // Firebase-account. Elke inzending zet in dezelfde schrijfactie een tijdstempel in limiet/<uid>:
+    // s = suggestie, c = club-oefening (elk minstens 60 seconden na de vorige), l = live stand (minstens 2 seconden).
+    // De inzending zelf mag alleen als die tijdstempel in dezelfde schrijfactie op "nu" wordt gezet (getAfter).
+    function limietVeranderd() {
+      return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys();
+    }
+    function limietOk(k, sec) {
+      return limietVeranderd().hasOnly([k]) && request.resource.data[k] == request.time
+        && (resource == null || !(k in resource.data) || request.time > resource.data[k] + duration.value(sec, 's'));
+    }
+    function netGemeld(k) {
+      return request.auth != null
+        && getAfter(/databases/$(database)/documents/limiet/$(request.auth.uid)).data.get(k, null) == request.time;
+    }
+    match /limiet/{uid} {
+      allow read, delete: if false;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['s','c','l'])
+        && (limietOk('s', 60) || limietOk('c', 60) || limietOk('l', 2));
     }
     match /suggesties/{id} {
-      // iedereen mag een nieuwe suggestie insturen, alleen met deze velden en binnen de maximale lengte
-      allow create: if request.resource.data.keys().hasOnly(['oefening','soort','tekst','naam','status','tijd'])
+      // iedereen mag een nieuwe suggestie insturen (via een anoniem account, één per minuut), alleen met deze velden en binnen de maximale lengte
+      allow create: if netGemeld('s')
+        && request.resource.data.keys().hasOnly(['oefening','soort','tekst','naam','status','tijd'])
         && request.resource.data.status == 'nieuw'
         && request.resource.data.oefening is string && request.resource.data.oefening.size() <= 200
         && request.resource.data.soort is string && request.resource.data.soort.size() <= 40
@@ -28,11 +54,11 @@ service cloud.firestore {
       // lezen, goedkeuren/afwijzen en verwijderen: alleen de beheerder
       allow read, update, delete: if request.auth != null && request.auth.token.email == 'BEHEERDER_EMAIL' && request.auth.token.email_verified == true;
     }
-    // clubbibliotheek (eigen.js): een trainer deelt een eigen oefening met de club. Iedereen mag er een insturen
+    // clubbibliotheek (eigen.js): een trainer deelt een eigen oefening met de club. Iedereen mag er een insturen (via een anoniem account, één per minuut)
     // (status nieuw, document-id c + 5 tekens, vaste velden en lengtes, niet overschrijven). Zonder inloggen te lezen
     // zijn alleen de goedgekeurde; lezen, goedkeuren, afwijzen en verwijderen van de rest: alleen de beheerder.
     match /cluboefeningen/{id} {
-      allow create: if id.matches('^c[0-9a-z]{5}$')
+      allow create: if netGemeld('c') && id.matches('^c[0-9a-z]{5}$')
         && request.resource.data.keys().hasOnly(['naam','soort','data','door','status','tijd'])
         && request.resource.data.status == 'nieuw'
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 80
@@ -99,7 +125,8 @@ service cloud.firestore {
       allow read: if beheerder() || (request.auth != null && request.auth.uid == uid);
       allow delete: if beheerder() || (request.auth != null && request.auth.uid == uid);
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['naam','email','tijd'])
+        && request.resource.data.keys().hasOnly(['naam','email','bevestigd','tijd'])
+        && (!('bevestigd' in request.resource.data) || request.resource.data.bevestigd == request.auth.token.get('email_verified', false))
         && request.resource.data.naam is string && request.resource.data.naam.size() <= 80
         && request.resource.data.email is string && request.resource.data.email == request.auth.token.get('email', '')
         && request.resource.data.tijd is timestamp
@@ -126,7 +153,7 @@ service cloud.firestore {
     // Het veld trainers (namen van de trainers van het team) zet alleen de beheerder; wissen mag alleen de beheerder.
     function teamlid(id) {
       return request.auth != null && (beheerder()
-        || (get(/databases/$(database)/documents/rollen/$(request.auth.uid)).data.get('officieel', false) == true
+        || (bevestigd() && get(/databases/$(database)/documents/rollen/$(request.auth.uid)).data.get('officieel', false) == true
           && id in get(/databases/$(database)/documents/rollen/$(request.auth.uid)).data.get('teams', [])));
     }
     match /teamdata/{id} {
@@ -155,11 +182,11 @@ service cloud.firestore {
         && request.resource.data.lijst is string && request.resource.data.lijst.size() <= 50000
         && request.resource.data.tijd is timestamp;
     }
-    // puntenverloop van live wedstrijden (homepagina): iedereen mag een stand toevoegen en alles lezen,
+    // puntenverloop van live wedstrijden (homepagina): iedereen mag een stand toevoegen (via een anoniem account, één per 2 seconden) en alles lezen,
     // nooit wijzigen of verwijderen. Document-id = wedstrijd-id (/ wordt _) + _set_a_b, zodat elke stand maar één keer bestaat.
     match /liveverloop/{id} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['w','s','a','b','t'])
+      allow create: if netGemeld('l') && request.resource.data.keys().hasOnly(['w','s','a','b','t'])
         && request.resource.data.w is string && request.resource.data.w.size() <= 200
         && request.resource.data.w.matches('/competitie/wedstrijden/[A-Za-z0-9/_-]+')
         && request.resource.data.s is int && request.resource.data.s >= 0 && request.resource.data.s <= 4

@@ -210,11 +210,11 @@ function bewaarVerloop(k,d){
 const FS='https://firestore.googleapis.com/v1/projects/vv-woudenberg-trainersapp/databases/(default)/documents';
 const FSKEY='?key=AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const fsId=(id,s,a,b)=>id.replace(/\//g,'_')+'_'+s+'_'+a+'_'+b;
+// via anoniem.js (onzichtbaar anoniem account, tegen spam; zie tools/firestore.rules)
 function deelStand(id,s,a,b){
- if(!/^\/competitie\/wedstrijden\//.test(id)||id.length>200)return;
+ if(!/^\/competitie\/wedstrijden\//.test(id)||id.length>200||!window.vvwAnoniem)return;
  const iv=n=>({integerValue:String(n)});
- fetch(FS+'/liveverloop'+FSKEY+'&documentId='+encodeURIComponent(fsId(id,s,a,b)),{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({fields:{w:{stringValue:id},s:iv(s),a:iv(a),b:iv(b),t:{timestampValue:new Date().toISOString()}}})}).catch(()=>{});
+ window.vvwAnoniem.live([{pad:'liveverloop/'+fsId(id,s,a,b),fields:{w:{stringValue:id},s:iv(s),a:iv(a),b:iv(b),t:{timestampValue:new Date().toISOString()}}}]);
 }
 async function haalGedeeld(id){
  const r=await fetch(FS+':runQuery'+FSKEY,{method:'POST',headers:{'Content-Type':'application/json'},

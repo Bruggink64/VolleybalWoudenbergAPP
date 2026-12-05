@@ -41,7 +41,7 @@ function drieweg(b,l,r){
   else if(k==='spelers'){const B=new Set((b.spelers||[]).map(x=>String(x).toLowerCase()));const R=(r.spelers||[]),L=(l.spelers||[]);
    const wegL=[...B].filter(x=>!L.some(y=>String(y).toLowerCase()===x)),wegR=[...B].filter(x=>!R.some(y=>String(y).toLowerCase()===x));
    const s=[];R.concat(L).forEach(x=>{const lx=String(x).toLowerCase();if(!s.some(y=>String(y).toLowerCase()===lx)&&!wegL.includes(lx)&&!wegR.includes(lx))s.push(x);});uit[k]=s.slice(0,30);}
-  else if(k==='aanw'){const per=A=>{const m={};(A||[]).forEach(x=>{if(x&&x.d)m[x.d]=x;});return m;};const B=per(b.aanw),L=per(l.aanw),R=per(r.aanw),d=new Set(Object.keys(L).concat(Object.keys(R)));
+  else if(k==='aanw'){const per=A=>{const m={};(Array.isArray(A)?A:[]).forEach(x=>{if(x&&typeof x.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&Array.isArray(x.s))m[x.d]=x;});return m;};const B=per(b.aanw),L=per(l.aanw),R=per(r.aanw),d=new Set(Object.keys(L).concat(Object.keys(R)));
    const s=[];d.forEach(x=>{const lv=L[x],rv=R[x],bv=B[x];
     if(bv&&(!lv||!rv))return; // ergens verwijderd
     if(!rv){s.push(lv);return;}if(!lv){s.push(rv);return;}

@@ -1,11 +1,10 @@
 // Houdt het puntenverloop van live wedstrijden bij, ook als niemand de app open heeft.
 // Draait via .github/workflows/live-verloop.yml (elk uur, max ~65 minuten). Haalt elke 10 seconden de live stand
 // op bij de Nevobo en zet elke nieuwe stand in Firestore (verzameling liveverloop), net als de homepagina doet.
-// Zelfde document-id als de app, dus dubbele standen worden door Firestore geweigerd (409) en dat is prima.
+// Zelfde document-id als de app, dus dubbele standen worden door Firestore geweigerd (409 of 400) en dat is prima.
 const API = 'https://api.nevobo.nl';
 const CLUB = 'ckl8z3k';
 const EXTRA = ['/competitie/teams/ckl7s2r/heren/1'];   // gevolgde teams van andere clubs (zie EXTRA in home.js)
-const FS = 'https://firestore.googleapis.com/v1/projects/vv-woudenberg-trainersapp/databases/(default)/documents';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const DUUR = (+process.env.DUUR_MIN || 65) * 60e3, START = Date.now();
 const slaap = ms => new Promise(r => setTimeout(r, ms));
@@ -35,13 +34,44 @@ function lopendeSet(d) {
   if (i < 0 || gew > i) i = Math.max(0, Math.min(gew, raw.length ? raw.length - 1 : gew));
   return [i, raw[i] || [0, 0]];
 }
+// Schrijven via een anoniem Firebase-account met een limiet (zie anoniem.js en tools/firestore.rules: limiet/<uid>, veld l,
+// minstens 2 seconden tussen twee standen). Eén account per run.
+const ROOT = 'projects/vv-woudenberg-trainersapp/databases/(default)/documents';
+let sessie = null, vorige = 0;
+async function token() {
+  if (sessie && sessie.exp > Date.now() + 60e3) return sessie;
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + KEY, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true })
+  });
+  const j = await r.json(); if (!r.ok) throw new Error('anoniem inloggen: ' + r.status + ' ' + (j.error && j.error.message));
+  sessie = { uid: j.localId, tok: j.idToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000 };
+  return sessie;
+}
 async function deel(id, s, a, b) {
   const docId = id.replace(/\//g, '_') + '_' + s + '_' + a + '_' + b, iv = n => ({ integerValue: String(n) });
-  const r = await fetch(FS + '/liveverloop?key=' + KEY + '&documentId=' + encodeURIComponent(docId), {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields: { w: { stringValue: id }, s: iv(s), a: iv(a), b: iv(b), t: { timestampValue: new Date().toISOString() } } })
-  }).catch(e => ({ status: 'fout ' + e.message }));
-  console.log(new Date().toISOString().slice(11, 19), id.split('/').slice(-4).join('/'), 'set', s + 1, a + '-' + b, r.status);
+  const w = vorige + 2200 - Date.now(); if (w > 0) await slaap(w);
+  let status;
+  try {
+    const t = await token();
+    const r = await fetch('https://firestore.googleapis.com/v1/' + ROOT + ':commit?key=' + KEY, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t.tok },
+      body: JSON.stringify({ writes: [
+        { update: { name: ROOT + '/limiet/' + t.uid, fields: {} }, updateMask: { fieldPaths: [] }, updateTransforms: [{ fieldPath: 'l', setToServerValue: 'REQUEST_TIME' }] },
+        { update: { name: ROOT + '/liveverloop/' + docId, fields: { w: { stringValue: id }, s: iv(s), a: iv(a), b: iv(b), t: { timestampValue: new Date().toISOString() } } }, currentDocument: { exists: false } }
+      ] })
+    });
+    status = r.status;
+  } catch (e) { status = 'fout ' + e.message; }
+  // overgang: anoniem inloggen nog niet aan of nieuwe regels nog niet geplakt: de oude manier (zonder account)
+  if (status !== 200 && status !== 409) {
+    const r = await fetch('https://firestore.googleapis.com/v1/' + ROOT + '/liveverloop?key=' + KEY + '&documentId=' + encodeURIComponent(docId), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { w: { stringValue: id }, s: iv(s), a: iv(a), b: iv(b), t: { timestampValue: new Date().toISOString() } } })
+    }).catch(e => ({ status: 'fout ' + e.message }));
+    status = status + '/oud ' + r.status;
+  }
+  vorige = Date.now();
+  console.log(new Date().toISOString().slice(11, 19), id.split('/').slice(-4).join('/'), 'set', s + 1, a + '-' + b, status);
 }
 
 let lijst = [], lijstBij = 0;

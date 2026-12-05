@@ -25,7 +25,7 @@ const SPL={60:[10,15,20,15],75:[12,20,23,20],90:[15,25,25,25],120:[20,35,35,30]}
 const NAMES=['Warming-up','Kern 1','Kern 2','Eindspel'];
 const S={lvl:1,ll:'all',dur:60,n:8,courts:2,slots:[],pins:new Set()};
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const url=d=>'https://www.volleywijzer.nl/oefeningen/'+d[3]+'--'+d[4];
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const TACT=['tactiek_team','tactiek_ind'], TECH=c=>!['warming',...TACT].includes(c);
