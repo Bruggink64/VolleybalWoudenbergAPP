@@ -1,12 +1,11 @@
 {
-  "versie": "1.0",
+  "versie": "1.1",
   "datum": "2026-12",
   "nieuw": [
-    "De app werkt ook zonder internet in de zaal: oefeningen, animaties en je bewaarde trainingen staan op je telefoon nadat je de app één keer hebt geopend.",
-    "Zet de app op je beginscherm: dan opent hij als een gewone app, met een eigen icoon.",
-    "Na een update zie je de melding \"Nieuwe versie beschikbaar\"; tik erop en je hebt meteen de nieuwste versie.",
-    "Bewaarde trainingen gaan niet meer verloren als je op je telefoon en je laptop werkt.",
-    "Inloggen met e-mail: je bevestigt eerst je e-mailadres.",
-    "Beter beschermd tegen spam en sneller na een slechte verbinding."
+    "Helemaal nieuw uiterlijk: donker als een sporthal 's avonds, met de 3D-zaal op Home en koppen en cijfers als op een scorebord.",
+    "Op Home zie je meteen je volgende wedstrijd, met hoeveel dagen het nog duurt en een knop voor de route.",
+    "Onderin vijf knoppen in plaats van zeven: 5-1, Verdediging en Aanval staan samen onder Systeem.",
+    "Rechtsboven je menu: kies licht of donker, ga naar je account, de leerlijn, een idee insturen of wat er nieuw is.",
+    "Zaalmodus en 3D-weergave in dezelfde donkere stijl, met een grote klok."
   ]
 }

@@ -108,7 +108,8 @@ body:has(header.kop-home) #v_home{padding-top:0}
 .nl-held{position:relative;margin:0 -14px;min-height:340px;display:flex;align-items:flex-end;padding:96px 18px 34px;
  background:url(img/zaal.jpg) center 35%/cover;isolation:isolate;overflow:hidden}
 .nl-held::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,11,13,.75) 0%,rgba(10,11,13,.15) 38%,rgba(10,11,13,.82) 78%,var(--bg) 100%)}
-:root[data-theme="light"] .nl-held::after{background:linear-gradient(180deg,rgba(10,11,13,.7) 0%,rgba(10,11,13,.15) 38%,rgba(10,11,13,.6) 70%,var(--bg) 100%)}
+:root[data-theme="light"] .nl-held{border-radius:0 0 28px 28px}
+:root[data-theme="light"] .nl-held::after{background:linear-gradient(180deg,rgba(10,11,13,.7) 0%,rgba(10,11,13,.2) 38%,rgba(10,11,13,.88) 100%)}
 .nl-held-t{max-width:640px}
 .nl-datum{display:block;font:600 13px Inter,system-ui,sans-serif;color:#d6d9de;margin-bottom:4px;text-transform:capitalize}
 .nl-groet{font:800 clamp(44px,12vw,68px)/.92 var(--nl-d)!important;text-transform:uppercase;color:#fff!important;margin:0;letter-spacing:.3px}
