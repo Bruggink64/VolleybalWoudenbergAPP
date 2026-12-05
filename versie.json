@@ -1,10 +1,11 @@
 {
-  "versie": "1.2",
+  "versie": "1.3",
   "datum": "2026-12",
   "nieuw": [
-    "Op de pc staan de onderdelen nu in een vaste balk links, met je menu onderaan.",
-    "Mijn team begint met een scorebord: grote cijfers (plek, punten, gewonnen sets, aanwezigheid) en de vorm van de laatste wedstrijden.",
-    "Het clublogo staat los, zonder geel vierkant eromheen.",
-    "5-1, Verdediging en Aanval staan op de pc weer netjes naast elkaar."
+    "De app beweegt: kaarten schuiven binnen als je een onderdeel opent, cijfers tellen op en de vorm-staafjes groeien.",
+    "Home: de zaal zoomt in, de begroeting verschijnt woord voor woord en op de pc beweegt de zaal mee met je muis.",
+    "De markering in de onderbalk, de zijbalk en bij 5-1, Verdediging en Aanval schuift naar je keuze.",
+    "Op de pc reageren kaarten en knoppen als je eroverheen gaat; op de telefoon geven knoppen een golf als je tikt.",
+    "Licht en donker wisselen met een cirkel vanaf waar je tikt. Staat 'minder beweging' aan op je toestel, dan blijft alles rustig."
   ]
 }
