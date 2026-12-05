@@ -280,7 +280,7 @@ let zichtbaar=false;
 function dicht(){
  const v=$('v_leerlijn');if(!v)return;css();
  let ingelogd=false;try{ingelogd=!!(window.vvwAcc&&vvwAcc.aan());}catch(e){}
- v.innerHTML='<div class="ll"><h2>Leerlijn</h2><div class="card ll-dicht"><p><b>Alleen voor officiële trainers van VV Woudenberg.</b></p>'
+ v.innerHTML='<div class="ll"><h2>Leerlijn</h2><div class="card ll-dicht"><p><b>Alleen voor officiële trainers van Volleybalvereniging Woudenberg.</b></p>'
   +(ingelogd?'<p>Je bent ingelogd, maar nog niet aangewezen als trainer. De beheerder ziet je nu in de trainerslijst en kan je toegang geven. Daarna verschijnt de Leerlijn vanzelf.</p>'
    :'<p>Log in op Home bij <b>Mijn account</b> (met Google of e-mail) en vraag de beheerder om je als trainer aan te wijzen.</p>')
   +'<div class="row"><button type="button" data-a="home">Naar Home</button></div></div></div>';

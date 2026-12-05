@@ -379,7 +379,7 @@ function teamHtml(){
  const l=LL();
  if(!l||!l.mag()){
   let ingelogd=false;try{ingelogd=!!(window.vvwAcc&&vvwAcc.aan());}catch(e){}
-  return '<h2>Mijn team</h2><p>Voor officiële trainers van VV Woudenberg: je spelers, hun spelervolgkaarten en de Leerlijn van je team op één plek.</p>'
+  return '<h2>Mijn team</h2><p>Voor officiële trainers van Volleybalvereniging Woudenberg: je spelers, hun spelervolgkaarten en de Leerlijn van je team op één plek.</p>'
    +'<p class="note">'+(ingelogd?'Je bent ingelogd, maar nog niet aangewezen als trainer. De beheerder kan je toegang geven; daarna verschijnt Mijn team vanzelf.':'Log in op Home bij <b>Mijn account</b> (met Google of e-mail) en vraag de beheerder om je als trainer aan te wijzen.')+'</p>'
    +(ingelogd?'':'<div class="mj-act"><button type="button" data-a="home">Naar Home</button></div>');
  }
