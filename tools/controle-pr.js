@@ -56,6 +56,12 @@ info.push(nMini+' mini-oefeningen (VolleyWijzer)');
 const ll=fs.readFileSync(path.join(ROOT,'leerlijn.js'),'utf8');
 if(/const N=\[\s*\{id:'cmv1'/.test(ll)||/Plezier in bewegen en spelen/.test(ll))fout('leerlijn.js bevat weer de leerlijnteksten; die horen alleen in Firestore (leerlijn/inhoud)');
 
+// 5b. app-bestanden voor op de telefoon (versie 1.0): manifest en versie.json zijn geldige JSON, iconen bestaan
+for(const f of ['manifest.webmanifest','versie.json']){try{const j=JSON.parse(fs.readFileSync(path.join(ROOT,f),'utf8'));
+ if(f==='versie.json'&&(!j.versie||!Array.isArray(j.nieuw)))fout('versie.json: versie of nieuw ontbreekt');
+ if(f==='manifest.webmanifest')(j.icons||[]).forEach(i=>{if(!fs.existsSync(path.join(ROOT,i.src)))fout('manifest: icoon '+i.src+' bestaat niet');});}
+ catch(e){fout(f+': '+e.message);}}
+
 // 6. de app openen in een browser: geen JavaScript-fouten bij het laden en bij elk scherm
 async function browser(){
  let chromium;try{({chromium}=require('playwright'));}catch(e){fout('Playwright niet gevonden (npm i playwright), browsercontrole overgeslagen');return;}
@@ -73,7 +79,7 @@ async function browser(){
    p.on('pageerror',e=>err.push(e.message));
    await p.goto(url,{waitUntil:'load'});
    await p.waitForFunction(()=>window.SEN&&window.VWX&&typeof window.setView==='function'&&typeof window.leerlijnView==='function',null,{timeout:30000});
-   for(const v of ['gen','sen','rot','def','aanval','leerlijn','home']){
+   for(const v of ['gen','sen','rot','def','aanval','leerlijn','mijn','home']){
     try{await p.evaluate(v=>window.setView(v),v);await p.waitForTimeout(400);}catch(e){err.push('setView('+v+'): '+e.message);}
    }
    err.forEach(e=>fout('browser ('+naam+'): '+e));

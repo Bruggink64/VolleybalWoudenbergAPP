@@ -7,6 +7,16 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffd100">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VV Woudenberg">
+<meta name="description" content="Trainingen, oefeningen en wedstrijden voor de trainers van Volleybalvereniging Woudenberg.">
+<!-- voorbeeld bij delen in WhatsApp en andere apps -->
+<meta property="og:title" content="Volleybalvereniging Woudenberg: trainers">
+<meta property="og:description" content="Trainingen maken, oefeningen met animaties, wedstrijden en live standen.">
+<meta property="og:image" content="https://bruggink64.github.io/VolleybalWoudenbergAPP/icon-512.png">
+<meta property="og:type" content="website">
 <!-- Clublettertype (Poppins). Zonder internet valt de app terug op een systeemlettertype; alles blijft werken. -->
 <!-- lettertypen laden zonder het eerste beeld op te houden -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -322,7 +332,7 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
 <script src="anoniem.js"></script>
 <script src="home.js"></script>
 <!-- De rest van de app laadt op de achtergrond, in deze volgorde (de proefversie op de beheerpagina leest deze lijst ook). -->
-<script data-later="wedstrijd.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-app.js stappen.js teken.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js mijn.js team.js terug.js">
+<script data-later="wedstrijd.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-app.js stappen.js teken.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js mijn.js team.js terug.js pwa.js">
 (function(){var me=document.currentScript,F=me.getAttribute('data-later').split(' '),T=window.LAAD_TXT,last=null,fout=false;
  F.forEach(function(f){var s=document.createElement('script');
   if(T&&f in T){if(!T[f])return;s.text=T[f];document.body.appendChild(s);return;} // proefversie: tekst staat al klaar
