@@ -4,7 +4,8 @@
 //   Leerlijn). Dan zie je je spelers met hun laatste spelervolgkaart, maak je snel een nieuwe kaart en open je de
 //   Leerlijn van je team. De koppeling staat op het apparaat (vvw.mijnteam) en ingelogd ook in je account
 //   (trainersopslag, veld mijnteam; zie account.js). Daarin alleen de teamnaam, het niveau en de voornamen van je spelers.
-//   Tabbladen binnen Mijn team (december 2026): Overzicht (volgende wedstrijd, spelers), Aanwezig (per training afvinken,
+//   Tabbladen binnen Mijn team (december 2026): Overzicht (volgende wedstrijd, spelers), Tegenstander (volgende
+//   tegenstander: plek, vorm, sets, eerdere uitslagen, scoutingnotities), Aanwezig (per training afvinken,
 //   training maken voor het aantal aanwezigen), Leerdoelen (per speler wat gehaald is), Opstelling (eigen 5-1-basisopstelling,
 //   rotaties met namen, delen) en Seizoen (welke thema's al gedaan zijn). Aanwezigheid en opstelling staan ook in vvw.mijnteam:
 //   per team aanw=[{d:'2026-12-03',s:[voornamen],tr:{n:naam training,th:{thema:minuten}}}] (laatste 60) en opst={SV:'Sanne',...}.
@@ -87,6 +88,15 @@ function css(){
  +'.mj .mj-bars i{display:block;height:10px;border-radius:5px;background:var(--chip);overflow:hidden}.mj .mj-bars em{display:block;height:100%;background:var(--acc)}.mj .mj-bars b{text-align:right;font-size:12.5px}'
  +'.mj .mj-niet{display:flex;flex-wrap:wrap;gap:6px}.mj .mj-niet span{border:1px dashed var(--line);border-radius:999px;padding:3px 10px;font-size:13px}'
  +'.mj .mj-tr .mj-wa{color:#15803d;font-weight:700}'
+ +'.mj .mj-tg-kop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:10px 0 4px}.mj .mj-tg-kop h3{margin:2px 0 0;font:800 19px var(--disp)}.mj .mj-tg-kop small{color:var(--mut);font-size:13px}'
+ +'.mj .mj-tg-vorm{display:flex;align-items:center;gap:4px;margin:0 0 6px}.mj .mj-tg-vorm small{color:var(--mut);font-size:12px;margin-left:6px}.mj .mj-tg-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}'
+ +'.mj .mj-tg-l li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--card)}.mj .mj-tg-l li>span{min-width:0;flex:1}.mj .mj-tg-l small{display:block;color:var(--mut);font-size:12.5px}'
+ +'.mj .mj-tg-c{flex:none;font-style:normal;font:800 14px var(--disp);border-radius:7px;padding:3px 8px;min-width:40px;text-align:center}.mj .mj-tg-c.w{background:#bbf7d0;color:#14532d}.mj .mj-tg-c.v{background:#fecaca;color:#7f1d1d}.mj .mj-tg-c.g{background:var(--chip)}'
+ +'.mj .mj-ons{font-style:normal;font-size:11.5px;background:var(--acc);color:#1d1d1b;border-radius:999px;padding:0 7px;margin-left:4px}'
+ +'.mj .mj-tg-z{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.mj .mj-tg-z li{border-radius:10px;padding:8px 12px;font-size:14px}.mj .mj-tg-z li.let{background:#fef3c7;color:#78350f}.mj .mj-tg-z li.kans{background:#dcfce7;color:#14532d}'
+ +'.mj .mj-tg-uv .hm-uv-knop{margin:6px 0 0}.mj textarea{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;box-sizing:border-box;resize:vertical}'
+ +'.mj .mj-tg-tips{display:flex;flex-wrap:wrap;gap:5px}.mj .mj-tg-tips button{border-radius:999px;padding:4px 10px;font-size:12.5px;background:var(--chip);border:1px solid var(--line)}'
+ +'.mj .mj-tg-oud{margin:12px 0 0}.mj .mj-tg-oud summary{cursor:pointer;font-weight:650}.mj .mj-tg-n{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.mj .mj-tg-n li{background:var(--chip);border-radius:10px;padding:8px 12px}.mj .mj-tg-n small{color:var(--mut);margin-left:8px;font-size:12.5px}.mj .mj-tg-n p{margin:4px 0 0;font-size:14px}'
  +'.mj .note{font-size:13px;color:var(--mut)}.mj [hidden]{display:none!important}';
  document.head.appendChild(s);
 }
@@ -124,7 +134,7 @@ function spelerHtml(p,i,t){
 
 
 // ---------- tabbladen binnen Mijn team ----------
-const TABS=[['over','Overzicht'],['aanw','Aanwezig'],['doel','Leerdoelen'],['opst','Opstelling'],['seiz','Seizoen']];
+const TABS=[['over','Overzicht'],['teg','Tegenstander'],['aanw','Aanwezig'],['doel','Leerdoelen'],['opst','Opstelling'],['seiz','Seizoen']];
 // gedeeld team (gekoppeld door de beheerder, team.js): ook een tabblad met de trainingen die met het team gedeeld zijn
 const TABS_G=TABS.concat([['trg','Trainingen']]);
 const TM=()=>window.vvwTeam||null;
@@ -158,7 +168,115 @@ function wedHtml(t){
  const w=volgendeW(t);let v='';try{v=HM.volgBlok?HM.volgBlok(t.team):'';}catch(e){}
  if(!w||!v)return '<p class="note mj-wed">Geen komende wedstrijd gevonden voor '+esc(t.team)+'.</p>';
  let live='';try{const L=HM.LIVE&&HM.LIVE[HM.liveKey(w)];if(L&&L.stand)live=' <b class="mj-live">LIVE '+esc(Array.isArray(L.stand)?L.stand.join('–'):L.stand)+'</b>';}catch(e){}
- return '<div class="mj-wed"><div class="mj-wedk"><b>Volgende wedstrijd</b>'+live+'</div>'+v+([w.zaal,w.plaats].filter(Boolean).length?'<p class="note" style="margin:4px 0 0">'+esc([w.zaal,w.plaats].filter(Boolean).join(', '))+'</p>':'')+'<div class="mj-act" style="margin:8px 0 0"><button type="button" class="mj-2" data-a="wedpag">Zaal, route en live stand</button></div></div>';
+ return '<div class="mj-wed"><div class="mj-wedk"><b>Volgende wedstrijd</b>'+live+'</div>'+v+([w.zaal,w.plaats].filter(Boolean).length?'<p class="note" style="margin:4px 0 0">'+esc([w.zaal,w.plaats].filter(Boolean).join(', '))+'</p>':'')+'<div class="mj-act" style="margin:8px 0 0"><button type="button" class="mj-2" data-a="wedpag">Zaal, route en live stand</button><button type="button" class="mj-2" data-tab="teg">Over de tegenstander</button></div></div>';
+}
+
+// --- volgende tegenstander (december 2026) ---
+// Uit de Nevobo-gegevens (via wedstrijd.js en home.js): plek en vorm, hoe ze hun sets winnen en verliezen,
+// eerdere uitslagen tegen hen (met puntenverloop als dat is bijgehouden). Daarnaast eigen scoutingnotities per
+// tegenstander in het team (veld scout = {sleutel:{n:naam,x:tekst,d:door,t:tijd}}); bij een gedeeld team zien
+// alle trainers van het team ze (team.js voegt per tegenstander samen, nieuwste wint).
+const MAXSC=40,MAXST=1000;
+const SCOUT_TIPS=['Sterke aanvaller','Snelle midden','Gevaarlijke opslag','Zwakke pass','Goed blok','Klein blok','Veel tips','Sterke verdediging','Lange rally’s','Zwakke opslag'];
+let scZeker=null,scOud=false,scDraft=null; // scDraft: {k:tegenstander,x:tekst} zolang er niet bewaard is
+const skey=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const tegVan=w=>{const H=window.HM;return w?(H&&H.isW(w.a)?w.b:w.a):'';};
+const kortNaam=n=>{const H=window.HM;return H&&H.isW(n)?(H.isWb(n)?'Woudenberg '+H.teamVan(n):H.teamVan(n)):String(n||'');};
+const scoutL=t=>{const o=t&&t.scout&&typeof t.scout==='object'?t.scout:{};return Object.keys(o).filter(k=>o[k]&&o[k].x).map(k=>Object.assign({k},o[k])).sort((a,b)=>(b.t||0)-(a.t||0));};
+function scoutVan(t,naam){const o=(t&&t.scout)||{},k=skey(naam);if(o[k])return o[k].x?Object.assign({k},o[k]):null;
+ const q=Object.keys(o).find(x=>o[x]&&o[x].x&&(x.endsWith(k)||k.endsWith(x)));return q?Object.assign({k:q},o[q]):null;}
+const naamIk=()=>{try{return localStorage.getItem('vvw.account.naam')||'';}catch(e){return '';}};
+function bewaarScout(naam,tekst){
+ const a=teamsL(),x=a[keuze];if(!x)return;const k=skey(naam);if(!k)return;
+ const o=Object.assign({},x.scout&&typeof x.scout==='object'?x.scout:{});
+ const bestaand=Object.keys(o).find(q=>q===k||(o[q]&&o[q].x&&(q.endsWith(k)||k.endsWith(q))))||k;
+ o[bestaand]={n:String(naam).slice(0,60),x:String(tekst||'').trim().slice(0,MAXST),d:naamIk().slice(0,40),t:Date.now()};
+ // maximaal 40 tegenstanders bewaren (lege = verwijderde tellen mee tot ze de oudste zijn)
+ const ks=Object.keys(o).sort((p,q)=>(o[q].t||0)-(o[p].t||0));ks.slice(MAXSC).forEach(q=>delete o[q]);
+ x.scout=o;x.t=Date.now();bewaarTeams(a);
+}
+// hoe winnen en verliezen ze hun sets: per setnummer, spannende sets, marge, terugkomen
+function setProfiel(res){
+ const per=[0,1,2,3,4].map(()=>({w:0,n:0})),P={per,nauw:{w:0,n:0},mw:0,nw:0,mv:0,nv:0,na1V:{n:0,w:0},na1W:{n:0,v:0},sets:0};
+ res.forEach(r=>{const ss=(r.sets||[]).map(x=>x.split('-').map(Number)).filter(x=>x.length===2&&!isNaN(x[0]));
+  ss.forEach((x,i)=>{const win=x[0]>x[1],d=Math.abs(x[0]-x[1]);P.sets++;if(per[i]){per[i].n++;if(win)per[i].w++;}
+   if(d<=3){P.nauw.n++;if(win)P.nauw.w++;}if(win){P.mw+=d;P.nw++;}else{P.mv+=d;P.nv++;}});
+  if(ss.length){if(ss[0][0]<ss[0][1]){P.na1V.n++;if(r.u==='W')P.na1V.w++;}else{P.na1W.n++;if(r.u==='V')P.na1W.v++;}}});
+ const pc=(a,b)=>b?a/b:0;
+ // korte zinnen, alleen als er genoeg sets zijn om iets te zeggen
+ const z=[],eerst=per[0],rest=per.slice(1,3).reduce((a,x)=>({w:a.w+x.w,n:a.n+x.n}),{w:0,n:0}),slot=per.slice(3).reduce((a,x)=>({w:a.w+x.w,n:a.n+x.n}),{w:0,n:0});
+ if(eerst.n>=3&&rest.n>=3){const d=pc(eerst.w,eerst.n)-pc(rest.w,rest.n);
+  if(d>=.2)z.push(['let','Sterk begin: ze winnen '+eerst.w+' van de '+eerst.n+' eerste sets, maar minder van de sets daarna. Zorg dat je scherp begint.']);
+  else if(d<=-.2)z.push(['kans','Trage starter: ze verliezen vaak de eerste set ('+(eerst.n-eerst.w)+' van de '+eerst.n+'). Kans om meteen voorsprong te nemen.']);}
+ if(slot.n>=3&&(eerst.n+rest.n)>=5){const d=pc(slot.w,slot.n)-pc(eerst.w+rest.w,eerst.n+rest.n);
+  if(d>=.2)z.push(['let','Sterk slot: in de vierde en vijfde set winnen ze '+slot.w+' van de '+slot.n+'. Niet verslappen aan het eind.']);
+  else if(d<=-.2)z.push(['kans','Zakt weg aan het eind: in de vierde en vijfde set winnen ze maar '+slot.w+' van de '+slot.n+'.']);}
+ if(P.nauw.n>=3){const p=pc(P.nauw.w,P.nauw.n);
+  if(p>=.65)z.push(['let','Sterk in spannende sets (3 punten verschil of minder): '+P.nauw.w+' van de '+P.nauw.n+' gewonnen.']);
+  else if(p<=.35)z.push(['kans','Wankel in spannende sets (3 punten verschil of minder): maar '+P.nauw.w+' van de '+P.nauw.n+' gewonnen. Blijf in de buurt, dan kantelt het vaak.']);}
+ if(P.na1V.n>=2&&P.na1V.w/P.na1V.n>=.5)z.push(['let','Komt vaak terug: na verlies van de eerste set wonnen ze toch '+P.na1V.w+' van de '+P.na1V.n+' wedstrijden.']);
+ if(P.nw>=4&&P.mw/P.nw>=8)z.push(['let','Als ze een set winnen, is het vaak ruim (gemiddeld '+Math.round(P.mw/P.nw)+' punten verschil).']);
+ if(P.nv>=4&&P.mv/P.nv>=8)z.push(['kans','Als ze een set verliezen, is het vaak ruim (gemiddeld '+Math.round(P.mv/P.nv)+' punten verschil): ze kunnen instorten.']);
+ P.zinnen=z;return P;
+}
+function tegHtml(t){
+ const HM=window.HM,W=window.VVW_WED;
+ const w=volgendeW(t),opp=tegVan(w),sc=opp?scoutVan(t,opp):null;
+ let h='';
+ if(!w){h+='<p class="mj-geen" style="margin-top:8px">Geen komende wedstrijd gevonden voor '+esc(t.team)+'. Zodra er een wedstrijd in het programma staat, zie je hier alles over de tegenstander.</p>';}
+ else{
+  const d=new Date(w.t),thuis=HM.isThuis(w),I=W&&W.info?W.info(w,()=>{if(window.mijnVerversen)mijnVerversen();}):null,A=I&&I.A;
+  h+='<div class="mj-tg-kop"><div><small>'+esc(HM.dag(d))+' · '+esc(HM.tijd(d))+' · '+(thuis?'thuis':'uit')+'</small><h3>'+esc(kortNaam(opp))+'</h3></div>'
+   +'<button type="button" class="mj-klein" data-a="wedpag">Wedstrijdpagina</button></div>';
+  // plek en vorm
+  const z=A&&A.zij;let plek=z?[z.pos,A.aantal]:null;if(!plek)try{plek=HM.plek(w.team,opp);}catch(e){}
+  const vormS=z?z.res.slice(-5).map(r=>r.u).join(''):'';
+  h+='<div class="mj-kpi">'+(plek?'<div><b>#'+plek[0]+'</b><span>van '+plek[1]+' in de stand</span></div>':'')
+   +(z?'<div><b>'+z.p+'</b><span>punten ('+z.res.length+' gespeeld)</span></div><div><b>'+z.sv+'–'+z.st+'</b><span>sets voor–tegen</span></div>':'')
+   +(A&&A.prog?'<div><b>'+Math.round(100*A.prog.winst)+'%</b><span>kans dat wij winnen</span></div>':'')+'</div>';
+  if(HM.mini(w.team))h+='<p class="note">Bij de mini’s is er geen stand; hieronder wel eerdere uitslagen en je notities.</p>';
+  else if(HM.isBeker(w))h+='<p class="note">Bekerwedstrijd: er is geen gezamenlijke stand, dus geen vorm en setcijfers uit de poule.</p>';
+  else if(!I||!I.klaar)h+='<p class="note">Stand en uitslagen van de tegenstander laden&hellip;</p>';
+  else if(!z)h+='<p class="note">'+(I.fout?'De stand kon niet worden geladen (geen internet?).':'De tegenstander staat (nog) niet in de stand van deze poule.')+'</p>';
+  if(z&&z.res.length){
+   const L=z.res.slice(-5).reverse();
+   h+='<h3>Vorm: laatste '+L.length+'</h3><div class="mj-tg-vorm hm-vorm">'+HM.bolL(vormS)+'<small>oudste links, nieuwste rechts</small></div><ul class="mj-tg-l">'+L.map(r=>{const tg=A.T[r.teg],ons=tg&&HM.isW(tg.naam);
+    return '<li><i class="mj-tg-c '+(r.u==='W'?'w':r.u==='V'?'v':'g')+'">'+r.a+'-'+r.b+'</i><span><b>'+(r.u==='W'?'Won van ':r.u==='V'?'Verloor van ':'Gelijk tegen ')+esc(kortNaam(tg?tg.naam:'?'))+'</b>'+(tg?' <span class="hm-r">#'+tg.pos+'</span>':'')+(ons?' <em class="mj-ons">ons team</em>':'')
+     +'<small>'+esc(new Date(r.t).toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short'}))+(r.sets.length?' · '+esc(r.sets.join(', ')):'')+'</small></span></li>';}).join('')+'</ul>';
+   // sets
+   const P=setProfiel(z.res);
+   if(P.sets){
+    h+='<h3>Zo winnen en verliezen ze sets</h3><div class="mj-bars">'+P.per.map((x,i)=>x.n?'<div><span>Set '+(i+1)+'</span><i><em style="width:'+Math.round(100*x.w/x.n)+'%"></em></i><b>'+x.w+' van '+x.n+'</b></div>':'').join('')
+     +(P.nauw.n?'<div><span>Spannend (≤3)</span><i><em style="width:'+Math.round(100*P.nauw.w/P.nauw.n)+'%"></em></i><b>'+P.nauw.w+' van '+P.nauw.n+'</b></div>':'')+'</div>'
+     +'<p class="note">Gewonnen sets per setnummer'+(P.nw?'; gewonnen sets gemiddeld met '+Math.round(P.mw/P.nw)+' punten verschil':'')+(P.nv?', verloren sets met '+Math.round(P.mv/P.nv):'')+'.</p>';
+    if(P.zinnen.length)h+='<ul class="mj-tg-z">'+P.zinnen.map(([k,x])=>'<li class="'+k+'">'+(k==='kans'?'&#9650; ':'&#9888; ')+esc(x)+'</li>').join('')+'</ul>';
+   }
+  }
+  // eerdere uitslagen tegen hen (hele seizoen, ook beker)
+  const D=HM.D,ok=skey(opp),zelfde=n=>{const x=skey(n);return x===ok||x.endsWith(ok)||ok.endsWith(x);};
+  const U=D&&Array.isArray(D.u)?D.u.filter(u=>u.team===w.team&&zelfde(HM.isW(u.a)?u.b:u.a)).sort((a,b)=>b.t-a.t):[];
+  h+='<h3>Eerder tegen '+esc(kortNaam(opp))+'</h3>';
+  if(!U.length)h+='<p class="mj-geen">Dit seizoen nog niet tegen elkaar gespeeld.</p>';
+  else h+='<ul class="mj-tg-l mj-tg-u">'+U.map(u=>{const wij=HM.isW(u.a),a=wij?u.sa:u.sb,b=wij?u.sb:u.sa,c=a>b?'w':a<b?'v':'g';
+   // setstanden zoals bij de uitslag (eerstgenoemde team eerst), net als de set-blokjes van het puntenverloop
+   const sets=String(u.sets||'').split(/,\s*/).filter(Boolean);
+   return '<li><i class="mj-tg-c '+c+'" title="'+(c==='w'?'Gewonnen':c==='v'?'Verloren':'Gelijk')+'">'+a+'-'+b+'</i><span><b>'+esc(kortNaam(u.a))+' – '+esc(kortNaam(u.b))+' '+u.sa+'-'+u.sb+'</b> '+HM.bekerTag(u)
+    +'<small>'+esc(new Date(u.t).toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',weekday:'short',day:'numeric',month:'short'}))+(sets.length?' · '+esc(sets.join(', ')):'')+'</small>'
+    +(HM.uitslagVerloop?'<span class="mj-tg-uv">'+HM.uitslagVerloop(u)+'</span>':'')+'</span></li>';}).join('')+'</ul>';
+ }
+ // scoutingnotities
+ h+='<h3>Scoutingnotities'+(opp?' over '+esc(kortNaam(opp)):'')+'</h3>';
+ if(opp){
+  h+='<p class="note">'+(t.gid?'Alle trainers van '+esc(t.team)+' zien en wijzigen deze notities.':'Alleen jij ziet deze notities'+(window.vvwAcc&&vvwAcc.aan&&vvwAcc.aan()?' (ook op je andere apparaten).':'.'))+' Ze blijven bewaard voor de volgende keer tegen dit team.</p>'
+   +'<form class="mj-form" id="mjScout" novalidate><textarea name="x" rows="5" maxlength="'+MAXST+'" placeholder="Bijv. nummer 7 slaat hard diagonaal; pass van hun libero is zwak; spelverdeler speelt in nood altijd buiten.">'+esc(scDraft&&scDraft.k===skey(opp)?scDraft.x:sc?sc.x:'')+'</textarea>'
+   +'<div class="mj-tg-tips">'+SCOUT_TIPS.map(x=>'<button type="button" data-tip="'+esc(x)+'">+ '+esc(x)+'</button>').join('')+'</div>'
+   +'<div class="mj-act" style="margin:0"><button type="submit">Bewaren</button>'+(sc?'<button type="button" class="mj-2" data-a="scweg">'+(scZeker===sc.k?'Zeker weten?':'Notitie wissen')+'</button>':'')+'</div>'
+   +(sc?'<p class="note" style="margin:0">Laatst bewaard'+(sc.d?' door '+esc(sc.d):'')+(sc.t?' op '+esc(new Date(sc.t).toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'long'})):'')+'.</p>':'')+'</form>';
+ }
+ const oud=scoutL(t).filter(x=>!opp||x.k!==(sc&&sc.k));
+ if(oud.length)h+='<details class="mj-tg-oud"'+(scOud||!opp?' open':'')+'><summary>Notities over andere tegenstanders ('+oud.length+')</summary><ul class="mj-tg-n">'
+  +oud.map(x=>'<li><b>'+esc(kortNaam(x.n))+'</b><small>'+(x.d?esc(x.d)+' · ':'')+esc(new Date(x.t||0).toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short'}))+'</small><p>'+esc(x.x).replace(/\n/g,'<br>')+'</p></li>').join('')+'</ul></details>';
+ return h+'<p class="note">Stand, vorm en uitslagen: Nevobo (dit seizoen, de poule van de volgende wedstrijd).</p>';
 }
 
 // --- aanwezigheid ---
@@ -282,6 +400,7 @@ function teamHtml(){
  if(tab==='opst')return h+opstHtml(t,P);
  if(tab==='seiz')return h+seizHtml(t);
  if(tab==='trg')return h+trgHtml(t);
+ if(tab==='teg')return h+tegHtml(t);
  h+=wedHtml(t);
  h+='<div class="mj-act"><button type="button" data-a="kaart">Nieuwe spelervolgkaart</button>'
   +'<button type="button" class="mj-2" data-a="leerlijn">Leerlijn'+(t.niv?' '+esc(nivNaam(t.niv)):'')+'</button>'
@@ -322,8 +441,10 @@ function verwijderTr(s,i){
 function teken(){
  const v=$('v_mijn');if(!v||!zichtbaar)return;css();
  const f=document.activeElement&&v.contains(document.activeElement)&&document.activeElement.name==='n'&&document.activeElement.closest('#mjAdd');
+ const ae=document.activeElement,sf=ae&&v.contains(ae)&&ae.closest&&ae.closest('#mjScout')&&ae.name==='x'?[ae.selectionStart,ae.selectionEnd]:null;
  v.innerHTML='<div class="mj"><section class="card mj-team">'+teamHtml()+'</section><section class="card mj-trs">'+trHtml()+'</section></div>';
  koppel(v);if(f&&$('mjAdd'))$('mjAdd').n.focus();
+ if(sf&&$('mjScout')){const x=$('mjScout').x;x.focus();try{x.setSelectionRange(sf[0],sf[1]);}catch(e){}}
 }
 function koppel(v){
  const T=teamsL(),t=T[keuze],l=LL(),P=t?spelers(t):[];
@@ -364,6 +485,15 @@ function koppel(v){
  }
  on('[data-tab]',b=>{tab=b.dataset.tab;aWeg=null;teken();});
  on('[data-a="wedpag"]',()=>{const w=volgendeW(t);if(w&&window.VVW_WED)VVW_WED.open(w);});
+ // tegenstander: scoutingnotities en puntenverloop
+ const scf=$('mjScout');
+ if(scf){const opp=tegVan(volgendeW(t));
+  scf.x.oninput=()=>{scDraft={k:skey(opp),x:scf.x.value};};
+  scf.onsubmit=e=>{e.preventDefault();if(!opp)return;bewaarScout(opp,scf.x.value);scZeker=null;scDraft=null;melding(scf.x.value.trim()?'Notitie over '+kortNaam(opp)+' bewaard':'Notitie gewist');teken();};
+  v.querySelectorAll('[data-tip]').forEach(b=>b.onclick=()=>{const x=scf.x,r=x.value.replace(/\s+$/,'');x.value=(r?r+'\n':'')+'• '+b.dataset.tip+': ';scDraft={k:skey(opp),x:x.value};x.focus();try{x.setSelectionRange(x.value.length,x.value.length);}catch(e){}});
+  on('[data-a="scweg"]',()=>{const sc=scoutVan(t,opp);if(!sc)return;if(scZeker!==sc.k){scZeker=sc.k;teken();return;}scZeker=null;bewaarScout(opp,'');scDraft=null;melding('Notitie gewist');teken();});}
+ const od=v.querySelector('.mj-tg-oud');if(od)od.ontoggle=()=>{scOud=od.open;};
+ if(tab==='teg'&&window.HM&&HM.koppelVerloop)HM.koppelVerloop(v);
  // aanwezigheid
  const ad=$('mjAd');if(ad)ad.onchange=()=>{aDatum=ad.value||vandaag();aWeg=null;teken();};
  on('[data-aw]',b=>{const p=P[+b.dataset.aw];if(!p)return;zetAanw(t,r=>{const i=r.s.findIndex(x=>String(x).toLowerCase()===p.naam.toLowerCase());if(i<0)r.s.push(p.naam);else r.s.splice(i,1);});teken();});

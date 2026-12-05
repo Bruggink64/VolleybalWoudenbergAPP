@@ -2,7 +2,8 @@
 // De beheerder kiest bij #beheer > Trainers welk team iemand traint (rollen/<uid>: teams = team-id's, teamnamen = namen).
 // Per team staat er één document in Firestore: teamdata/<team-id> (team-id = teamnaam zonder spaties, hoofdletters en
 // clubnaam, bijv. "DS 3" -> ds3). Daarin, als JSON-tekst:
-//   team       – het team uit Mijn team (mijn.js): niveau, spelers (voornamen), aanwezigheid, opstelling
+//   team       – het team uit Mijn team (mijn.js): niveau, spelers (voornamen), aanwezigheid, opstelling,
+//                scoutingnotities per tegenstander (scout)
 //   kaarten    – de spelervolgkaarten van dit team (leerlijn.js); verwijderde kaarten blijven 90 dagen als {id,weg:1,t}
 //   trainingen – met het team gedeelde trainingen [{id,s:'m'|'s',naam,data,door,t}] (verwijderd: {id,weg:1,t})
 //   trainers   – voornamen van de trainers van het team (zet alleen de beheerder), door – wie het laatst iets wijzigde.
@@ -47,6 +48,8 @@ function drieweg(b,l,r){
     if(J(lv)===J(bv)){s.push(rv);return;}if(J(rv)===J(bv)){s.push(lv);return;}
     const n=new Set(rv.s.concat(lv.s));s.push(Object.assign({},rv,lv,{s:[...n]}));});
    uit[k]=s.sort((p,q)=>p.d.localeCompare(q.d)).slice(-60);}
+  else if(k==='scout'){ // scoutingnotities per tegenstander: de nieuwste notitie wint (leeg = verwijderd)
+   const m=Object.assign({},r.scout||{});Object.keys(l.scout||{}).forEach(q=>{const v=l.scout[q];if(v&&(!m[q]||(v.t||0)>(m[q].t||0)))m[q]=v;});uit[k]=m;}
   else uit[k]=(l.t||0)>=(r.t||0)?l[k]:r[k];
  });
  return uit;
