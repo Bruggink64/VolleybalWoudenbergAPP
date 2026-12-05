@@ -18,7 +18,7 @@ const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
 const melding=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};
 const teamsL=()=>{const a=get(KEY,[]);return Array.isArray(a)?a.filter(x=>x&&typeof x.team==='string'&&x.team).slice(0,MAXT):[];};
-function bewaarTeams(a){put(KEY,a.slice(0,MAXT));try{if(window.vvwAcc)vvwAcc.bewaard();}catch(e){}try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}}
+function bewaarTeams(a){put(KEY,a.slice(0,MAXT));try{if(window.vvwAcc)vvwAcc.bewaard();}catch(e){}try{if(window.vvwTeam)vvwTeam.wijzig();}catch(e){}try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}}
 // teamnamen vergelijken zonder spaties, hoofdletters en clubnaam: "MB 1" = "mb1" = "Woudenberg MB1"
 const norm=s=>String(s||'').toLowerCase().replace(/v\.?v\.?\s|volleybalvereniging|woudenberg/g,'').replace(/[^a-z0-9]/g,'');
 const zelfdeTeam=(a,b)=>!!norm(a)&&norm(a)===norm(b);
@@ -125,6 +125,23 @@ function spelerHtml(p,i,t){
 
 // ---------- tabbladen binnen Mijn team ----------
 const TABS=[['over','Overzicht'],['aanw','Aanwezig'],['doel','Leerdoelen'],['opst','Opstelling'],['seiz','Seizoen']];
+// gedeeld team (gekoppeld door de beheerder, team.js): ook een tabblad met de trainingen die met het team gedeeld zijn
+const TABS_G=TABS.concat([['trg','Trainingen']]);
+const TM=()=>window.vvwTeam||null;
+// regel onder de teamnaam bij een gedeeld team: met wie, en wie het laatst iets wijzigde
+function gedeeldHtml(t){
+ const i=TM()?TM().info(t.gid):{},tr=(i.trainers||[]).filter(Boolean);
+ return '<p class="note mj-ged">&#128101; Gedeeld team'+(tr.length?' met '+esc(tr.join(', ')):'')+'. Wat je hier invult, zien alle trainers van '+esc(t.team)+'.'
+  +(i.door&&i.tijd?' Laatst bijgewerkt door '+esc(i.door)+'.':'')+(i.fout?'</p><p class="note" style="color:#c0392b">'+esc(i.fout):'')+'</p>';
+}
+function trgHtml(t){
+ const L=TM()?TM().trainingen(t.gid):[],D=window.HM&&HM.mijnDatum?HM.mijnDatum:()=>'';
+ return '<h3>Trainingen van '+esc(t.team)+'</h3>'
+  +(L.length?'<ul class="mj-tr">'+L.map(x=>'<li><button type="button" class="mj-open" data-trgo="'+esc(x.id)+'"><b>'+esc(x.naam)+'</b><small>'+(x.s==='m'?'Mini’s':'Jeugd &amp; Senioren')+(x.door?' · gedeeld door '+esc(x.door):'')+(x.t?' · '+D(x.t):'')+'</small></button>'
+   +'<button type="button" class="mj-weg" data-trgw="'+esc(x.id)+'" aria-label="Haal '+esc(x.naam)+' weg bij het team">'+(trZeker==='g'+x.id?'Zeker?':'&times;')+'</button></li>').join('')+'</ul>'
+   :'<p class="mj-geen">Nog geen gedeelde trainingen. Kies bij <b>Mijn trainingen</b> bij een training <b>Team</b>; dan staat hij hier voor alle trainers van '+esc(t.team)+'.</p>')
+  +'<p class="note">Openen zet een kopie bij je eigen bewaarde trainingen. Wijzig je die, deel hem dan opnieuw met het team.</p>';
+}
 const vandaag=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const seizoenStart=()=>{const d=new Date(),j=d.getMonth()>=7?d.getFullYear():d.getFullYear()-1;return j+'-08-01';};
 const aanwL=t=>(Array.isArray(t.aanw)?t.aanw:[]).filter(r=>r&&/^\d{4}-\d\d-\d\d$/.test(r.d||'')&&Array.isArray(r.s));
@@ -235,7 +252,7 @@ function teamOpties(huidig){
 }
 function formHtml(){
  const t=form.wijzig!=null?teamsL()[form.wijzig]:null,N=niveaus();
- return '<form class="mj-form" id="mjForm" novalidate><label>Team<select name="t">'+teamOpties(t?t.team:'')+'</select></label>'
+ return '<form class="mj-form" id="mjForm" novalidate><label>Team<select name="t"'+(t&&t.gid?' disabled title="Gekoppeld door de beheerder"':'')+'>'+teamOpties(t?t.team:'')+'</select></label>'
   +'<label id="mjAnder" hidden>Naam van het team<input name="a" maxlength="40" placeholder="Bijv. MB 1"></label>'
   +'<label>Niveau van de Leerlijn<select name="n">'+(N.length?'<option value="">Kies het niveau</option>'+N.map(n=>'<option value="'+esc(n.id)+'"'+(t&&t.niv===n.id?' selected':'')+'>'+esc(n.naam)+'</option>').join(''):'<option value="">(Leerlijn wordt geladen)</option>')+'</select></label>'
   +'<div class="mj-act" style="margin:0"><button type="submit">'+(t?'Bewaren':'Koppelen')+'</button>'+(teamsL().length||form.wijzig!=null?'<button type="button" class="mj-2" data-a="annuleer">Annuleren</button>':'')+'</div></form>';
@@ -256,12 +273,15 @@ function teamHtml(){
  const t=T[keuze],P=spelers(t),HM=window.HM,club=HM&&HM.teams&&HM.teams().includes(t.team);
  let h='';
  if(T.length>1||T.length<MAXT)h+='<div class="mj-chips">'+T.map((x,i)=>'<button type="button" data-tk="'+i+'" aria-pressed="'+(i===keuze)+'">&#9733; '+esc(x.team)+'</button>').join('')+(T.length<MAXT?'<button type="button" data-a="extra">+ Team</button>':'')+'</div>';
- h+='<div class="mj-k"><h2>'+esc(t.team)+(t.niv?'<span class="mj-niv">'+esc(nivNaam(t.niv))+'</span>':'')+'</h2><div><button type="button" class="mj-klein" data-a="wijzig">Wijzigen</button> <button type="button" class="mj-klein" data-a="ontkoppel">'+(form===false?'Zeker weten?':'Ontkoppelen')+'</button></div></div>';
- h+='<div class="mj-tabs" role="tablist">'+TABS.map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
+ h+='<div class="mj-k"><h2>'+esc(t.team)+(t.niv?'<span class="mj-niv">'+esc(nivNaam(t.niv))+'</span>':'')+'</h2><div><button type="button" class="mj-klein" data-a="wijzig">Wijzigen</button>'+(t.gid?'':' <button type="button" class="mj-klein" data-a="ontkoppel">'+(form===false?'Zeker weten?':'Ontkoppelen')+'</button>')+'</div></div>';
+ if(t.gid)h+=gedeeldHtml(t);
+ if(!t.gid&&tab==='trg')tab='over';
+ h+='<div class="mj-tabs" role="tablist">'+(t.gid?TABS_G:TABS).map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
  if(tab==='aanw')return h+aanwHtml(t,P);
  if(tab==='doel')return h+doelHtml(t,P);
  if(tab==='opst')return h+opstHtml(t,P);
  if(tab==='seiz')return h+seizHtml(t);
+ if(tab==='trg')return h+trgHtml(t);
  h+=wedHtml(t);
  h+='<div class="mj-act"><button type="button" data-a="kaart">Nieuwe spelervolgkaart</button>'
   +'<button type="button" class="mj-2" data-a="leerlijn">Leerlijn'+(t.niv?' '+esc(nivNaam(t.niv)):'')+'</button>'
@@ -271,18 +291,21 @@ function teamHtml(){
  h+=P.length?'<ul class="mj-sp">'+P.map((p,i)=>spelerHtml(p,i,t)).join('')+'</ul>'
   :'<p class="mj-geen">Nog geen spelers. Zet hieronder de voornamen van je spelers, of vul meteen een spelervolgkaart in met teamnaam '+esc(t.team)+'.</p>';
  h+='<form class="mj-add" id="mjAdd" novalidate><input name="n" maxlength="40" placeholder="Voornaam van een speler" aria-label="Voornaam van een speler" autocomplete="off"><button type="submit">Toevoegen</button></form>'
-  +'<p class="note">Alleen voornamen. Spelers en kaarten horen bij dit team als de teamnaam op de kaart gelijk is ('+esc(t.team)+'). Je kaarten en je spelerslijst ziet alleen jij.</p>';
+  +'<p class="note">Alleen voornamen. Spelers en kaarten horen bij dit team als de teamnaam op de kaart gelijk is ('+esc(t.team)+'). '+(t.gid?'De spelerslijst en de kaarten met deze teamnaam deel je met de andere trainers van dit team.':'Je kaarten en je spelerslijst ziet alleen jij.')+'</p>';
  return h;
 }
 
 // ---------- Mijn trainingen ----------
+// het gedeelde team waarmee je een training deelt: het gekozen team als dat gedeeld is, anders het eerste gedeelde
+function deelTeam(){const T=teamsL();return (T[keuze]&&T[keuze].gid)?T[keuze]:T.find(x=>x.gid)||null;}
 function trHtml(){
- const L=window.vvwMijnLijst?window.vvwMijnLijst():[],D=window.HM&&HM.mijnDatum?HM.mijnDatum:()=>'';
+ const L=window.vvwMijnLijst?window.vvwMijnLijst():[],D=window.HM&&HM.mijnDatum?HM.mijnDatum:()=>'',G=deelTeam();
  let ingelogd=false;try{ingelogd=!!(window.vvwAcc&&vvwAcc.aan());}catch(e){}
  return '<h2>Mijn trainingen</h2>'
   +'<div class="mj-act"><button type="button" data-a="nieuwm">Nieuwe training mini’s</button><button type="button" data-a="nieuws">Nieuwe training jeugd &amp; senioren</button></div>'
   +(L.length?'<ul class="mj-tr">'+L.map(x=>{const id=x.s+x.i;return '<li><button type="button" class="mj-open" data-tr="'+id+'"><b>'+esc(x.name)+'</b><small>'+esc(x.soort)+(x.t?' · bewaard '+D(x.t):'')+'</small></button>'
    +'<button type="button" class="mj-weg mj-wa" data-deel="'+id+'" aria-label="Deel '+esc(x.name)+' via WhatsApp" title="Deel via WhatsApp">Deel</button>'
+   +(G?'<button type="button" class="mj-weg mj-wa" data-tdeel="'+id+'" aria-label="Deel '+esc(x.name)+' met '+esc(G.team)+'" title="Deel met de trainers van '+esc(G.team)+'">Team</button>':'')
    +'<button type="button" class="mj-weg" data-weg="'+id+'" aria-label="Verwijder '+esc(x.name)+'">'+(trZeker===id?'Zeker?':'&times;')+'</button></li>';}).join('')+'</ul>'
    :'<p class="mj-geen">Nog geen bewaarde trainingen. Maak een training en kies <b>Bewaar</b>; dan staat hij hier, met de nieuwste bovenaan.</p>')
   +'<p class="note">'+(ingelogd?'&#9729; Je trainingen staan ook in je account, op al je apparaten.':'Deze trainingen staan op dit apparaat. Log in op Home bij Mijn account om ze ook op je andere apparaten te hebben.')+'</p>';
@@ -330,11 +353,11 @@ function koppel(v){
  if(fm){
   const ander=()=>{const a=fm.t.value==='__ander';$('mjAnder').hidden=!a;if(a)fm.a.focus();};
   fm.t.onchange=()=>{ander();const naam=fm.t.value;if(naam&&naam!=='__ander'&&!fm.n.value){const K=l?l.kaarten():[];const k=K.filter(x=>zelfdeTeam(x.team,naam)).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''))[0];const g=(k&&k.niv)||raadNiv(naam);if(g&&[...fm.n.options].some(o=>o.value===g))fm.n.value=g;}};
-  fm.onsubmit=e=>{e.preventDefault();let naam=fm.t.value==='__ander'?fm.a.value.trim().slice(0,40):fm.t.value;
+  fm.onsubmit=e=>{e.preventDefault();let naam=fm.t.disabled?(teamsL()[form.wijzig]||{}).team:fm.t.value==='__ander'?fm.a.value.trim().slice(0,40):fm.t.value;
    if(!naam){(fm.t.value==='__ander'?fm.a:fm.t).focus();return;}
    const a=teamsL(),i=form&&form.wijzig!=null?form.wijzig:-1;
    if(a.some((x,j)=>j!==i&&zelfdeTeam(x.team,naam))){melding(naam+' is al gekoppeld');return;}
-   const oud=i>=0?a[i]:{spelers:[]};const x={team:naam,niv:fm.n.value||'',spelers:Array.isArray(oud.spelers)?oud.spelers:[],t:Date.now()};
+   const oud=i>=0?a[i]:{spelers:[]};const x=oud.gid?Object.assign({},oud,{niv:fm.n.value||'',t:Date.now()}):{team:naam,niv:fm.n.value||'',spelers:Array.isArray(oud.spelers)?oud.spelers:[],t:Date.now()};
    if(i>=0)a[i]=x;else{a.push(x);keuze=a.length-1;}
    try{localStorage.setItem(KK,String(keuze));}catch(e){}
    form=null;bewaarTeams(a);melding(i>=0?'Team bijgewerkt':naam+' is nu jouw team');teken();};
@@ -362,6 +385,11 @@ function koppel(v){
   let tx='';try{tx=k==='m'?miniText()+'\n\nOpenen in de app: '+miniLink():senText()+'\n\nDe app: '+appLink();}catch(e){}
   if(tx)vvwWhatsApp(tx);setView('mijn');scrollTo(0,0);});
  on('[data-tr]',b=>{const s=b.dataset.tr;if(window.vvwOpenTraining)vvwOpenTraining(s[0],+s.slice(1));});
+ // gedeelde trainingen van het team
+ on('[data-tdeel]',b=>{const s=b.dataset.tdeel,G=deelTeam();if(!G||!TM())return;const d=get(s[0]==='m'?'vvw.trainingen':'vvw.senioren.bewaard',[])[+s.slice(1)];
+  if(TM().deel(G.gid,s[0],d))melding((d.name||'Training')+' staat nu bij '+G.team+' > Trainingen');teken();});
+ on('[data-trgo]',b=>{if(t&&t.gid&&TM())TM().open(t.gid,b.dataset.trgo);});
+ on('[data-trgw]',b=>{const k='g'+b.dataset.trgw;if(trZeker!==k){trZeker=k;teken();return;}trZeker=null;if(t&&t.gid&&TM()){TM().weg(t.gid,b.dataset.trgw);melding('Weggehaald bij '+t.team);}teken();});
  on('[data-weg]',b=>{const s=b.dataset.weg;if(trZeker!==s){trZeker=s;teken();return;}trZeker=null;verwijderTr(s[0],+s.slice(1));teken();});
  on('[data-a="nieuwm"]',()=>{setView('gen');scrollTo(0,0);});
  on('[data-a="nieuws"]',()=>{setView('sen');scrollTo(0,0);});
@@ -372,7 +400,10 @@ window.mijnView=function(aan){
  else{const k=+(localStorage.getItem(KK)||0);if(k>=0)keuze=k;}
  teken();
  const l=LL();if(l&&l.mag())l.laad();
+ try{if(TM())TM().vers();}catch(e){}
 };
+// zolang Mijn open staat: elke minuut kijken of een andere trainer van je team iets heeft gewijzigd
+setInterval(()=>{if(zichtbaar&&!document.hidden&&TM()&&TM().toegewezen().length)TM().vers();},60e3);
 // na nieuwe kaarten, het laden van de Leerlijn of je account: opnieuw tekenen als Mijn open staat
 window.mijnVerversen=()=>{if(zichtbaar)teken();};
 })();

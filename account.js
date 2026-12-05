@@ -9,7 +9,7 @@ const COL='trainersopslag',VLAG='vvw.account',VUIL='vvw.account.nietbewaard';
 const NAAMK='vvw.account.naam'; // voornaam voor de welkomsttitel op Home
 // rol voor de Leerlijn (leerlijn.js, home.js): 'beheerder', 'trainer' (officiële trainer, aangewezen door de beheerder) of leeg.
 // Alleen een weergave-vlag: wat online staat (spelervolgkaarten) wordt beschermd door de Firestore-regels.
-const ROLK='vvw.rol',AANK='vvw.aanmelding';
+const ROLK='vvw.rol',AANK='vvw.aanmelding',TEAMK='vvw.teams.toegewezen';
 const LIJST={minis:{k:'vvw.trainingen',max:50},senioren:{k:'vvw.senioren.bewaard',max:20},teams:{k:'vvw.favteams',max:10},eigen:{k:'vvw.eigen',max:100},opbouw:{k:'vvw.senioren.opbouw',max:10},mijnteam:{k:'vvw.mijnteam',max:5}};
 // velden die later zijn bijgekomen: staat er online (nog) niets, dan blijft wat op dit apparaat staat
 const LATER=['eigen','opbouw','mijnteam'];
@@ -81,8 +81,14 @@ async function rol(u,inloggen){
  let r='';
  try{if(F.lijst){await F.lijst('aanmeldingen',1);r='beheerder';}}catch(e){} // alleen de beheerder mag de lijst lezen
  try{if(!r&&localStorage.getItem('sgAdmin')==='1')r='beheerder';}catch(e){}
- if(!r){try{const d=await F.lees('rollen',u.uid);if(d&&d.fields&&d.fields.officieel&&d.fields.officieel.booleanValue===true)r='trainer';}catch(e){}}
+ // eigen rol en de teams die de beheerder aan je heeft gekoppeld (team.js deelt Mijn team met de andere trainers van dat team)
+ let teams=null;
+ try{const d=await F.lees('rollen',u.uid),f=(d&&d.fields)||{};if(!r&&f.officieel&&f.officieel.booleanValue===true)r='trainer';
+  teams=[];try{const a=JSON.parse((f.teamnamen&&f.teamnamen.stringValue)||'[]');if(Array.isArray(a))teams=a.filter(x=>typeof x==='string');}catch(e){}}catch(e){}
  try{if(r)localStorage.setItem(ROLK,r);else localStorage.removeItem(ROLK);}catch(e){}
+ // lukt het lezen niet (geen internet), dan de vorige lijst houden
+ try{if(!r)localStorage.removeItem(TEAMK);else if(teams)localStorage.setItem(TEAMK,JSON.stringify(teams.slice(0,10)));}catch(e){}
+ try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}
  try{if(!r&&window.leerlijnWis)window.leerlijnWis();}catch(e){}
  try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
 }
@@ -102,7 +108,7 @@ async function schrijf(){
 }
 async function uitloggen(){
  try{await window.vvwFire.logout();}catch(e){}
- user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
+ user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
  melding('Uitgelogd. De trainingen blijven op dit apparaat staan');
 }
 async function wissen(btn){
@@ -143,7 +149,7 @@ function html(home){
  if(user){
   h+='<p class="note acc-on">&#9729; Ingelogd als '+esc(user.email)+'. Je favoriete teams en bewaarde trainingen staan in je account; je ziet ze op elk apparaat waar je inlogt.</p>'
    +'<div class="row"><button type="button" data-a="uit">Uitloggen</button><button type="button" data-a="info">'+(open?'Minder':'Wat wordt er bewaard?')+'</button></div>';
-  if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams, je opbouw-sjablonen, de koppeling met je eigen team (teamnaam en voornamen van je spelers) en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
+  if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams, je opbouw-sjablonen, de koppeling met je eigen team (teamnaam en voornamen van je spelers; bij een team dat de beheerder aan je koppelt ook gedeeld met de andere trainers van dat team) en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
    +'<div class="row"><button type="button" data-a="wis">Mijn online gegevens wissen</button></div></div>';
  }else{
   h+='<div class="row"><button type="button" data-a="in">Inloggen met Google</button><button type="button" data-a="mail" aria-expanded="'+mailOpen+'">'+(mailOpen?'Sluiten':'Geen Google? Met e-mail')+'</button></div>'
