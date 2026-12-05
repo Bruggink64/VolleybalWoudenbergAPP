@@ -323,3 +323,12 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
  #v_leerlijn .ll .ll-duo{grid-template-columns:1fr 1fr;align-items:start}
  #v_leerlijn .ll .ll-stats{grid-template-columns:repeat(3,minmax(0,220px))}
 }
+/* Mini's: leerlijn bij het gekozen level */
+.ll-mk{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;width:100%;margin:0 0 12px;padding:13px 16px 13px 20px;border-radius:var(--nl-r);border:1px solid var(--line);position:relative;overflow:hidden;
+ background:linear-gradient(120deg,rgba(255,209,0,.13),rgba(255,209,0,.02) 60%),var(--card);color:var(--ink);font:500 15px/1.35 Inter,system-ui,sans-serif}
+.ll-mk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--acc,#ffd100)}
+.ll-mk-l{font:700 12px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
+.ll-mk b{font-weight:600}
+.ll-mk-a{font:700 14px Inter,system-ui,sans-serif;color:var(--link)}
+.ll-mk:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+@media (hover:hover){.ll-mk:hover{border-color:var(--acc)}}

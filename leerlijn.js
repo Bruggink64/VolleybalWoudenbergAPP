@@ -314,6 +314,17 @@ window.vvwLeerlijn={
  rijen:id=>{const n=N.find(x=>x.id===id);return n?rijen(n):[];},
  sleutel
 };
+// Mini's: kaartje boven de training met het hoofddoel van de leerlijn bij het gekozen level (alleen voor trainers)
+function miniKaart(){const m=document.querySelector('#v_gen main'),o=$('g_ll');
+ let lvl=0;try{lvl=S.lvl;}catch(e){}
+ const n=magIk()&&N.find(x=>x.mini===lvl);
+ if(!m||!n){if(o)o.remove();return;}
+ const h='<span class="ll-mk-l">Leerlijn &middot; level '+lvl+'</span><b>'+esc(n.doel)+'</b><span class="ll-mk-a">Bekijk wat ze leren &rsaquo;</span>';
+ let b=o;if(!b){b=document.createElement('button');b.type='button';b.id='g_ll';b.className='ll-mk noprint';b.onclick=()=>{const x=N.find(y=>y.id===b.dataset.niv);window.vvwLeerlijn.open({niv:x&&x.id});};
+  const sb=m.querySelector('.startbar');m.insertBefore(b,sb?sb.nextSibling:m.firstChild);}
+ if(b.dataset.niv!==n.id){b.dataset.niv=n.id;b.innerHTML=h;}}
+(function(){const o=window.setView;if(typeof o!=='function')return;window.setView=function(v){const r=o.apply(this,arguments);if(v==='gen')setTimeout(miniKaart,0);return r;};})();
+document.addEventListener('click',e=>{if(e.composedPath().some(x=>x.id==='lv'))setTimeout(miniKaart,0);});
 // na inloggen, uitloggen of een nieuwe rol: Home en (als die openstaat) de Leerlijn opnieuw tekenen
-window.leerlijnRol=function(){try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}try{if(window.mijnVerversen)mijnVerversen();}catch(e){}if(zichtbaar)window.leerlijnView(true);};
+window.leerlijnRol=function(){try{miniKaart();}catch(e){}try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}try{if(window.mijnVerversen)mijnVerversen();}catch(e){}if(zichtbaar)window.leerlijnView(true);};
 })();
