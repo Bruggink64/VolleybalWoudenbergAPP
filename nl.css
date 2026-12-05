@@ -438,3 +438,26 @@ label.t{font:700 12px Inter,system-ui,sans-serif!important;text-transform:upperc
 .card>h2,.card>h3,.card h2:first-child{font-family:var(--nl-d)!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.2px}
 /* dunne schuifbalken op de pc */
 @media (pointer:fine){*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}}
+
+/* ================= Hele app, ronde 2 (1.6) ================= */
+/* vensters: glas met wazige achtergrond, grote ronde hoeken */
+dialog{border:1px solid var(--line)!important;border-radius:26px!important;background:var(--card)!important;color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.55)!important}
+dialog::backdrop{background:rgba(5,6,8,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+dialog h2{font-family:var(--nl-d)!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.2px}
+/* meldingen onderin: donker glas met gele stip */
+#toast{background:rgba(20,22,26,.92)!important;color:#fff!important;border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-weight:600;padding:12px 18px 12px 30px!important;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+#toast::before{content:"";position:absolute;left:13px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--acc)}
+/* uitklapblokken: eigen pijltje dat draait */
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";display:inline-block;width:7px;height:7px;margin:0 10px 2px 2px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s;opacity:.7}
+details[open]>summary::before{transform:rotate(45deg)}
+/* scheidingslijnen en links */
+hr{border:0!important;height:1px;background:linear-gradient(90deg,transparent,var(--line) 15%,var(--line) 85%,transparent)!important;margin:16px 0}
+a:not([class]){text-underline-offset:3px;text-decoration-thickness:1px}
+/* notities iets rustiger, maar goed leesbaar */
+.note{line-height:1.5}
+/* licht thema: dezelfde diepte, lichtere schaduwen */
+:root[data-theme="light"] :where(.card,.hm-card,.dr){box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 14px 34px -18px rgba(20,24,32,.25)!important}
+:root[data-theme="light"] #toast{background:rgba(20,22,26,.92)!important}
+@media (prefers-reduced-motion:reduce){details>summary::before{transition:none}}
