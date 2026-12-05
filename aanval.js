@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=VVW.esc; // util.js
 const nl=(v,d)=>v.toFixed(d==null?1:d).replace('.',',');
 const G=9.81;
 // veld in meters: x van links (-4,5, kant van positie 4) naar rechts (+4,5), z van het net (0) naar de achterlijn (9).
@@ -174,7 +174,7 @@ const blokken=[];
 function Blok(el,titel){
  const B={el,titel,P:null,t:0,play:true,spd:1,view:pref.get()||'3d',r3:null,raf:0,last:0,vis:false,sig:''};
  el.className='av-anim';
- el.innerHTML='<div class="av-tabs" role="tablist"><button type="button" data-v="3d">3D</button><button type="button" data-v="hoogte">Hoogte</button><button type="button" data-v="boven">Van boven</button></div>'
+ el.innerHTML='<div class="av-tabs" role="tablist"><button type="button" role="tab" data-v="3d">3D</button><button type="button" role="tab" data-v="hoogte">Hoogte</button><button type="button" role="tab" data-v="boven">Van boven</button></div>'
   +'<div class="av-stage"></div><p class="av-cap" aria-live="polite"></p>'
   +'<div class="av-ctl"><button type="button" data-c="play" aria-label="Pauze">&#10074;&#10074;</button><button type="button" data-c="reset" aria-label="Opnieuw">&#8634;</button>'
   +'<button type="button" data-s=".25">0,25x</button><button type="button" data-s=".5">0,5x</button><button type="button" data-s="1">1x</button><button type="button" data-c="groot" class="av-groot">Groot en draaien</button></div>';

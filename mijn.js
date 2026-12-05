@@ -13,7 +13,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=VVW.esc; // util.js
 const KEY='vvw.mijnteam',KK='vvw.mijnteam.keuze',MAXT=5,MAXS=30;
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
@@ -379,7 +379,7 @@ function teamHtml(){
  const l=LL();
  if(!l||!l.mag()){
   let ingelogd=false;try{ingelogd=!!(window.vvwAcc&&vvwAcc.aan());}catch(e){}
-  return '<h2>Mijn team</h2><p>Voor officiële trainers van VV Woudenberg: je spelers, hun spelervolgkaarten en de Leerlijn van je team op één plek.</p>'
+  return '<h2>Mijn team</h2><p>Voor officiële trainers van Volleybalvereniging Woudenberg: je spelers, hun spelervolgkaarten en de Leerlijn van je team op één plek.</p>'
    +'<p class="note">'+(ingelogd?'Je bent ingelogd, maar nog niet aangewezen als trainer. De beheerder kan je toegang geven; daarna verschijnt Mijn team vanzelf.':'Log in op Home bij <b>Mijn account</b> (met Google of e-mail) en vraag de beheerder om je als trainer aan te wijzen.')+'</p>'
    +(ingelogd?'':'<div class="mj-act"><button type="button" data-a="home">Naar Home</button></div>');
  }

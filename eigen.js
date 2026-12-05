@@ -11,7 +11,7 @@
 'use strict';
 const KEY='vvw.eigen',MAX=100,RE_ID=/^e[0-9a-z]{5}$/;
 const $=id=>document.getElementById(id);
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=VVW.esc; // util.js
 const get=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v.filter(o=>o&&RE_ID.test(o.id)):[];}catch(e){return [];}};
 const put=L=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(0,MAX)));return true;}catch(e){return false;}};
 const melding=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};
@@ -339,7 +339,7 @@ function uitpak(c){const x=JSON.parse(unb64(c));if(!x||x.v!==1)return null;const
   tx:(Array.isArray(x.tx)?x.tx:[]).filter(v=>Array.isArray(v)&&n(v.slice(0,2))&&typeof v[2]==='string').slice(0,12).map(v=>n(v.slice(0,2)).concat([kort(v[2],40)]))};}
 function deel(){
  if(!E)return;const o=E.o;if(!kort(o.t,80)){melding('Geef de oefening eerst een naam');return;}o.soort=E.soort;
- const url=location.origin+location.pathname+'#eigen='+pak(o),tekst='Oefening "'+o.t+'" uit de trainersapp van VV Woudenberg. Open de link om hem te bekijken en te bewaren:';
+ const url=location.origin+location.pathname+'#eigen='+pak(o),tekst='Oefening "'+o.t+'" uit de app van Volleybalvereniging Woudenberg. Open de link om hem te bekijken en te bewaren:';
  if(navigator.share){navigator.share({title:o.t,text:tekst,url}).catch(()=>{});return;}
  (navigator.clipboard?navigator.clipboard.writeText(tekst+' '+url):Promise.reject()).then(()=>melding('Link gekopieerd: plak hem in WhatsApp of een mail'),()=>{window.prompt('Kopieer deze link',url);});
 }

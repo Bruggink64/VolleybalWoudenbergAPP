@@ -25,7 +25,7 @@ const SPL={60:[10,15,20,15],75:[12,20,23,20],90:[15,25,25,25],120:[20,35,35,30]}
 const NAMES=['Warming-up','Kern 1','Kern 2','Eindspel'];
 const S={lvl:1,ll:'all',dur:60,n:8,courts:2,slots:[],pins:new Set()};
 const $=id=>document.getElementById(id);
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=VVW.esc; // util.js
 const url=d=>'https://www.volleywijzer.nl/oefeningen/'+d[3]+'--'+d[4];
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const TACT=['tactiek_team','tactiek_ind'], TECH=c=>!['warming',...TACT].includes(c);
@@ -271,7 +271,7 @@ function rotP4(n,k,lt){
 }
 const rotCap4=n=>'Fase 4: punt gescoord! Volgende serveerder: '+rotSrv(n)+'. Het team draait een positie door: '+rotSrv(n)+' (Pos 2) loopt naar Pos 1 en serveert';
 let rotN=1,rotF=0,rotPlay=true;
-function setView(v){if(v==='gen'&&S.later){S.later=false;gen();}kopNaam(v==='home');if(v!=='home')document.querySelector('header h1').innerHTML=v==='sen'?'<span class="kl">Trainingsgenerator</span><span class="kk">Training</span> Jeugd &amp; Senioren':v==='aanval'?'Aanval: codes en combinaties':v==='leerlijn'?'Leerlijn per niveau':v==='mijn'?'Mijn team &amp; trainingen':v==='rot'?'5-1 rotaties':v==='def'?'Verdediging':'<span class="kl">Trainingsgenerator</span><span class="kk">Training</span> Mini’s';document.title=v==='home'?'Volleybalvereniging Woudenberg':'Volleybalvereniging Woudenberg: '+({gen:'Mini’s',sen:'Jeugd & Senioren',rot:'5-1 rotaties',def:'Verdediging',aanval:'Aanval',leerlijn:'Leerlijn',mijn:'Mijn team & trainingen'}[v]||'Trainers');['home','gen','sen','rot','def','aanval','leerlijn','mijn'].forEach(k=>{const e=$('v_'+k),t=$('t_'+k);if(e)e.style.display=k===v?'':'none';if(t)t.className=k===v?'on':'';});if(v==='sen')senView();if(v==='rot')rotView();if(v==='def')defView();if(window.aanvalView)aanvalView(v==='aanval');if(window.leerlijnView)leerlijnView(v==='leerlijn');if(window.mijnView)mijnView(v==='mijn');if(v==='home'&&window.vvwHomeTeken)vvwHomeTeken();}
+function setView(v){if(v==='gen'&&S.later){S.later=false;gen();}kopNaam(v==='home');if(v!=='home')document.querySelector('header h1').innerHTML=v==='sen'?'Jeugd &amp; Senioren':v==='aanval'?'Aanval':v==='leerlijn'?'Leerlijn':v==='mijn'?'Mijn team':v==='rot'?'5-1 rotaties':v==='def'?'Verdediging':'Mini’s';document.title=v==='home'?'Volleybalvereniging Woudenberg':'Volleybalvereniging Woudenberg: '+({gen:'Mini’s',sen:'Jeugd & Senioren',rot:'5-1 rotaties',def:'Verdediging',aanval:'Aanval',leerlijn:'Leerlijn',mijn:'Mijn team & trainingen'}[v]||'Trainers');['home','gen','sen','rot','def','aanval','leerlijn','mijn'].forEach(k=>{const e=$('v_'+k),t=$('t_'+k);if(e)e.style.display=k===v?'':'none';if(t)t.className=k===v?'on':'';});if(v==='sen')senView();if(v==='rot')rotView();if(v==='def')defView();if(window.aanvalView)aanvalView(v==='aanval');if(window.leerlijnView)leerlijnView(v==='leerlijn');if(window.mijnView)mijnView(v==='mijn');if(v==='home'&&window.vvwHomeTeken)vvwHomeTeken();}
 // namen van de eigen basisopstelling (Mijn team, mijn.js): window.vvwRotNamen={team, n:{SV:'Sanne',...}}
 const rotNaam=k=>{const R=window.vvwRotNamen;return R&&R.n&&R.n[k]?String(R.n[k]).slice(0,10):'';};
 const rotNaamTxt=(x,y,k)=>{const n=rotNaam(k);return n?'<text x="'+x+'" y="'+(y+29)+'" fill="#fff" font-size="11" font-weight="800" text-anchor="middle" paint-order="stroke" stroke="#0b1220" stroke-width="3.5">'+esc(n)+'</text>':'';};

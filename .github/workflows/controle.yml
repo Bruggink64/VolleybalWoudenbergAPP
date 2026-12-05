@@ -20,7 +20,26 @@ jobs:
           node-version: 20
       - name: Playwright installeren
         run: |
-          npm install --no-save --no-package-lock playwright@1.48.2
+          npm install --no-save --no-package-lock playwright@1.48.2 axe-core@4
           npx playwright install --with-deps chromium
       - name: Controleren
         run: node tools/controle-pr.js
+  # de Firestore-regels testen in de Firebase-emulator (gratis, draait alleen op GitHub; verandert niets aan de echte database)
+  regels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Firebase-emulator installeren
+        run: npm install --no-save --no-package-lock firebase-tools@14
+      - name: Regels testen
+        run: |
+          sed "s/BEHEERDER_EMAIL/admin@test.nl/g" tools/firestore.rules > tools/test.rules
+          npx firebase emulators:exec --config tools/firebase-test.json --only firestore,auth --project vv-woudenberg-trainersapp "node tools/test-regels.mjs"

@@ -35,7 +35,7 @@ function tabs(){
  const set=[['t_home','home','Home','Home'],['t_gen','mini','Mini’s','Mini’s'],['t_sen','sen','Jeugd & Senioren','Jeugd/Sen.'],['t_rot','rot','5-1 rotaties','5-1'],['t_def','def','Verdediging','Verdedig.'],['t_aanval','aanval','Aanval','Aanval'],['t_mijn','mijn','Mijn','Mijn']];
  set.forEach(([id,k,l,s])=>{const b=document.getElementById(id);if(!b||b.dataset.ow)return;b.dataset.ow=1;
   b.innerHTML='<span class="ic">'+ic(I[k])+'</span><span class="long">'+l+'</span><span class="short">'+s+'</span>';
-  b.setAttribute('aria-label',l);});
+  b.removeAttribute('aria-label');b.title=l;}); // naam = de zichtbare tekst (lang of kort), voor schermlezers
 }
 
 // ---------- instellingen: samenvatting en paneel (telefoon) ----------
