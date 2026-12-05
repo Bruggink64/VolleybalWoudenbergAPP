@@ -50,15 +50,17 @@ function txSvg(tx){return (Array.isArray(tx)?tx:[]).map(v=>'<text x="'+v[0]+'" y
 const same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<4;
 function uitOefening(o){
  const pl=(o.p||[]).map(p=>({n:p[0],k:p[1],s:p[2][0].slice()})),arr=[];
+ // doordraaien tussendoor (o.dna = na welke stap): dat moment is een lege stap in de tijdlijn, die halen we er hier uit
+ const ds=o.door&&o.dna>=1&&o.dna<5?o.dna+1:0,zd=(a,n)=>ds&&a.length===n?a.filter((v,i)=>i!==ds):a;
  // een looproute die over een paar stappen in dezelfde richting doorgaat (oude tekeningen met tussenpunten) wordt één pijl,
  // met het nummer van de stap waarin de speler aankomt
- (o.p||[]).forEach(p=>{if(isMat(p))return;const q=p[2],L=Math.min(MAXS,q.length===7?5:q.length-1);let vorige=null;
+ (o.p||[]).forEach(p=>{if(isMat(p))return;const q=zd(p[2],7),L=Math.min(MAXS,q.length===7?5:q.length-1);let vorige=null;
   for(let k=1;k<=L;k++){if(same(q[k],q[k-1])){vorige=null;continue;}
    const dir=Math.atan2(q[k][1]-q[k-1][1],q[k][0]-q[k-1][0]);
    if(vorige&&vorige.n===k-1&&Math.abs(Math.atan2(Math.sin(dir-vorige.dir),Math.cos(dir-vorige.dir)))<.35){vorige.n=k;vorige.to=q[k].slice();continue;}
    vorige={k:'loop',n:k,w:p[0],to:q[k].slice(),dir};arr.push(vorige);}});
  arr.forEach(a=>delete a.dir);
- const b=(o.bal||[]).slice(0,MAXS+1),T={pl,arr,b0:b.length?b[0].slice():null,tx:(o.tx||[]).map(v=>v.slice())};
+ const b=zd(o.bal||[],6).slice(0,MAXS+1),T={pl,arr,b0:b.length?b[0].slice():null,tx:(o.tx||[]).map(v=>v.slice()),door:!!o.door,dna:o.door&&o.dna||null};
  for(let k=1;k<b.length;k++)if(!same(b[k],b[k-1]))arr.push({k:'bal',n:k,to:b[k].slice()});
  // hoort een balpijl bij een speler (de bal gaat naar die speler)? Dan blijft hij aan die speler vast als je de speler versleept
  arr.filter(a=>a.k==='bal').forEach(a=>{const w=pl.find(x=>!isMat([x.n])&&same(posAt(T,x.n,a.n),a.to));if(w)a.sp=w.n;});
@@ -72,11 +74,16 @@ function ballAt(T,k){let v=T.b0w?posAt(T,T.b0w,0):T.b0;if(!v)return null;
 const maxBal=T=>T.arr.filter(a=>a.k==='bal').reduce((m,a)=>Math.max(m,a.n),0);
 const lastLoop=(T,w)=>T.arr.filter(a=>a.k==='loop'&&a.w===w).reduce((m,a)=>Math.max(m,a.n),0);
 const rnd=v=>[Math.round(v[0]),Math.round(v[1])];
+const maxStap=T=>T.arr.reduce((m,a)=>Math.max(m,a.n),0);
+// na welke stap wordt er doorgedraaid? null = niet tonen. Tussendoor kan alleen als er nog een lege stap over is (max. 4 stappen).
+function doorNa(T){if(!T.door)return null;const N=Math.max(1,maxStap(T));let k=T.dna&&T.dna<N?T.dna:N;if(k<N&&N>=MAXS)k=N;return k;}
 function naarOefening(T,o){
+ const k=doorNa(T),ds=k?k+1:0,f=t=>!ds||t<ds?t:t-1; // tijdslot t -> stap van de trainer (het doordraai-slot herhaalt stap k)
  o.p=T.pl.map(p=>{if(isMat([p.n]))return [p.n,p.k,[0,0,0,0].map(()=>rnd(p.s))];
-  const q=[0,1,2,3,4,5].map(k=>rnd(posAt(T,p.n,k)));q.push(q[5].slice());return [p.n,p.k,q];});
+  return [p.n,p.k,[0,1,2,3,4,5,6].map(t=>rnd(posAt(T,p.n,Math.min(MAXS,f(t)))))];});
  const heeftBal=T.arr.some(a=>a.k==='bal');
- o.bal=!T.b0&&!T.b0w?[]:heeftBal?[0,1,2,3,4,5].map(k=>rnd(ballAt(T,k))):[rnd(ballAt(T,0))];
+ o.bal=!T.b0&&!T.b0w?[]:heeftBal?[0,1,2,3,4,5].map(t=>rnd(ballAt(T,f(t)))):[rnd(ballAt(T,0))];
+ o.door=!!T.door;if(k)o.dna=k;else delete o.dna;
  o.tx=T.tx.map(v=>[Math.round(v[0]),Math.round(v[1]),String(v[2]).slice(0,40)]).filter(v=>v[2].trim()).slice(0,12);
  if(!o.tx.length)delete o.tx;
 }
@@ -109,6 +116,18 @@ const CSS=`
 #tkb .tkp{display:flex;gap:8px;margin-top:10px}
 #tkb .tkp button{flex:1;padding:11px 6px;border-radius:12px;font-weight:800;font-size:14px}
 #tkb .tkp .y{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}
+#tkb.smal{display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));gap:6px}
+#tkb.smal .tktop .tkp{margin:0}#tkb.smal .tktop .tkp button{padding:8px 4px;font-size:13.5px}
+#tkb.smal .tkv{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
+#tkb.smal .tkv svg{width:100%;height:100%;max-width:none;min-width:0;max-height:100%!important;border-radius:10px}
+#tkb.smal .tkt{flex:none}
+#tkb .tkv svg.senv{max-height:none}#tkb.smal .tkv svg.senv{height:100%;max-height:100%!important}
+#tkb.smal .tkh{min-height:0;font-size:12px;margin:0 2px 4px}
+#tkb.smal .tkr.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
+#tkb.smal .tksheet{margin-bottom:6px;max-height:42dvh;overflow:auto}
+#tkb.smal .tks{margin:0 0 6px}
+#tkb .tkdoor button{padding:6px 9px}
+#tkb.smal .tktop .tkp button.on{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}
 #tkb .tkleg{font-size:12px;color:var(--mut);margin:6px 0 0;display:flex;gap:12px;flex-wrap:wrap}
 #tkb .tkleg i{display:inline-block;width:22px;height:0;border-top:3px dashed #ffcc00;vertical-align:middle;margin-right:4px}
 #tkb .tkleg i.b{border-top:3px solid var(--ink)}
@@ -123,13 +142,14 @@ const IC={
  loop:()=>'<svg viewBox="0 0 40 40"><path d="M6 32L31 11" fill="none" class="ic-l" stroke="#ffcc00" stroke-width="3.5" stroke-dasharray="6 4"/><path d="M33 9l-10 2l7 7z" fill="#ffcc00" class="ic-f"/></svg>',
  balg:()=>'<svg viewBox="0 0 40 40"><path d="M6 32Q12 6 32 12" fill="none" class="ic-l" stroke="currentColor" stroke-width="3"/><path d="M35 13l-9 4l1 -9z" fill="currentColor"/>'+S2().ball(9,31,5)+'</svg>',
  tekst:()=>'<svg viewBox="0 0 40 40"><text x="20" y="28" text-anchor="middle" font-size="21" font-weight="900" fill="currentColor">Aa</text></svg>',
+ plus:()=>'<svg viewBox="0 0 40 40"><path d="M20 8v24M8 20h24" fill="none" class="ic-l" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>',
  meer:()=>'<svg viewBox="0 0 40 40"><circle cx="10" cy="20" r="3.4" fill="currentColor"/><circle cx="20" cy="20" r="3.4" fill="currentColor"/><circle cx="30" cy="20" r="3.4" fill="currentColor"/></svg>'
 };
 
 // B.opt: {mini, veld():svg-string, voorbeeld(o):svg-string, d3(o) (optioneel), klaar()}
 function open(host,o,opt){
  css();B={o,T:uitOefening(o),mini:!!opt.mini,mode:'zet',sel:null,hist:[],play:false,meer:false,opt};
- host.innerHTML='<div id="tkb"><div class="tkv" id="tk_v"></div><div class="tkt" id="tk_t"></div></div>';
+ host.innerHTML='<div id="tkb"><div class="tktop" id="tk_top"></div><div class="tkv" id="tk_v"></div><div class="tkt" id="tk_t"></div></div>';
  teken();
 }
 function sluit(){B=null;}
@@ -146,7 +166,7 @@ function tekenVeld(){const v=$('tk_v');if(!v)return;
  if(B.play){v.innerHTML=B.opt.voorbeeld(B.o);return;}
  v.innerHTML=svg();}
 function svg(drawing){
- const S=S2(),T=B.T,sel=B.sel;let s='<svg viewBox="0 0 560 680" id="tk_svg" role="application" aria-label="Tekenbord: veld om de oefening te tekenen">'+B.opt.veld();
+ const S=S2(),T=B.T,sel=B.sel;const vb=smal()?'40 0 480 680':'0 0 560 680';let s='<svg viewBox="'+vb+'" id="tk_svg" role="application" aria-label="Tekenbord: veld om de oefening te tekenen">'+B.opt.veld();
  s+='<defs>'+['#fff','#ffcc00','#c084fc','#f87171','#2dd4bf'].map(c=>'<marker id="tkm'+c.slice(1)+'" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0L10,5L0,10z" fill="'+c+'"/></marker>').join('')+'</defs>';
  // materiaal
  T.pl.forEach((p,i)=>{const k=soortMat([p.n]);if(!k)return;const on=sel&&sel.t==='o'&&sel.i===i;
@@ -184,21 +204,42 @@ function svg(drawing){
  return s+'</svg>';
 }
 function knop(act,ic,n,on,extra){return '<button type="button" class="'+(on?'on':'')+'" onclick="vvwTeken.'+act+'" '+(extra||'')+'>'+ic+'<span>'+n+'</span></button>';}
-function tekenTools(){const t=$('tk_t');if(!t)return;const T=B.T,m=B.mode;
+// telefoon (smal scherm): volledig scherm, veld zo groot mogelijk, knoppen compact onderin
+const smal=()=>window.innerWidth<860;
+function zetKnoppen(meer){
+ return Object.keys(MENS).filter(k=>!(B.mini&&k==='SV')).map(k=>knop("voeg('"+k+"')",IC.A(k),MENS[k].n.replace('Tegenstander','Tegenst.').replace('Spelverdeler','Spelverd.'))).join('')
+  +knop("voeg('bal')",IC.bal(),'Bal')+knop("voeg('pion')",IC.mat('pion'),'Pion')+knop("voeg('tekst')",IC.tekst(),'Tekst')
+  +(meer?Object.keys(MAT).filter(k=>k!=='pion').map(k=>knop("voeg('"+k+"')",IC.mat(k),MAT[k].n)).join(''):'');}
+function doorBalk(){if(!B.opt.door||!B.doorOpen||B.play)return '';const T=B.T,N=Math.max(1,maxStap(T)),k=doorNa(T),kn=(v,n,on)=>'<button type="button" class="'+(on?'on':'')+'" onclick="vvwTeken.door('+v+')">'+n+'</button>';
+ let h='<div class="tks tkdoor"><b>Doordraaien</b>'+kn(0,'Niet tonen',!k);
+ for(let i=1;i<=N;i++){const kan=i===N||N<MAXS;if(kan)h+=kn(i,'Na stap '+i,k===i);}
+ return h+(N>=MAXS?'<span class="note" style="flex-basis:100%;font-size:12px">Tussendoor doordraaien kan bij maximaal 4 stappen.</span>':'')+'</div>';}
+function speelKnoppen(){return '<div class="tkp"><button type="button" onclick="vvwTeken.terug()"'+(B.hist.length&&!B.play?'':' disabled')+'>&#8630; Terug</button>'
+  +'<button type="button" class="y" onclick="vvwTeken.speel()">'+(B.play?'&#9632; Stop':'&#9654; Afspelen')+'</button>'
+  +(B.opt.d3?'<button type="button" onclick="vvwTeken.d3()">3D</button>':'')
+  +(B.opt.door&&!B.play?'<button type="button" class="'+(B.doorOpen?'on':'')+'" onclick="vvwTeken.doorOpen()" title="Doordraaien: na welke stap, of niet tonen">&#8635; Door'+(smal()?'':'draaien')+'</button>':'')+'</div>';}
+function modusKnoppen(){const m=B.mode;return knop("modus('zet')",IC.zet(),'Verplaats',m==='zet','aria-pressed="'+(m==='zet')+'"')
+  +knop("modus('loop')",IC.loop(),'Loopt',m==='loop','aria-pressed="'+(m==='loop')+'"')+knop("modus('bal')",IC.balg(),'Bal gaat',m==='bal','aria-pressed="'+(m==='bal')+'"');}
+function tekenTools(){const t=$('tk_t'),top=$('tk_top');if(!t)return;
+ $('tkb').classList.toggle('smal',smal());
+ if(smal()){
+  if(top)top.innerHTML=speelKnoppen();
+  let h='<p class="tkh" id="tk_h">'+esc(hint())+'</p>';
+  if(!B.play){h+=doorBalk()+selBalk();
+   if(B.sheet)h+='<div class="tksheet"><div class="tkr">'+zetKnoppen(true)+'</div></div>';
+   h+='<div class="tkr t4" role="group" aria-label="Wat doe je op het veld?">'+knop('zetNeer()',IC.plus(),B.sheet?'Sluiten':'Zet neer',B.sheet,'aria-expanded="'+!!B.sheet+'"')+modusKnoppen()+'</div>';}
+  t.innerHTML=h;return;}
+ if(top)top.innerHTML='';
  let h='<p class="tkh" id="tk_h">'+esc(hint())+'</p>';
  if(!B.play){
-  h+='<div class="tkl">Zet neer</div><div class="tkr">'+Object.keys(MENS).filter(k=>!(B.mini&&k==='SV')).map(k=>knop("voeg('"+k+"')",IC.A(k),MENS[k].n.replace('Tegenstander','Tegenst.').replace('Spelverdeler','Spelverd.').replace('Trainer','Trainer'))).join('')
-   +knop("voeg('bal')",IC.bal(),'Bal')+knop("voeg('pion')",IC.mat('pion'),'Pion')+knop("voeg('tekst')",IC.tekst(),'Tekst')+knop('meer()',IC.meer(),B.meer?'Minder':'Meer',B.meer)+'</div>';
+  h+='<div class="tkl">Zet neer</div><div class="tkr">'+zetKnoppen(false)+knop('meer()',IC.meer(),B.meer?'Minder':'Meer',B.meer)+'</div>';
   if(B.meer)h+='<div class="tkr" style="margin-top:6px">'+Object.keys(MAT).filter(k=>k!=='pion').map(k=>knop("voeg('"+k+"')",IC.mat(k),MAT[k].n)).join('')+'</div>';
-  h+='<div class="tkl">Teken</div><div class="tkr t3" role="group" aria-label="Wat doe je op het veld?">'+knop("modus('zet')",IC.zet(),'Verplaats',m==='zet','aria-pressed="'+(m==='zet')+'"')
-   +knop("modus('loop')",IC.loop(),'Loopt',m==='loop','aria-pressed="'+(m==='loop')+'"')+knop("modus('bal')",IC.balg(),'Bal gaat',m==='bal','aria-pressed="'+(m==='bal')+'"')+'</div>';
+  h+='<div class="tkl">Teken</div><div class="tkr t3" role="group" aria-label="Wat doe je op het veld?">'+modusKnoppen()+'</div>';
   h+=selBalk();
  }
- h+='<div class="tkp"><button type="button" onclick="vvwTeken.terug()"'+(B.hist.length&&!B.play?'':' disabled')+'>&#8630; Terug</button>'
-  +'<button type="button" class="y" onclick="vvwTeken.speel()">'+(B.play?'&#9632; Stop':'&#9654; Afspelen')+'</button>'
-  +(B.opt.d3?'<button type="button" onclick="vvwTeken.d3()">3D</button>':'')+'</div>'
-  +'<p class="tkleg"><span><i></i>speler loopt</span><span><i class="b"></i>bal gaat</span><span>nummer = stap</span></p>';
+ h+=speelKnoppen()+doorBalk()+'<p class="tkleg"><span><i></i>speler loopt</span><span><i class="b"></i>bal gaat</span><span>nummer = stap</span></p>';
  t.innerHTML=h;}
+window.addEventListener('resize',()=>{if(B&&$('tkb')&&$('tkb').classList.contains('smal')!==smal())teken();});
 function selBalk(){const s=B.sel,T=B.T;if(!s)return '';
  const stapKn=a=>'<span style="display:inline-flex;gap:4px;align-items:center">Stap '+[1,2,3,4,5].map(n=>'<button type="button" class="st'+(a.n===n?' on':'')+'" onclick="vvwTeken.stap('+n+')">'+n+'</button>').join('')+'</span>';
  const weg='<button type="button" class="weg" onclick="vvwTeken.weg()">Verwijder</button>';
@@ -209,7 +250,7 @@ function selBalk(){const s=B.sel,T=B.T;if(!s)return '';
  return '';}
 
 // ---------- bewerken ----------
-const snap=()=>JSON.stringify({pl:B.T.pl,arr:B.T.arr,b0:B.T.b0,b0w:B.T.b0w||null,tx:B.T.tx});
+const snap=()=>JSON.stringify({pl:B.T.pl,arr:B.T.arr,b0:B.T.b0,b0w:B.T.b0w||null,tx:B.T.tx,door:B.T.door,dna:B.T.dna});
 function bewaarStap(){B.hist.push(snap());if(B.hist.length>60)B.hist.shift();}
 function klaarMet(){naarOefening(B.T,B.o);}
 function naam(pre){const has=new Set(B.T.pl.map(p=>p.n));if((pre==='T'||pre==='SV'||pre==='M')&&!has.has(pre))return pre;
@@ -220,14 +261,19 @@ function plekVrij(k){const own=k==='O'?[280,170]:k==='T'?[280,600]:MENS[k]?[280,
  return own;}
 const api={open,sluit,matSvg,txSvg,isMat,soortMat,
  voeg(k){if(!B)return;const T=B.T;bewaarStap();
+  if(smal())B.sheet=false;
   if(k==='bal'){const t=T.pl.find(p=>p.n==='T')||T.pl.find(p=>!isMat([p.n]));if(t){T.b0w=t.n;T.b0=null;}else{T.b0=[280,450];T.b0w=null;}B.sel={t:'b'};B.mode='zet';teken();return;}
   if(k==='tekst'){T.tx.push([280,330+(T.tx.length%5)*26,'Tekst']);B.sel={t:'x',i:T.tx.length-1};B.mode='zet';teken();const i=$('tk_in');if(i){i.focus();i.select();}return;}
   if(T.pl.length>=MAXP){B.hist.pop();melding('Maximaal '+MAXP+' spelers en materiaal');return;}
   const pre=MENS[k]?MENS[k].pre:MAT[k].pre,n=naam(pre);if(!n){B.hist.pop();melding('Er staan er al genoeg van');return;}
   const v=plekVrij(k);T.pl.push({n,k:MENS[k]?MENS[k].k:'#fb923c',s:v});B.sel={t:'o',i:T.pl.length-1};B.mode='zet';
   // telefoon: lijst met materiaal weer dicht en het veld in beeld, zodat je ziet waar het staat
-  if(MAT[k]&&k!=='pion'&&window.innerWidth<860)B.meer=false;klaarMet();teken();if(window.innerWidth<860){const v2=$('tk_v');if(v2)v2.scrollIntoView({block:'nearest',behavior:'smooth'});}},
+  if(smal()){B.meer=false;B.sheet=false;}klaarMet();teken();if(window.innerWidth<860){const v2=$('tk_v');if(v2)v2.scrollIntoView({block:'nearest',behavior:'smooth'});}},
  meer(){if(!B)return;B.meer=!B.meer;tekenTools();},
+ zetNeer(){if(!B)return;B.sheet=!B.sheet;B.sel=null;B.doorOpen=false;teken();},
+ doorOpen(){if(!B)return;B.doorOpen=!B.doorOpen;B.sheet=false;B.sel=null;teken();},
+ door(k){if(!B)return;bewaarStap();const T=B.T;if(!k){T.door=false;T.dna=null;}else{T.door=true;T.dna=k;}klaarMet();teken();
+  melding(k?'Doordraaien na stap '+k:'Doordraaien wordt niet getoond');},
  modus(m){if(!B)return;B.mode=m;B.sel=null;teken();},
  stap(n){if(!B||!B.sel||B.sel.t!=='a')return;const T=B.T,a=T.arr[B.sel.i];if(!a||a.n===n)return;bewaarStap();
   // zelfde soort pijl al op die stap (bal, of dezelfde speler)? Dan ruilen ze van stap
@@ -250,7 +296,7 @@ window.vvwTeken=api;
 // ---------- slepen, pijlen trekken en tikken ----------
 let DR=null;
 function pt(e){const sv=$('tk_svg');const m=sv&&sv.getScreenCTM();if(!m)return [0,0];const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const r=p.matrixTransform(m.inverse());
- return [Math.round(Math.max(12,Math.min(548,r.x))),Math.round(Math.max(12,Math.min(668,r.y)))];}
+ const x0=smal()?52:12,x1=smal()?508:548;return [Math.round(Math.max(x0,Math.min(x1,r.x))),Math.round(Math.max(12,Math.min(668,r.y)))];}
 function doel(e){const g=e.target&&e.target.closest&&e.target.closest('[data-k]');if(!g)return null;const [t,i]=g.dataset.k.split(':');return {t,i:i==null?-1:+i};}
 document.addEventListener('pointerdown',e=>{
  if(!B||B.play||!e.target.closest||!e.target.closest('#tk_svg'))return;if(e.pointerType==='mouse'&&e.button!==0)return;
