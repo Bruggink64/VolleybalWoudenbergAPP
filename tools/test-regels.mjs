@@ -1,4 +1,6 @@
-// Test van tools/firestore.rules in de Firebase-emulator (zie README). Alle regels moeten OK geven.
+// Test van tools/firestore.rules in de Firebase-emulator. Draait automatisch bij elke pull request (.github/workflows/controle.yml, job regels).
+// Lokaal: npx firebase emulators:exec --config tools/firebase-test.json --only firestore,auth --project vv-woudenberg-trainersapp "node tools/test-regels.mjs"
+// (met tools/test.rules = tools/firestore.rules waarin BEHEERDER_EMAIL vervangen is door admin@test.nl)
 const P='vv-woudenberg-trainersapp',ROOT=`projects/${P}/databases/(default)/documents`;
 const FS='http://127.0.0.1:8080/v1/',AU='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
 const ADM='accounts:signUp',TR='accounts:signUp';const sign=async(body,ep='accounts:signUp')=>{const r=await fetch(AU+ep+'?key=x',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json();};
@@ -11,7 +13,8 @@ async function commit(tok,uid,k,docs,extraLimiet){
 const sug=()=>({pad:'suggesties/s'+Math.random().toString(36).slice(2,12),fields:{oefening:str('x'),soort:str('Anders'),tekst:str('hoi'),naam:str(''),status:str('nieuw'),tijd:now()}});
 const live=(a)=>({pad:'liveverloop/_competitie_wedstrijden_x_1_0_'+a+'_0',fields:{w:str('/competitie/wedstrijden/x/1'),s:iv(0),a:iv(a),b:iv(0),t:now()}});
 const club=()=>({pad:'cluboefeningen/c'+Math.random().toString(36).slice(2,7).padEnd(5,'a'),fields:{naam:str('x'),soort:str('sen'),data:str('d'),door:str('Jan'),status:str('nieuw'),tijd:now()}});
-const t=(n,got,exp)=>console.log((got===exp?'OK  ':'FOUT')+' '+n+' -> '+got+' (verwacht '+exp+')');
+let fouten=0;process.on('exit',()=>{console.log(fouten?fouten+' regel-test(s) fout':'Alle regel-tests goed');if(fouten)process.exitCode=1;});
+const t=(n,got,exp)=>{if(got!==exp)fouten++;console.log((got===exp?'OK  ':'FOUT')+' '+n+' -> '+got+' (verwacht '+exp+')');};
 const ad=await sign({email:'x'+Date.now()+'@t.nl',password:'xxxxxx',returnSecureToken:true});
 const a=await sign({returnSecureToken:true});
 t('suggestie zonder login (oude manier, direct POST)',(await fetch(FS+ROOT+'/suggesties',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:sug().fields})})).status,403);

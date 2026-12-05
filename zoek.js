@@ -52,7 +52,7 @@ function vraag(q){
  let t=woorden(q);const zonder=t.filter(w=>!STOP.has(w));if(zonder.length)t=zonder;
  return [...new Set(t)].map(w=>({q:w,qs:stam(w)}));
 }
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=VVW.esc; // util.js
 // tekst met de gevonden woorden gemarkeerd
 function mark(tekst,Q){
  tekst=String(tekst||'');if(!Q||!Q.length)return esc(tekst);

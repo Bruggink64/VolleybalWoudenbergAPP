@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=VVW.esc; // util.js
 // fase van leren (vrij naar Volleyball Canada): aanleren, eerste beheersing, stabiel beheersen, verfijnen
 const FASE={a:'Aanleren',b:'Eerste beheersing',c:'Stabiel beheersen',d:'Verfijnen'};
 // De teksten per niveau staan niet in de openbare code maar in Firestore (leerlijn/inhoud, veld n = JSON-tekst).

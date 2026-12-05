@@ -11,7 +11,7 @@
 'use strict';
 const KEY='vvw.eigen',MAX=100,RE_ID=/^e[0-9a-z]{5}$/;
 const $=id=>document.getElementById(id);
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=VVW.esc; // util.js
 const get=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v.filter(o=>o&&RE_ID.test(o.id)):[];}catch(e){return [];}};
 const put=L=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(0,MAX)));return true;}catch(e){return false;}};
 const melding=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};

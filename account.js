@@ -17,7 +17,7 @@ const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
 const vlag=k=>({get(){try{return localStorage.getItem(k)==='1';}catch(e){return false;}},set(v){try{if(v)localStorage.setItem(k,'1');else localStorage.removeItem(k);}catch(e){}}});
 const aan=vlag(VLAG),vuil=vlag(VUIL);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=VVW.esc; // util.js
 const melding=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};
 let user=null,bezig=false,fout='',open=false,mailOpen=false,mailMsg='',mailAdres='',mailWw='';
 

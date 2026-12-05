@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=VVW.esc; // util.js
 const nl=(v,d)=>v.toFixed(d==null?1:d).replace('.',',');
 const G=9.81;
 // veld in meters: x van links (-4,5, kant van positie 4) naar rechts (+4,5), z van het net (0) naar de achterlijn (9).

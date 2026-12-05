@@ -86,7 +86,54 @@ async function browser(){
    info.push('app geopend op '+naam+': '+(err.length?err.length+' fout(en)':'geen fouten'));
    await p.close();
   }
+  await handelingen(b,url);
  }finally{await b.close();srv.close();}
+}
+
+// 7. echte handelingen nalopen (versie 1.0): training maken, bewaren, herladen en openen; venster sluit bij ander tabblad;
+// offline werken; melding bij een laadfout; toegankelijkheid (axe, als axe-core geïnstalleerd is)
+async function handelingen(b,url){
+ const blok=/nevobo|googleapis|gstatic|web3forms|github|firestore|identitytoolkit|securetoken|cdnjs|openstreetmap/;
+ const stap=async(naam,fn)=>{try{await fn();info.push(naam);}catch(e){fout(naam+': '+String(e&&e.message||e).split('\n')[0]);}};
+ const ctx=await b.newContext({viewport:{width:390,height:844}});await ctx.route(blok,r=>r.abort());
+ const p=await ctx.newPage();const err=[];p.on('pageerror',e=>err.push(e.message));
+ const klaar=()=>p.waitForFunction(()=>window.__appKlaar&&window.SEN,null,{timeout:30000});
+ await p.goto(url);await klaar();
+ await stap('venster "Training maken" opent de eerste keer en sluit bij een ander tabblad',async()=>{
+  await p.evaluate(()=>setView('sen'));await p.waitForTimeout(400);
+  if(!await p.evaluate(()=>!!document.querySelector('#stDlg[open]')))throw new Error('venster ging niet open');
+  await p.evaluate(()=>setView('rot'));await p.waitForTimeout(200);
+  if(await p.evaluate(()=>document.querySelectorAll('dialog[open]').length))throw new Error('venster bleef open');});
+ await stap('mini-training maken, bewaren, herladen en openen',async()=>{
+  await p.evaluate(()=>{setView('gen');document.getElementById('sname').value='Controle mini';saveCur();});
+  const n=await p.evaluate(()=>JSON.parse(localStorage.getItem('vvw.trainingen')||'[]').length);if(n!==1)throw new Error(n+' bewaard');
+  await p.reload();await klaar();await p.evaluate(()=>{setView('gen');loadSaved(0);});await p.waitForTimeout(300);
+  if(!await p.evaluate(()=>document.querySelectorAll('#out .dr, #out [data-oid], #out section').length))throw new Error('training niet zichtbaar');});
+ await stap('training Jeugd & Senioren maken en bewaren',async()=>{
+  await p.evaluate(()=>{setView('sen');document.querySelectorAll('dialog[open]').forEach(d=>d.close());senGen();});await p.waitForTimeout(300);
+  const n=await p.evaluate(()=>document.querySelectorAll('#s_out .dr').length);if(n<3)throw new Error('maar '+n+' oefeningen');
+  await p.evaluate(()=>{const i=document.getElementById('s_name');if(i)i.value='Controle J&S';senSave();});
+  const m=await p.evaluate(()=>JSON.parse(localStorage.getItem('vvw.senioren.bewaard')||'[]').length);if(m!==1)throw new Error(m+' bewaard');});
+ await stap('offline: app opent zonder internet na de eerste keer',async()=>{
+  await p.evaluate(()=>navigator.serviceWorker&&navigator.serviceWorker.ready);await p.waitForTimeout(2500);
+  await ctx.setOffline(true);await p.reload();await klaar();await ctx.setOffline(false);
+  if(await p.evaluate(()=>window.SEN.length)<100)throw new Error('oefeningen niet geladen');});
+ let axe=null;try{axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');}catch(e){}
+ if(axe)await stap('toegankelijkheid (WCAG A en AA) op alle tabbladen',async()=>{const fouten=[];
+  for(const v of ['home','gen','sen','rot','def','aanval','leerlijn','mijn']){
+   await p.evaluate(v=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());setView(v);},v);await p.waitForTimeout(400);
+   if(!await p.evaluate(()=>!!window.axe))await p.evaluate(axe);
+   const r=await p.evaluate(async v=>(await axe.run('#v_'+v+', header, nav',{runOnly:['wcag2a','wcag2aa']})).violations.map(x=>x.id+' ('+x.nodes.length+')'),v);
+   r.forEach(x=>fouten.push(v+': '+x));}
+  if(fouten.length)throw new Error(fouten.join(', '));});
+ else info.push('toegankelijkheid overgeslagen (npm i axe-core)');
+ err.forEach(e=>fout('browser (handelingen): '+e));
+ await ctx.close();
+ // laadfout: app.js komt niet binnen
+ const c2=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c2.route(blok,r=>r.abort());await c2.route(/\/app\.js/,r=>r.abort());
+ const p2=await c2.newPage();await p2.goto(url);
+ await stap('bij een laadfout verschijnt "Opnieuw laden"',async()=>{await p2.waitForSelector('#laadfout',{timeout:15000});});
+ await c2.close();
 }
 
 (async()=>{

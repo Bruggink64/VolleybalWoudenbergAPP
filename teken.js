@@ -8,7 +8,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=VVW.esc; // util.js
 const melding=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};
 const MAXS=5,MAXP=24;
 const S2=()=>window.S2D;
