@@ -360,6 +360,38 @@ function seizHtml(t){
  return h+'<p class="note">Gebaseerd op de trainingen die je bij Aanwezig aan een datum hebt gekoppeld, vanaf 1 augustus.</p>';
 }
 
+// --- scorebord bovenaan Mijn team (front-end 1.1, december 2026) ---
+// Grote cijfers (plek, punten, sets, aanwezig) en de vorm van de laatste wedstrijden, uit de Nevobo-gegevens van home.js.
+function onsSets(w){const H=window.HM;const wij=H&&(H.isW(w.a)||(H.isX&&H.isX(w.a)));return wij?[w.sa,w.sb]:[w.sb,w.sa];}
+function heldHtml(t,P){
+ const H=window.HM,st=seizoenStart(),j=+st.slice(0,4);
+ const nm=String(t.team||''),m=/^(.*?)(\s*\d+)$/.exec(nm);
+ let h='<div class="mj-held"><div class="mj-lbl">Mijn team · seizoen '+j+'/'+String(j+1).slice(2)+'</div>'
+  +'<div class="mj-hk"><h2 class="mj-hn">'+(m?esc(m[1])+'<em>'+esc(m[2])+'</em>':esc(nm))+'</h2>'
+  +'<div class="mj-hb"><button type="button" class="mj-klein" data-a="wijzig">Wijzigen</button>'+(t.gid?'':' <button type="button" class="mj-klein" data-a="ontkoppel">'+(form===false?'Zeker weten?':'Ontkoppelen')+'</button>')+'</div></div>'
+  +(t.niv?'<span class="mj-niv">Leerlijn '+esc(((niveaus().find(x=>x.id===t.niv)||{}).naam)||nivNaam(t.niv))+'</span>':'');
+ if(tab!=='over')return h+'</div>';
+ // cijfers
+ const tiles=[];
+ try{const T=H&&H.S&&H.S.tabel&&H.S.tabel[t.team];if(T){const r=T.rij.find(x=>H.isW(x[1]||'')&&H.teamVan(x[1])===t.team);
+  if(r){tiles.push([r[0]+'<em>e</em>','plek van '+T.rij.length]);tiles.push([esc(r[3]??'–'),'punten']);
+   const sv=+r[4]||0,sa=+r[5]||0;if(sv+sa)tiles.push([Math.round(100*sv/(sv+sa))+'<em>%</em>','sets gewonnen']);}}}catch(e){}
+ const U=(H&&H.D&&Array.isArray(H.D.u)?H.D.u:[]).filter(w=>w.team===t.team&&isFinite(w.sa)&&isFinite(w.sb)).sort((a,b)=>a.t-b.t);
+ if(!tiles.length&&U.length){const g=U.filter(w=>{const o=onsSets(w);return o[0]>o[1];}).length;tiles.push([g+'<em>/'+U.length+'</em>','gewonnen']);}
+ const L=aanwL(t).filter(r=>r.d>=st);
+ if(L.length&&P.length)tiles.push([Math.round(100*L.reduce((a,r)=>a+r.s.length,0)/L.length/P.length)+'<em>%</em>','aanwezig bij training']);
+ else if(P.length)tiles.push([P.length,'spelers']);
+ if(tiles.length)h+='<div class="mj-stats">'+tiles.slice(0,4).map(x=>'<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('')+'</div>';
+ // vorm: laatste 8 wedstrijden als staafjes boven (gewonnen) en onder (verloren) de lijn
+ const V=U.slice(-8);
+ if(V.length){
+  const bars=V.map(w=>{const o=onsSets(w),d=o[0]-o[1],teg=H.isW(w.a)?w.b:w.a,win=d>0;
+   return '<li class="'+(win?'w':'v')+'" style="--h:'+Math.max(1,Math.abs(d))+'" title="'+esc((win?'Gewonnen ':'Verloren ')+o[0]+'-'+o[1]+' tegen '+teg+' ('+H.dag(new Date(w.t))+')')+'"><i></i><b>'+(win?'W':'V')+'</b><span>'+o[0]+'-'+o[1]+'</span></li>';}).join('');
+  h+='<div class="mj-vorm"><div class="mj-vk"><b>Vorm</b><span>laatste '+V.length+' wedstrijden, setstand</span></div><ol class="mj-vb" aria-label="Vorm: '+esc(V.map(w=>{const o=onsSets(w);return (o[0]>o[1]?'gewonnen ':'verloren ')+o[0]+'-'+o[1];}).join(', '))+'">'+bars+'</ol></div>';
+ }
+ return h+'</div>';
+}
+
 // ---------- team koppelen of wijzigen ----------
 function teamOpties(huidig){
  const HM=window.HM,club=HM&&HM.teams?HM.teams().filter(t=>!(HM.extraTeam&&HM.extraTeam(t))):[];
@@ -395,7 +427,7 @@ function teamHtml(){
  const t=T[keuze],P=spelers(t),HM=window.HM,club=HM&&HM.teams&&HM.teams().includes(t.team);
  let h='';
  if(T.length>1||(zelf&&T.length<MAXT))h+='<div class="mj-chips">'+T.map((x,i)=>'<button type="button" data-tk="'+i+'" aria-pressed="'+(i===keuze)+'"'+(x.gid?' title="Gedeeld team, gekoppeld door de beheerder"':' title="Persoonlijk team, alleen voor jou"')+'>'+(x.gid?'&#128101; ':'&#9733; ')+esc(x.team)+'</button>').join('')+(zelf&&T.length<MAXT?'<button type="button" data-a="extra">+ Team</button>':'')+'</div>';
- h+='<div class="mj-k"><h2>'+esc(t.team)+(t.niv?'<span class="mj-niv">'+esc(nivNaam(t.niv))+'</span>':'')+'</h2><div><button type="button" class="mj-klein" data-a="wijzig">Wijzigen</button>'+(t.gid?'':' <button type="button" class="mj-klein" data-a="ontkoppel">'+(form===false?'Zeker weten?':'Ontkoppelen')+'</button>')+'</div></div>';
+ h+=heldHtml(t,P);
  if(t.gid)h+=gedeeldHtml(t);
  else h+='<p class="note mj-ged">&#128274; Persoonlijk team: alleen jij ziet wat je hier invult. Een gedeeld team met de andere trainers koppelt de beheerder.</p>';
  if(!t.gid&&tab==='trg')tab='over';
