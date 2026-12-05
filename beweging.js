@@ -83,12 +83,13 @@ function telOp(root){
 let vorigSys=null;
 function markeer(box,act,van){
  if(!box)return;let m=box.querySelector(':scope>.bw-mark');
- if(!mag()||!act||act.offsetParent===null){if(m)m.classList.remove('aan');return;}
+ if(!mag()||!act||act.offsetParent===null){if(m)m.classList.remove('aan');box.classList.remove('bw-m');return;}
  if(!m){m=document.createElement('span');m.className='bw-mark';m.setAttribute('aria-hidden','true');box.prepend(m);
   if(getComputedStyle(box).position==='static')box.style.position='relative';}
  const zet=b=>{m.style.width=b.offsetWidth+'px';m.style.height=b.offsetHeight+'px';m.style.transform='translate3d('+b.offsetLeft+'px,'+b.offsetTop+'px,0)';};
- if(van&&!m.classList.contains('aan')){m.style.transition='none';zet(van);void m.offsetWidth;m.style.transition='';}
- zet(act);m.classList.add('aan');document.documentElement.classList.add('bw-heeft-mark');
+ const nieuw=!m.classList.contains('aan');
+ if(nieuw){m.style.transition='none';zet(van||act);m.classList.add('aan');void m.offsetWidth;m.style.transition='';}
+ zet(act);box.classList.add('bw-m');
 }
 function tabsMark(){const t=document.querySelector('header .tabs');if(!t)return;markeer(t,t.querySelector('button.on'));}
 function sysMark(){document.querySelectorAll('.nl-sys').forEach(n=>{if(n.offsetParent===null)return;

@@ -66,7 +66,7 @@ dialog[open]::backdrop{animation:bw-in .3s ease}
  transition:transform .5s var(--bw-veer),width .5s var(--bw-veer),height .5s var(--bw-veer),opacity .2s;opacity:0}
 .bw-mark.aan{opacity:1}
 header .tabs button{position:relative;z-index:1}
-.bw-heeft-mark header .tabs button.on{background:none!important}
+header .tabs.bw-m button.on{background:none!important}
 /* telefoon: zachte gloed achter het actieve icoon */
 @media (max-width:1099px),(pointer:coarse){
  header .tabs .bw-mark{background:radial-gradient(closest-side,rgba(255,209,0,.24),rgba(255,209,0,.09) 60%,transparent);border-radius:20px}
@@ -77,12 +77,11 @@ header .tabs button{position:relative;z-index:1}
 }
 /* pc-zijbalk: de gele balk schuift mee, de tekst wordt donker */
 @media (min-width:1100px) and (pointer:fine){
- .bw-heeft-mark header .tabs button.on{color:#111!important}
- .bw-heeft-mark header .tabs button{transition:color .3s}
+ header .tabs.bw-m button.on{color:#111!important}
 }
 .nl-sys{position:relative}.nl-sys button{position:relative;z-index:1}
 .nl-sys .bw-mark{border-radius:12px;background:var(--acc)!important}
-.bw-heeft-mark .nl-sys button[aria-current="page"]{background:none!important}
+.nl-sys.bw-m button[aria-current="page"]{background:none!important}
 
 /* ---------- tik-feedback (telefoon en muis) ---------- */
 button,.go,.nl-k1,.nl-k2,.hm-w,.chip,[role="tab"]{transition:transform .18s var(--bw-snel),background-color .2s,border-color .2s,box-shadow .25s,color .2s}
@@ -144,3 +143,8 @@ button:active,.go:active,.nl-k1:active,.nl-k2:active,.hm-w:active{transform:scal
 /* tabbladen zonder beweging blijven gewoon zichtbaar */
 @media (prefers-reduced-motion:reduce){.bw-rv{opacity:1!important}.bw-mark{display:none}}
 @media print{.bw-rv{opacity:1!important;animation:none!important}.bw-mark,.bw-golf,.bw-glans{display:none!important}}
+/* tekst wordt pas donker als de markering eronder is aangekomen (leesbaar tijdens het schuiven) */
+@media (prefers-reduced-motion:no-preference){
+ header .tabs.bw-m button,.nl-sys.bw-m button{transition:color .15s,transform .18s}
+ header .tabs.bw-m button.on,.nl-sys.bw-m button[aria-current="page"]{transition:color .15s ease .32s,transform .18s}
+}
