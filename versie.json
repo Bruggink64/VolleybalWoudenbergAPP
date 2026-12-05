@@ -1,11 +1,10 @@
 {
-  "versie": "1.1",
+  "versie": "1.2",
   "datum": "2026-12",
   "nieuw": [
-    "Helemaal nieuw uiterlijk: donker als een sporthal 's avonds, met de 3D-zaal op Home en koppen en cijfers als op een scorebord.",
-    "Op Home zie je meteen je volgende wedstrijd, met hoeveel dagen het nog duurt en een knop voor de route.",
-    "Onderin vijf knoppen in plaats van zeven: 5-1, Verdediging en Aanval staan samen onder Systeem.",
-    "Rechtsboven je menu: kies licht of donker, ga naar je account, de leerlijn, een idee insturen of wat er nieuw is.",
-    "Zaalmodus en 3D-weergave in dezelfde donkere stijl, met een grote klok."
+    "Op de pc staan de onderdelen nu in een vaste balk links, met je menu onderaan.",
+    "Mijn team begint met een scorebord: grote cijfers (plek, punten, gewonnen sets, aanwezigheid) en de vorm van de laatste wedstrijden.",
+    "Het clublogo staat los, zonder geel vierkant eromheen.",
+    "5-1, Verdediging en Aanval staan op de pc weer netjes naast elkaar."
   ]
 }
