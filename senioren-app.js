@@ -401,7 +401,7 @@ function build(){
   +'<button class="go" onclick="senGen()">Vul automatisch</button><p class="note" style="margin:4px 0 8px">Geeft elke oefening die niet vastgezet is een nieuwe oefening uit hetzelfde thema.</p><button class="quiet" onclick="window.print()">Training printen</button><p class="note" id="s_info"></p><hr>'
   +'<label class="t" for="s_name">Deze training bewaren</label><div class="row"><input type="text" id="s_name" maxlength="40" placeholder="Naam, bijv. dinsdag dames 2"><button onclick="senSave()">Bewaar</button></div><div id="s_saved"></div>'
   +'<label class="t">Delen met een trainer</label><div class="row"><button onclick="senShare()">Kopieer als tekst</button><button onclick="senDeel()">Deel link</button><button onclick="window.vvwWhatsApp&&vvwWhatsApp(senText()+\'\\n\\nOpen in de app: \'+senLink())">WhatsApp</button></div><textarea id="s_box" readonly style="display:none" aria-label="Gekopieerde tekst"></textarea></aside>'
-  +'<main><div id="s_stap" class="noprint"></div><div id="s_out"></div><details class="card noprint" style="margin-top:6px"><summary><b>Alle oefeningen per thema</b></summary><div class="lib" id="s_lib"></div></details>'
+  +'<main><div id="s_stap" class="noprint"></div><section id="s_klaar" class="klaar noprint" aria-label="Kant-en-klare trainingen">'+klaarHtml()+'</section><div id="s_out"></div><details class="card noprint" style="margin-top:6px"><summary><b>Alle oefeningen per thema</b></summary><div class="lib" id="s_lib"></div></details>'
   +'<p class="note">Oefeningen voor jeugd en senioren zijn eigen beschrijvingen van Volleybalvereniging Woudenberg. De trainer bepaalt zelf of een oefening past bij het niveau van de groep. De animatie toont de opstelling op een heel veld; het eigen team staat onder het net.</p></main>'
   +'<dialog id="s_pick"><div class="pkh"><h2>Kies een oefening <button onclick="this.closest(\'dialog\').close()">Sluiten</button></h2><div class="row"><input type="search" id="s_pq" placeholder="Zoek op woord, bijv. blok of pass" oninput="senPickList()" aria-label="Zoek op woord" autocomplete="off"></div>'
   +'<div class="pkth" id="s_pt" role="group" aria-label="Thema\'s"></div><label class="pkg"><input type="checkbox" id="s_pg" onchange="senPickList()"> Alleen oefeningen die passen bij mijn groep</label></div><div id="s_plist"></div></dialog>';
@@ -427,12 +427,20 @@ window.senDeel=()=>{const url=senLink(),tekst='Training jeugd/senioren ('+totaal
 function vanLink(){const h=location.hash.slice(1);if(!/^jstr=/.test(h))return;
  try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
  const a=decodeURIComponent(h.slice(5)).split('~'),n=+a.shift();
- const items=a.map(x=>{const [th,id,min]=x.split('.');return TN[th]?{th,d:id&&byId.get(id)||null,min:rond(+min),pin:false}:null;}).filter(Boolean).slice(0,20);
- if(!items.length){toast('Deze link kan niet geopend worden');return;}
- try{setView('sen');}catch(e){}if(!T.built)build();
- T.items=items;T.pm=false;T.n=Math.max(NMIN,Math.min(NMAX,n||12));controls();render();
- items.forEach(it=>{if(!it.d){const d=kies(it.th,used());if(d)it.d=d;}});render();
- scrollTo(0,0);toast('Gedeelde training geopend: '+items.length+' oefeningen');}
+ const items=a.map(x=>{const [th,id,min]=x.split('.');return [th,id,+min];});
+ if(!zetKlaar(items,n))toast('Deze link kan niet geopend worden');else toast('Gedeelde training geopend: '+T.items.length+' oefeningen');}
+// een training uit een lijst [thema, id, minuten] neerzetten (deel-link en kant-en-klare trainingen)
+function zetKlaar(lijst,n){const items=lijst.map(([th,id,min])=>TN[th]?{th,d:id&&byId.get(id)||null,min:rond(min),pin:false}:null).filter(Boolean).slice(0,20);
+ if(!items.length)return false;
+ try{if($('v_sen').style.display==='none')setView('sen');}catch(e){}if(!T.built)build();
+ T.items=items;T.pm=false;T.n=Math.max(NMIN,Math.min(NMAX,n||12));if($('s_n')){$('s_n').value=T.n;$('s_nv').textContent=T.n;}controls();
+ items.forEach(it=>{if(!it.d){const d=kies(it.th,used());if(d)it.d=d;}});render();scrollTo(0,0);return true;}
+// kant-en-klare trainingen (senioren-klaar.js): rij kaarten bovenaan
+let klaarNu=-1;
+function klaarHtml(){const L=window.SENKLAAR||[];if(!L.length)return '';
+ return '<div class="klaar-h"><h3>Kant-en-klare trainingen</h3><span class="note">Eén tik en de hele training van 90 minuten staat klaar. Daarna kun je alles nog aanpassen.</span></div><div class="klaar-r">'
+  +L.map((k,i)=>'<button type="button" class="klaar-k'+(i===klaarNu?' on':'')+'" aria-pressed="'+(i===klaarNu)+'" onclick="senKlaar('+i+')"><b>'+esc(k.t)+'</b><span>'+esc(k.doel)+'</span><small>'+k.i.length+' oefeningen &middot; vanaf '+k.n+' spelers</small></button>').join('')+'</div>';}
+window.senKlaar=i=>{const k=(window.SENKLAAR||[])[i];if(!k)return;klaarNu=i;if(zetKlaar(k.i,k.n)){const e=$('s_klaar');if(e)e.innerHTML=klaarHtml();toast('Training "'+k.t+'" staat klaar');}};
 window.addEventListener('hashchange',vanLink);setTimeout(vanLink,0);
 window.senText=()=>asText();window.senLink=()=>senLink();window.__sen={T,verdeling,okF,ontbreekt,reqOf};
 window.senView=()=>{if(!T.built)build();};

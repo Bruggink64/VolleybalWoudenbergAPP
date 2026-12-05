@@ -332,3 +332,18 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
 .ll-mk-a{font:700 14px Inter,system-ui,sans-serif;color:var(--link)}
 .ll-mk:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 @media (hover:hover){.ll-mk:hover{border-color:var(--acc)}}
+/* Jeugd & Senioren: kant-en-klare trainingen */
+.klaar{margin:0 0 14px;min-width:0}
+.klaar-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 8px}
+.klaar-h h3{margin:0;font:800 22px/1 var(--nl-d);text-transform:uppercase}
+.klaar-h .note{margin:0}
+.klaar-r{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 10px;scrollbar-width:thin}
+.klaar-k{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:228px;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;padding:14px 15px;border-radius:var(--nl-r);border:1px solid var(--line);
+ background:linear-gradient(160deg,rgba(255,209,0,.10),rgba(255,209,0,0) 55%),var(--card);color:var(--ink);transition:transform .2s,border-color .2s}
+.klaar-k b{font:800 20px/1.02 var(--nl-d);text-transform:uppercase}
+.klaar-k span{font:500 13.5px/1.35 Inter,system-ui,sans-serif;color:var(--mut);flex:1}
+.klaar-k small{font:700 12px Inter,system-ui,sans-serif;color:var(--ink);opacity:.85}
+.klaar-k.on{background:linear-gradient(160deg,rgba(255,209,0,.22),rgba(255,209,0,.04) 60%),var(--card)!important;color:var(--ink)!important;border-color:var(--acc)!important;box-shadow:inset 0 0 0 1px var(--acc)}
+.klaar-k.on small::before{content:"\2713  Gekozen \00b7  "}
+.klaar-k:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (hover:hover){.klaar-k:hover{border-color:var(--acc);transform:translateY(-2px)}}

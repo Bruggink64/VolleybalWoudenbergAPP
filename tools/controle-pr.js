@@ -52,6 +52,13 @@ if(nMini<50)fout('data.js: VWX ontbreekt of is te kort ('+nMini+')');
 for(const [id,o] of Object.entries(VWX)){if(!o||!o.t)fout('data.js '+id+': naam (t) ontbreekt');}
 info.push(nMini+' mini-oefeningen (VolleyWijzer)');
 
+// 4b. kant-en-klare trainingen Jeugd & Senioren: bestaande oefeningen, bekende thema's, samen 90 minuten
+try{laad('senioren-klaar.js');}catch(e){fout('senioren-klaar.js laden: '+e.message);}
+for(const k of (W.SENKLAAR||[])){const w='senioren-klaar.js "'+k.t+'": ';let som=0;
+ for(const [th,id,min] of k.i){som+=min;if(!(W.SENTHN||{})[th])fout(w+'onbekend thema '+th);if(!ids.has(id))fout(w+'oefening '+id+' bestaat niet');}
+ if(som!==90)fout(w+'samen '+som+' minuten in plaats van 90');}
+info.push((W.SENKLAAR||[]).length+' kant-en-klare trainingen Jeugd & Senioren');
+
 // 5. de leerlijnteksten horen niet in de openbare code (ze staan in Firestore, alleen voor officiële trainers)
 const ll=fs.readFileSync(path.join(ROOT,'leerlijn.js'),'utf8');
 if(/const N=\[\s*\{id:'cmv1'/.test(ll)||/Plezier in bewegen en spelen/.test(ll))fout('leerlijn.js bevat weer de leerlijnteksten; die horen alleen in Firestore (leerlijn/inhoud)');
