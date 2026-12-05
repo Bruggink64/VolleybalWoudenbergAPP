@@ -384,13 +384,17 @@ function teamHtml(){
    +(ingelogd?'':'<div class="mj-act"><button type="button" data-a="home">Naar Home</button></div>');
  }
  const T=teamsL();
+ // alleen de beheerder koppelt zelf teams; trainers krijgen hun team van de beheerder (#beheer > Trainers)
+ const zelf=(()=>{try{return localStorage.getItem('vvw.rol')==='beheerder';}catch(e){return false;}})();
+ if(!zelf&&form&&form.nieuw)form=null;
+ if(!T.length&&!zelf)return '<h2>Mijn team</h2><p>Je bent nog niet aan een team gekoppeld.</p><p class="note">De beheerder koppelt je aan het team dat je traint. Daarna verschijnt het hier vanzelf, met dezelfde spelers, kaarten en trainingen als de andere trainers van dat team.</p>';
  if(!T.length&&!form)form={nieuw:true};
  if(form)return '<h2>'+(form.wijzig!=null?'Team wijzigen':T.length?'Nog een team koppelen':'Mijn team koppelen')+'</h2>'
   +(T.length?'':'<p class="note">Kies het team dat je traint. Daarna zie je hier je spelers met hun laatste spelervolgkaart, maak je met één tik een nieuwe kaart en open je de Leerlijn van je team.</p>')+formHtml();
  if(keuze>=T.length)keuze=0;
  const t=T[keuze],P=spelers(t),HM=window.HM,club=HM&&HM.teams&&HM.teams().includes(t.team);
  let h='';
- if(T.length>1||T.length<MAXT)h+='<div class="mj-chips">'+T.map((x,i)=>'<button type="button" data-tk="'+i+'" aria-pressed="'+(i===keuze)+'"'+(x.gid?' title="Gedeeld team, gekoppeld door de beheerder"':' title="Persoonlijk team, alleen voor jou"')+'>'+(x.gid?'&#128101; ':'&#9733; ')+esc(x.team)+'</button>').join('')+(T.length<MAXT?'<button type="button" data-a="extra">+ Team</button>':'')+'</div>';
+ if(T.length>1||(zelf&&T.length<MAXT))h+='<div class="mj-chips">'+T.map((x,i)=>'<button type="button" data-tk="'+i+'" aria-pressed="'+(i===keuze)+'"'+(x.gid?' title="Gedeeld team, gekoppeld door de beheerder"':' title="Persoonlijk team, alleen voor jou"')+'>'+(x.gid?'&#128101; ':'&#9733; ')+esc(x.team)+'</button>').join('')+(zelf&&T.length<MAXT?'<button type="button" data-a="extra">+ Team</button>':'')+'</div>';
  h+='<div class="mj-k"><h2>'+esc(t.team)+(t.niv?'<span class="mj-niv">'+esc(nivNaam(t.niv))+'</span>':'')+'</h2><div><button type="button" class="mj-klein" data-a="wijzig">Wijzigen</button>'+(t.gid?'':' <button type="button" class="mj-klein" data-a="ontkoppel">'+(form===false?'Zeker weten?':'Ontkoppelen')+'</button>')+'</div></div>';
  if(t.gid)h+=gedeeldHtml(t);
  else h+='<p class="note mj-ged">&#128274; Persoonlijk team: alleen jij ziet wat je hier invult. Een gedeeld team met de andere trainers koppelt de beheerder.</p>';
