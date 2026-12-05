@@ -37,7 +37,10 @@ function sync(){
  if(n>ov){for(let i=ov+1;i<=n;i++)push(view(),i);}
  else if(n<ov){const d=ov-n;ov=n;skip++;history.go(-d);}
 }
-new MutationObserver(()=>sync()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','class','style']});
+// alleen bij een verandering die een venster kan openen of sluiten (dialog, zijpaneel, zaalmodus); andere klassen en
+// stijlen (animaties, de 3D-rotaties) veranderen tientallen keren per seconde en hoeven hier niets te doen
+const telt=m=>{const t=m.target;return m.attributeName==='open'||t.tagName==='DIALOG'||t.tagName==='ASIDE'||t.id==='hall';};
+new MutationObserver(ms=>{if(ms.some(telt))sync();}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','class','style']});
 
 // een ander tabblad: een stap erbij
 const orig=window.setView;
