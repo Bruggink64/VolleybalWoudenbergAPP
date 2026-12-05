@@ -13,9 +13,6 @@ const ROLK='vvw.rol',AANK='vvw.aanmelding',TEAMK='vvw.teams.toegewezen';
 const LIJST={minis:{k:'vvw.trainingen',max:50},senioren:{k:'vvw.senioren.bewaard',max:20},teams:{k:'vvw.favteams',max:10},eigen:{k:'vvw.eigen',max:100},opbouw:{k:'vvw.senioren.opbouw',max:10},mijnteam:{k:'vvw.mijnteam',max:5}};
 // velden die later zijn bijgekomen: staat er online (nog) niets, dan blijft wat op dit apparaat staat
 const LATER=['eigen','opbouw','mijnteam'];
-// eigen oefeningen (eigen.js) samenvoegen per oefening: bij hetzelfde id wint de nieuwste versie
-function samenEigen(online,lokaal,max){const m=new Map();online.concat(lokaal).forEach(o=>{if(!o||!o.id)return;const x=m.get(o.id);if(!x||(o.tijd||0)>(x.tijd||0))m.set(o.id,o);});
- return [...m.values()].sort((a,b)=>(b.tijd||0)-(a.tijd||0)).slice(0,max);}
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
 const vlag=k=>({get(){try{return localStorage.getItem(k)==='1';}catch(e){return false;}},set(v){try{if(v)localStorage.setItem(k,'1');else localStorage.removeItem(k);}catch(e){}}});
@@ -26,8 +23,41 @@ let user=null,bezig=false,fout='',open=false,mailOpen=false,mailMsg='',mailAdres
 
 // voornaam: eerste woord van de Google-naam, anders het begin van het e-mailadres (jan.jansen@... -> Jan)
 function voornaam(u){let n=(u.naam||'').trim().split(/\s+/)[0]||(u.email||'').split('@')[0].split(/[._\-+0-9]/)[0]||'';n=n.slice(0,30);return n?n.charAt(0).toUpperCase()+n.slice(1):'';}
-// online lijst + lijst op dit apparaat samenvoegen: online eerst, daarna wat online nog niet bestaat
-function samen(online,lokaal,max){const s=new Set(online.map(x=>JSON.stringify(x)));return online.concat(lokaal.filter(x=>!s.has(JSON.stringify(x)))).slice(0,max);}
+// ---------- samenvoegen tussen apparaten (december 2026) ----------
+// Per lijst een drieweg-vergelijking: b = wat dit apparaat de vorige keer online zag (vvw.account.basis),
+// l = dit apparaat, r = online. Wat alleen aan één kant veranderd is, wint; zo komen trainingen die op een ander
+// apparaat zijn bewaard erbij, en blijven trainingen die je hier hebt weggegooid ook weg. Veranderd aan beide kanten:
+// dit apparaat wint. Staat er online nog niets (nieuw account, of net gewist), dan blijft alles van dit apparaat staan.
+const BASISK='vvw.account.basis';
+const SLEUTEL={minis:x=>x.name+'|'+x.t,senioren:x=>x.name+'|'+x.t,teams:x=>JSON.stringify(x),eigen:x=>x.id,opbouw:x=>x.name,mijnteam:x=>x.team};
+function alsMap(L,s){const m=new Map();(Array.isArray(L)?L:[]).forEach(x=>{if(x==null)return;let k;try{k=String(SLEUTEL[s](x));}catch(e){return;}if(!m.has(k))m.set(k,x);});return m;}
+function drieweg(s,b,l,r,max){
+ const L=alsMap(l,s),R=alsMap(r,s),B=b||{},J=x=>x===undefined?undefined:JSON.stringify(x),uit=[];
+ const kies=k=>{const lj=J(L.get(k)),rj=J(R.get(k)),bj=B[k];
+  if(lj===rj)return L.get(k);
+  if(lj===bj)return R.get(k); // alleen online veranderd (of daar weggegooid)
+  if(rj===bj)return L.get(k); // alleen hier veranderd (of hier weggegooid)
+  if(s==='eigen'&&L.has(k)&&R.has(k))return (R.get(k).tijd||0)>(L.get(k).tijd||0)?R.get(k):L.get(k);
+  return L.has(k)?L.get(k):R.get(k);}; // aan beide kanten veranderd: dit apparaat wint, maar weggooien wint nooit van een wijziging
+ const gezien=new Set();
+ [...L.keys(),...R.keys()].forEach(k=>{if(gezien.has(k))return;gezien.add(k);const x=kies(k);if(x!==undefined)uit.push(x);});
+ if(s==='eigen')uit.sort((a,b)=>(b.tijd||0)-(a.tijd||0));
+ return uit.slice(0,max);}
+function basisVan(uid){const b=get(BASISK,null);return b&&b.uid===uid&&b.l?b.l:{};}
+function zetBasis(uid,lijsten){const l={};for(const s in lijsten){const m=alsMap(lijsten[s],s),o={};m.forEach((x,k)=>{o[k]=JSON.stringify(x);});l[s]=o;}put(BASISK,{uid,l});}
+// doc = het online document (of null). Geeft de samengevoegde lijsten, of ze afwijken van online, en hoeveel er van dit apparaat bij kwamen.
+function meng(doc,uid){
+ const fl=(doc&&doc.fields)||{},basis=basisVan(uid),lijsten={};let anders=false,extra=0,hier=false;
+ for(const s in LIJST){
+  let on=null;if(fl[s]){try{on=JSON.parse(fl[s].stringValue);}catch(e){on=null;}if(!Array.isArray(on))on=null;}
+  const lok=get(LIJST[s].k,[]);
+  // online (nog) niets voor deze lijst: alles van dit apparaat blijft staan en gaat online
+  const L=on?drieweg(s,basis[s],lok,on,LIJST[s].max):(Array.isArray(lok)?lok.slice(0,LIJST[s].max):[]);
+  if(JSON.stringify(L)!==JSON.stringify(on||[]))anders=true;
+  if(s!=='teams'){const O=alsMap(on,s);alsMap(L,s).forEach((x,k)=>{if(!O.has(k))extra++;});}
+  if(JSON.stringify(L)!==JSON.stringify(lok)){put(LIJST[s].k,L);hier=true;}
+  lijsten[s]=L;}
+ return {lijsten,anders,extra,hier};}
 function herteken(){
  try{if(window.eigenSync)window.eigenSync();}catch(e){}
  try{if(typeof savedUI==='function')savedUI();}catch(e){}
@@ -42,24 +72,15 @@ async function start(inloggen){
   if(inloggen)await (typeof inloggen==='function'?inloggen():F.login());
   const u=await F.user();
   if(!u){user=null;aan.set(false);return;}
-  const doc=await F.lees(COL,u.uid),fl=(doc&&doc.fields)||{};
-  // bij inloggen, of als er vorige keer iets niet online kwam: wat op dit apparaat staat komt erbij
-  const voegToe=inloggen||vuil.get();let extra=0;
-  for(const s in LIJST){
-   let L=[];try{L=fl[s]?JSON.parse(fl[s].stringValue):[];}catch(e){L=[];}
-   if(!Array.isArray(L))L=[];
-   // eigen oefeningen: staat er (nog) niets online, dan blijft wat op dit apparaat staat
-   if(s==='eigen'){if(!fl.eigen||voegToe){const n=L.length;L=samenEigen(L,get(LIJST[s].k,[]),LIJST[s].max);if(fl.eigen)extra+=L.length-n;else if(L.length)vuil.set(true);}put(LIJST[s].k,L);continue;}
-   // opbouw-sjablonen (senioren-app.js): zelfde naam = zelfde sjabloon, online wint
-   if(s==='opbouw'){if(!fl.opbouw||voegToe){const nm=new Set(L.map(x=>x&&x.name));const lok=get(LIJST[s].k,[]).filter(x=>x&&!nm.has(x.name));if(lok.length){L=L.concat(lok).slice(0,LIJST[s].max);vuil.set(true);}}put(LIJST[s].k,L);continue;}
-   // Mijn team (mijn.js): zelfde teamnaam = zelfde team, online wint
-   if(s==='mijnteam'){if(!fl.mijnteam||voegToe){const nm=new Set(L.map(x=>x&&x.team));const lok=get(LIJST[s].k,[]).filter(x=>x&&!nm.has(x.team));if(lok.length){L=L.concat(lok).slice(0,LIJST[s].max);vuil.set(true);}}put(LIJST[s].k,L);try{if(window.mijnVerversen)window.mijnVerversen();}catch(e){}continue;}
-   if(voegToe){const n=L.length;L=samen(L,get(LIJST[s].k,[]),LIJST[s].max);extra+=L.length-n;}
-   put(LIJST[s].k,L);
-  }
-  user=u;aan.set(true);
+  // online en dit apparaat samenvoegen (drieweg, zie meng): niets gaat verloren als je op twee apparaten werkt
+  const doc=await F.lees(COL,u.uid);
+  const r=meng(doc,u.uid);
+  const extra=r.extra;
+  user=u;
+  if(r.anders||vuil.get())await schrijf(true);else zetBasis(u.uid,r.lijsten);
+  try{if(window.mijnVerversen)window.mijnVerversen();}catch(e){}
+  aan.set(true);
   try{localStorage.setItem(NAAMK,voornaam(u));}catch(e){}
-  if(extra||vuil.get())await schrijf();
   await rol(u,inloggen);
   herteken();
   if(inloggen)melding(extra?'Ingelogd. '+extra+(extra===1?' training van dit apparaat staat':' trainingen van dit apparaat staan')+' nu ook in je account':'Ingelogd: je trainingen staan nu online');
@@ -75,7 +96,9 @@ async function rol(u,inloggen){
  const F=window.vvwFire;if(!F)return;
  try{const st=JSON.parse(localStorage.getItem(AANK)||'{}');
   if(inloggen||st.uid!==u.uid||Date.now()-(st.t||0)>12*3600e3){
-   await F.schrijf('aanmeldingen',u.uid,{naam:{stringValue:String(u.naam||voornaam(u)).slice(0,80)},email:{stringValue:String(u.email||'').slice(0,200)},tijd:{timestampValue:new Date().toISOString()}});
+   const velden={naam:{stringValue:String(u.naam||voornaam(u)).slice(0,80)},email:{stringValue:String(u.email||'').slice(0,200)},tijd:{timestampValue:new Date().toISOString()}};
+   // bevestigd: is het e-mailadres gecontroleerd (Google altijd; e-mail pas na de link in de bevestigingsmail). Kent de regel dit veld nog niet: zonder.
+   try{await F.schrijf('aanmeldingen',u.uid,Object.assign({bevestigd:{booleanValue:!!u.bevestigd}},velden));}catch(e){if(e&&(e.status===400||e.status===403))await F.schrijf('aanmeldingen',u.uid,velden);else throw e;}
    localStorage.setItem(AANK,JSON.stringify({uid:u.uid,t:Date.now()}));}
  }catch(e){}
  let r='';
@@ -92,13 +115,17 @@ async function rol(u,inloggen){
  try{if(!r&&window.leerlijnWis)window.leerlijnWis();}catch(e){}
  try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
 }
-async function schrijf(){
+async function schrijf(netGelezen){
  const F=window.vvwFire;if(!F||!user)return false;
+ // eerst online ophalen en samenvoegen, zodat wat je op een ander apparaat bewaarde niet overschreven wordt
+ let lijsten=null;
+ if(!netGelezen){try{const r=meng(await F.lees(COL,user.uid),user.uid);lijsten=r.lijsten;if(r.hier)herteken();}catch(e){vuil.set(true);melding('Online bewaren lukt nu niet; de training staat wel op dit apparaat');return false;}}
+ if(!lijsten){lijsten={};for(const s in LIJST)lijsten[s]=get(LIJST[s].k,[]);}
  const fields={tijd:{timestampValue:new Date().toISOString()}};
- for(const s in LIJST)fields[s]={stringValue:JSON.stringify(get(LIJST[s].k,[]))};
+ for(const s in LIJST)fields[s]={stringValue:JSON.stringify(lijsten[s]||[])};
  // mijnteam alleen meesturen als er een team gekoppeld is (veld is later bijgekomen in de Firestore-regel)
  if(fields.mijnteam&&fields.mijnteam.stringValue==='[]')delete fields.mijnteam;
- try{await F.schrijf(COL,user.uid,fields);vuil.set(false);return true;}
+ try{await F.schrijf(COL,user.uid,fields);vuil.set(false);zetBasis(user.uid,lijsten);return true;}
  catch(e){
   // kent de regel mijnteam nog niet: eerst alleen dat veld weglaten, de rest gewoon bewaren
   if(e&&(e.status===400||e.status===403)&&fields.mijnteam){delete fields.mijnteam;try{await F.schrijf(COL,user.uid,fields);vuil.set(true);return true;}catch(e2){}}
@@ -108,7 +135,7 @@ async function schrijf(){
 }
 async function uitloggen(){
  try{await window.vvwFire.logout();}catch(e){}
- user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
+ user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);localStorage.removeItem(BASISK);}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
  melding('Uitgelogd. De trainingen blijven op dit apparaat staan');
 }
 async function wissen(btn){
@@ -148,6 +175,7 @@ function html(home){
  let h=kop;
  if(user){
   h+='<p class="note acc-on">&#9729; Ingelogd als '+esc(user.email)+'. Je favoriete teams en bewaarde trainingen staan in je account; je ziet ze op elk apparaat waar je inlogt.</p>'
+   +(user.bevestigd?'':'<p class="note acc-bev" style="border-left:4px solid #f59e0b;padding-left:8px">Bevestig nog je e-mailadres: klik op de link in de mail die we naar '+esc(user.email)+' stuurden (kijk ook in je spam). Pas daarna kan de beheerder je als trainer aanwijzen.</p><div class="row"><button type="button" data-a="bevok">Ik heb bevestigd</button><button type="button" data-a="bevnog">Stuur de mail opnieuw</button></div>')
    +'<div class="row"><button type="button" data-a="uit">Uitloggen</button><button type="button" data-a="info">'+(open?'Minder':'Wat wordt er bewaard?')+'</button></div>';
   if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams, je opbouw-sjablonen, de koppeling met je eigen team (teamnaam en voornamen van je spelers; bij een team dat de beheerder aan je koppelt ook gedeeld met de andere trainers van dat team) en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
    +'<div class="row"><button type="button" data-a="wis">Mijn online gegevens wissen</button></div></div>';
@@ -172,7 +200,9 @@ function ui(){
   if(id==='hm_acc')el.style.display='';
   el.innerHTML=html(id==='hm_acc');
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
-   if(a==='in')start(true);else if(a==='mail'){mailOpen=!mailOpen;mailMsg='';ui();}else if(a==='uit')uitloggen();else if(a==='info'){open=!open;ui();}else if(a==='wis')wissen(b);});
+   if(a==='in')start(true);else if(a==='mail'){mailOpen=!mailOpen;mailMsg='';ui();}else if(a==='uit')uitloggen();else if(a==='info'){open=!open;ui();}else if(a==='wis')wissen(b);
+   else if(a==='bevnog'){window.vvwFire.bevestig().then(()=>melding('Bevestigingsmail opnieuw verstuurd'),()=>melding('Versturen lukt nu niet, probeer het later opnieuw'));}
+   else if(a==='bevok'){window.vvwFire.ververs().then(ok=>{if(ok&&user){user.bevestigd=true;try{localStorage.removeItem(AANK);}catch(e){}rol(user,false);ui();melding('E-mailadres bevestigd');}else melding('Nog niet bevestigd: klik eerst op de link in de mail');},()=>melding('Controleren lukt nu niet, probeer het opnieuw'));}});
   const f=el.querySelector('.acc-mail');
   if(f){const doe=m=>{mailAdres=f.m.value.trim();mailWw=f.w.value;mailActie(m,mailAdres,mailWw);};f.onsubmit=e=>{e.preventDefault();doe('in');};f.querySelectorAll('button[type=button][data-m]').forEach(b=>b.onclick=()=>doe(b.dataset.m));}
  });

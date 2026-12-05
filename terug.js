@@ -42,7 +42,10 @@ new MutationObserver(()=>sync()).observe(document.body,{subtree:true,attributes:
 // een ander tabblad: een stap erbij
 const orig=window.setView;
 if(typeof orig==='function')window.setView=function(v){
- const was=view();orig.apply(this,arguments);
+ const was=view();
+ // naar een ander tabblad: open vensters horen bij het vorige tabblad, dus eerst sluiten (bovenste eerst)
+ if(v!==was&&VIEWS.includes(v)&&!restoring){sync();while(order.length){shut(order.pop());}ov=0;}
+ orig.apply(this,arguments);
  if(!restoring&&v!==was&&VIEWS.includes(v))push(v,order.length);
 };
 

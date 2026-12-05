@@ -364,7 +364,7 @@ function clubDeel(stap){
  try{localStorage.setItem('vvw.club.naam',naam);}catch(e){}
  o.soort=E.soort;const id='c'+nieuwId().slice(1),btn=$('eg_club').querySelector('.egok');btn.disabled=true;
  window.vvwClub.deel({id,naam:kort(o.t,80),soort:E.soort,data:pak(o),door:naam}).then(()=>{const b=$('eg_club');if(b)b.innerHTML='<b>Verstuurd</b><p class="note">Dank je! De beheerder bekijkt de oefening. Na goedkeuring zien alle trainers hem bij Kies zelf.</p>';melding('Verstuurd naar de beheerder');},
-  e=>{btn.disabled=false;melding(e&&e.status===403?'Delen met de club staat nog niet aan':'Versturen lukt nu niet (geen internet?)');});
+  e=>{btn.disabled=false;melding(e&&e.status===403?'Versturen lukt nu niet. Wacht een minuutje en probeer het opnieuw':'Versturen lukt nu niet (geen internet?)');});
 }
 // goedgekeurde cluboefeningen ophalen (zonder inloggen); bij geen internet blijft de vorige lijst staan
 async function laadClub(n){

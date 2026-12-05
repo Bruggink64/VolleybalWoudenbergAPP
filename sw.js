@@ -1,0 +1,52 @@
+// Service worker (december 2026): de app werkt ook zonder internet, bijvoorbeeld in een zaal zonder bereik.
+// Werkwijze:
+// - Bij installeren haalt hij index.html op en bewaart hij alle bestanden die daarin staan (scripts, data-later-lijst,
+//   stijlen, iconen). Zo werkt de app offline nadat hij één keer is geopend, ook tabbladen die je nog niet hebt bekeken.
+// - Eigen bestanden: eerst het netwerk (altijd de nieuwste versie, de browser controleert of het bestand veranderd is),
+//   en alleen als er geen of te traag internet is (4 seconden) de bewaarde versie.
+// - three.js (3D) en de lettertypen: de bewaarde versie (die veranderen niet).
+// - Nevobo, Firebase en andere diensten: altijd via het netwerk, nooit bewaard.
+// Er hoeft niets bijgewerkt te worden bij een nieuwe versie van de app.
+'use strict';
+const CACHE='vvw-app-1';
+const EXTERN='vvw-extern-1';
+const VAST=['./','index.html','manifest.webmanifest','versie.json','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png'];
+async function bestandenUitIndex(){
+ const r=await fetch('index.html',{cache:'no-cache'});const h=await r.text();const s=new Set(VAST);
+ for(const m of h.matchAll(/<script[^>]+src="([^"]+)"/g))s.add(m[1]);
+ for(const m of h.matchAll(/<link[^>]+rel="(?:stylesheet|icon|apple-touch-icon|manifest)"[^>]+href="([^"]+)"/g))s.add(m[1]);
+ const later=/data-later="([^"]+)"/.exec(h);if(later)later[1].split(/\s+/).filter(Boolean).forEach(f=>s.add(f));
+ return [...s].filter(f=>!/^(https?:)?\/\//.test(f));
+}
+self.addEventListener('install',e=>{
+ e.waitUntil((async()=>{const c=await caches.open(CACHE);
+  // een bestand dat niet lukt mag de rest niet tegenhouden
+  try{const L=await bestandenUitIndex();await Promise.all(L.map(f=>fetch(f,{cache:'no-cache'}).then(r=>r.ok?c.put(f,r):null).catch(()=>null)));}catch(err){}
+  await self.skipWaiting();})());
+});
+self.addEventListener('activate',e=>{
+ e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE&&k!==EXTERN)await caches.delete(k);await self.clients.claim();})());
+});
+const metTijd=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('te traag')),ms);p.then(v=>{clearTimeout(t);res(v);},err=>{clearTimeout(t);rej(err);});});
+async function eerstNetwerk(req){
+ const c=await caches.open(CACHE);
+ // index.html en de app zelf: zelfde sleutel zonder ?zoekdeel en #, zodat ./ en index.html allebei werken
+ const u=new URL(req.url);const sleutel=u.origin+u.pathname;
+ const net=fetch(req,{cache:'no-cache'}).then(r=>{if(r&&r.ok&&r.type==='basic')c.put(sleutel,r.clone());return r;});
+ try{return await metTijd(net,4000);}
+ catch(err){const b=await c.match(sleutel)||(req.mode==='navigate'?await c.match(new URL('index.html',self.registration.scope).href):null);
+  if(b)return b;return net;} // niets bewaard: toch op het netwerk wachten
+}
+async function eerstBewaard(req){
+ const c=await caches.open(EXTERN);const b=await c.match(req);if(b)return b;
+ const r=await fetch(req);if(r&&(r.ok||r.type==='opaque'))c.put(req,r.clone());return r;
+}
+self.addEventListener('fetch',e=>{
+ const req=e.request;if(req.method!=='GET')return;
+ const u=new URL(req.url);
+ if(u.origin===self.location.origin){
+  // versie.json: altijd vers (voor de melding "Nieuwe versie beschikbaar"), zonder internet de bewaarde
+  e.respondWith(eerstNetwerk(req));return;}
+ if(/^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|www\.gstatic\.com)$/.test(u.hostname)){e.respondWith(eerstBewaard(req));return;}
+ // al het andere (Nevobo, Firebase, kaarten): gewoon het netwerk
+});

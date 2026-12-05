@@ -80,7 +80,12 @@ function fb(){
 const AUTH={
  async login(){const {auth,U}=await fb();await U.signInWithPopup(auth,new U.GoogleAuthProvider());},
  // inloggen met e-mail en een zelfgekozen wachtwoord (voor trainers zonder Google-account)
- async mail(adres,ww,nieuw){const {auth,U}=await fb();await (nieuw?U.createUserWithEmailAndPassword:U.signInWithEmailAndPassword)(auth,adres,ww);},
+ async mail(adres,ww,nieuw){const {auth,U}=await fb();await (nieuw?U.createUserWithEmailAndPassword:U.signInWithEmailAndPassword)(auth,adres,ww);
+  // nieuw account met e-mail: meteen een mail om het adres te bevestigen (pas daarna kan de beheerder je als trainer aanwijzen)
+  if(nieuw&&auth.currentUser&&!auth.currentUser.emailVerified){try{U.useDeviceLanguage(auth);await U.sendEmailVerification(auth.currentUser);}catch(e){}}},
+ async bevestig(){const {auth,U}=await fb();if(auth.currentUser){U.useDeviceLanguage(auth);await U.sendEmailVerification(auth.currentUser);}},
+ // na het klikken op de link in de mail: gegevens opnieuw ophalen en een nieuw token, zodat de regels het zien
+ async ververs(){const {auth}=await fb();const u=auth.currentUser;if(!u)return false;await u.reload();if(u.emailVerified)await u.getIdToken(true);return !!u.emailVerified;},
  async reset(adres){const {auth,U}=await fb();await U.sendPasswordResetEmail(auth,adres);},
  async token(){try{const {auth}=await fb();return auth.currentUser?await auth.currentUser.getIdToken():null;}catch(e){return null;}},
  async logout(){try{const {auth,U}=await fb();await U.signOut(auth);}catch(e){}}
@@ -97,9 +102,12 @@ function meld(d){
   body:JSON.stringify({access_key:MAILKEY,subject:'Nieuwe suggestie: '+String(d.oefening).slice(0,80),from_name:'VolleybalApp',
    message:'Oefening: '+d.oefening+'\nSoort: '+d.soort+'\nNaam: '+(d.naam||'(geen)')+'\n\n'+d.tekst+'\n\nBeheren: '+location.origin+location.pathname+'#beheer'})}).catch(()=>{});}catch(e){}
 }
+// insturen via anoniem.js (onzichtbaar anoniem account met een limiet per minuut, tegen spam)
+const nieuwDocId=()=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',r=new Uint8Array(20);crypto.getRandomValues(r);return Array.from(r,x=>a[x%62]).join('');};
 function send(d){
- return api(DB+'/suggesties'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{
-  oefening:str(d.oefening),soort:str(d.soort),tekst:str(d.tekst),naam:str(d.naam),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}})});
+ if(!window.vvwAnoniem)return Promise.reject(new Error('anoniem.js ontbreekt'));
+ return window.vvwAnoniem.stuur('suggestie',[{pad:'suggesties/'+nieuwDocId(),fields:{
+  oefening:str(d.oefening),soort:str(d.soort),tekst:str(d.tekst),naam:str(d.naam),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}}]);
 }
 async function list(){
  let out=[],pt='';
@@ -107,6 +115,13 @@ async function list(){
   (j.documents||[]).forEach(d=>{const f=d.fields||{};out.push({id:d.name.split('/').pop(),oefening:val(f.oefening),soort:val(f.soort),tekst:val(f.tekst),naam:val(f.naam),status:val(f.status)||'nieuw',tijd:val(f.tijd),opmerking:val(f.opmerking)});});
   pt=j.nextPageToken||'';}while(pt&&out.length<3000);
  return out;
+}
+// alleen de suggesties waar nog iets mee moet (nieuw, goedgekeurd, aanpassen): voor het belletje in de kop.
+// Zuinig met het gratis leestegoed van Firebase: niet steeds alle suggesties ophalen.
+async function openList(){
+ const j=await authed(DB+':runQuery'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'suggesties'}],
+  where:{fieldFilter:{field:{fieldPath:'status'},op:'IN',value:{arrayValue:{values:['nieuw','goedgekeurd','aanpassen'].map(v=>({stringValue:v}))}}}},limit:500}})});
+ return (Array.isArray(j)?j:[]).filter(r=>r&&r.document).map(r=>{const d=r.document,f=d.fields||{};return {id:d.name.split('/').pop(),status:val(f.status)||'nieuw',opmerking:val(f.opmerking)};});
 }
 const setFields=(id,o)=>authed(DB+'/suggesties/'+id+KEY+Object.keys(o).map(k=>'&updateMask.fieldPaths='+k).join(''),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,str(v)]))})});
 // Suggesties in behandeling (BEZIG) zijn zonder inloggen leesbaar (voor Claude). De naam van de inzender hoort daar niet bij:
@@ -129,7 +144,7 @@ async function trainers(){
  const [A,R]=await Promise.all([docs('aanmeldingen'),docs('rollen')]);const rol={};
  R.forEach(d=>{const f=d.fields||{};let tn=[];try{tn=JSON.parse(val(f.teamnamen)||'[]');}catch(e){tn=[];}
   rol[d.name.split('/').pop()]={off:!!(f.officieel&&f.officieel.booleanValue),teams:Array.isArray(tn)?tn.filter(x=>typeof x==='string'&&teamId(x)):[]};});
- return A.map(d=>{const f=d.fields||{},id=d.name.split('/').pop(),r=rol[id]||{};return {id,naam:val(f.naam),email:val(f.email),tijd:val(f.tijd),officieel:!!r.off,teams:r.teams||[]};})
+ return A.map(d=>{const f=d.fields||{},id=d.name.split('/').pop(),r=rol[id]||{};return {id,naam:val(f.naam),email:val(f.email),tijd:val(f.tijd),bevestigd:!f.bevestigd||f.bevestigd.booleanValue!==false,officieel:!!r.off,teams:r.teams||[]};})
   .sort((a,b)=>(b.officieel-a.officieel)||String(a.naam||a.email).localeCompare(String(b.naam||b.email),'nl'));
 }
 // teams van een trainer (team.js): in rollen/<uid> staan de team-id's (teams, voor de Firestore-regels) en de teamnamen (voor de weergave).
@@ -181,10 +196,10 @@ function form(oef){
   const tekst=$('#sg_t').value.trim(),naam=$('#sg_n').value.trim(),soort=(d.querySelector('[data-s].on')||{}).dataset.s||'Anders';
   if(!tekst){$('#sg_e').textContent='Schrijf eerst je suggestie.';$('#sg_t').focus();return;}
   if($('#sg_w').value){close();return;} // ingevuld door een spambot
-  if(Date.now()-last<20000){$('#sg_e').textContent='Even wachten, je hebt net al iets verstuurd.';return;}
+  if(Date.now()-last<60000){$('#sg_e').textContent='Even wachten, je hebt net al iets verstuurd.';return;}
   const btn=$('.sgo');btn.disabled=true;btn.textContent='Versturen...';
   try{await send({oefening:oef,soort,tekst,naam});meld({oefening:oef,soort,tekst,naam});last=Date.now();LS.set('sug_naam',naam);close();msg('Bedankt! Je suggestie is verstuurd.');}
-  catch(err){btn.disabled=false;btn.textContent='Versturen';$('#sg_e').textContent='Versturen lukte niet. Controleer je internet en probeer het opnieuw.';}
+  catch(err){btn.disabled=false;btn.textContent='Versturen';$('#sg_e').textContent=err&&err.status===403?'Versturen lukte niet. Wacht een minuutje en probeer het dan opnieuw.':'Versturen lukte niet. Controleer je internet en probeer het opnieuw.';}
  };
  setTimeout(()=>{const x=$('#sg_t');if(x)x.focus();},30);
 }
@@ -280,7 +295,7 @@ function trHtml(){
   +'<p class="sgsub">Kies ook welk team iemand traint. Trainers (en assistenten) van hetzelfde team zien bij <b>Mijn team</b> dezelfde spelers, aanwezigheid, opstelling, spelervolgkaarten en gedeelde trainingen. Wie een team krijgt, wordt vanzelf officiële trainer.</p>'
   +(trFout?'<p class="err">'+esc(trFout)+'</p>':'')
   +(TR.length?TR.map(t=>t.id===ikUid?'<div class="sgi sgtr"><p style="margin:0"><b>'+esc(t.naam||'(geen naam)')+'</b> <small>'+esc(t.email)+'</small></p><div class="sgr"><span class="pill verwerkt">Beheerder (altijd toegang)</span></div>'+trTeams(t)+'</div>':'<div class="sgi sgtr"><label style="display:flex;gap:10px;align-items:center;margin:0;font-weight:600"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+' style="width:20px;height:20px">'
-   +'<span>'+esc(t.naam||'(geen naam)')+'<br><small style="font-weight:400">'+esc(t.email)+' · laatst ingelogd '+esc(when(t.tijd))+'</small></span></label>'
+   +'<span>'+esc(t.naam||'(geen naam)')+'<br><small style="font-weight:400">'+esc(t.email)+(t.bevestigd?'':' · <b style="color:#b45309">e-mailadres nog niet bevestigd</b>')+' · laatst ingelogd '+esc(when(t.tijd))+'</small></span></label>'
    +'<div class="sgr"><span class="pill '+(t.officieel?'verwerkt':'nieuw')+'">'+(t.officieel?'Officiële trainer':'Geen toegang')+'</span><button type="button" data-trw="'+esc(t.id)+'">Verwijderen</button></div>'+trTeams(t)+'</div>').join('')
    :(trFout?'':'<p class="sgsub">Nog niemand heeft ingelogd.</p>'));
 }
@@ -430,7 +445,7 @@ async function badge(){
   if(!(await AUTH.token())){if(bb)bb.style.display='none';return;}
   if(!bb){const h=document.querySelector('header');if(!h)return;
    bb=document.createElement('button');bb.type='button';bb.className='sugg noprint';bb.style.display='none';bb.title='Beheer: acties die op jou wachten';bb.onclick=()=>admin();h.appendChild(bb);}
-  const its=await list();let P={};
+  const its=await openList();let P={};
   try{const L=await fetch('https://api.github.com/repos/'+REPO+'/pulls?state=open&per_page=60').then(r=>r.ok?r.json():[]);
    L.forEach(p=>{const m=/<!--\s*suggestie:\s*([\w-]+)\s*-->/.exec(p.body||'');if(m)P[m[1]]=p.body||'';});}catch(e){}
   let n=0;for(const i of its){if(i.status==='nieuw')n++;
@@ -439,14 +454,15 @@ async function badge(){
   bb.textContent='\u{1F514} '+n;bb.style.display='';bb.style.background=n>0?'#ffd100':'';
  }catch(e){if(e&&(e.status===401||e.status===403)&&bb)bb.style.display='none';}
 }
-badge();setInterval(()=>{if(!document.hidden)badge();},60000);
-// de lijst ververst zichzelf elke minuut zolang het beheervenster openstaat (niet tijdens het typen of de proefversie)
-setInterval(()=>{try{if(dlg&&dlg.open&&dlg.querySelector('[data-rt]')&&!dlg.querySelector('.sgo2:not([hidden])')&&!(pdlg&&pdlg.open))admin('auto');}catch(e){}},60000);
+badge();setInterval(()=>{if(!document.hidden)badge();},300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(window.__sgBadgeT||0)>300000){window.__sgBadgeT=Date.now();badge();}});
+// de lijst ververst zichzelf elke 5 minuten zolang het beheervenster openstaat (niet tijdens het typen of de proefversie)
+setInterval(()=>{try{if(!document.hidden&&dlg&&dlg.open&&dlg.querySelector('[data-rt]')&&!dlg.querySelector('.sgo2:not([hidden])')&&!(pdlg&&pdlg.open))admin('auto');}catch(e){}},300000);
 // online bewaren voor de beheerder (tabblad Aanval, aanval.js): één eigen document per Google-account.
 // Wie mag lezen en schrijven staat in tools/firestore.rules (alleen de beheerder, alleen zijn eigen document).
 if(ON)window.vvwFire={
- login:()=>AUTH.login(),logout:()=>AUTH.logout(),mail:(a,w,n)=>AUTH.mail(a,w,n),reset:a=>AUTH.reset(a),
- async user(){try{const {auth}=await fb();const u=auth.currentUser;return u?{uid:u.uid,email:u.email||'',naam:u.displayName||''}:null;}catch(e){return null;}},
+ login:()=>AUTH.login(),logout:()=>AUTH.logout(),mail:(a,w,n)=>AUTH.mail(a,w,n),reset:a=>AUTH.reset(a),bevestig:()=>AUTH.bevestig(),ververs:()=>AUTH.ververs(),
+ async user(){try{const {auth}=await fb();const u=auth.currentUser;return u?{uid:u.uid,email:u.email||'',naam:u.displayName||'',bevestigd:!!u.emailVerified}:null;}catch(e){return null;}},
  async lees(col,id){try{return await authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY);}catch(e){if(e.status===404)return null;throw e;}},
  // mask: alleen deze velden wijzigen (de rest van het document blijft staan), bijv. bij de gedeelde teamgegevens (team.js)
  schrijf:(col,id,fields,mask)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY+(mask||[]).map(k=>'&updateMask.fieldPaths='+k).join(''),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})}),
@@ -457,8 +473,9 @@ if(ON)window.vvwFire={
 // in het tabblad Club. Goedgekeurde oefeningen zijn zonder inloggen te lezen. Regels: tools/firestore.rules (cluboefeningen).
 if(ON)window.vvwClub={
  async deel(o){
-  await api(DB+'/cluboefeningen'+KEY+'&documentId='+encodeURIComponent(o.id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{
-   naam:str(o.naam),soort:str(o.soort),data:str(o.data),door:str(o.door),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}})});
+  if(!window.vvwAnoniem)throw new Error('anoniem.js ontbreekt');
+  await window.vvwAnoniem.stuur('club',[{pad:'cluboefeningen/'+o.id,fields:{
+   naam:str(o.naam),soort:str(o.soort),data:str(o.data),door:str(o.door),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}}]);
   try{fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
    body:JSON.stringify({access_key:MAILKEY,subject:'Oefening gedeeld met de club: '+String(o.naam).slice(0,80),from_name:'VolleybalApp',
     message:'Oefening: '+o.naam+'\nVoor: '+(o.soort==='mini'?"Mini's":'Jeugd & Senioren')+'\nGedeeld door: '+o.door+'\n\nBekijken en goedkeuren: '+location.origin+location.pathname+'#beheer (tabblad Club)'})}).catch(()=>{});}catch(e){}

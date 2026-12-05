@@ -123,12 +123,13 @@ window.senZaal=zaal;
  window.hallStep=n=>{if(!HZ.on)return oStep(n);const L=zaalL();if(n>0&&HZ.i>=L.length-1){window.hallClose();return;}HZ.i+=n;zaalToon();};
  window.hallClose=()=>{HZ.on=false;oClose();};})();
 // ---------- knop bovenaan het gewone scherm, en de eerste keer vanzelf openen ----------
-let geladen=false,alGezien=false;
+// alGezien wordt onthouden op dit apparaat (vvw.stapGezien), zodat het venster alleen de allereerste keer vanzelf opengaat
+let geladen=false,alGezien=(()=>{try{return localStorage.getItem('vvw.stapGezien')==='1';}catch(e){return false;}})();
 ['senLoad','senAantal','senPick'].forEach(f=>{const o=window[f];if(typeof o==='function')window[f]=function(){geladen=true;return o.apply(this,arguments);};});
 window.stapBanner=()=>{const el=$('s_stap');if(!el)return;
  el.innerHTML='<div class="stban"><div><b>Training maken, stap voor stap</b><span>Per deel kies je uit drie oefeningen. In een minuut klaar.</span></div><button class="stp1" onclick="stapOpen()">Begin</button><button onclick="senZaal()">Start in de zaal</button><button onclick="eigen.open({soort:\'sen\',th:\'tech\',b:2,i:-1})">Eigen oefening maken</button></div>';
  // eerste keer Jeugd & Senioren openen: meteen stap voor stap (niet als er net een bewaarde training of oefening geopend wordt)
- setTimeout(()=>{if(!geladen&&!alGezien&&$('v_sen').style.display!=='none'){alGezien=true;open();}},60);};
+ setTimeout(()=>{if(!geladen&&!alGezien&&$('v_sen').style.display!=='none'){alGezien=true;try{localStorage.setItem('vvw.stapGezien','1');}catch(e){}open();}},60);};
 const CSS='.stban{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:var(--r,16px);box-shadow:var(--shadow);padding:12px 14px;margin:0 0 14px;border-left:5px solid var(--acc)}'
  +'.stban>div{flex:1 1 100%;min-width:0}.stban button{flex:1 1 140px}.stban b{display:block;font:800 16px var(--disp)}.stban span{display:block;font-size:13.5px;color:var(--mut)}.stban button{min-height:42px;border-radius:12px;font-weight:700;padding:8px 14px}'
  +'.stp1{background:var(--blue)!important;color:#fff!important;border-color:var(--blue)!important}'

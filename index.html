@@ -7,6 +7,16 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffd100">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VV Woudenberg">
+<meta name="description" content="Trainingen, oefeningen en wedstrijden voor de trainers van Volleybalvereniging Woudenberg.">
+<!-- voorbeeld bij delen in WhatsApp en andere apps -->
+<meta property="og:title" content="Volleybalvereniging Woudenberg: trainers">
+<meta property="og:description" content="Trainingen maken, oefeningen met animaties, wedstrijden en live standen.">
+<meta property="og:image" content="https://bruggink64.github.io/VolleybalWoudenbergAPP/icon-512.png">
+<meta property="og:type" content="website">
 <!-- Clublettertype (Poppins). Zonder internet valt de app terug op een systeemlettertype; alles blijft werken. -->
 <!-- lettertypen laden zonder het eerste beeld op te houden -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -310,16 +320,27 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
  kopNaam(true);})();
 // tot de app geladen is: een gekozen tabblad onthouden en daarna openen
 window.setView=function(v){window.__wilView=v;if(v==='home')return;var t=document.getElementById('toast');if(t){t.textContent='Even laden...';t.className='show';}};
+window.__tijdelijkView=window.setView;
+// mislukt het laden van een deel van de app (slecht bereik): een balk met "Opnieuw laden" in plaats van eeuwig "Even laden..."
+window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var t=document.getElementById('toast');if(t&&t.textContent==='Even laden...')t.className='';
+ var d=document.createElement('div');d.id='laadfout';d.setAttribute('role','alert');
+ d.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#1d2433;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;font:500 15px/1.35 Inter,system-ui,sans-serif';
+ d.innerHTML='<span style="flex:1">Niet alles van de app is geladen. Controleer je internet en probeer het opnieuw.</span><button type="button" style="background:#ffcc00;color:#111;border:0;border-radius:10px;padding:9px 14px;font-weight:700">Opnieuw laden</button>';
+ d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);};
 </script>
 <script src="ontwerp.js"></script>
+<script src="anoniem.js"></script>
 <script src="home.js"></script>
 <!-- De rest van de app laadt op de achtergrond, in deze volgorde (de proefversie op de beheerpagina leest deze lijst ook). -->
-<script data-later="wedstrijd.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-app.js stappen.js teken.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js mijn.js team.js terug.js">
-(function(){var me=document.currentScript,F=me.getAttribute('data-later').split(' '),T=window.LAAD_TXT,last=null;
+<script data-later="wedstrijd.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-app.js stappen.js teken.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js mijn.js team.js terug.js pwa.js">
+(function(){var me=document.currentScript,F=me.getAttribute('data-later').split(' '),T=window.LAAD_TXT,last=null,fout=false;
  F.forEach(function(f){var s=document.createElement('script');
   if(T&&f in T){if(!T[f])return;s.text=T[f];document.body.appendChild(s);return;} // proefversie: tekst staat al klaar
-  s.src=f;s.async=false;document.body.appendChild(s);last=s;});
- function klaar(){var v=window.__wilView;window.__wilView=null;var t=document.getElementById('toast');if(t&&t.textContent==='Even laden...')t.className='';
+  s.src=f;s.async=false;s.onerror=function(){fout=true;};document.body.appendChild(s);last=s;});
+ function klaar(){
+  // een bestand niet binnengekomen, of de app zelf (setView) niet geladen: niet doen alsof alles klaar is
+  if(fout||window.setView===window.__tijdelijkView){window.vvwLaadFout();return;}
+  var v=window.__wilView;window.__wilView=null;var t=document.getElementById('toast');if(t&&t.textContent==='Even laden...')t.className='';
   if(v)setView(v);window.__appKlaar=true;
   var w=window.__wilTr;window.__wilTr=null;if(w&&window.vvwOpenTraining)window.vvwOpenTraining(w[0],w[1]);}
  if(last){last.addEventListener('load',klaar);last.addEventListener('error',klaar);}else klaar();})();
