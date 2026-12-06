@@ -86,7 +86,13 @@ function eigenAa(o){const a=o.aandacht||[];if(!o.van||!a.length)return a;const d
 function senObj(o){const p=o.p||[],geenTek=!p.some(q=>!isMat(q)),need=Math.max(1,p.filter(q=>!isTrainer(q)&&!isMat(q)).length);
  let bal=(o.bal||[]).length===6?o.bal.map(v=>v.slice()):pad5(o.bal);if(!bal.length){const f=p.find(q=>!isMat(q));const v=f?f[2][0]:[280,500];bal=[v,v,v,v,v];}
  return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],th:Array.isArray(o.th)?o.th.slice():[],min:o.min,opzet:o.opzet||'',doel:'',stappen:o.stappen||[],aandacht:eigenAa(o),variatie:'',geenTek,
-  p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,tx:Array.isArray(o.tx)?o.tx.map(v=>v.slice()):undefined,eb:Array.isArray(o.eb)&&o.eb.length?o.eb.map(t=>t.map(v=>v.slice())):undefined,lr:o.lr&&typeof o.lr==='object'?JSON.parse(JSON.stringify(o.lr)):undefined,dna:o.door&&o.dna>=1&&o.dna<=5?o.dna:undefined,door:o.door&&Array.isArray(o.nd)&&o.nd.length?p.filter(q=>!isTrainer(q)&&!isMat(q)&&q[1]!=='#f87171'&&!o.nd.includes(q[0])).map(q=>q[0]):undefined,eigen:!o.club,club:!!o.club,door_naam:o.door_naam||'',vast:!o.door};}
+  p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,tx:Array.isArray(o.tx)?o.tx.map(v=>v.slice()):undefined,eb:Array.isArray(o.eb)&&o.eb.length?o.eb.map(t=>t.map(v=>v.slice())):undefined,lr:o.lr&&typeof o.lr==='object'?JSON.parse(JSON.stringify(o.lr)):undefined,dna:o.door&&o.dna>=1&&o.dna<=5?o.dna:undefined,door:o.door&&Array.isArray(o.nd)&&o.nd.length?p.filter(q=>!isTrainer(q)&&!isMat(q)&&q[1]!=='#f87171'&&!o.nd.includes(q[0])).map(q=>q[0]):undefined,eigen:!o.club,club:!!o.club,door_naam:o.door_naam||'',vast:!o.door,ns:laatsteSlot(o,bal)};}
+// laatste tijdslot waarin er iets gebeurt (spelers, bal, extra ballen, doordraaien): dan wordt de animatie korter (senioren-app.js tijden())
+function laatsteSlot(o,bal){const p=(o.p||[]).filter(q=>q[2]&&q[2].length===7);if(!p.length||(bal||[]).length!==6&&(o.bal||[]).length>1)return undefined;
+ const ver=(a,b)=>a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])>2;let N=0;
+ for(let t=1;t<=5;t++){if(p.some(q=>ver(q[2][t],q[2][t-1]))||ver(bal[t],bal[t-1])||(o.eb||[]).some(e=>ver(e[t],e[t-1])))N=t;}
+ if(o.door&&o.dna>=1&&o.dna<=4)N=Math.max(N,o.dna+1);else if(o.door)N=5;
+ return N>=1&&N<5?N:undefined;}
 // clubbibliotheek: door de beheerder goedgekeurde oefeningen van andere trainers (id c + 5 tekens), kopie in localStorage 'vvw.club'
 const CKEY='vvw.club';
 const getClub=()=>{try{const v=JSON.parse(localStorage.getItem(CKEY)||'[]');return Array.isArray(v)?v.filter(o=>o&&/^c[0-9a-z]{5}$/.test(o.id)):[];}catch(e){return [];}};

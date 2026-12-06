@@ -38,7 +38,8 @@ const seg3=(a,c,peak)=>u=>[a[0]+(c[0]-a[0])*u,a[1]+(c[1]-a[1])*u+4*peak*u*(1-u),
 // materiaal: zelfde indeling als 2D (senioren-obj.js)
 const SKIND={pion:'pylon',mat:'mat',hoepel:'hoepel',korf:'korf',box:'kast',kar:'kar',ladder:'ladder',lint:'lint',zone:'zone',kaarten:'zone'};
 function senModel(d){
- const kt=[0,.15,.3,.45,.6,.82,.96,1],kb=[0,.15,.3,.45,.6,.7,.96,1],STB=[0,.15,.3,.45,.6,.82];
+ // tijdlijn: standaard 9 s; een eigen oefening met minder stappen is korter (senioren-app.js tijden())
+ const TT=window.senTijd?window.senTijd(d):null,kt=TT?TT.kt:[0,.15,.3,.45,.6,.82,.96,1],kb=TT?TT.kb:[0,.15,.3,.45,.6,.7,.96,1],STB=TT?TT.stb:[0,.15,.3,.45,.6,.82];
  const b=d.bal||[],six=b.length===6,still=!b.length||b.every(x=>x[0]===b[0][0]&&x[1]===b[0][1]);
  const items=[];
  const ok=p=>typeof window.senObj==='function'?window.senObj(d,p):null;
@@ -76,7 +77,7 @@ function senModel(d){
  // doordraaien tussendoor (eigen oefening, d.dna): dat tijdslot heet 'Doordraaien', de stappen erna schuiven één op
  const dsl=d.dna>=1&&d.dna<5?d.dna+1:0;
  const cap=f=>{for(let i=1;i<STB.length;i++)if(f<STB[i]){if(dsl&&i===dsl)return 'Doordraaien';const j=dsl&&i>dsl?i-1:i;return j<=st.length?'Stap '+j+': '+st[j-1]:'';}return six?'Stap 5: '+(d.stappen[d.stappen.length-1]||''):'Terug naar de beginopstelling';};
- return {title:d.t,dur:9,items,balls,cap,guides};
+ return {title:d.t,dur:TT?TT.D:9,items,balls,cap,guides};
 }
 // 5-1 rotaties: vier fases (service, pass naar SV, set-up en aanloop, punt en wie er serveert), zoals op het tabblad 5-1 rotaties
 function rotModel(n){
@@ -593,7 +594,7 @@ function modelOf(h){
  if(h.kind==='def')return typeof getDef==='function'?defModel():null;
 }
 function frameOf(h){
- if(h.kind==='sen'){try{return (h.svg.getCurrentTime()%9)/9;}catch(e){return 0;}}
+ if(h.kind==='sen'){let D=9;try{const t=JSON.parse(h.svg.getAttribute('data-tm')||'null');if(t&&t.d>0)D=t.d;}catch(e){}try{return (h.svg.getCurrentTime()%D)/D;}catch(e){return 0;}}
  if(h.kind==='rot')return (typeof rotF!=='undefined'?rotF:0)/4;
  if(h.kind==='def')return (typeof dF!=='undefined'?dF:0)/3;
  return 0;
@@ -700,7 +701,7 @@ function init(){
 
 // ---------- knoppen ----------
 window.open3D=open;
-window.d3Sen=id=>{const d=(window.SEN||[]).find(x=>x.id===id);if(!d)return;const h=hosts.find(x=>x.kind==='sen'&&x.wrap.closest('.stp')&&x.wrap.closest('.stp').dataset.senid===id);open(senModel(d),h?frameOf(h)*9:0);};
+window.d3Sen=id=>{const d=(window.SEN||[]).find(x=>x.id===id);if(!d)return;const h=hosts.find(x=>x.kind==='sen'&&x.wrap.closest('.stp')&&x.wrap.closest('.stp').dataset.senid===id);{const m=senModel(d);open(m,h?frameOf(h)*m.dur:0);}};
 window.d3Rot=()=>{if(typeof ROT!=='undefined'&&typeof rotN!=='undefined')open(rotModel(rotN),rotF/4*(4/.48));};
 window.d3Def=()=>{if(typeof getDef==='function')open(defModel(),dF/3*(3/.48));};
 window.__a3={hosts,state:()=>({want3d,broken,ready:!!R}),gl:()=>R,senModel,miniModel,rotModel,defModel,build};

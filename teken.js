@@ -203,10 +203,11 @@ function sluit(){B=null;}
 function hint(){
  if(B.play)return 'Zo speelt de animatie in de training. De nummers zijn de stappen; wat hetzelfde nummer heeft, gebeurt tegelijk.';
  const T=B.T,np=T.pl.filter(p=>!isMat([p.n])).length;
- if(B.mode==='loop')return np?'Sleep vanaf een speler naar de plek waar hij naartoe loopt. Nog een stuk verder? Sleep dan vanaf het lichte bolletje aan het eind.':'Zet eerst een speler neer.';
+ if(B.mode==='loop'&&B.lw&&B.T.pl.some(p=>p.n===B.lw))return B.lw+' is gekozen: trek met je vinger of muis waar '+B.lw+' heen loopt, gewoon ergens op het veld. Nog een stuk verder? Trek nog een keer. Andere speler? Tik op die speler.';
+ if(B.mode==='loop')return np?'Tik op een speler en trek waar hij heen loopt, of sleep vanaf een speler naar de plek waar hij naartoe loopt. Nog een stuk verder? Sleep dan vanaf het lichte bolletje aan het eind.':'Zet eerst een speler neer.';
  if(B.mode==='bal'){const bi=B.bi||0,o=bObj(T,bi),wie=nBal(T)>1?'Bal '+(bi+1):'De bal',nog=nBal(T)>1?' Andere bal tekenen? Tik eerst op die bal.':'';if(!o||(!o.b0&&!o.b0w))return 'Tik waar de bal begint, bijvoorbeeld op de trainer.';const n=maxBal(T,bi)+1;return n>MAXS?wie+' heeft al 5 stappen. Tik op een nummer om het te veranderen of te verwijderen.'+nog:wie+': tik waar hij heen gaat (stap '+n+'). Tik op een speler: de bal gaat naar die speler.'+nog;}
  if(!T.pl.length)return 'Zet spelers en materiaal neer met de knoppen. Daarna kun je alles verslepen.';
- return 'Sleep om te verplaatsen. Tik op iets om het te kiezen. Met Loopt en Bal gaat teken je pijlen; het nummer is de stap.';
+ return 'Sleep om te verplaatsen. Tik op een speler of de bal en trek aan het pijltje ernaast: zo laat je hem lopen of speel je de bal. Het nummer is de stap.';
 }
 function teken(){if(!B)return;tekenVeld();tekenTools();}
 function tekenVeld(){const v=$('tk_v');if(!v)return;
@@ -239,12 +240,16 @@ function svg(drawing){
   s+='<g data-k="g:'+i+'" opacity=".5" style="cursor:grab">'+S.tok(a.to[0],a.to[1],p.n,p.k,15,{fs:10})+'<circle cx="'+a.to[0]+'" cy="'+a.to[1]+'" r="22" fill="transparent"/></g>';});
  // spelers op hun beginplek
  T.pl.forEach((p,i)=>{if(isMat([p.n]))return;const on=sel&&sel.t==='o'&&sel.i===i;
-  s+='<g data-k="o:'+i+'" style="cursor:grab">'+(on?'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="28" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 4"/>':'')+S.tok(p.s[0],p.s[1],p.n,p.k,18,{fs:11})+'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="25" fill="transparent"/></g>';});
+  s+='<g data-k="o:'+i+'" style="cursor:grab">'+(on?'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="28" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 4"/>':'')+(B.mode==='loop'&&B.lw===p.n?'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="28" fill="none" stroke="#ffcc00" stroke-width="3" stroke-dasharray="5 4"/>':'')+S.tok(p.s[0],p.s[1],p.n,p.k,18,{fs:11})+'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="25" fill="transparent"/></g>';
+  // greep naast de gekozen speler: trek daaraan om hem te laten lopen (zonder eerst Loopt te kiezen)
+  if(on&&B.mode==='zet'){const q=posAt(T,p.n,lastLoop(T,p.n)),hx=Math.min(540,q[0]+30),hy=Math.max(20,q[1]-30);s+='<g data-k="h:'+i+'" style="cursor:crosshair"><circle cx="'+hx+'" cy="'+hy+'" r="15" fill="#ffcc00" stroke="#1d1d1b" stroke-width="2.5"/><path d="M'+(hx-6)+' '+(hy+6)+'L'+(hx+5)+' '+(hy-5)+'M'+(hx-1)+' '+(hy-6)+'L'+(hx+6)+' '+(hy-6)+'L'+(hx+6)+' '+(hy+1)+'" fill="none" stroke="#1d1d1b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+hx+'" cy="'+hy+'" r="24" fill="transparent"/></g>';}});
  // tekst
  T.tx.forEach((v,i)=>{const on=sel&&sel.t==='x'&&sel.i===i;s+='<g data-k="x:'+i+'" style="cursor:grab">'+txSvg([v])+'<rect x="'+(v[0]-Math.max(30,String(v[2]).length*6))+'" y="'+(v[1]-20)+'" width="'+(2*Math.max(30,String(v[2]).length*6))+'" height="28" rx="6" fill="transparent"'+(on?' stroke="#fff" stroke-width="2" stroke-dasharray="4 4"':'')+'/></g>';});
  // bal op de beginplek
  for(let bi=0;bi<nBal(T);bi++){const b0=ballAt(T,0,bi),ob=bObj(T,bi);if(!b0)continue;const on=(sel&&sel.t==='b'&&(sel.i||0)===bi)||(B.mode==='bal'&&nBal(T)>1&&(B.bi||0)===bi),o=ob.b0w?[13,-13]:[0,0];
-  s+='<g data-k="b:'+bi+'" style="cursor:grab">'+(on?'<circle cx="'+(b0[0]+o[0])+'" cy="'+(b0[1]+o[1])+'" r="17" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>':'')+S.ball(b0[0]+o[0],b0[1]+o[1],10)+'<circle cx="'+(b0[0]+o[0])+'" cy="'+(b0[1]+o[1])+'" r="18" fill="transparent"/></g>';}
+  s+='<g data-k="b:'+bi+'" style="cursor:grab">'+(on?'<circle cx="'+(b0[0]+o[0])+'" cy="'+(b0[1]+o[1])+'" r="17" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>':'')+S.ball(b0[0]+o[0],b0[1]+o[1],10)+'<circle cx="'+(b0[0]+o[0])+'" cy="'+(b0[1]+o[1])+'" r="18" fill="transparent"/></g>';
+  // greep bij de gekozen bal: trek eraan om de bal ergens heen te spelen
+  if(sel&&sel.t==='b'&&(sel.i||0)===bi&&B.mode==='zet'){const q=ballAt(T,maxBal(T,bi),bi)||b0,hx=Math.min(540,q[0]+o[0]+28),hy=Math.max(20,q[1]+o[1]-28);s+='<g data-k="j:'+bi+'" style="cursor:crosshair"><circle cx="'+hx+'" cy="'+hy+'" r="15" fill="#fff" stroke="#1d1d1b" stroke-width="2.5"/><path d="M'+(hx-6)+' '+(hy+6)+'Q'+(hx-4)+' '+(hy-6)+' '+(hx+6)+' '+(hy-5)+'M'+(hx+1)+' '+(hy-9)+'L'+(hx+6)+' '+(hy-5)+'L'+(hx+2)+' '+(hy)+'" fill="none" stroke="#1d1d1b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+hx+'" cy="'+hy+'" r="24" fill="transparent"/></g>';}}
  // nummers (stap) bovenop
  badges.forEach(([x,y,n,i,on])=>{s+='<g data-k="a:'+i+'" style="cursor:pointer"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(on?15:13)+'" fill="#ffd100" stroke="'+(on?'#fff':'#1d1d1b')+'" stroke-width="'+(on?3:2.5)+'"/><text x="'+x.toFixed(1)+'" y="'+(y+5.5).toFixed(1)+'" text-anchor="middle" font-size="16" font-weight="900" fill="#1d1d1b">'+n+'</text></g>';});
  // lijn die je nu aan het trekken bent
@@ -295,7 +300,7 @@ function selBalk(){const s=B.sel,T=B.T;if(!s)return '';
  if(s.t==='o'){const p=T.pl[s.i];if(!p)return '';const k=soortMat([p.n]);
   // doordraaien: kies per speler of hij meedraait; trainer en tegenstanders blijven altijd staan
   const dr=B.opt.door&&T.door&&!k&&p.k!==MENS.T.k&&p.k!==MENS.O.k,st=dr&&(T.nd||[]).includes(p.n);
-  return '<div class="tks"><b>'+esc(k?MAT[k]?MAT[k].n:k:p.n)+'</b>'+(dr?'<button type="button" class="'+(st?'':'on')+'" onclick="vvwTeken.nd()" aria-pressed="'+!st+'" title="Draait deze speler mee bij het doordraaien?">&#8635; '+(st?'Blijft staan':'Draait door')+'</button>':'')+(T.pl.length<MAXP?'<button type="button" onclick="vvwTeken.kopie()" title="Zet er nog een neer, met dezelfde looproute en bal">'+(groep(T,p.n).length>1?'Kopieer groepje':'Kopieer')+'</button>':'')+weg+'</div>';}
+  return '<div class="tks"><b>'+esc(k?MAT[k]?MAT[k].n:k:p.n)+'</b>'+(k?'':'<button type="button" class="on" onclick="vvwTeken.laatLopen()" title="Trek daarna waar deze speler heen loopt">&#10138; Laat lopen</button>')+(dr?'<button type="button" class="'+(st?'':'on')+'" onclick="vvwTeken.nd()" aria-pressed="'+!st+'" title="Draait deze speler mee bij het doordraaien?">&#8635; '+(st?'Blijft staan':'Draait door')+'</button>':'')+(T.pl.length<MAXP?'<button type="button" onclick="vvwTeken.kopie()" title="Zet er nog een neer, met dezelfde looproute en bal">'+(groep(T,p.n).length>1?'Kopieer groepje':'Kopieer')+'</button>':'')+weg+'</div>';}
  if(s.t==='a'){const a=T.arr[s.i];if(!a)return '';return '<div class="tks"><b>'+(a.k==='bal'?'Bal gaat':esc(a.w)+' loopt')+'</b>'+stapKn(a)+weg+'</div>';}
  if(s.t==='x'){const v=T.tx[s.i];if(!v)return '';return '<div class="tks"><input type="text" id="tk_in" maxlength="40" value="'+esc(v[2])+'" aria-label="Tekst op het veld" oninput="vvwTeken.tekst(this.value)">'+weg+'</div>';}
  if(s.t==='b'){const bi=s.i||0,zonder=T.pl.filter(p=>!isMat([p.n])&&p.k!==MENS.T.k&&!heeftBalIn(T,p.n)).length;
@@ -361,7 +366,9 @@ const api={open,sluit,matSvg,txSvg,isMat,soortMat,route,vloeiend,gladVia,
   B.sel=null;klaarMet();teken();melding(n?n+(n===1?' bal':' ballen')+' erbij: iedere speler heeft nu een bal':'Iedere speler heeft al een bal');},
  nd(){if(!B||!B.sel||B.sel.t!=='o')return;const T=B.T,p=T.pl[B.sel.i];if(!p)return;bewaarStap();T.nd=T.nd||[];const i=T.nd.indexOf(p.n);if(i>=0)T.nd.splice(i,1);else T.nd.push(p.n);klaarMet();teken();
   melding(i>=0?p.n+' draait door':p.n+' blijft staan bij het doordraaien');},
- modus(m){if(!B)return;B.mode=m;B.sel=null;teken();},
+ modus(m){if(!B)return;B.mode=m;B.sel=null;if(m!=='loop')B.lw=null;teken();},
+ // speler kiezen en dan laten lopen: daarna kun je overal op het veld de route trekken
+ laatLopen(){if(!B||!B.sel||B.sel.t!=='o')return;const p=B.T.pl[B.sel.i];if(!p||isMat([p.n]))return;B.lw=p.n;B.mode='loop';B.sel=null;teken();},
  stap(n){if(!B||!B.sel||B.sel.t!=='a')return;const T=B.T,a=T.arr[B.sel.i];if(!a||a.n===n)return;bewaarStap();
   // zelfde soort pijl al op die stap (bal, of dezelfde speler)? Dan ruilen ze van stap
   const b=T.arr.find(x=>x!==a&&x.k===a.k&&x.n===n&&(a.k==='bal'?bOf(x)===bOf(a):x.w===a.w));if(b)b.n=a.n;a.n=n;klaarMet();teken();},
@@ -390,20 +397,24 @@ function doel(e){const g=e.target&&e.target.closest&&e.target.closest('[data-k]'
 document.addEventListener('pointerdown',e=>{
  if(!B||B.play||!e.target.closest||!e.target.closest('#tk_svg'))return;if(e.pointerType==='mouse'&&e.button!==0)return;
  const T=B.T,d=doel(e),v=pt(e);e.preventDefault();
+ if(d&&d.t==='j'){B.bi=d.i>0?d.i:0;DR={bal:true,id:e.pointerId,v,greep:true};return;}
+ if(d&&d.t==='h'&&T.pl[d.i]){const w=T.pl[d.i].n,k=lastLoop(T,w);B.lw=w;DR={loop:true,w,k,id:e.pointerId,v:posAt(T,w,k),cur:v,pad:[posAt(T,w,k)],hp:v};return;}
  if(B.mode==='bal'){if(d&&d.t==='b'&&(d.i>0?d.i:0)!==(B.bi||0)){B.bi=d.i>0?d.i:0;melding('Bal '+(B.bi+1)+' gekozen');teken();return;}DR={bal:true,id:e.pointerId,v};return;}
  if(B.mode==='loop'){
-  if(d&&d.t==='o'&&T.pl[d.i]&&!isMat([T.pl[d.i].n])){const w=T.pl[d.i].n,k=lastLoop(T,w);DR={loop:true,w,k,id:e.pointerId,v:posAt(T,w,k),cur:v,pad:[posAt(T,w,k)]};return;}
+  if(d&&d.t==='o'&&T.pl[d.i]&&!isMat([T.pl[d.i].n])){const w=T.pl[d.i].n,k=lastLoop(T,w);if(B.lw!==w){B.lw=w;tekenTools();}DR={loop:true,w,k,id:e.pointerId,v:posAt(T,w,k),cur:v,pad:[posAt(T,w,k)]};return;}
   if(d&&d.t==='g'&&T.arr[d.i]){const a=T.arr[d.i];DR={loop:true,w:a.w,k:a.n,id:e.pointerId,v:a.to.slice(),cur:v,pad:[a.to.slice()]};return;}
   if(d&&d.t==='a'){B.sel={t:'a',i:d.i};teken();return;}
-  melding('Begin op een speler en sleep naar waar hij loopt');return;}
+  // gekozen speler: de route begint bij de speler, ook als je ergens anders op het veld begint te trekken
+  if(B.lw&&T.pl.some(p=>p.n===B.lw)){const w=B.lw,k=lastLoop(T,w),s0=posAt(T,w,k);DR={loop:true,w,k,id:e.pointerId,v:s0,cur:v,pad:Math.hypot(v[0]-s0[0],v[1]-s0[1])>30?[s0,v]:[s0]};return;}
+  melding('Tik eerst op een speler, en trek dan waar hij heen loopt');return;}
  // verplaatsen
  if(!d){if(B.sel){B.sel=null;teken();}return;}
  if(d.t==='a'){B.sel={t:'a',i:d.i};teken();return;}
  DR={mv:d,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
 },{passive:false});
 document.addEventListener('pointermove',e=>{const d=DR;if(!d||!B||e.pointerId!==d.id)return;e.preventDefault();const T=B.T,v=pt(e);
- if(d.loop){d.cur=v;const l=d.pad[d.pad.length-1];if(Math.hypot(v[0]-l[0],v[1]-l[1])>=6)d.pad.push(v);const p=T.pl.find(x=>x.n===d.w);$('tk_v').innerHTML=svg([d.pad.concat([v]),S2().bright(p?p.k:'#ffcc00')]);return;}
- if(d.bal)return;
+ if(d.loop){d.cur=v;const l=d.pad[d.pad.length-1];if(d.hp&&Math.hypot(v[0]-d.hp[0],v[1]-d.hp[1])<45){}else if(Math.hypot(v[0]-l[0],v[1]-l[1])>=6){d.hp=null;d.pad.push(v);}const p=T.pl.find(x=>x.n===d.w);$('tk_v').innerHTML=svg([d.pad.concat([v]),S2().bright(p?p.k:'#ffcc00')]);return;}
+ if(d.bal){if(d.greep){const q=ballAt(T,maxBal(T,B.bi||0),B.bi||0)||d.v;$('tk_v').innerHTML=svg([[q,v],'#fff']);}return;}
  if(!d.moved){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;d.moved=true;bewaarStap();}
  const m=d.mv;
  if(m.t==='o'&&T.pl[m.i])T.pl[m.i].s=v;
@@ -418,15 +429,15 @@ function los(e){const d=DR;if(!d||e.pointerId!==d.id)return;DR=null;if(!B)return
   if(n>MAXS){melding('Maximaal 5 stappen');tekenVeld();return;}
   bewaarStap();T.arr=T.arr.filter(a=>!(a.k==='loop'&&a.w===d.w&&a.n===n));const na={k:'loop',n,w:d.w,to:v};
   // zelf getrokken bocht of omweg: de punten die de vorm bepalen worden tussenpunten; een (bijna) rechte lijn blijft recht
-  const vorm=rdp(d.pad.concat([v]),12);if(vorm.length>2)na.via=vorm.slice(1,-1).slice(0,12).map(rnd);T.arr.push(na);
-  B.sel=null;klaarMet();teken();return;}
- if(d.bal){const v=pt(e);
+  const vorm=rdp(d.pad.concat([v]),12);const s0=vorm[0],via=vorm.slice(1,-1).filter(q=>Math.hypot(q[0]-s0[0],q[1]-s0[1])>38&&Math.hypot(q[0]-v[0],q[1]-v[1])>25);if(via.length)na.via=via.slice(0,12).map(rnd);T.arr.push(na);
+  B.sel=B.mode==='zet'?{t:'o',i:T.pl.findIndex(p=>p.n===d.w)}:null;klaarMet();teken();return;}
+ if(d.bal){const v=pt(e);if(d.greep&&Math.hypot(v[0]-d.v[0],v[1]-d.v[1])<20){tekenVeld();return;}
   // speler dichtbij? Dan gaat de bal naar die speler (op de plek waar hij in die stap staat)
   const bij=k=>{let best=null,bd=38;T.pl.forEach(p=>{if(isMat([p.n]))return;const q=posAt(T,p.n,k),dd=Math.hypot(q[0]-v[0],q[1]-v[1]);if(dd<bd){bd=dd;best=p.n;}});return best;};
   const bi=Math.min(B.bi||0,nBal(T)-1),ob=bObj(T,bi);
   if(!ob.b0&&!ob.b0w){bewaarStap();const w=bij(0);if(w)ob.b0w=w;else ob.b0=v;klaarMet();teken();return;}
   const n=maxBal(T,bi)+1;if(n>MAXS){melding('Deze bal heeft al 5 stappen');return;}
-  bewaarStap();const w=bij(n),a={k:'bal',n,to:w?posAt(T,w,n).slice():v};if(bi)a.bi=bi;if(w)a.sp=w;T.arr.push(a);klaarMet();teken();return;}
+  bewaarStap();const w=bij(n),a={k:'bal',n,to:w?posAt(T,w,n).slice():v};if(bi)a.bi=bi;if(w)a.sp=w;T.arr.push(a);if(d.greep)B.sel={t:'b',i:bi};klaarMet();teken();return;}
  if(!d.moved){const m=d.mv;if(m.t==='b')B.bi=m.i>0?m.i:0;B.sel=m.t==='g'?{t:'a',i:m.i}:{t:m.t,i:m.i};teken();if(m.t==='x'){const i=$('tk_in');if(i)i.focus();}return;}
  klaarMet();teken();}
 document.addEventListener('pointerup',los);document.addEventListener('pointercancel',los);

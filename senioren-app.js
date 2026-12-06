@@ -168,10 +168,17 @@ function objSvg(k,x,y){
  }
  return '';
 }
+// Tijdlijn: standaard 9 s met 5 stappen. Een eigen oefening met minder stappen (d.ns = laatste tijdslot waarin iets gebeurt)
+// krijgt een kortere tijdlijn, zodat je niet hoeft te wachten op lege stappen.
+function tijden(d){const K=[0,.15,.3,.45,.6,.82,.96,1],N=d&&d.ns;
+ if(!(N>=1&&N<5))return {kt:K,kb:[0,.15,.3,.45,.6,.7,.96,1],D:9,stb:[0,.15,.3,.45,.6,.82]};
+ const H=.16,T=K[N]+H+.04,r=x=>Math.round(x*1e4)/1e4,kt=K.map((x,i)=>r(i<=N?x/T:i<7?(K[N]+H*(i-N)/(6-N))/T:1));
+ return {kt,kb:kt,D:r(9*T),stb:kt.slice(0,6)};}
+window.senTijd=tijden;
 // Bewegende animatie op een groot veld (viewBox 560x680, net op y=340)
 function anim(d){
- const D=9,kt='0;0.15;0.3;0.45;0.6;0.82;0.96;1',kb='0;0.15;0.3;0.45;0.6;0.7;0.96;1';
- let o='<svg viewBox="0 0 560 680" role="img" aria-label="Animatie: '+esc(d.t)+'" class="senv">'
+ const TT=tijden(d),D=TT.D,kt=TT.kt.join(';'),kb=TT.kb.join(';');
+ let o='<svg viewBox="0 0 560 680" role="img" aria-label="Animatie: '+esc(d.t)+'" class="senv"'+(TT.D!==9?' data-tm=\''+JSON.stringify({b:TT.stb,d:TT.D})+'\'':'')+'>'
   +S2D.court560({zones:ZONES})+'<text x="122" y="62" fill="#fff" fill-opacity=".7" font-size="14" font-weight="700">overkant</text><text x="122" y="628" fill="#fff" fill-opacity=".7" font-size="14" font-weight="700">eigen veld</text>';
  const v=verdeling(d),ord=doorOrder(d),start=nm=>{const p=d.p.find(x=>x[0]===nm);return p?p[2][0]:null;};
  const gap=Math.min(34,240/Math.max(1,v.rij-1)),ry=i=>420+i*gap,RX=55;
@@ -452,6 +459,8 @@ window.senView=()=>{if(!T.built)build();};
 // ---------- stap voor stap afspelen (Vorige / Afspelen / Volgende / Opnieuw / Groot) ----------
 // De animatie duurt 9 s; elke stap is één balbeweging. Stapgrenzen in fracties van de looptijd.
 const STB=[0,.15,.3,.45,.6,.82],STD=9,STS=new WeakMap();
+// eigen tijdlijn van een animatie (data-tm, zie tijden()) of de standaard
+const tmOf=sv=>{if(!sv)return {b:STB,d:STD};if(!sv._tm){let t=null;try{t=JSON.parse(sv.getAttribute('data-tm')||'null');}catch(e){}sv._tm=t&&Array.isArray(t.b)&&t.d>0?t:{b:STB,d:STD};}return sv._tm;},SB=(sv,i)=>tmOf(sv).b[i]*tmOf(sv).d;
 function stpLabels(d){const v=verdeling(d),o=doorOrder(d),l=d.stappen.slice(0,4).map(String),h=l.map((x,i)=>i);
  if(d.bal.length===6){l.push(d.stappen[d.stappen.length-1]);h.push(h.length-1);}
  else if(o.length>1||(o.length&&v.rij)){l.push('Doordraaien: iedereen schuift een plek door.');h.push(-1);}
@@ -468,16 +477,16 @@ function stpWrap(d,svg){const {l,h}=stpLabels(d);
 (function(){
  const st=el=>{let s=STS.get(el);if(!s){s={mode:'play',step:0,stop:null};STS.set(el,s);}return s;};
  const svgOf=el=>el.querySelector('svg.senv'),N=el=>JSON.parse(el.dataset.l||'[]').length;
- const now=sv=>{try{return sv.getCurrentTime()%STD;}catch(e){return 0;}};
- const stepAt=(f,n)=>{for(let i=1;i<=n;i++)if(f<STB[i]*STD)return i;return 0;};
+ const now=sv=>{try{return sv.getCurrentTime()%tmOf(sv).d;}catch(e){return 0;}};
+ const stepAt=(f,n,sv)=>{for(let i=1;i<=n;i++)if(f<SB(sv,i))return i;return 0;};
  const setT=(sv,t)=>{try{sv.setCurrentTime(t);}catch(e){}};
  function playStep(el,i){const sv=svgOf(el),s=st(el);if(!sv)return;s.mode='step';s.step=i;sv.pauseAnimations();
-  if(i<=0){setT(sv,0);s.stop=null;return;}setT(sv,STB[i-1]*STD+.001);s.stop=STB[i]*STD;sv.unpauseAnimations();}
+  if(i<=0){setT(sv,0);s.stop=null;return;}setT(sv,SB(sv,i-1)+.001);s.stop=SB(sv,i);sv.unpauseAnimations();}
  function act(el,a){const sv=svgOf(el),s=st(el),n=N(el);if(!sv)return;
   if(a==='play'){if(s.mode==='play'){sv.pauseAnimations();s.mode='pause';}else{s.mode='play';s.stop=null;sv.unpauseAnimations();}}
-  else if(a==='next'){if(s.mode==='play'||s.mode==='pause'){const c=stepAt(now(sv),n);if(c>0){s.mode='step';s.step=c;s.stop=STB[c]*STD;sv.unpauseAnimations();}else playStep(el,1);}
+  else if(a==='next'){if(s.mode==='play'||s.mode==='pause'){const c=stepAt(now(sv),n,sv);if(c>0){s.mode='step';s.step=c;s.stop=SB(sv,c);sv.unpauseAnimations();}else playStep(el,1);}
    else playStep(el,s.step>=n?1:s.step+1);}
-  else if(a==='prev'){const c=s.mode==='step'?s.step:stepAt(now(sv),n);playStep(el,Math.max(0,c-1));}
+  else if(a==='prev'){const c=s.mode==='step'?s.step:stepAt(now(sv),n,sv);playStep(el,Math.max(0,c-1));}
   else if(a==='reset')playStep(el,0);
   else if(a==='full')full(el);
   tick();}
@@ -497,8 +506,8 @@ function stpWrap(d,svg){const {l,h}=stpLabels(d);
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
  function tick(){document.querySelectorAll('.stp').forEach(el=>{if(!el.offsetParent&&!el.closest('#stpFull'))return;const sv=svgOf(el);if(!sv)return;
   const s=st(el),n=N(el),t=now(sv);
-  if(s.mode==='step'&&s.stop!=null&&(t>=s.stop-.02||t<STB[Math.max(0,s.step-1)]*STD-.05)){sv.pauseAnimations();setT(sv,s.stop);s.stop=null;}
-  const i=s.mode==='step'?s.step:stepAt(t,n),L=JSON.parse(el.dataset.l||'[]'),H=JSON.parse(el.dataset.h||'[]');
+  if(s.mode==='step'&&s.stop!=null&&(t>=s.stop-.02||t<SB(sv,Math.max(0,s.step-1))-.05)){sv.pauseAnimations();setT(sv,s.stop);s.stop=null;}
+  const i=s.mode==='step'?s.step:stepAt(t,n,sv),L=JSON.parse(el.dataset.l||'[]'),H=JSON.parse(el.dataset.h||'[]');
   const cap=i>0?'<b>Stap '+i+' van '+n+'</b> '+esc(L[i-1]||''):(s.mode==='step'?'<b>Beginopstelling</b> Druk op Volgende voor stap 1.':'<b>Terug naar de beginopstelling</b>');
   const c=el.querySelector('.stpcap');if(c&&c._h!==cap){c._h=cap;c.innerHTML=cap;}
   const pb=el.querySelector('.stpp'),pl=s.mode==='play';if(pb&&pb._p!==pl){pb._p=pl;pb.innerHTML=pl?'&#10074;&#10074;':'&#9654;';pb.setAttribute('aria-label',pl?'Pauze':'Afspelen');}
