@@ -1,7 +1,8 @@
 {
-  "versie": "1.7.2",
+  "versie": "1.8",
   "datum": "2026-12",
   "nieuw": [
+    "Nieuw: Mijn trainingen. Al je bewaarde trainingen van Mini's en Jeugd & Senioren op één eigen pagina, te openen via het menu rechtsboven en via Home. Per training kun je openen, een kopie maken, de naam wijzigen, delen via WhatsApp of met je team, en verwijderen. Filter op soort en zoek op naam.",
     "Mijn account op Home blijft niet meer eindeloos op 'Je online gegevens ophalen' staan. Duurt het te lang (bijvoorbeeld door een trage verbinding), dan zie je een melding met de knop Opnieuw proberen. De trainingen op je apparaat werken gewoon.",
     "Het gele teamlogo bij Volgende wedstrijd op Home heeft weer zijn zachte gele gloed, zoals vóór versie 1.7.",
     "Het beheervenster blijft nu dicht als je op Sluiten tikt (het kwam terug als je het via het menu had geopend).",
