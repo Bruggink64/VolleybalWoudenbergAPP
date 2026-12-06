@@ -98,6 +98,8 @@ function css(){
  +'.mj .mj-trb{display:flex;flex-wrap:wrap;gap:6px;padding:2px 8px 8px}.mj .mj-trb button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;min-height:34px}'
  +'.mj .mj-trb .mj-wa{color:#16a34a}.mj .mj-trb .mj-del{color:var(--mut);margin-left:auto}.mj .mj-trb button.mj-1{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}'
  +'@media(max-width:560px){.mj .mj-trb button{flex:1 1 auto;padding:6px 8px}.mj .mj-trb .mj-del{margin-left:0}.mj .mj-chips button{padding:6px 10px}}'
+ +'.mj .mj-oe{display:flex!important;gap:12px;align-items:flex-start}.mj .mj-oet{flex:none;width:74px;aspect-ratio:560/680;border-radius:8px;overflow:hidden;background:#0d0e10}.mj .mj-oet svg{display:block;width:100%;height:100%}'
+ +'.mj .mj-oei{min-width:0;flex:1}.mj .mj-oei small{display:block}.mj .mj-oes{margin-top:4px;color:var(--ink)!important;opacity:.8;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
  +'.mj .mj-naamf{display:grid;gap:6px;padding:8px}.mj .mj-naamf label{font-size:13px;font-weight:650}.mj .mj-naamf .mj-trb{padding:0}'
  +'.mj .note{font-size:13px;color:var(--mut)}.mj [hidden]{display:none!important}';
  document.head.appendChild(s);
@@ -602,6 +604,68 @@ window.mijnTrView=function(aan){
  trTeken();trFilter();
  try{if(TM()&&gedeeldeTeams().length)TM().vers();}catch(e){}
 };
+// ---------- pagina Mijn oefeningen (december 2026) ----------
+// Eigen pagina (weergave v_mijnoef) met al je zelf gemaakte oefeningen (eigen.js, vvw.eigen), nieuwste bovenaan, met de tekening.
+// Per oefening: bekijken en wijzigen (venster van eigen.js), kopie maken, delen met een link en verwijderen.
+let oeZicht=false,oeFilt='alle',oeZoek='',oeWeg=null;
+const EIG=()=>window.eigen&&window.eigen.lijst?window.eigen:null;
+const oeLijst=()=>{const e=EIG();return e?e.lijst().slice().sort((a,b)=>(b.tijd||0)-(a.tijd||0)):[];};
+function oePagina(){
+ const L=oeLijst(),D=window.HM&&HM.mijnDatum?HM.mijnDatum:()=>'';
+ const nM=L.filter(x=>x.soort==='mini').length,nS=L.length-nM;
+ if((oeFilt==='m'&&!nM)||(oeFilt==='s'&&!nS))oeFilt='alle';
+ const Z=L.filter(x=>oeFilt==='alle'||(oeFilt==='m')===(x.soort==='mini'));
+ let ingelogd=false;try{ingelogd=!!(window.vvwAcc&&vvwAcc.aan());}catch(e){}
+ const chip=(k,t,n)=>'<button type="button" data-oflt="'+k+'" aria-pressed="'+(oeFilt===k)+'">'+t+' <span>'+n+'</span></button>';
+ let h='<div class="mj-k"><h2>Mijn oefeningen</h2><span class="mj-niv">'+L.length+' gemaakt</span></div>'
+  +'<p class="note" style="margin:6px 0 0">Alle oefeningen die je zelf hebt gemaakt of getekend. Tik op een oefening om hem te bekijken of te wijzigen. In een training zet je hem bij <b>Kies zelf</b>.</p>'
+  +'<div class="mj-act"><button type="button" data-a="oenieuws">Nieuwe oefening jeugd &amp; senioren</button><button type="button" data-a="oenieuwm">Nieuwe oefening mini’s</button></div>';
+ if(L.length){
+  if(nM&&nS)h+='<div class="mj-chips" role="group" aria-label="Soort oefening">'+chip('alle','Alles',L.length)+chip('s','Jeugd &amp; Senioren',nS)+chip('m','Mini’s',nM)+'</div>';
+  if(L.length>5)h+='<input type="search" class="mj-zoek" id="mjoZoek" placeholder="Zoek in je oefeningen" aria-label="Zoek in je oefeningen" value="'+esc(oeZoek)+'">';
+  h+='<ul class="mj-trl mj-oel">'+Z.map(o=>{const nm=esc(o.t||'Oefening'),mini=o.soort==='mini',id=esc(o.id);
+   const z=[o.t,o.opzet].concat(o.stappen||[]).join(' ').toLowerCase();
+   return '<li data-z="'+esc(z)+'"><button type="button" class="mj-open mj-oe" data-oopen="'+id+'"><span class="mj-oet" aria-hidden="true">'+(window.eigenSvg?eigenSvg(o,mini):'')+'</span>'
+    +'<span class="mj-oei"><b>'+nm+'</b><small>'+(mini?'Mini’s'+(o.lvl?' level '+o.lvl:''):'Jeugd &amp; Senioren')+' · '+(+o.min||10)+' min'+(o.tijd?' · '+D(o.tijd):'')+'</small>'
+    +(o.stappen&&o.stappen[0]?'<small class="mj-oes">'+esc(o.stappen[0])+'</small>':o.opzet?'<small class="mj-oes">'+esc(o.opzet)+'</small>':'')+'</span></button>'
+    +'<div class="mj-trb">'
+    +'<button type="button" data-oopen="'+id+'" aria-label="Wijzig '+nm+'">Wijzig</button>'
+    +'<button type="button" data-okopie="'+id+'" aria-label="Maak een kopie van '+nm+'">Kopie</button>'
+    +'<button type="button" class="mj-wa" data-olink="'+id+'" aria-label="Deel '+nm+' met een link">Deel</button>'
+    +'<button type="button" class="mj-del" data-oweg="'+id+'" aria-label="Verwijder '+nm+'">'+(oeWeg===o.id?'Zeker weten?':'Verwijder')+'</button>'
+    +'</div></li>';}).join('')+'</ul><p class="mj-geen" id="mjoNiets" hidden>Geen oefening gevonden.</p>';
+ }else h+='<p class="mj-geen">Nog geen eigen oefeningen. Maak er een met de knoppen hierboven, of kies bij een oefening in een training <b>Eigen versie</b>.</p>';
+ h+='<p class="note">'+(ingelogd?'&#9729; Je oefeningen staan ook in je account, op al je apparaten.':'Deze oefeningen staan op dit apparaat. Log in op Home bij Mijn account om ze ook op je andere apparaten te hebben.')+'</p>';
+ return h;
+}
+function oeTeken(){
+ const v=$('v_mijnoef');if(!v||!oeZicht)return;css();
+ const ae=document.activeElement,zk=ae&&ae.id==='mjoZoek'?[ae.selectionStart,ae.selectionEnd]:null;
+ v.innerHTML='<div class="mj mj-een"><section class="card">'+oePagina()+'</section></div>';
+ oeKoppel(v);oeFilter();
+ if(zk&&$('mjoZoek')){const z=$('mjoZoek');z.focus();try{z.setSelectionRange(zk[0],zk[1]);}catch(e){}}
+}
+function oeFilter(){
+ const v=$('v_mijnoef');if(!v)return;const q=oeZoek.trim().toLowerCase();let n=0;
+ v.querySelectorAll('.mj-oel>li[data-z]').forEach(li=>{const ok=!q||li.dataset.z.includes(q);li.hidden=!ok;if(ok)n++;});
+ const g=$('mjoNiets');if(g)g.hidden=!!n||!q;
+}
+function oeKoppel(v){
+ const on=(sel,fn)=>v.querySelectorAll(sel).forEach(b=>b.onclick=e=>{e.preventDefault();fn(b);});
+ const E2=EIG(),soortVan=id=>{const o=oeLijst().find(x=>x.id===id);return o&&o.soort==='mini'?'mini':'sen';};
+ on('[data-a="oenieuws"]',()=>{if(E2)E2.open({soort:'sen'});});
+ on('[data-a="oenieuwm"]',()=>{if(E2)E2.open({soort:'mini'});});
+ on('[data-oflt]',b=>{oeFilt=b.dataset.oflt;oeWeg=null;oeTeken();});
+ const z=$('mjoZoek');if(z)z.oninput=()=>{oeZoek=z.value;oeFilter();};
+ on('[data-oopen]',b=>{oeWeg=null;if(E2)E2.open({soort:soortVan(b.dataset.oopen),id:b.dataset.oopen});});
+ on('[data-okopie]',b=>{oeWeg=null;if(E2&&E2.kopie(b.dataset.okopie)){oeTeken();scrollTo({top:0,behavior:'smooth'});}});
+ on('[data-olink]',b=>{if(E2)E2.link(b.dataset.olink);});
+ on('[data-oweg]',b=>{const id=b.dataset.oweg;if(oeWeg!==id){oeWeg=id;oeTeken();return;}oeWeg=null;if(E2)E2.weg(id);try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}oeTeken();});
+}
+// na bewaren of verwijderen in het venster van eigen.js: de lijst bijwerken
+document.addEventListener('close',e=>{if(oeZicht&&e.target&&e.target.id==='eigDlg')setTimeout(oeTeken,0);},true);
+window.mijnOefView=function(aan){oeZicht=aan;if(!aan){oeWeg=null;return;}oeTeken();};
+window.mijnOefAantal=()=>{try{const e=EIG();return e?e.lijst().length:0;}catch(e){return 0;}};
 window.mijnTrAantal=()=>{try{return window.vvwMijnLijst?vvwMijnLijst().length:0;}catch(e){return 0;}};
 window.mijnView=function(aan){
  zichtbaar=aan;if(!aan){trZeker=null;if(form===false)form=null;return;}

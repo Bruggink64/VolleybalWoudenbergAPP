@@ -303,6 +303,21 @@ const api={
   if(w==='teken')bord();}
 };
 window.eigen=api;
+// voor de pagina Mijn oefeningen (mijn.js): lijst, kopie, delen met een link en verwijderen zonder het venster te openen
+api.lijst=()=>get();
+api.kopie=id=>{const L=get(),o=L.find(x=>x.id===id);if(!o)return null;if(L.length>=MAX){melding('Je hebt al '+MAX+' eigen oefeningen. Verwijder eerst een oude.');return null;}
+ const c=JSON.parse(JSON.stringify(o)),basis=String(o.t||'Oefening').replace(/\s*\(kopie(?: \d+)?\)$/,'').slice(0,70),namen=new Set(L.map(x=>x.t));
+ let t=basis+' (kopie)',i=2;while(namen.has(t))t=basis+' (kopie '+(i++)+')';
+ c.id=nieuwId();c.t=t;c.tijd=Date.now();L.unshift(c);if(!put(L)){melding('Bewaren lukt niet in deze browser');return null;}
+ sync();try{if(window.senEigen)window.senEigen.ververs();if(window.miniEigen)window.miniEigen.ververs();}catch(e){}
+ if(window.vvwAcc)window.vvwAcc.bewaard();melding('Kopie gemaakt: '+t);return c.id;};
+api.link=id=>{const o=get().find(x=>x.id===id);if(!o)return;
+ const url=location.origin+location.pathname+'#eigen='+pak(o),tekst='Oefening "'+o.t+'" uit de app van Volleybalvereniging Woudenberg. Open de link om hem te bekijken en te bewaren:';
+ if(navigator.share){navigator.share({title:o.t,text:tekst,url}).catch(()=>{});return;}
+ (navigator.clipboard?navigator.clipboard.writeText(tekst+' '+url):Promise.reject()).then(()=>melding('Link gekopieerd: plak hem in WhatsApp of een mail'),()=>{window.prompt('Kopieer deze link',url);});};
+api.weg=id=>{const o=get().find(x=>x.id===id);if(!o)return;put(get().filter(x=>x.id!==id));sync();
+ try{if(o.soort==='mini'){if(window.miniEigen)window.miniEigen.weg(id);}else if(window.senEigen)window.senEigen.weg(id);}catch(e){}
+ if(window.vvwAcc)window.vvwAcc.bewaard();melding('Eigen oefening verwijderd: '+o.t);};
 
 function bewaar(plaats){
  if(!E)return;const o=E.o;o.t=kort(o.t,80);

@@ -14,7 +14,7 @@ body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 .net{display:none!important}
 
 /* koppen in scorebordletters */
-header h1,.nl-d,.bh h2,.hm-h,.sec-h,#v_home h2,#v_mijn h2,#v_mijntr h2,#v_aanval h2,.wrap2>h2{font-family:var(--nl-d)!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.2px;line-height:.98}
+header h1,.nl-d,.bh h2,.hm-h,.sec-h,#v_home h2,#v_mijn h2,#v_mijntr h2,#v_mijnoef h2,#v_aanval h2,.wrap2>h2{font-family:var(--nl-d)!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.2px;line-height:.98}
 .bh h2{font-size:26px!important}
 .tm{font-family:var(--nl-d)!important;font-weight:800!important}
 
@@ -419,11 +419,11 @@ input#rotSlider,input#dSlider{accent-color:var(--acc)}
 :root[data-theme="dark"] :where(.card,.hm-card),:root:not([data-theme]) :where(.card,.hm-card){box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 40px -18px rgba(0,0,0,.6)}
 :where(.card,.dr){border-radius:22px!important}
 /* gewone knoppen (zonder eigen klasse) overal gelijk */
-:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_mijntr,#v_leerlijn,dialog,aside) button:where(:not([class])),
-:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_mijntr,#v_leerlijn,dialog,aside) button.quiet{
+:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn,dialog,aside) button:where(:not([class])),
+:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn,dialog,aside) button.quiet{
  border-radius:14px;border:1px solid var(--line);background:var(--nl-s2);color:var(--ink);font-weight:600;min-height:42px;transition:border-color .2s,transform .15s,background .2s}
-@media (hover:hover){:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_mijntr,#v_leerlijn,dialog,aside) button:where(:not([class])):hover{border-color:var(--acc)}}
-:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_mijntr,#v_leerlijn,dialog,aside) button:where(:not([class])):active{transform:scale(.97)}
+@media (hover:hover){:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn,dialog,aside) button:where(:not([class])):hover{border-color:var(--acc)}}
+:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn,dialog,aside) button:where(:not([class])):active{transform:scale(.97)}
 /* aan/uit-knoppen: altijd geel gevuld, nooit alleen gele letters */
 :where(.row,.seg) > button.on,#dZones.on{background:var(--acc)!important;color:#111!important;border-color:transparent!important}
 /* invoervelden en keuzelijsten */
