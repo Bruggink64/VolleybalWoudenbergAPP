@@ -66,30 +66,50 @@ function herteken(){
  try{if(window.vvwHomeTeken)window.vvwHomeTeken();}catch(e){}
  ui();
 }
+// Elke stap kan blijven hangen (trage verbinding, geblokkeerde opslag in de browser). Daarom: per poging een nummer,
+// een vangnet van 30 s na de inlog zelf, en altijd een eindtoestand met een melding en de knop Opnieuw proberen.
+// stap = waar het ophalen nu is, zodat de melding zegt waar het bleef hangen.
+let poging=0,stap='',opnieuw=false;
+const STAPFOUT=s=>'Je online gegevens ophalen duurt te lang'+(s?' (bij: '+s+')':'')+'. Controleer je internet en tik op Opnieuw proberen. De trainingen op dit apparaat werken gewoon.';
 async function start(inloggen){
- const F=window.vvwFire;if(!F||bezig)return;bezig=true;fout='';ui();
+ const F=window.vvwFire;if(!F||bezig)return;bezig=true;fout='';opnieuw=false;stap='';ui();
+ const nr=++poging;let klok=null;
+ const huidig=()=>nr===poging;
+ const vangnet=()=>{clearTimeout(klok);klok=setTimeout(()=>{if(!huidig()||!bezig)return;poging++;bezig=false;fout=STAPFOUT(stap);opnieuw=true;ui();},30000);};
  try{
-  if(inloggen)await (typeof inloggen==='function'?inloggen():F.login());
+  if(inloggen){stap='inloggen';await (typeof inloggen==='function'?inloggen():F.login());}
+  vangnet(); // pas na de inlog zelf: het inlogvenster mag zo lang open blijven als nodig
+  stap='inlog controleren';
   const u=await F.user();
+  if(!huidig())return;
   if(!u){user=null;aan.set(false);return;}
   // online en dit apparaat samenvoegen (drieweg, zie meng): niets gaat verloren als je op twee apparaten werkt
+  stap='trainingen ophalen';
   const doc=await F.lees(COL,u.uid);
+  if(!huidig())return;
   const r=meng(doc,u.uid);
   const extra=r.extra;
   user=u;
+  stap='trainingen bewaren';
   if(r.anders||vuil.get())await schrijf(true);else zetBasis(u.uid,r.lijsten);
   try{if(window.mijnVerversen)window.mijnVerversen();}catch(e){}
   aan.set(true);
   try{localStorage.setItem(NAAMK,voornaam(u));}catch(e){}
-  await rol(u,inloggen);
+  // ingelogd en de trainingen staan klaar: het blok mag nu al de eindtoestand tonen; de rol (Leerlijn, teams) volgt erachteraan
+  if(huidig()){bezig=false;clearTimeout(klok);ui();}
+  stap='rol ophalen';
+  await opTijd(rol(u,inloggen),30000).catch(()=>{});
   herteken();
   if(inloggen)melding(extra?'Ingelogd. '+extra+(extra===1?' training van dit apparaat staat':' trainingen van dit apparaat staan')+' nu ook in je account':'Ingelogd: je trainingen staan nu online');
  }catch(e){
+  if(!huidig())return;
   user=null;
   if(e&&(e.status===401||e.status===403)){aan.set(false);if(e.status===403)fout='Online bewaren lukt niet met dit account.';}
-  else if(!/popup|cancel/i.test(String(e&&(e.code||e.message))))fout='Je online trainingen ophalen lukt nu niet (geen internet?). De trainingen op dit apparaat werken gewoon.';
- }finally{bezig=false;ui();}
+  else if(e&&e.tijd){fout=STAPFOUT(e.stap||stap);opnieuw=true;}
+  else if(!/popup|cancel/i.test(String(e&&(e.code||e.message)))){fout='Je online trainingen ophalen lukt nu niet (geen internet?). De trainingen op dit apparaat werken gewoon.';opnieuw=true;}
+ }finally{clearTimeout(klok);if(huidig()){bezig=false;ui();}}
 }
+function opTijd(p,ms){let t;return Promise.race([p,new Promise((_,nee)=>{t=setTimeout(()=>nee(new Error('te lang')),ms);})]).finally(()=>clearTimeout(t));}
 // aanmelding bijhouden (naam, e-mail, laatste keer) zodat de beheerder je als officiële trainer kan aanwijzen,
 // en daarna je rol ophalen. Eén keer per 12 uur, of direct bij inloggen.
 async function rol(u,inloggen){
@@ -173,6 +193,8 @@ function html(home){
  const kop=home?'<h3>Mijn account</h3>':'';
  if(bezig)return kop+'<p class="note">Je online gegevens ophalen&hellip;</p>';
  let h=kop;
+ // je was ingelogd, maar het ophalen hing of mislukte: niet de inlogknoppen tonen (je bent niet uitgelogd), alleen de melding en Opnieuw proberen
+ if(!user&&opnieuw&&aan.get())return h+'<p class="note acc-warn">'+esc(fout)+'</p><div class="row"><button type="button" data-a="opnieuw">Opnieuw proberen</button></div>';
  if(user){
   h+='<p class="note acc-on">&#9729; Ingelogd als '+esc(user.email)+'. Je favoriete teams en bewaarde trainingen staan in je account; je ziet ze op elk apparaat waar je inlogt.</p>'
    +(user.bevestigd?'':'<p class="note acc-bev" style="border-left:4px solid #f59e0b;padding-left:8px">Bevestig nog je e-mailadres: klik op de link in de mail die we naar '+esc(user.email)+' stuurden (kijk ook in je spam). Pas daarna kan de beheerder je als trainer aanwijzen.</p><div class="row"><button type="button" data-a="bevok">Ik heb bevestigd</button><button type="button" data-a="bevnog">Stuur de mail opnieuw</button></div>')
@@ -187,7 +209,7 @@ function html(home){
     +(mailMsg?'<p class="note">'+esc(mailMsg)+'</p>':'')+'</form>':'')
    +'<p class="note">'+(home?'Log in om je favoriete teams en bewaarde trainingen op je telefoon, tablet en computer te hebben. Zonder inloggen blijft alles op dit apparaat.':'Zonder inloggen staan je bewaarde trainingen alleen op dit apparaat. Met inloggen heb je ze op je telefoon, tablet en computer.')+'</p>';
  }
- return h+(fout?'<p class="note acc-warn">'+esc(fout)+'</p>':'');
+ return h+(fout?'<p class="note acc-warn">'+esc(fout)+'</p>'+(opnieuw&&!user?'<div class="row"><button type="button" data-a="opnieuw">Opnieuw proberen</button></div>':''):'');
 }
 function ui(){
  if(!window.vvwFire)return;
@@ -200,7 +222,7 @@ function ui(){
   if(id==='hm_acc')el.style.display='';
   el.innerHTML=html(id==='hm_acc');
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
-   if(a==='in')start(true);else if(a==='mail'){mailOpen=!mailOpen;mailMsg='';ui();}else if(a==='uit')uitloggen();else if(a==='info'){open=!open;ui();}else if(a==='wis')wissen(b);
+   if(a==='in')start(true);else if(a==='opnieuw')start(false);else if(a==='mail'){mailOpen=!mailOpen;mailMsg='';ui();}else if(a==='uit')uitloggen();else if(a==='info'){open=!open;ui();}else if(a==='wis')wissen(b);
    else if(a==='bevnog'){window.vvwFire.bevestig().then(()=>melding('Bevestigingsmail opnieuw verstuurd'),()=>melding('Versturen lukt nu niet, probeer het later opnieuw'));}
    else if(a==='bevok'){window.vvwFire.ververs().then(ok=>{if(ok&&user){user.bevestigd=true;try{localStorage.removeItem(AANK);}catch(e){}rol(user,false);ui();melding('E-mailadres bevestigd');}else melding('Nog niet bevestigd: klik eerst op de link in de mail');},()=>melding('Controleren lukt nu niet, probeer het opnieuw'));}});
   const f=el.querySelector('.acc-mail');
