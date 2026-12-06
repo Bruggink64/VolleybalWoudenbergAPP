@@ -89,6 +89,16 @@ function css(){
  +'.mj .mj-tg-uv .hm-uv-knop{margin:6px 0 0}.mj textarea{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;box-sizing:border-box;resize:vertical}'
  +'.mj .mj-tg-tips{display:flex;flex-wrap:wrap;gap:5px}.mj .mj-tg-tips button{border-radius:999px;padding:4px 10px;font-size:12.5px;background:var(--chip);border:1px solid var(--line)}'
  +'.mj .mj-tg-oud{margin:12px 0 0}.mj .mj-tg-oud summary{cursor:pointer;font-weight:650}.mj .mj-tg-n{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.mj .mj-tg-n li{background:var(--chip);border-radius:10px;padding:8px 12px}.mj .mj-tg-n small{color:var(--mut);margin-left:8px;font-size:12.5px}.mj .mj-tg-n p{margin:4px 0 0;font-size:14px}'
+ +'.mj.mj-een{max-width:820px;grid-template-columns:minmax(0,1fr)}.mj .mj-chips button span{opacity:.7;margin-left:2px}'
+ +'.mj .mj-zoek{width:100%;box-sizing:border-box;margin:0 0 10px}'
+ +'.mj .mj-trl{list-style:none;margin:0;padding:0;display:grid;gap:10px}'
+ +'.mj .mj-trl>li{border:1px solid var(--line);border-radius:14px;background:var(--chip);padding:4px}'
+ +'.mj .mj-trl .mj-open{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:8px 10px;color:var(--ink)}'
+ +'.mj .mj-trl .mj-open b{display:block;font:700 16px var(--disp);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mj .mj-trl .mj-open small{color:var(--mut);font-size:12.5px}'
+ +'.mj .mj-trb{display:flex;flex-wrap:wrap;gap:6px;padding:2px 8px 8px}.mj .mj-trb button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;min-height:34px}'
+ +'.mj .mj-trb .mj-wa{color:#16a34a}.mj .mj-trb .mj-del{color:var(--mut);margin-left:auto}.mj .mj-trb button.mj-1{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}'
+ +'@media(max-width:560px){.mj .mj-trb button{flex:1 1 auto;padding:6px 8px}.mj .mj-trb .mj-del{margin-left:0}.mj .mj-chips button{padding:6px 10px}}'
+ +'.mj .mj-naamf{display:grid;gap:6px;padding:8px}.mj .mj-naamf label{font-size:13px;font-weight:650}.mj .mj-naamf .mj-trb{padding:0}'
  +'.mj .note{font-size:13px;color:var(--mut)}.mj [hidden]{display:none!important}';
  document.head.appendChild(s);
 }
@@ -392,17 +402,14 @@ function teamHtml(){
 // ---------- Mijn trainingen ----------
 // het gedeelde team waarmee je een training deelt: het gekozen team als dat gedeeld is, anders het eerste gedeelde
 function deelTeam(){const T=teamsL();return (T[keuze]&&T[keuze].gid)?T[keuze]:T.find(x=>x.gid)||null;}
+// in Mijn team: kort blok met de laatste 3 trainingen; alles staat op de pagina Mijn trainingen (knop in het menu en op Home)
 function trHtml(){
- const L=window.vvwMijnLijst?window.vvwMijnLijst():[],D=window.HM&&HM.mijnDatum?HM.mijnDatum:()=>'',G=deelTeam();
- let ingelogd=false;try{ingelogd=!!(window.vvwAcc&&vvwAcc.aan());}catch(e){}
- return '<h2>Mijn trainingen</h2>'
-  +'<div class="mj-act"><button type="button" data-a="nieuwm">Nieuwe training mini’s</button><button type="button" data-a="nieuws">Nieuwe training jeugd &amp; senioren</button></div>'
-  +(L.length?'<ul class="mj-tr">'+L.map(x=>{const id=x.s+x.i;return '<li><button type="button" class="mj-open" data-tr="'+id+'"><b>'+esc(x.name)+'</b><small>'+esc(x.soort)+(x.t?' · bewaard '+D(x.t):'')+'</small></button>'
-   +'<button type="button" class="mj-weg mj-wa" data-deel="'+id+'" aria-label="Deel '+esc(x.name)+' via WhatsApp" title="Deel via WhatsApp">Deel</button>'
-   +(G?'<button type="button" class="mj-weg mj-wa" data-tdeel="'+id+'" aria-label="Deel '+esc(x.name)+' met '+esc(G.team)+'" title="Deel met de trainers van '+esc(G.team)+'">Team</button>':'')
-   +'<button type="button" class="mj-weg" data-weg="'+id+'" aria-label="Verwijder '+esc(x.name)+'">'+(trZeker===id?'Zeker?':'&times;')+'</button></li>';}).join('')+'</ul>'
-   :'<p class="mj-geen">Nog geen bewaarde trainingen. Maak een training en kies <b>Bewaar</b>; dan staat hij hier, met de nieuwste bovenaan.</p>')
-  +'<p class="note">'+(ingelogd?'&#9729; Je trainingen staan ook in je account, op al je apparaten.':'Deze trainingen staan op dit apparaat. Log in op Home bij Mijn account om ze ook op je andere apparaten te hebben.')+'</p>';
+ const L=window.vvwMijnLijst?window.vvwMijnLijst():[],D=window.HM&&HM.mijnDatum?HM.mijnDatum:()=>'';
+ return '<div class="mj-k"><h2>Mijn trainingen</h2>'+(L.length?'<button type="button" class="mj-klein" data-a="alletr">Alle trainingen ('+L.length+') &#8250;</button>':'')+'</div>'
+  +(L.length?'<ul class="mj-tr" style="margin-top:10px">'+L.slice(0,3).map(x=>'<li><button type="button" class="mj-open" data-tr="'+x.s+x.i+'"><b>'+esc(x.name)+'</b><small>'+esc(x.soort)+(x.t?' · bewaard '+D(x.t):'')+'</small></button></li>').join('')+'</ul>'
+   +'<p class="note">Kopie maken, naam wijzigen, delen of verwijderen doe je bij <b>Alle trainingen</b>.</p>'
+   :'<p class="mj-geen">Nog geen bewaarde trainingen. Maak een training en kies <b>Bewaar</b>; dan staat hij hier.</p>')
+  +'<div class="mj-act"><button type="button" data-a="nieuwm">Nieuwe training mini’s</button><button type="button" data-a="nieuws">Nieuwe training jeugd &amp; senioren</button></div>';
 }
 function verwijderTr(s,i){
  const k=s==='m'?'vvw.trainingen':'vvw.senioren.bewaard',a=get(k,[]);if(!Array.isArray(a)||!a[i])return;
@@ -486,7 +493,116 @@ function koppel(v){
  on('[data-weg]',b=>{const s=b.dataset.weg;if(trZeker!==s){trZeker=s;teken();return;}trZeker=null;verwijderTr(s[0],+s.slice(1));teken();});
  on('[data-a="nieuwm"]',()=>{setView('gen');scrollTo(0,0);});
  on('[data-a="nieuws"]',()=>{setView('sen');scrollTo(0,0);});
+ on('[data-a="alletr"]',()=>{setView('mijntr');scrollTo(0,0);});
 }
+
+// ---------- pagina Mijn trainingen (december 2026) ----------
+// Eigen pagina (weergave v_mijntr) met al je bewaarde trainingen: Mini's (vvw.trainingen) en Jeugd & Senioren
+// (vvw.senioren.bewaard), nieuwste bovenaan. Te openen via het menu rechtsboven, Home en Mijn team.
+// Per training: openen, kopie maken, naam wijzigen, delen via WhatsApp, delen met je team en verwijderen.
+// Daaronder de trainingen die in je gedeelde teams staan (team.js). Alles blijft in dezelfde opslag als voorheen,
+// dus het account (account.js) en het delen met het team werken ongewijzigd.
+let trZicht=false,trFilt='alle',trZoek='',trNaam=null,trWeg=null;
+const LKEY=s=>s==='m'?'vvw.trainingen':'vvw.senioren.bewaard',LMAX=s=>s==='m'?50:20;
+function trLijstVerversen(s){
+ try{if(s==='m'&&typeof savedUI==='function')savedUI();if(s==='s'&&window.senSavedUI)senSavedUI();}catch(e){}
+ try{if(window.vvwAcc)vvwAcc.bewaard();}catch(e){}
+ try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}
+}
+// "Training" -> "Training (kopie)" -> "Training (kopie 2)" ...
+function kopieNaam(n,s){
+ const basis=String(n||'Training').replace(/\s*\(kopie(?: \d+)?\)$/,'').slice(0,70),namen=new Set(get(LKEY(s),[]).map(x=>x&&x.name));
+ let k=basis+' (kopie)',i=2;while(namen.has(k))k=basis+' (kopie '+(i++)+')';return k;
+}
+function kopieTr(s,i){
+ const a=get(LKEY(s),[]);if(!Array.isArray(a)||!a[i])return;
+ if(a.length>=LMAX(s)){melding('Je lijst is vol ('+LMAX(s)+' trainingen). Verwijder eerst een oude training.');return;}
+ let c;try{c=JSON.parse(JSON.stringify(a[i]));}catch(e){return;}
+ delete c.tid;delete c.tteam;c.name=kopieNaam(c.name,s);c.t=Date.now();
+ a.unshift(c);if(!put(LKEY(s),a)){melding('Bewaren lukte niet');return;}
+ trLijstVerversen(s);melding('Kopie gemaakt: '+c.name);
+}
+function hernoemTr(s,i,n){
+ const a=get(LKEY(s),[]);if(!Array.isArray(a)||!a[i])return false;
+ n=String(n||'').trim().replace(/\s+/g,' ').slice(0,80);if(!n)return false;
+ a[i].name=n;put(LKEY(s),a);trLijstVerversen(s);melding('Naam gewijzigd');return true;
+}
+function gedeeldeTeams(){return teamsL().filter(x=>x.gid);}
+function trPagina(){
+ const L=window.vvwMijnLijst?window.vvwMijnLijst():[],D=window.HM&&HM.mijnDatum?HM.mijnDatum:()=>'',G=deelTeam();
+ const nM=L.filter(x=>x.s==='m').length,nS=L.length-nM;
+ if((trFilt==='m'&&!nM)||(trFilt==='s'&&!nS))trFilt='alle';
+ const Z=L.filter(x=>trFilt==='alle'||x.s===trFilt);
+ let ingelogd=false;try{ingelogd=!!(window.vvwAcc&&vvwAcc.aan());}catch(e){}
+ const chip=(k,t,n)=>'<button type="button" data-flt="'+k+'" aria-pressed="'+(trFilt===k)+'">'+t+' <span>'+n+'</span></button>';
+ let h='<div class="mj-k"><h2>Mijn trainingen</h2><span class="mj-niv">'+L.length+' bewaard</span></div>'
+  +'<p class="note" style="margin:6px 0 0">Al je bewaarde trainingen van Mini’s en Jeugd &amp; Senioren op één plek. Tik op een training om hem te openen.</p>'
+  +'<div class="mj-act"><button type="button" data-a="nieuwm">Nieuwe training mini’s</button><button type="button" data-a="nieuws">Nieuwe training jeugd &amp; senioren</button></div>';
+ if(L.length){
+  if(nM&&nS)h+='<div class="mj-chips" role="group" aria-label="Soort training">'+chip('alle','Alles',L.length)+chip('m','Mini’s',nM)+chip('s','Jeugd &amp; Senioren',nS)+'</div>';
+  if(L.length>5)h+='<input type="search" class="mj-zoek" id="mjtZoek" placeholder="Zoek op naam" aria-label="Zoek een training op naam" value="'+esc(trZoek)+'">';
+  h+='<ul class="mj-trl">'+Z.map(x=>{const id=x.s+x.i,nm=esc(x.name);
+   if(trNaam===id)return '<li><form class="mj-naamf" data-nf="'+id+'"><label for="mjtNaam">Nieuwe naam</label><input id="mjtNaam" name="n" maxlength="80" value="'+nm+'" autocomplete="off">'
+    +'<div class="mj-trb"><button type="submit" class="mj-1">Bewaar</button><button type="button" data-a="naamstop">Annuleer</button></div></form></li>';
+   return '<li data-z="'+esc(String(x.name).toLowerCase())+'"><button type="button" class="mj-open" data-tr="'+id+'"><b>'+nm+'</b><small>'+esc(x.soort)+(x.t?' · bewaard '+D(x.t):'')+'</small></button>'
+    +'<div class="mj-trb">'
+    +'<button type="button" data-kopie="'+id+'" aria-label="Maak een kopie van '+nm+'">Kopie</button>'
+    +'<button type="button" data-naam="'+id+'" aria-label="Wijzig de naam van '+nm+'">Naam</button>'
+    +'<button type="button" class="mj-wa" data-deel="'+id+'" aria-label="Deel '+nm+' via WhatsApp">WhatsApp</button>'
+    +(G?'<button type="button" data-tdeel="'+id+'" aria-label="Deel '+nm+' met de trainers van '+esc(G.team)+'">Team '+esc(G.team)+'</button>':'')
+    +'<button type="button" class="mj-del" data-weg="'+id+'" aria-label="Verwijder '+nm+'">'+(trWeg===id?'Zeker weten?':'Verwijder')+'</button>'
+    +'</div></li>';}).join('')+'</ul><p class="mj-geen" id="mjtNiets" hidden>Geen training gevonden met deze naam.</p>';
+ }else h+='<p class="mj-geen">Nog geen bewaarde trainingen. Maak een training bij Mini’s of Jeugd &amp; Senioren en kies <b>Bewaar</b>; dan staat hij hier, met de nieuwste bovenaan.</p>';
+ h+='<p class="note">'+(ingelogd?'&#9729; Je trainingen staan ook in je account, op al je apparaten.':'Deze trainingen staan op dit apparaat. Log in op Home bij Mijn account om ze ook op je andere apparaten te hebben.')+'</p>';
+ return h;
+}
+function trTeamsHtml(){
+ const T=gedeeldeTeams();if(!T.length||!TM())return '';const D=window.HM&&HM.mijnDatum?HM.mijnDatum:()=>'';
+ return '<h2>Gedeeld in mijn teams</h2><p class="note" style="margin:6px 0 0">Trainingen die jij of andere trainers met je team hebben gedeeld. Openen zet een kopie bij je eigen trainingen.</p>'
+  +T.map(t=>{const L=TM().trainingen(t.gid);return '<h3>'+esc(t.team)+'</h3>'
+   +(L.length?'<ul class="mj-tr">'+L.map(x=>'<li><button type="button" class="mj-open" data-gid="'+esc(t.gid)+'" data-trgo="'+esc(x.id)+'"><b>'+esc(x.naam)+'</b><small>'+(x.s==='m'?'Mini’s':'Jeugd &amp; Senioren')+(x.door?' · door '+esc(x.door):'')+(x.t?' · '+D(x.t):'')+'</small></button></li>').join('')+'</ul>'
+    :'<p class="mj-geen">Nog niets gedeeld met '+esc(t.team)+'. Tik bij een training op <b>Team</b> om hem te delen.</p>');}).join('');
+}
+function trTeken(){
+ const v=$('v_mijntr');if(!v||!trZicht)return;css();
+ const ae=document.activeElement,zk=ae&&ae.id==='mjtZoek'?[ae.selectionStart,ae.selectionEnd]:null;
+ const tm=trTeamsHtml();
+ v.innerHTML='<div class="mj mj-trp'+(tm?'':' mj-een')+'"><section class="card">'+trPagina()+'</section>'+(tm?'<section class="card">'+tm+'</section>':'')+'</div>';
+ trKoppel(v);
+ if(zk&&$('mjtZoek')){const z=$('mjtZoek');z.focus();try{z.setSelectionRange(zk[0],zk[1]);}catch(e){}}
+ const nf=$('mjtNaam');if(nf){nf.focus();nf.select();}
+}
+function trFilter(){
+ const v=$('v_mijntr');if(!v)return;const q=trZoek.trim().toLowerCase();let n=0;
+ v.querySelectorAll('.mj-trl>li[data-z]').forEach(li=>{const ok=!q||li.dataset.z.includes(q);li.hidden=!ok;if(ok)n++;});
+ const g=$('mjtNiets');if(g)g.hidden=!!n||!q;
+}
+function trKoppel(v){
+ const on=(sel,fn)=>v.querySelectorAll(sel).forEach(b=>b.onclick=e=>{e.preventDefault();fn(b);});
+ const ss=s=>[s[0],+s.slice(1)];
+ on('[data-a="nieuwm"]',()=>{setView('gen');scrollTo(0,0);});
+ on('[data-a="nieuws"]',()=>{setView('sen');scrollTo(0,0);});
+ on('[data-flt]',b=>{trFilt=b.dataset.flt;trWeg=null;trTeken();trFilter();});
+ const z=$('mjtZoek');if(z){z.oninput=()=>{trZoek=z.value;trFilter();};trFilter();}
+ on('[data-tr]',b=>{const [s,i]=ss(b.dataset.tr);if(window.vvwOpenTraining)vvwOpenTraining(s,i);});
+ on('[data-kopie]',b=>{const [s,i]=ss(b.dataset.kopie);trWeg=null;kopieTr(s,i);trTeken();trFilter();scrollTo({top:0,behavior:'smooth'});});
+ on('[data-naam]',b=>{trNaam=b.dataset.naam;trWeg=null;trTeken();});
+ on('[data-a="naamstop"]',()=>{trNaam=null;trTeken();trFilter();});
+ v.querySelectorAll('[data-nf]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const [s,i]=ss(f.dataset.nf);if(!hernoemTr(s,i,f.n.value)){f.n.focus();return;}trNaam=null;trTeken();trFilter();});
+ on('[data-deel]',b=>{const [k,i]=ss(b.dataset.deel);if(!window.vvwOpenTraining)return;vvwOpenTraining(k,i);
+  let tx='';try{tx=k==='m'?miniText()+'\n\nOpenen in de app: '+miniLink():senText()+'\n\nDe app: '+appLink();}catch(e){}
+  if(tx&&window.vvwWhatsApp)vvwWhatsApp(tx);setView('mijntr');scrollTo(0,0);});
+ on('[data-tdeel]',b=>{const [k,i]=ss(b.dataset.tdeel),G=deelTeam();if(!G||!TM())return;const d=get(LKEY(k),[])[i];if(!d)return;
+  if(TM().deel(G.gid,k,d))melding((d.name||'Training')+' staat nu bij '+G.team);trTeken();trFilter();});
+ on('[data-weg]',b=>{const s=b.dataset.weg;if(trWeg!==s){trWeg=s;trTeken();trFilter();return;}trWeg=null;const [k,i]=ss(s);verwijderTr(k,i);try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}trTeken();trFilter();});
+ on('[data-trgo]',b=>{if(TM())TM().open(b.dataset.gid,b.dataset.trgo);});
+}
+window.mijnTrView=function(aan){
+ trZicht=aan;if(!aan){trWeg=null;trNaam=null;return;}
+ trTeken();trFilter();
+ try{if(TM()&&gedeeldeTeams().length)TM().vers();}catch(e){}
+};
+window.mijnTrAantal=()=>{try{return window.vvwMijnLijst?vvwMijnLijst().length:0;}catch(e){return 0;}};
 window.mijnView=function(aan){
  zichtbaar=aan;if(!aan){trZeker=null;if(form===false)form=null;return;}
  if(typeof window.__mijnTeam==='number'){keuze=window.__mijnTeam;window.__mijnTeam=null;form=null;}
@@ -498,5 +614,5 @@ window.mijnView=function(aan){
 // zolang Mijn open staat: elke minuut kijken of een andere trainer van je team iets heeft gewijzigd
 setInterval(()=>{if(zichtbaar&&!document.hidden&&TM()&&TM().toegewezen().length)TM().vers();},60e3);
 // na nieuwe kaarten, het laden van de Leerlijn of je account: opnieuw tekenen als Mijn open staat
-window.mijnVerversen=()=>{if(zichtbaar)teken();};
+window.mijnVerversen=()=>{if(zichtbaar)teken();if(trZicht&&!trNaam){trTeken();trFilter();}};
 })();
