@@ -1,7 +1,8 @@
 {
-  "versie": "1.7",
+  "versie": "1.7.1",
   "datum": "2026-12",
   "nieuw": [
+    "Het beheervenster blijft nu dicht als je op Sluiten tikt (het kwam terug als je het via het menu had geopend).",
     "Strakkere uitstraling: geen gele gloed, wazig glas en lichtvlekken meer. Knoppen zijn effen geel, kaarten en het dock onderin hebben een scherpe dunne rand, en op de pc volgt er geen lichtvlek meer je muis. Kaarten komen nog wel iets omhoog als je eroverheen gaat.",
     "Beheerders zien in het menu (rondje rechtsboven) nu direct de knop Beheer, zonder eerst via Idee of suggestie te gaan.",
     "Scrollen gaat weer vloeiend, vooral bij Mini's en Jeugd & Senioren: animaties van oefeningen die buiten beeld staan, staan nu even stil en lopen verder zodra je erbij komt.",
