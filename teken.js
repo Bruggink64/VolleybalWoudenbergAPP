@@ -60,7 +60,7 @@ function uitOefening(o){
    if(vorige&&vorige.n===k-1&&Math.abs(Math.atan2(Math.sin(dir-vorige.dir),Math.cos(dir-vorige.dir)))<.35){vorige.n=k;vorige.to=q[k].slice();continue;}
    vorige={k:'loop',n:k,w:p[0],to:q[k].slice(),dir};arr.push(vorige);}});
  arr.forEach(a=>delete a.dir);
- const b=zd(o.bal||[],6).slice(0,MAXS+1),T={pl,arr,b0:b.length?b[0].slice():null,tx:(o.tx||[]).map(v=>v.slice()),door:!!o.door,dna:o.door&&o.dna||null};
+ const b=zd(o.bal||[],6).slice(0,MAXS+1),T={pl,arr,b0:b.length?b[0].slice():null,tx:(o.tx||[]).map(v=>v.slice()),door:!!o.door,dna:o.door&&o.dna||null,nd:Array.isArray(o.nd)?o.nd.slice():[]};
  for(let k=1;k<b.length;k++)if(!same(b[k],b[k-1]))arr.push({k:'bal',n:k,to:b[k].slice()});
  // hoort een balpijl bij een speler (de bal gaat naar die speler)? Dan blijft hij aan die speler vast als je de speler versleept
  arr.filter(a=>a.k==='bal').forEach(a=>{const w=pl.find(x=>!isMat([x.n])&&same(posAt(T,x.n,a.n),a.to));if(w)a.sp=w.n;});
@@ -84,6 +84,8 @@ function naarOefening(T,o){
  const heeftBal=T.arr.some(a=>a.k==='bal');
  o.bal=!T.b0&&!T.b0w?[]:heeftBal?[0,1,2,3,4,5].map(t=>rnd(ballAt(T,f(t)))):[rnd(ballAt(T,0))];
  o.door=!!T.door;if(k)o.dna=k;else delete o.dna;
+ // spelers die bij het doordraaien op hun plek blijven (de trainer en tegenstanders blijven altijd staan)
+ const nd=(T.nd||[]).filter(n=>T.pl.some(p=>p.n===n));if(T.door&&nd.length)o.nd=nd;else delete o.nd;
  o.tx=T.tx.map(v=>[Math.round(v[0]),Math.round(v[1]),String(v[2]).slice(0,40)]).filter(v=>v[2].trim()).slice(0,12);
  if(!o.tx.length)delete o.tx;
 }
@@ -213,6 +215,7 @@ function zetKnoppen(meer){
 function doorBalk(){if(!B.opt.door||!B.doorOpen||B.play)return '';const T=B.T,N=Math.max(1,maxStap(T)),k=doorNa(T),kn=(v,n,on)=>'<button type="button" class="'+(on?'on':'')+'" onclick="vvwTeken.door('+v+')">'+n+'</button>';
  let h='<div class="tks tkdoor"><b>Doordraaien</b>'+kn(0,'Niet tonen',!k);
  for(let i=1;i<=N;i++){const kan=i===N||N<MAXS;if(kan)h+=kn(i,'Na stap '+i,k===i);}
+ if(k)h+='<span class="note" style="flex-basis:100%;font-size:12px">De trainer blijft altijd staan. Moet een speler ook blijven staan? Tik op die speler en kies Blijft staan.</span>';
  return h+(N>=MAXS?'<span class="note" style="flex-basis:100%;font-size:12px">Tussendoor doordraaien kan bij maximaal 4 stappen.</span>':'')+'</div>';}
 function speelKnoppen(){return '<div class="tkp"><button type="button" onclick="vvwTeken.terug()"'+(B.hist.length&&!B.play?'':' disabled')+'>&#8630; Terug</button>'
   +'<button type="button" class="y" onclick="vvwTeken.speel()">'+(B.play?'&#9632; Stop':'&#9654; Afspelen')+'</button>'
@@ -243,14 +246,17 @@ window.addEventListener('resize',()=>{if(B&&$('tkb')&&$('tkb').classList.contain
 function selBalk(){const s=B.sel,T=B.T;if(!s)return '';
  const stapKn=a=>'<span style="display:inline-flex;gap:4px;align-items:center">Stap '+[1,2,3,4,5].map(n=>'<button type="button" class="st'+(a.n===n?' on':'')+'" onclick="vvwTeken.stap('+n+')">'+n+'</button>').join('')+'</span>';
  const weg='<button type="button" class="weg" onclick="vvwTeken.weg()">Verwijder</button>';
- if(s.t==='o'){const p=T.pl[s.i];if(!p)return '';const k=soortMat([p.n]);return '<div class="tks"><b>'+esc(k?MAT[k]?MAT[k].n:k:p.n)+'</b>'+weg+'</div>';}
+ if(s.t==='o'){const p=T.pl[s.i];if(!p)return '';const k=soortMat([p.n]);
+  // doordraaien: kies per speler of hij meedraait; trainer en tegenstanders blijven altijd staan
+  const dr=B.opt.door&&T.door&&!k&&p.k!==MENS.T.k&&p.k!==MENS.O.k,st=dr&&(T.nd||[]).includes(p.n);
+  return '<div class="tks"><b>'+esc(k?MAT[k]?MAT[k].n:k:p.n)+'</b>'+(dr?'<button type="button" class="'+(st?'':'on')+'" onclick="vvwTeken.nd()" aria-pressed="'+!st+'" title="Draait deze speler mee bij het doordraaien?">&#8635; '+(st?'Blijft staan':'Draait door')+'</button>':'')+weg+'</div>';}
  if(s.t==='a'){const a=T.arr[s.i];if(!a)return '';return '<div class="tks"><b>'+(a.k==='bal'?'Bal gaat':esc(a.w)+' loopt')+'</b>'+stapKn(a)+weg+'</div>';}
  if(s.t==='x'){const v=T.tx[s.i];if(!v)return '';return '<div class="tks"><input type="text" id="tk_in" maxlength="40" value="'+esc(v[2])+'" aria-label="Tekst op het veld" oninput="vvwTeken.tekst(this.value)">'+weg+'</div>';}
  if(s.t==='b')return '<div class="tks"><b>Bal</b><span class="note" style="font-size:12.5px">Verwijder haalt ook de balpijlen weg</span>'+weg+'</div>';
  return '';}
 
 // ---------- bewerken ----------
-const snap=()=>JSON.stringify({pl:B.T.pl,arr:B.T.arr,b0:B.T.b0,b0w:B.T.b0w||null,tx:B.T.tx,door:B.T.door,dna:B.T.dna});
+const snap=()=>JSON.stringify({pl:B.T.pl,arr:B.T.arr,b0:B.T.b0,b0w:B.T.b0w||null,tx:B.T.tx,door:B.T.door,dna:B.T.dna,nd:B.T.nd||[]});
 function bewaarStap(){B.hist.push(snap());if(B.hist.length>60)B.hist.shift();}
 function klaarMet(){naarOefening(B.T,B.o);}
 function naam(pre){const has=new Set(B.T.pl.map(p=>p.n));if((pre==='T'||pre==='SV'||pre==='M')&&!has.has(pre))return pre;
@@ -274,6 +280,8 @@ const api={open,sluit,matSvg,txSvg,isMat,soortMat,
  doorOpen(){if(!B)return;B.doorOpen=!B.doorOpen;B.sheet=false;B.sel=null;teken();},
  door(k){if(!B)return;bewaarStap();const T=B.T;if(!k){T.door=false;T.dna=null;}else{T.door=true;T.dna=k;}klaarMet();teken();
   melding(k?'Doordraaien na stap '+k:'Doordraaien wordt niet getoond');},
+ nd(){if(!B||!B.sel||B.sel.t!=='o')return;const T=B.T,p=T.pl[B.sel.i];if(!p)return;bewaarStap();T.nd=T.nd||[];const i=T.nd.indexOf(p.n);if(i>=0)T.nd.splice(i,1);else T.nd.push(p.n);klaarMet();teken();
+  melding(i>=0?p.n+' draait door':p.n+' blijft staan bij het doordraaien');},
  modus(m){if(!B)return;B.mode=m;B.sel=null;teken();},
  stap(n){if(!B||!B.sel||B.sel.t!=='a')return;const T=B.T,a=T.arr[B.sel.i];if(!a||a.n===n)return;bewaarStap();
   // zelfde soort pijl al op die stap (bal, of dezelfde speler)? Dan ruilen ze van stap
