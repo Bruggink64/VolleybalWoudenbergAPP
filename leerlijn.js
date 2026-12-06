@@ -13,11 +13,13 @@ const FASE={a:'Aanleren',b:'Eerste beheersing',c:'Stabiel beheersen',d:'Verfijne
 // Alleen officiële trainers en de beheerder mogen ze lezen (tools/firestore.rules). Na het laden blijft een kopie op het
 // apparaat (vvw.leerlijn), zodat de Leerlijn ook in de zaal zonder internet open gaat; bij uitloggen wordt die gewist.
 const NK='vvw.leerlijn';
-let N=(()=>{try{const a=JSON.parse(localStorage.getItem(NK)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}})();
+// CMV niveau 6 bestaat niet bij VV Woudenberg (mini's alleen level 1 t/m 5): nooit tonen, oude verwijzingen gaan naar CMV 5
+const zonder6=a=>a.filter(x=>x&&x.id!=='cmv6'),niv6=k=>k&&k.niv==='cmv6'?Object.assign({},k,{niv:'cmv5'}):k;
+let N=(()=>{try{const a=JSON.parse(localStorage.getItem(NK)||'[]');return Array.isArray(a)?zonder6(a):[];}catch(e){return [];}})();
 let nStatus=N.length?'':'laden';
 async function laadN(){
  const F=window.vvwFire;if(!F){if(!N.length)nStatus='fout';return;}
- try{const d=await F.lees('leerlijn','inhoud');const a=JSON.parse(d&&d.fields&&d.fields.n?d.fields.n.stringValue:'[]');
+ try{const d=await F.lees('leerlijn','inhoud');const a=zonder6(JSON.parse(d&&d.fields&&d.fields.n?d.fields.n.stringValue:'[]'));
   if(Array.isArray(a)&&a.length){const nieuw=JSON.stringify(a)!==JSON.stringify(N);N=a;nStatus='';try{localStorage.setItem(NK,JSON.stringify(a));}catch(e){}if(nieuw&&zichtbaar)teken();}
   else if(!N.length)nStatus='leeg';
  }catch(e){if(e&&(e.status===401||e.status===403)){N=[];try{localStorage.removeItem(NK);}catch(x){}nStatus='geen';}else if(!N.length)nStatus='fout';}
@@ -76,7 +78,7 @@ function kaartHtml(n,k){
 // één eigen document spelervolg/<uid> met de velden kaarten (JSON-tekst) en tijd. Alleen de trainer zelf kan het lezen
 // (regel in tools/firestore.rules). Per kaart alleen voornaam, team, datum, trainer, niveau en de beoordelingen.
 const VK='vvw.spelervolg',COL='spelervolg',MAXK=400;
-const lees=()=>{try{const a=JSON.parse(localStorage.getItem(VK)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
+const lees=()=>{try{const a=JSON.parse(localStorage.getItem(VK)||'[]');return Array.isArray(a)?a.map(niv6):[];}catch(e){return [];}};
 const zet=a=>{try{localStorage.setItem(VK,JSON.stringify(a));}catch(e){}try{if(window.mijnVerversen)window.mijnVerversen();}catch(e){}try{if(window.vvwTeam)vvwTeam.wijzig();}catch(e){}};
 let K=lees(),edit=null,uid=null,status='',vulOpen=false,voor=null,vanTeam=false;const openSp=new Set();
 const vandaag=()=>new Date().toISOString().slice(0,10);
@@ -303,7 +305,7 @@ window.vvwLeerlijn={
  status:()=>nStatus,
  laad:()=>{if(!magIk())return;laadN().then(()=>{try{if(window.mijnVerversen)mijnVerversen();}catch(e){}});online();},
  open(o){o=o||{};vanTeam=!!o.vanTeam;edit=null;vulOpen=false;voor=null;vg=null;
-  if(o.niv)cur=o.niv;
+  if(o.niv)cur=o.niv==='cmv6'?'cmv5':o.niv;
   if(o.kaart){const k=lees().find(x=>x.id===o.kaart);if(k){edit=k;vulOpen=true;if(k.niv)cur=k.niv;}}
   else if(o.nieuw){voor={naam:o.nieuw.naam||'',team:o.nieuw.team||''};vulOpen=true;}
   if(o.vergelijk){K=samen(lees(),[]);vgStart(o.vergelijk);}
