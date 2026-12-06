@@ -301,7 +301,7 @@ function trTeams(t){
 }
 function trHtml(){
  return '<p class="sgsub">Iedereen die in de app heeft ingelogd. Vink aan wie officiële trainer is: alleen zij (en jij) zien de Leerlijn en kunnen spelervolgkaarten bewaren. Komt iemand er pas bij? Vraag hem eerst één keer in te loggen op Home (Mijn account).</p>'
-  +'<p class="sgsub">Kies ook welk team iemand traint. Trainers (en assistenten) van hetzelfde team zien bij <b>Mijn team</b> dezelfde spelers, aanwezigheid, opstelling, spelervolgkaarten en gedeelde trainingen. Wie een team krijgt, wordt vanzelf officiële trainer.</p>'
+  +'<p class="sgsub">Kies ook welk team iemand traint. Trainers (en assistenten) van hetzelfde team zien bij <b>Mijn team</b> dezelfde spelers, opstelling, spelervolgkaarten en gedeelde trainingen. Wie een team krijgt, wordt vanzelf officiële trainer.</p>'
   +(trFout?'<p class="err">'+esc(trFout)+'</p>':'')
   +(TR.length?TR.map(t=>t.id===ikUid?'<div class="sgi sgtr"><p style="margin:0"><b>'+esc(t.naam||'(geen naam)')+'</b> <small>'+esc(t.email)+'</small></p><div class="sgr"><span class="pill verwerkt">Beheerder (altijd toegang)</span></div>'+trTeams(t)+'</div>':'<div class="sgi sgtr"><label style="display:flex;gap:10px;align-items:center;margin:0;font-weight:600"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+' style="width:20px;height:20px">'
    +'<span>'+esc(t.naam||'(geen naam)')+'<br><small style="font-weight:400">'+esc(t.email)+(t.bevestigd?'':' · <b style="color:#b45309">e-mailadres nog niet bevestigd</b>')+' · laatst ingelogd '+esc(when(t.tijd))+'</small></span></label>'

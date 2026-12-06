@@ -402,7 +402,7 @@ function uitslagen(lijst){
  if(rest.length>toon.length||meerU)h+='<button type="button" class="hm-meer" data-m="u">'+(meerU?'Minder tonen':'Meer tonen ('+(rest.length-toon.length)+' meer)')+'</button>';
  return h;
 }
-// mini-teams (L1 t/m L6) tellen niet mee in de clubcijfers
+// mini-teams (L1 t/m L5) tellen niet mee in de clubcijfers
 const mini=t=>/^L\d/i.test(t);
 // 'win', 'gelijk' (2-2 bij vaste sets), 'verlies', of '' bij een onderling duel
 function uitkomst(w){const wa=isW(w.a),wb=isW(w.b);if(wa&&wb)return '';
