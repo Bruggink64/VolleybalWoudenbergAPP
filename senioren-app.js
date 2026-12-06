@@ -216,7 +216,9 @@ function anim(d){
    +(rm[p[0]]?'<text font-size="18" font-weight="900" text-anchor="middle" fill="#fff" stroke="#1d1d1b" stroke-width="6" stroke-linejoin="round" paint-order="stroke" x="'+q[0][0]+'" y="'+(q[0][1]+40)+'"><animate attributeName="x" values="'+vx+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="y" values="'+vs.map(v=>v[1]+40).join(';')+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>'+rm[p[0]]+'</text>':'')+'</g>';});
  // extra ballen (d.eb): ballen die spelers in de hand houden of naar elkaar gooien; 7 plekken, zelfde tijden als de spelers
  (d.eb||[]).forEach(t=>{const vs=[...t,t[t.length-1]];o+='<circle r="7" fill="#ffd60a" stroke="#fff" stroke-width="2" class="eb" cx="'+t[0][0]+'" cy="'+t[0][1]+'"><animate attributeName="cx" values="'+vs.map(v=>v[0]).join(';')+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+vs.map(v=>v[1]).join(';')+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/></circle>';});
- const still=b.every(x=>x[0]===b[0][0]&&x[1]===b[0][1]);if(still)return o+'</svg>';
+ const still=b.every(x=>x[0]===b[0][0]&&x[1]===b[0][1]);
+ // bal die niet beweegt (bijv. de trainer houdt hem vast terwijl anderen met extra ballen werken): stil tekenen bij die plek
+ if(still){if(b.length&&d.eb&&d.eb.length)o+='<circle r="9" fill="#ffd60a" stroke="#1f5fd1" stroke-width="2.5" transform="translate(11 -11)" cx="'+b[0][0]+'" cy="'+b[0][1]+'"/>';return o+'</svg>';}
  const bs=b.length===6?[...b,b[5],b[5]]:[...b,b[4],b[4],b[0]];
  o+=raakFlits(b)+'<circle r="9" fill="#ffd60a" stroke="#1f5fd1" stroke-width="2.5" transform="translate(11 -11)" cx="'+b[0][0]+'" cy="'+b[0][1]+'"><animate attributeName="cx" values="'+bs.map(v=>v[0]).join(';')+'" keyTimes="'+(b.length===6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+bs.map(v=>v[1]).join(';')+'" keyTimes="'+(b.length===6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/></circle>';
  if(d.baan){const G=Math.min(4,Math.max(1,v.groepen)),grp=o.slice(i0);o=o.slice(0,i0);
