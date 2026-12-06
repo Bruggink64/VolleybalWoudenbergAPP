@@ -489,4 +489,7 @@ if(ON)window.vvwClub={
 // beheer direct openen met #beheer achter de link
 const hash=()=>{if(ON&&location.hash==='#beheer')admin();};
 window.addEventListener('hashchange',hash);hash();
+// knop Beheer in het menu (nl.js): direct openen, zonder #beheer in het adres. Met location.hash kwam er een extra stap in de
+// geschiedenis; terug.js gaat bij Sluiten een stap terug, kwam dan weer op #beheer uit en opende het venster opnieuw.
+window.vvwBeheer=()=>{if(ON)admin();};
 })();

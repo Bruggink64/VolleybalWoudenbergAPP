@@ -40,7 +40,7 @@ function bouwMenu(){
   if(w==='acc'){naar('home');setTimeout(()=>{const x=$('hm_acc')||$('hm_fav');if(x)x.scrollIntoView({behavior:'smooth',block:'center'});},400);}
   else if(w==='leer')naar('leerlijn');
   else if(w==='idee'){const s=document.querySelector('header .sugg');if(s)s.click();}
-  else if(w==='beheer'){if(location.hash==='#beheer')window.dispatchEvent(new HashChangeEvent('hashchange'));else location.hash='#beheer';}
+  else if(w==='beheer'){if(window.vvwBeheer)window.vvwBeheer();}
   else if(w==='nieuw'){const n=document.querySelector('[data-p="nieuw"]')||$('vvwNieuw');if(n)n.click();else{naar('home');}}
  });
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('on'))dicht();});
