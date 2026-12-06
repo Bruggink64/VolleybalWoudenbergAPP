@@ -51,6 +51,7 @@ header .thm,header .sugg{display:none!important}
 .nl-pan h2{font:800 28px/1 var(--nl-d);text-transform:uppercase;margin:0 0 6px}
 .nl-mi{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:12px 2px;border-bottom:1px solid var(--line);font:600 15px Inter,system-ui,sans-serif;color:var(--ink)}
 .nl-mi:last-child{border:0}.nl-mi small{margin-left:auto;color:var(--mut);font-weight:500;font-size:13px;text-align:right}
+.nl-mi[hidden]{display:none}
 .nl-mi:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
 .nl-mi svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--mut)}
 .nl-tgl{margin-left:auto;display:flex;gap:4px;background:var(--nl-s2);padding:4px;border-radius:12px}
