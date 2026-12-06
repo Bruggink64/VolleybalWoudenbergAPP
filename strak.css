@@ -26,8 +26,8 @@
 /* uitgelichte wedstrijd: effen kaart met één scherpe gele rand (geen glas, geen verloop) */
 .nl-spot{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:var(--strak-schaduw)!important}
 .nl-spot::before{background:var(--acc)!important;opacity:.55}
-/* ons team: vaste dunne gele rand in plaats van kloppende gloed */
-.nl-wij::after{animation:none!important;opacity:1!important;inset:-4px!important;border-radius:16px!important;box-shadow:inset 0 0 0 1px rgba(255,209,0,.5)!important}
+
+/* uitzondering (1.7.1, keuze Yannick): het teamlogo bij Volgende wedstrijd houdt zijn zachte gele gloed uit beweging.css */
 
 /* ---------- knoppen: geel en vlak, geen halo ---------- */
 .go,.startbar .go,button.go,body .stp1,body .go2,.stp1,.go2,#hall .hnav #hallNext,
