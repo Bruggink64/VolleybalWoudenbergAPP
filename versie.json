@@ -1,7 +1,8 @@
 {
-  "versie": "1.6.1",
+  "versie": "1.6.2",
   "datum": "2026-12",
   "nieuw": [
+    "Beheerders zien in het menu (rondje rechtsboven) nu direct de knop Beheer, zonder eerst via Idee of suggestie te gaan.",
     "Scrollen gaat weer vloeiend, vooral bij Mini's en Jeugd & Senioren: animaties van oefeningen die buiten beeld staan, staan nu even stil en lopen verder zodra je erbij komt.",
     "Vensters (zoals Kies een oefening) openen als glazen paneel met een wazige achtergrond, meldingen onderin hebben een gele stip, uitklapblokken een draaiend pijltje, en het lichte thema heeft dezelfde diepte als het donkere.",
     "De hele app heeft één uitstraling: zaallicht in de achtergrond, kaarten met diepte, alle knoppen en invoervelden in dezelfde ronde stijl met een gele rand als je typt, gekozen knoppen altijd geel gevuld en een geel streepje onder de paginatitel.",
