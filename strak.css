@@ -69,3 +69,9 @@ dialog::backdrop{background:rgba(5,6,8,.72)!important;backdrop-filter:none!impor
  .hm-stand tbody tr:hover{background:rgba(255,255,255,.04)!important}
  .mj-vb li:hover i{filter:none!important;opacity:.85}
 }
+
+/* effen kaarten maken het contrast meetbaar: groene tekst op donker iets lichter (WCAG AA) */
+:root[data-theme="dark"] .mj .mj-tr .mj-wa,:root:not([data-theme]) .mj .mj-tr .mj-wa,
+:root[data-theme="dark"] .mj .mj-up,:root:not([data-theme]) .mj .mj-up,
+:root[data-theme="dark"] .ll .ll-up,:root:not([data-theme]) .ll .ll-up{color:#4ade80!important}
+@media (prefers-color-scheme:light){:root:not([data-theme]) .mj .mj-tr .mj-wa,:root:not([data-theme]) .mj .mj-up,:root:not([data-theme]) .ll .ll-up{color:#15803d!important}}
