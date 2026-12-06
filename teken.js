@@ -92,10 +92,10 @@ function naarOefening(T,o){
 let B=null; // {o, T, mini, mode, sel, hist, play, meer, opt}
 const CSS=`
 #tkb{display:grid;gap:10px;padding:10px 12px 12px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:860px){#tkb{grid-template-columns:minmax(0,1fr) 330px;align-items:start;padding:14px 16px}}
+@media(min-width:860px){#tkb{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:'v t';align-items:start;gap:18px;padding:14px 18px}#tkb .tktop{display:none}#tkb .tkv{grid-area:v}#tkb .tkt{grid-area:t}}
 #tkb .tkv{position:relative}
 #tkb .tkv svg{display:block;width:100%;max-width:min(100%,calc((100dvh - 470px) * 560 / 680));min-width:220px;height:auto;max-height:none!important;margin:0 auto;border-radius:12px;background:#2b303b;touch-action:none;user-select:none;-webkit-user-select:none}
-@media(min-width:860px){#tkb .tkv svg{max-width:min(100%,calc((94vh - 150px) * 560 / 680))}}
+@media(min-width:860px){#tkb .tkv svg{max-width:min(100%,calc((96vh - 110px) * 560 / 680))}}
 #tkb .tkh{font-size:12.5px;color:var(--mut);margin:0;min-height:2.6em;line-height:1.35}
 #tkb .tkl{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin:8px 0 4px}
 #tkb .tkr{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}

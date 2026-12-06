@@ -155,7 +155,7 @@ dialog#eigDlg.simpel{width:min(640px,96vw)}
 #eigDlg .egclub{margin:0 16px 10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--chip)}
 #eigDlg .egclub .egok{background:#1d1d1b;color:var(--acc);border:0;border-radius:10px;font-weight:800;padding:9px 14px}
 #eigDlg .egclub input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
-dialog#eigDlg.bord{width:min(1060px,98vw);max-height:98vh}
+dialog#eigDlg.bord{width:min(1500px,97vw);max-height:98vh}
 @media(max-width:859px){dialog#eigDlg.bord{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
  #eigDlg.bord[open]{display:flex;flex-direction:column}#eigDlg.bord .eh{flex:none;padding:8px 12px}#eigDlg.bord .eh h2{font-size:17px}
  #eigDlg.bord #eg_bord{flex:1 1 auto;min-height:0;overflow:auto}}
