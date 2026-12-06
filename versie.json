@@ -1,7 +1,8 @@
 {
-  "versie": "1.7.3",
+  "versie": "1.7.4",
   "datum": "2026-12",
   "nieuw": [
+    "Mijn team is eenvoudiger: de tabbladen Aanwezig en Seizoen zijn weg. Eerder ingevulde gegevens blijven bewaard.",
     "CMV niveau 6 is weg uit de Leerlijn en uit Mijn team: bij VV Woudenberg spelen de mini's alleen level 1 t/m 5. Teams en kaarten die op CMV 6 stonden, staan nu op CMV 5.",
     "Mijn account op Home blijft niet meer eindeloos op 'Je online gegevens ophalen' staan. Duurt het te lang (bijvoorbeeld door een trage verbinding), dan zie je een melding met de knop Opnieuw proberen. De trainingen op je apparaat werken gewoon.",
     "Het gele teamlogo bij Volgende wedstrijd op Home heeft weer zijn zachte gele gloed, zoals vóór versie 1.7.",
