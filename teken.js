@@ -79,6 +79,11 @@ function ballAt(T,k,bi){bi=bi||0;const o=bObj(T,bi);if(!o)return null;let v=o.b0
  for(let s=1;s<=k;s++){const a=T.arr.find(x=>x.k==='bal'&&bOf(x)===bi&&x.n===s);if(a)v=a.sp?posAt(T,a.sp,s):a.to;}return v;}
 const maxBal=(T,bi)=>T.arr.filter(a=>a.k==='bal'&&bOf(a)===(bi||0)).reduce((m,a)=>Math.max(m,a.n),0);
 const heeftBalIn=(T,w)=>T.b0w===w||(T.xb||[]).some(o=>o.b0w===w);
+// groepje: de speler plus iedereen die via een bal met hem samenwerkt (wie de bal heeft en naar wie hij gaat)
+function groep(T,w){if(isMat([w]))return [w];const balls=[{o:T,bi:0}].concat((T.xb||[]).map((o,j)=>({o,bi:j+1})));
+ const leden=bi=>{const o=bObj(T,bi),m=new Set();if(o&&o.b0w)m.add(o.b0w);T.arr.forEach(a=>{if(a.k==='bal'&&bOf(a)===bi&&a.sp)m.add(a.sp);});return m;};
+ const G=new Set([w]);let groei=true;while(groei){groei=false;balls.forEach(b=>{const m=leden(b.bi);if([...m].some(n=>G.has(n)))m.forEach(n=>{if(!G.has(n)){G.add(n);groei=true;}});});}
+ return [...G];}
 const lastLoop=(T,w)=>T.arr.filter(a=>a.k==='loop'&&a.w===w).reduce((m,a)=>Math.max(m,a.n),0);
 const rnd=v=>[Math.round(v[0]),Math.round(v[1])];
 const maxStap=T=>T.arr.reduce((m,a)=>Math.max(m,a.n),0);
@@ -260,7 +265,7 @@ function selBalk(){const s=B.sel,T=B.T;if(!s)return '';
  if(s.t==='o'){const p=T.pl[s.i];if(!p)return '';const k=soortMat([p.n]);
   // doordraaien: kies per speler of hij meedraait; trainer en tegenstanders blijven altijd staan
   const dr=B.opt.door&&T.door&&!k&&p.k!==MENS.T.k&&p.k!==MENS.O.k,st=dr&&(T.nd||[]).includes(p.n);
-  return '<div class="tks"><b>'+esc(k?MAT[k]?MAT[k].n:k:p.n)+'</b>'+(dr?'<button type="button" class="'+(st?'':'on')+'" onclick="vvwTeken.nd()" aria-pressed="'+!st+'" title="Draait deze speler mee bij het doordraaien?">&#8635; '+(st?'Blijft staan':'Draait door')+'</button>':'')+weg+'</div>';}
+  return '<div class="tks"><b>'+esc(k?MAT[k]?MAT[k].n:k:p.n)+'</b>'+(dr?'<button type="button" class="'+(st?'':'on')+'" onclick="vvwTeken.nd()" aria-pressed="'+!st+'" title="Draait deze speler mee bij het doordraaien?">&#8635; '+(st?'Blijft staan':'Draait door')+'</button>':'')+(T.pl.length<MAXP?'<button type="button" onclick="vvwTeken.kopie()" title="Zet er nog een neer, met dezelfde looproute en bal">'+(groep(T,p.n).length>1?'Kopieer groepje':'Kopieer')+'</button>':'')+weg+'</div>';}
  if(s.t==='a'){const a=T.arr[s.i];if(!a)return '';return '<div class="tks"><b>'+(a.k==='bal'?'Bal gaat':esc(a.w)+' loopt')+'</b>'+stapKn(a)+weg+'</div>';}
  if(s.t==='x'){const v=T.tx[s.i];if(!v)return '';return '<div class="tks"><input type="text" id="tk_in" maxlength="40" value="'+esc(v[2])+'" aria-label="Tekst op het veld" oninput="vvwTeken.tekst(this.value)">'+weg+'</div>';}
  if(s.t==='b'){const bi=s.i||0,zonder=T.pl.filter(p=>!isMat([p.n])&&p.k!==MENS.T.k&&!heeftBalIn(T,p.n)).length;
@@ -298,6 +303,28 @@ const api={open,sluit,matSvg,txSvg,isMat,soortMat,
  doorOpen(){if(!B)return;B.doorOpen=!B.doorOpen;B.sheet=false;B.sel=null;teken();},
  door(k){if(!B)return;bewaarStap();const T=B.T;if(!k){T.door=false;T.dna=null;}else{T.door=true;T.dna=k;}klaarMet();teken();
   melding(k?'Doordraaien na stap '+k:'Doordraaien wordt niet getoond');},
+ kopie(){if(!B||!B.sel||B.sel.t!=='o')return;const T=B.T,p0=T.pl[B.sel.i];if(!p0)return;
+  const G=groep(T,p0.n);if(T.pl.length+G.length>MAXP){melding('Maximaal '+MAXP+' spelers en materiaal');return;}
+  // ballen die helemaal bij dit groepje horen (begin en alle pijlen binnen het groepje)
+  const bis=[];for(let bi=0;bi<nBal(T);bi++){const o=bObj(T,bi);if(!o||(!o.b0&&!o.b0w))continue;const ar=T.arr.filter(a=>a.k==='bal'&&bOf(a)===bi);
+   if(o.b0w&&G.includes(o.b0w)&&ar.every(a=>!a.sp||G.includes(a.sp)))bis.push(bi);}
+  if(nBal(T)+bis.length>MAXB){melding('Maximaal '+MAXB+' ballen');return;}
+  // alle punten van het groepje, om een plek ernaast te vinden
+  const pts=[];G.forEach(n=>{const q=T.pl.find(x=>x.n===n);pts.push(q.s);T.arr.forEach(a=>{if(a.k==='loop'&&a.w===n)pts.push(a.to);});});
+  bis.forEach(bi=>T.arr.forEach(a=>{if(a.k==='bal'&&bOf(a)===bi&&!a.sp)pts.push(a.to);}));
+  const xs=pts.map(v=>v[0]),ys=pts.map(v=>v[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),bw=x1-x0+70,bh=y1-y0+60;
+  const kan=(dx,dy)=>x0+dx>=30&&x1+dx<=530&&y0+dy>=25&&y1+dy<=655;
+  const opties=[[bw,0],[-bw,0],[0,bh],[0,-bh],[60,0],[-60,0],[0,60],[0,-60]],[dx,dy]=opties.find(([a,b])=>kan(a,b))||[40,40];
+  const sch=v=>[Math.max(20,Math.min(540,v[0]+dx)),Math.max(15,Math.min(665,v[1]+dy))];
+  bewaarStap();const map={};
+  G.forEach(n=>{const q=T.pl.find(x=>x.n===n),mk=Object.keys(MENS).find(k=>MENS[k].k===q.k),mt=soortMat([n]);
+   const pre=mt?(MAT[mt]||{pre:'PN'}).pre:mk?MENS[mk].pre:'A',nn=naam(pre==='T'||pre==='SV'?pre:pre)||null;if(!nn)return;map[n]=nn;T.pl.push({n:nn,k:q.k,s:sch(q.s)});
+   if((T.nd||[]).includes(n))T.nd.push(nn);});
+  T.arr.filter(a=>a.k==='loop'&&map[a.w]).forEach(a=>T.arr.push({k:'loop',n:a.n,w:map[a.w],to:sch(a.to)}));
+  T.xb=T.xb||[];bis.forEach(bi=>{const o=bObj(T,bi),nb=nBal(T);T.xb.push({b0:o.b0w?null:sch(o.b0),b0w:o.b0w?map[o.b0w]||null:null});
+   T.arr.filter(a=>a.k==='bal'&&bOf(a)===bi).forEach(a=>{const c={k:'bal',n:a.n,bi:nb,to:sch(a.to)};if(a.sp&&map[a.sp])c.sp=map[a.sp];T.arr.push(c);});});
+  B.sel={t:'o',i:T.pl.findIndex(x=>x.n===map[p0.n])};klaarMet();teken();
+  melding(G.length>1?'Groepje gekopieerd ('+G.length+' spelers'+(bis.length?', '+bis.length+(bis.length>1?' ballen':' bal'):'')+')':p0.n+' gekopieerd');},
  balTeken(){if(!B)return;B.bi=B.sel&&B.sel.t==='b'?(B.sel.i||0):(B.bi||0);B.mode='bal';B.sel=null;teken();},
  iedereen(){if(!B)return;const T=B.T;bewaarStap();T.xb=T.xb||[];let n=0;
   T.pl.forEach(p=>{if(isMat([p.n])||p.k===MENS.T.k||heeftBalIn(T,p.n)||nBal(T)>=MAXB)return;if(!T.b0&&!T.b0w){T.b0w=p.n;T.b0=null;}else T.xb.push({b0:null,b0w:p.n});n++;});
