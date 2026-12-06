@@ -1,0 +1,77 @@
+/* strak.css – strakke uitstraling (versie 1.7, december 2026). Allerlaatste stijllaag, na nl.css en beweging.css.
+   Yannick: "te veel gloom/bloom, oogt niet strak". Daarom hier:
+   - geen gele gloed (halo's, drop-shadow, kloppende gloed) meer; geel blijft als vlakke kleur en scherpe rand
+   - geen wazig glas (backdrop-filter) maar effen vlakken met een dunne rand
+   - geen zachte lichtvlekken in de achtergrond, op kaarten of onder de muis
+   - schaduwen kort en scherp in plaats van groot en zacht
+   De beweging zelf (binnenkomen, schuivende markering, optillen, indrukken) blijft. */
+
+:root{--nl-glow:none;--strak-schaduw:0 1px 0 rgba(255,255,255,.05) inset,0 1px 2px rgba(0,0,0,.45);--strak-op:0 8px 18px -10px rgba(0,0,0,.7)}
+:root[data-theme="light"]{--strak-schaduw:0 1px 2px rgba(20,24,32,.08);--strak-op:0 8px 18px -10px rgba(20,24,32,.3)}
+
+/* ---------- achtergrond: effen, geen zaallicht-waas ---------- */
+:root[data-theme="dark"] body,:root:not([data-theme]) body{background:#0a0b0d!important}
+:root[data-theme="light"] body{background:#f3f3ef!important}
+#hall{background:#050506!important}
+.stban{background:var(--card)!important}
+
+/* ---------- kaarten: effen vlak, dunne rand, korte schaduw ---------- */
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .dr,:root:not([data-theme]) .card,:root:not([data-theme]) .dr{background:var(--card)!important}
+:root[data-theme="dark"] :where(.card,.hm-card),:root:not([data-theme]) :where(.card,.hm-card),
+:root[data-theme="light"] :where(.card,.hm-card,.dr){box-shadow:var(--strak-schaduw)!important}
+.dr.closed .thumb{background:#111722!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important}
+:root[data-theme="light"] .dr.closed .thumb{background:#e9edf4!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)!important}
+.klaar-k.on{background:var(--card)!important;box-shadow:inset 0 0 0 1px var(--acc)!important}
+
+/* uitgelichte wedstrijd: effen kaart met één scherpe gele rand (geen glas, geen verloop) */
+.nl-spot{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:var(--strak-schaduw)!important}
+.nl-spot::before{background:var(--acc)!important;opacity:.55}
+/* ons team: vaste dunne gele rand in plaats van kloppende gloed */
+.nl-wij::after{animation:none!important;opacity:1!important;inset:-4px!important;border-radius:16px!important;box-shadow:inset 0 0 0 1px rgba(255,209,0,.5)!important}
+
+/* ---------- knoppen: geel en vlak, geen halo ---------- */
+.go,.startbar .go,button.go,body .stp1,body .go2,.stp1,.go2,#hall .hnav #hallNext,
+#v_leerlijn .ll .ll-niv button.on,#v_leerlijn .ll .ll-knop button:not(.ll-2),#rotBtns button.on,#dBtns button.on{box-shadow:none!important}
+.tm{box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--acc)!important}
+.fmode button.on{box-shadow:inset 0 0 0 1px var(--acc)!important}
+
+/* invoervelden: scherpe gele rand bij typen, geen zachte waas */
+select:focus,input:focus,textarea:focus{box-shadow:0 0 0 1px var(--acc)!important}
+
+/* ---------- telefoon: dock effen, actieve knop scherp gemarkeerd ---------- */
+@media (max-width:700px),(max-height:520px) and (pointer:coarse){
+ header .tabs{background:#121418!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 6px 16px -6px rgba(0,0,0,.8)!important;border-color:rgba(255,255,255,.1)!important}
+ :root[data-theme="light"] header .tabs{background:#fff!important;box-shadow:0 4px 14px -6px rgba(0,0,0,.25)!important}
+ header .tabs button.on .ic{filter:none!important}
+}
+@media (max-width:1099px),(pointer:coarse){
+ header .tabs .bw-mark{background:rgba(255,209,0,.1)!important;box-shadow:inset 0 0 0 1px rgba(255,209,0,.38);border-radius:18px!important}
+ :root[data-theme="light"] header .tabs .bw-mark{background:rgba(0,0,0,.05)!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+}
+
+/* ---------- vensters, meldingen, zaalmodus: effen, geen waas ---------- */
+dialog{box-shadow:0 12px 30px -12px rgba(0,0,0,.7)!important}
+dialog::backdrop{background:rgba(5,6,8,.72)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#toast{background:#16181c!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 6px 16px -6px rgba(0,0,0,.6)!important}
+#hall .hbar,#hall .hnav{background:#0b0c0e!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+/* ---------- beweging zonder gloed ---------- */
+/* geen tik-golf, geen lichtveeg over de zaal, geen glansveeg over knoppen, geen lichtvlek onder de muis */
+.bw-golf,.bw-glans,.bw-vlek{display:none!important}
+.go::after,.nl-k1::after{content:none!important}
+@media (hover:hover) and (pointer:fine){
+ /* optillen blijft, met een korte scherpe schaduw en een gele rand */
+ #v_home .card::after,#v_home .hm-card::after,.mj-trs::after{box-shadow:var(--strak-op)!important}
+ #v_home .card:hover,#v_home .hm-card:hover,.mj-trs:hover,.mj-stats>div:hover{transform:translate3d(0,-2px,0)!important}
+ .card:hover,.hm-card:hover,.dr:hover,.mj-stats>div:hover{border-color:rgba(255,209,0,.5)!important}
+ .dr.closed:hover{box-shadow:var(--strak-op)!important}
+ .hm-w:hover,.hm-mijn-t button:hover,.hm-mijn-l button:hover{background:rgba(255,255,255,.04)!important}
+ .hm-stand tbody tr:hover{background:rgba(255,255,255,.04)!important}
+ .mj-vb li:hover i{filter:none!important;opacity:.85}
+}
+
+/* effen kaarten maken het contrast meetbaar: groene tekst op donker iets lichter (WCAG AA) */
+:root[data-theme="dark"] .mj .mj-tr .mj-wa,:root:not([data-theme]) .mj .mj-tr .mj-wa,
+:root[data-theme="dark"] .mj .mj-up,:root:not([data-theme]) .mj .mj-up,
+:root[data-theme="dark"] .ll .ll-up,:root:not([data-theme]) .ll .ll-up{color:#4ade80!important}
+@media (prefers-color-scheme:light){:root:not([data-theme]) .mj .mj-tr .mj-wa,:root:not([data-theme]) .mj .mj-up,:root:not([data-theme]) .ll .ll-up{color:#15803d!important}}

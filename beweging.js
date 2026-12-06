@@ -3,7 +3,7 @@
 // - Home: de zaal zoomt in en drijft langzaam, de begroeting verschijnt woord voor woord.
 // - Cijfers tellen op (Home, Mijn team, dagen tot de wedstrijd); de vorm-staafjes groeien.
 // - Dock (telefoon), zijbalk (pc) en de keuzebalk 5-1/Verdediging/Aanval: de markering schuift naar je keuze.
-// - Pc: een zachte lichtvlek volgt de muis. Telefoon: golf bij tikken. Licht/donker wisselt met een cirkel.
+// - Licht/donker wisselt met een cirkel. (1.7: lichtvlek bij de muis, tik-golf en lichtveeg weggehaald: strakker.)
 // Vloeiend (1.3.1): niets van dit bestand verandert iets aan de pagina zolang er niets gebeurt; de muis-laag hangt
 // buiten <body> (geen herberekening van de pagina) en schuift hooguit één keer per beeld. Geen klassen op balken
 // die door een MutationObserver worden gevolgd (dat gaf in 1.3 een lus die elk beeld opnieuw rekende).
@@ -53,7 +53,6 @@ function held(v){
     c.replaceWith(f);}
    else if(c.nodeType===1&&c.tagName!=='BR')loop(c);});};
   loop(g);}
- if(!licht){const s=document.createElement('span');s.className='bw-glans';s.setAttribute('aria-hidden','true');H.appendChild(s);}
  // pas beginnen als de foto geladen en klaar is, en dan in het volgende beeld
  zaalKlaar().then(()=>requestAnimationFrame(()=>H.classList.add('bw-in')));
 }
@@ -66,18 +65,7 @@ function zaalKlaar(){
 // zonder beweging (of als er iets misgaat): de zaal altijd tonen
 function zaalAltijd(){document.querySelectorAll('.nl-held:not(.bw-in)').forEach(h=>h.classList.add('bw-in'));}
 
-// ---------- pc: lichtvlek die de muis volgt (één laag buiten <body>, één keer per beeld) ----------
-let vlek=null,mx=0,my=0,vRaf=0,opKaart=false;
-const VL='.card,.hm-card,.nl-spot,.dr,.mj-stats>div,.mj-vorm';
-function vlekZet(){vRaf=0;if(vlek)vlek.style.transform='translate3d('+mx+'px,'+my+'px,0)';}
-document.addEventListener('pointermove',e=>{
- if(e.pointerType!=='mouse'||!mag()||!muis.matches)return;
- const op=!!(e.target.closest&&e.target.closest(VL));
- if(!vlek){vlek=document.createElement('div');vlek.className='bw-vlek';vlek.setAttribute('aria-hidden','true');document.documentElement.appendChild(vlek);}
- mx=e.clientX;my=e.clientY;if(!vRaf)vRaf=requestAnimationFrame(vlekZet);
- if(op!==opKaart){opKaart=op;vlek.classList.toggle('aan',op);}
-},{passive:true});
-document.addEventListener('pointerleave',()=>{if(vlek){vlek.classList.remove('aan');opKaart=false;}});
+// (1.7) geen lichtvlek meer onder de muis: Yannick vond de gloed niet strak.
 
 // ---------- cijfers tellen op ----------
 const TEL='.nl-tel,.mj-stats b,.hm-stats b,.mj-kpi b';
@@ -114,15 +102,7 @@ function sysMark(){document.querySelectorAll('.nl-sys').forEach(n=>{if(!n.offset
  const van=vorigSys!=null&&vorigSys!==i?bs[vorigSys]:null;markeer(n,a,van);vorigSys=i;});}
 let mRaf=0;function marks(){if(mRaf)return;mRaf=requestAnimationFrame(()=>{mRaf=0;tabsMark();sysMark();});}
 
-// ---------- golf bij tikken ----------
-const GOLF='.go,.nl-k1,.nl-k2,.mj-2,.stp1,.hm-snel button';
-document.addEventListener('pointerdown',e=>{
- if(!mag())return;const b=e.target.closest&&e.target.closest(GOLF);if(!b)return;
- const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,s=document.createElement('span');
- s.className='bw-golf';s.setAttribute('aria-hidden','true');
- s.style.cssText='width:'+d+'px;height:'+d+'px;left:'+(e.clientX-r.left-d/2)+'px;top:'+(e.clientY-r.top-d/2)+'px';
- b.appendChild(s);setTimeout(()=>s.remove(),550);
-},{passive:true});
+// (1.7) geen golf meer bij tikken: indrukken (scale in beweging.css) blijft als feedback.
 
 // ---------- licht/donker met een cirkel ----------
 window.vvwWissel=function(fn,x,y){
