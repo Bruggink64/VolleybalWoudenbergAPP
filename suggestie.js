@@ -59,8 +59,14 @@ const DB='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/database
 const KEY='?key='+encodeURIComponent(FB.apiKey);
 const str=v=>({stringValue:String(v)});
 const val=f=>f?(f.stringValue!=null?f.stringValue:f.timestampValue!=null?f.timestampValue:''):'';
+// tijdslimiet: een stap die blijft hangen (slechte verbinding, geblokkeerde opslag) geeft na een tijd een fout met tijd:true
+function opTijd(p,ms,wat){let t;return Promise.race([p,new Promise((_,nee)=>{t=setTimeout(()=>nee(Object.assign(new Error('duurt te lang: '+wat),{tijd:true,code:'timeout',stap:wat})),ms);})]).finally(()=>clearTimeout(t));}
 async function api(url,opt){
- const r=await fetch(url,opt);const j=await r.json().catch(()=>({}));
+ opt=opt||{};let ab=null,t=null;
+ if(!opt.signal&&typeof AbortController==='function'){ab=new AbortController();opt.signal=ab.signal;t=setTimeout(()=>ab.abort(),20000);}
+ let r;try{r=await fetch(url,opt);}
+ catch(e){if(ab&&ab.signal.aborted)throw Object.assign(new Error('duurt te lang: online opslag'),{tijd:true,code:'timeout',stap:'online opslag'});throw e;}
+ finally{if(t)clearTimeout(t);}const j=await r.json().catch(()=>({}));
  if(!r.ok){const e=new Error((j.error&&j.error.message)||('HTTP '+r.status));e.status=r.status;throw e;}
  return j;
 }
@@ -72,10 +78,12 @@ function fb(){
  if(!fbp)fbp=Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js')]).then(async([A,U])=>{
   const app=A.initializeApp({apiKey:FB.apiKey,projectId:FB.projectId,authDomain:FB.projectId+'.firebaseapp.com'},'suggesties');
   const auth=U.getAuth(app);
-  await new Promise(r=>{const off=U.onAuthStateChanged(auth,()=>{off();r();});});
+  await opTijd(new Promise(r=>{const off=U.onAuthStateChanged(auth,()=>{off();r();});}),15000,'inlog controleren');
   return {auth,U};
  });
- return fbp;
+ // laden van de bibliotheek of de inlogcontrole hangt: na 20 s een fout, en de volgende keer opnieuw proberen
+ const p=fbp;
+ return opTijd(p,20000,'inlog-bibliotheek laden').catch(e=>{if(fbp===p)fbp=null;throw e;});
 }
 const AUTH={
  async login(){const {auth,U}=await fb();await U.signInWithPopup(auth,new U.GoogleAuthProvider());},
@@ -87,7 +95,7 @@ const AUTH={
  // na het klikken op de link in de mail: gegevens opnieuw ophalen en een nieuw token, zodat de regels het zien
  async ververs(){const {auth}=await fb();const u=auth.currentUser;if(!u)return false;await u.reload();if(u.emailVerified)await u.getIdToken(true);return !!u.emailVerified;},
  async reset(adres){const {auth,U}=await fb();await U.sendPasswordResetEmail(auth,adres);},
- async token(){try{const {auth}=await fb();return auth.currentUser?await auth.currentUser.getIdToken():null;}catch(e){return null;}},
+ async token(){try{const {auth}=await fb();return auth.currentUser?await opTijd(auth.currentUser.getIdToken(),15000,'inlogsleutel vernieuwen'):null;}catch(e){if(e&&e.tijd)throw e;return null;}},
  async logout(){try{const {auth,U}=await fb();await U.signOut(auth);}catch(e){}}
 };
 async function authed(url,opt){
@@ -229,7 +237,8 @@ function clHtml(){
    :(clFout?'':'<p class="sgsub">Nog geen gedeelde oefeningen.</p>'));
 }
 async function admin(stil){
- if(!(await AUTH.token()))return login();
+ let tk=null;try{tk=await AUTH.token();}catch(e){if(!stil)msg('Verbinding met de online opslag duurt te lang. Probeer het zo opnieuw.');return;}
+ if(!tk)return login();
  if(!stil){show('<div class="sgb"><h2>Suggesties <button type="button" data-x>Sluiten</button></h2><p class="sgsub">Laden...</p></div>');
  dlg.querySelector('[data-x]').onclick=close;}
  try{items=await list();
@@ -462,7 +471,8 @@ setInterval(()=>{try{if(!document.hidden&&dlg&&dlg.open&&dlg.querySelector('[dat
 // Wie mag lezen en schrijven staat in tools/firestore.rules (alleen de beheerder, alleen zijn eigen document).
 if(ON)window.vvwFire={
  login:()=>AUTH.login(),logout:()=>AUTH.logout(),mail:(a,w,n)=>AUTH.mail(a,w,n),reset:a=>AUTH.reset(a),bevestig:()=>AUTH.bevestig(),ververs:()=>AUTH.ververs(),
- async user(){try{const {auth}=await fb();const u=auth.currentUser;return u?{uid:u.uid,email:u.email||'',naam:u.displayName||'',bevestigd:!!u.emailVerified}:null;}catch(e){return null;}},
+ // hangt de inlogcontrole (tijd:true), dan de fout doorgeven: niet stilletjes uitloggen
+ async user(){try{const {auth}=await fb();const u=auth.currentUser;return u?{uid:u.uid,email:u.email||'',naam:u.displayName||'',bevestigd:!!u.emailVerified}:null;}catch(e){if(e&&e.tijd)throw e;return null;}},
  async lees(col,id){try{return await authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY);}catch(e){if(e.status===404)return null;throw e;}},
  // mask: alleen deze velden wijzigen (de rest van het document blijft staan), bijv. bij de gedeelde teamgegevens (team.js)
  schrijf:(col,id,fields,mask)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY+(mask||[]).map(k=>'&updateMask.fieldPaths='+k).join(''),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})}),

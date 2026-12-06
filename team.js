@@ -115,7 +115,7 @@ async function sync(){
  if(bezig)return bezig;
  bezig=(async()=>{
   const F=window.vvwFire;let anders=opruimen();
-  if(!F)return;const u=await F.user();if(!u)return;
+  if(!F)return;const u=await F.user().catch(()=>null);if(!u)return;
   for(const n of toegewezen()){
    try{if(await syncTeam(F,n,u))anders=true;info[teamId(n)]=Object.assign(info[teamId(n)]||{},{fout:''});}
    catch(e){info[teamId(n)]=Object.assign(info[teamId(n)]||{},{fout:e&&e.status===403?'Geen toegang tot de gedeelde gegevens van dit team (vraag de beheerder).':'Delen met je team lukt nu niet (geen internet?). Wat je hier doet, staat op dit apparaat.'});}
