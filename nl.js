@@ -1,5 +1,5 @@
 // nl.js – "next level" ontwerp (december 2026), hoort bij nl.css.
-// - rondje rechtsboven met een menu: weergave (thema), Mijn trainingen (alle bewaarde trainingen, mijn.js), account, leerlijn, idee of suggestie, beheer (alleen beheerder), wat is nieuw
+// - rondje rechtsboven met een menu: weergave (thema), Mijn trainingen en Mijn oefeningen (mijn.js), account, leerlijn, idee of suggestie, beheer (alleen beheerder), wat is nieuw
 // - onderbalk van 7 naar 5 knoppen: 5-1, Verdediging en Aanval samen onder "Systeem", met een keuzebalk bovenin
 // - donker is de standaard (keuze staat in vvw.thema: light, dark of auto)
 // Verandert niets aan de trainingslogica; de oude knoppen blijven bestaan (verborgen) en worden aangeroepen.
@@ -10,7 +10,7 @@ const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="cu
 const P={user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',sys:'M4 4h16v16H4zM12 4v16M4 12h3M17 12h3',
  thema:'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z',acc:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
  leer:'M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM8 7h6',idee:'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
- trn:'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',nieuw:'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z',beheer:'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4'};
+ trn:'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',oef:'M4 4h16v16H4zM4 12h16M8 8h.01M16 16h.01',nieuw:'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z',beheer:'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4'};
 const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
 
 // ---------- thema ----------
@@ -28,6 +28,7 @@ function bouwMenu(){
  menu.innerHTML='<div class="nl-pan" role="dialog" aria-modal="true" aria-labelledby="nlMenuT"><div class="nl-grab"></div><h2 id="nlMenuT">Menu</h2>'
   +'<div class="nl-mi" style="cursor:default">'+svg(P.thema)+'Weergave<div class="nl-tgl" role="group" aria-label="Weergave"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Licht</button><button type="button" data-t="dark">Donker</button></div></div>'
   +'<button type="button" class="nl-mi" data-a="trn">'+svg(P.trn)+'Mijn trainingen<small id="nlTrN"></small></button>'
+  +'<button type="button" class="nl-mi" data-a="oef">'+svg(P.oef)+'Mijn oefeningen<small id="nlOeN"></small></button>'
   +'<button type="button" class="nl-mi" data-a="acc">'+svg(P.acc)+'Account en favoriete teams<small>op Home</small></button>'
   +'<button type="button" class="nl-mi" data-a="leer">'+svg(P.leer)+'Leerlijn mini’s<small>level 1 t/m 5</small></button>'
   +'<button type="button" class="nl-mi" data-a="idee">'+svg(P.idee)+'Idee of suggestie</button>'
@@ -40,6 +41,7 @@ function bouwMenu(){
   const a=e.target.closest('[data-a]');if(!a)return;const w=a.dataset.a;dicht();
   if(w==='acc'){naar('home');setTimeout(()=>{const x=$('hm_acc')||$('hm_fav');if(x)x.scrollIntoView({behavior:'smooth',block:'center'});},400);}
   else if(w==='trn'){naar('mijntr');scrollTo(0,0);}
+  else if(w==='oef'){naar('mijnoef');scrollTo(0,0);}
   else if(w==='leer')naar('leerlijn');
   else if(w==='idee'){const s=document.querySelector('header .sugg');if(s)s.click();}
   else if(w==='beheer'){if(window.vvwBeheer)window.vvwBeheer();}
@@ -50,7 +52,7 @@ function bouwMenu(){
 }
 // Beheer alleen tonen als je op dit apparaat als beheerder bent ingelogd (zelfde kenmerk als het belletje in de kop, suggestie.js/account.js)
 function isBeheerder(){return LS.get('sgAdmin')==='1'||LS.get('vvw.rol')==='beheerder';}
-function open(){if(!menu)bouwMenu();const tn=menu.querySelector('#nlTrN');if(tn){const n=window.mijnTrAantal?mijnTrAantal():0;tn.textContent=n?n+' bewaard':'Mini’s en Jeugd & Senioren';}const bh=menu.querySelector('[data-a="beheer"]');if(bh)bh.hidden=!isBeheerder();terug=document.activeElement;menu.classList.add('on');menu.querySelectorAll('.nl-tgl button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===thema())));
+function open(){if(!menu)bouwMenu();const tn=menu.querySelector('#nlTrN');if(tn){const n=window.mijnTrAantal?mijnTrAantal():0;tn.textContent=n?n+' bewaard':'Mini’s en Jeugd & Senioren';}const on=menu.querySelector('#nlOeN');if(on){const n=window.mijnOefAantal?mijnOefAantal():0;on.textContent=n?n+' gemaakt':'zelf gemaakt';}const bh=menu.querySelector('[data-a="beheer"]');if(bh)bh.hidden=!isBeheerder();terug=document.activeElement;menu.classList.add('on');menu.querySelectorAll('.nl-tgl button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===thema())));
  setTimeout(()=>{const f=menu.querySelector('.nl-tgl [aria-pressed="true"]');if(f)f.focus();},60);}
 function dicht(){if(!menu)return;menu.classList.remove('on');if(terug&&terug.focus)terug.focus();}
 function naar(v){if(typeof window.setView==='function')window.setView(v);}

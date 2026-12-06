@@ -556,14 +556,15 @@ function openTraining(s,i){
 window.vvwOpenTraining=openTraining;
 window.vvwMijnLijst=mijnLijst;
 function mijnBlok(llOk){
- const L=mijnLijst(),T=mijnTeams();
- if(!L.length&&!T.length&&!llOk)return '';
+ const L=mijnLijst(),T=mijnTeams(),nE=(()=>{const a=get('vvw.eigen',[]);return Array.isArray(a)?a.filter(x=>x&&x.id).length:0;})();
+ if(!L.length&&!T.length&&!llOk&&!nE)return '';
  let h='<section class="card hm-mijn noprint"><div class="hm-mijn-k"><h3>Mijn</h3><button type="button" class="hm-mijn-al" data-v="mijn">Mijn team &#8250;</button></div>';
  if(T.length)h+='<div class="hm-mijn-t">'+T.map((t,k)=>'<button type="button" data-mt="'+k+'"><span class="hm-mijn-ic" aria-hidden="true">&#9733;</span><span><b>Mijn team</b><small>'+esc(t.team)+'</small></span><i aria-hidden="true">&#8250;</i></button>').join('')+'</div>';
  else if(llOk)h+='<div class="hm-mijn-t"><button type="button" data-v="mijn"><span class="hm-mijn-ic" aria-hidden="true">+</span><span><b>Mijn team</b><small>Koppel je team: spelers, kaarten en Leerlijn bij elkaar</small></span><i aria-hidden="true">&#8250;</i></button></div>';
  h+='<div class="hm-mijn-k"><h4>Mijn trainingen'+(L.length>3?' <span>('+L.length+')</span>':'')+'</h4>'+(L.length?'<button type="button" class="hm-mijn-al" data-v="mijntr">Alle trainingen &#8250;</button>':'')+'</div>';
  h+=L.length?'<ul class="hm-mijn-l">'+L.slice(0,3).map(x=>'<li><button type="button" data-tr="'+x.s+x.i+'"><b>'+esc(x.name)+'</b><small>'+esc(x.soort)+(x.t?' · '+mijnDatum(x.t):'')+'</small></button></li>').join('')+'</ul>'
   :'<p class="hm-leeg">Nog geen bewaarde trainingen. Maak een training bij Mini’s of Jeugd &amp; Senioren en kies Bewaar; dan staat hij hier.</p>';
+ h+='<div class="hm-mijn-k"><h4>Mijn oefeningen'+(nE?' <span>('+nE+')</span>':'')+'</h4><button type="button" class="hm-mijn-al" data-v="mijnoef">'+(nE?'Alle oefeningen':'Oefening maken')+' &#8250;</button></div>';
  return h+'</section>';
 }
 
@@ -608,7 +609,7 @@ function teken(){
  const bij=D?'Bijgewerkt '+new Date(D.bij).toLocaleString('nl-NL',{...TZ,weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
  const hb=heldBlok(naam),oudH=el.querySelector(':scope>.nl-top>.nl-held');
  const html='<div class="nl-top">'+hb+spotBlok(team)+'</div>'+'<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(WELKOM_KORT)+'</p>'
-  +'<div class="hm-snel"><button type="button" data-v="gen">Training mini’s</button><button type="button" data-v="sen">Training jeugd &amp; senioren</button><button type="button" data-v="mijntr">Mijn trainingen</button>'
+  +'<div class="hm-snel"><button type="button" data-v="gen">Training mini’s</button><button type="button" data-v="sen">Training jeugd &amp; senioren</button><button type="button" data-v="mijntr">Mijn trainingen</button><button type="button" data-v="mijnoef">Mijn oefeningen</button>'
   +'<button type="button" data-v="rot">5-1 rotaties</button><button type="button" data-v="def">Verdediging</button><button type="button" data-v="aanval">Aanval</button>'+(llOk?'<button type="button" data-v="leerlijn">Leerlijn</button>':'')+'</div>'+(llOk?'<button type="button" class="hm-llk" data-v="leerlijn">Leerlijn per niveau &#8250;</button>':'')+'</section>'
   +mijnBlok(llOk)
   +'<div class="hm-kop"><label for="hm_team">Team</label><select id="hm_team" aria-label="Team">'+opt+'</select><button type="button" id="hm_ver" class="hm-ver" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span>Vernieuwen</span></button>'
