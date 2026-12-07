@@ -1,4 +1,4 @@
-// minis-extra.js – extra mini-oefeningen (m1-m50), in eigen woorden geschreven met yoursportplanner.com
+// minis-extra.js – extra mini-oefeningen (m1-m54), in eigen woorden geschreven met yoursportplanner.com
 // (niveaus CMV 1-5) als inspiratie. Gecontroleerd tegen de VolleyWijzer-oefeningen in data.js: geen dubbelen.
 // Wordt na data.js en scenes.js geladen; de app voegt elk item uit window.VWX vanzelf toe aan de lijst.
 (function(){
@@ -8,7 +8,7 @@ const SAM='BMO (Bewegen met oog voor motoriek, oriëntatie en samenspel)';
 const STAP={
  aanvallen:{1:'Stap 1: Met een hand de bal bovenhands naar de grond gooien en slaan.',3:'Stap 3: Smash, tip- en pushbal vanuit een aangooi van dichtbij.',4:'Stap 4: Aanvallen met een aanloop.'},
  bovenhands:{3:'Stap 3: Bovenhands spelen van een aangooi, met verplaatsing en richting.',2:'Stap 2: Voor jezelf opgooien en de bal bovenhands spelen + bounce set.'},
- onderarms:{2:'Stap 2: Onderarms voor jezelf omhoog spelen.',5:'Stap 5: Onderarms spelen van korte en diepe ballen met hoeken en achterover.'},
+ onderarms:{2:'Stap 2: Onderarms voor jezelf omhoog spelen.',3:'Stap 3: Onderarms spelen van een aangooi, met verplaatsing en richting.',5:'Stap 5: Onderarms spelen van korte en diepe ballen met hoeken en achterover.'},
  serveren:{2:'Stap 2: Met één hand onderhands gooien met verschillende snelheden en richtingen.',4:'Stap 4: Bovenhands serveren.',5:'Stap 5: Bovenhands serveren met verschillende snelheden: topspin (uit stand) en float serve.'},
  verdedigen:{1:'Stap 1: Balgevoel en balbaan inschatten.',2:'Stap 2: Vloervrij bewegen: opvangen, liggen en opstaan.'},
  tactiek_ind:{2:'Stap 2: Inschatten van de balbaan (kort en diep) met twee spelers in het veld.',5:'Stap 5: Meerdere taken uitvoeren (voor – tijdens – na) bij passen en setuppen met drie spelers.'},
@@ -267,7 +267,28 @@ const E=[
  ['Speel twee tegen twee of drie tegen drie zoals in de wedstrijd.','Een gewone gewonnen rally is 1 punt.','Win je de rally met een bal die je uit een sprong over het net speelt of slaat, dan is dat 2 punten.','Speel tot 15 en wissel dan van tegenstander.'],
  ['Een sprongbal die erin is telt al als 2 punten, ook als de overkant hem terugspeelt.','Het net iets lager.'],
  ['Alleen een sprongbal na een set van een teamgenoot telt dubbel.','De tweede bal moet bovenhands.'],
- ['Durf te springen: een fout is niet erg, je leert ervan.','Speel de tweede bal hoog, zodat je teamgenoot kan springen.']]
+ ['Durf te springen: een fout is niet erg, je leert ervan.','Speel de tweede bal hoog, zodat je teamgenoot kan springen.']],
+// ===== 07-12-2026: uit de CMV-trainingen (trainingen-cmv-volleybal.jouwweb.nl), in eigen woorden =====
+['m51','warming',2,5,BMO,'Vakkenspel',[['Pylonen of tape','6 vakken']],
+ ['Verdeel de ruimte in zes vakken en geef elk vak een cijfer van 1 tot en met 6. Alle spelers staan in het midden.','De trainer roept een cijfer. Iedereen rent zo snel mogelijk naar dat vak.','De laatste die in het vak aankomt, is af en wordt hulptrainer: hij roept het volgende cijfer.','Speel door tot er één speler over is; begin dan een nieuwe ronde.'],
+ ['Roep de cijfers rustig en in volgorde.','Geen afvallen: de laatste krijgt een rondje extra oefening, maar blijft meedoen.'],
+ ['Roep twee cijfers achter elkaar en laat ze beide aflopen.','De spelers rennen zijwaarts of achteruit.'],
+ ['Kijk om je heen en ontwijk elkaar.','Korte, snelle pasjes en laag blijven bij het keren.']],
+['m52','warming',1,5,SAM,'Commandokring',[],
+ ['Alle spelers staan in een grote kring. De trainer staat in het midden en roept wat ze moeten doen.','Rechts of links: een paar stappen zijwaarts naar die kant schuifelen.','Voor of achter: duiken naar voren, of omdraaien en naar achteren duiken.','Hoog: drie keer springen. Laag: op je buik gaan liggen. Wie het eerst afwijkt, krijgt de leiding en roept zelf de opdracht.'],
+ ['Eerst alleen rechts, links en hoog, daarna de rest erbij.','De trainer doet de beweging voor.'],
+ ['De trainer roept steeds sneller of combineert twee opdrachten.','Wie fout doet, doet één opdracht extra.'],
+ ['Luister goed naar de opdracht en kijk niet alleen naar anderen.','Maak ruimte voor elkaar, zodat niemand tegen een ander botst.']],
+['m53','warming',2,15,BMO,'Parcours in tweetallen met een stok',[['Pylonen','4-6'],['Ladder of hoepels','1 set'],['Bank','1 per baan'],['Dikke mat','1 per baan'],['Stok','1 per tweetal'],['Volleyballen','1 per tweetal']],
+ ['Zet een parcours op: slalom tussen pylonen, een ladder of hoepels, een bank, een mat om overheen te rollen en een dikke mat om onderdoor te kruipen.','De tweetallen houden samen een stok vast die niet los mag. Eén van de twee stuitert tijdens het slalommen een bal.','Aan het eind van de slalom legt de ballenspeler de bal op de tweede pylon. Daarna lopen ze zijwaarts door de hoepels, over de bank en onder de dikke mat door.','Daarna sluiten ze achteraan in de rij aan; de volgende twee gaan.'],
+ ['Zonder stok en zonder bal, alleen het parcours.','Eén element minder.'],
+ ['Wedstrijd: welk tweetal is het snelst en laat de stok niet vallen?','Een tweede bal erbij.'],
+ ['Kijk naar elkaar en houd hetzelfde tempo.','Pak de stok vast met twee handen en blijf vooral rustig bewegen.']],
+['m54','onderarms',3,10,STAP.onderarms[3],'Service-pass in drietallen',[['Volleyballen','6-8'],['Net','1']],
+ ['Drie spelers staan in het veld: mini 1 en mini 2 voor, mini 3 in het midden achter. Aan de overkant staat de trainer met de ballen.','De trainer serveert de bal onderhands naar mini 1, die hem onderarms naar mini 3 speelt.','Mini 3 gooit of vangt de bal met een bewegende gooi naar mini 2.','Mini 2 speelt de bal onderarms of bovenhands over het net; daarna schuiven de rollen een plek door.'],
+ ['De trainer gooit in plaats van te serveren.','Mini 3 mag de bal vangen.'],
+ ['Mini 3 speelt de bal in één keer bovenhands naar mini 2.','Willekeurig serveren: kort en diep.'],
+ ['Roep wie de bal neemt en kijk naar je eigen veld.','Pass hoog naar het midden, dan heeft de ander tijd.']]
 ];
 const V=window.VWX||(window.VWX={});
 E.forEach(e=>{const [id,c,l,min,i,t,b,u,m,h,a]=e;V[id]={c,t,l,min,i,b,u,m,h,a,bron:'yoursportplanner'};});
@@ -324,6 +345,10 @@ Object.assign(O,{
  m47:{form:'vs',teams:[3,3],action:'throw',net:true,objs:[]},
  m48:{trainer:false,form:'tag',action:'run',net:false,objs:[{t:'pylon',at:[[0.5,0.12],[0.88,0.3],[0.88,0.7],[0.5,0.88],[0.12,0.7],[0.12,0.3]]},{t:'stoel',at:[[0.5,0.5]]}]},
  m49:{trainer:false,form:'vs',teams:[2,2],action:'forearm',net:true,objs:[{t:'koord',at:[[0.25,0.5],[0.75,0.5]]}]},
- m50:{trainer:false,form:'vs',teams:[3,3],action:'smash',net:true,objs:[]}
+ m50:{trainer:false,form:'vs',teams:[3,3],action:'smash',net:true,objs:[]},
+ m51:{trainer:true,form:'scatter',action:'run',net:false,objs:[{t:'pylon',at:[[0.2,0.15],[0.5,0.12],[0.8,0.15],[0.2,0.85],[0.5,0.88],[0.8,0.85]]}]},
+ m52:{trainer:true,form:'circle',action:'run',net:false,objs:[]},
+ m53:{trainer:false,form:'queue',rows:1,action:'run',net:false,objs:[{t:'pylon',at:[[0.3,0.25],[0.4,0.5],[0.3,0.75]]},{t:'hoepel',at:[[0.55,0.3],[0.6,0.5],[0.55,0.7]]},{t:'bank',at:[[0.75,0.5]]},{t:'dikkemat',at:[[0.9,0.5]]}]},
+ m54:{form:'feed',over:true,trainer:true,action:'forearm',recv:3,objs:[]}
 });
 })();
