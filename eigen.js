@@ -38,6 +38,9 @@ const SJ={
  aangever:{n:'Trainer gooit aan, rij erachter',p:[['T','#2dd4bf',st(280,250)],['A1','#ffcc00',loop([280,560],[280,480])],['A2','#ffcc00',st(200,600)],['A3','#ffcc00',st(160,600)]],bal:[[280,250],[280,480],[300,390],[300,390],[300,390]]},
  drietal:{n:'Drietal: pass, set, aanval',p:[['A1','#ffcc00',st(200,520)],['SV','#c084fc',st(330,380)],['A2','#ffcc00',loop([150,450],[160,375])],['T','#2dd4bf',st(280,150)]],bal:[[280,150],[200,520],[330,380],[160,375],[300,140]]},
  tweetegentwee:{n:'2 tegen 2',p:[['A1','#ffcc00',st(220,480)],['A2','#ffcc00',st(340,540)],['O1','#f87171',st(220,160)],['O2','#f87171',st(340,220)]],bal:[[340,540],[220,160],[340,220],[220,480],[340,540]]},
+ passrij:{n:'Pass-rij (3 + SV)',p:[['T','#2dd4bf',st(280,100)],['A1','#ffcc00',st(180,530)],['A2','#ffcc00',st(280,530)],['A3','#ffcc00',st(380,530)],['SV','#c084fc',st(320,380)]],bal:[[280,100],[280,530],[320,380],[180,380],[280,100]]},
+ aanval4:{n:'Aanval pos. 4 + blok',sen:1,p:[['SV','#c084fc',st(320,385)],['A1','#ffcc00',loop([150,480],[155,365])],['O1','#f87171',st(160,310)],['O2','#f87171',st(280,150)]],bal:[[280,520],[320,385],[155,365],[280,150],[280,520]]},
+ servdoel:{n:'Serveren op doel',p:[['A1','#ffcc00',st(280,625)],['ZN1','#fb923c',st(190,145)]],bal:[[280,625],[190,145],[280,625],[190,145],[280,625]]},
  zes:{n:'6 tegen 6',sen:1,p:[['A1','#ffcc00',st(395,560)],['A2','#ffcc00',st(395,412)],['A3','#ffcc00',st(280,412)],['A4','#ffcc00',st(165,412)],['A5','#ffcc00',st(165,560)],['A6','#ffcc00',st(280,560)],
   ['O1','#f87171',st(165,120)],['O2','#f87171',st(165,268)],['O3','#f87171',st(280,268)],['O4','#f87171',st(395,268)],['O5','#f87171',st(395,120)],['O6','#f87171',st(280,120)]],bal:[[165,40],[280,560],[300,390],[165,412],[300,150]]}
 };
@@ -83,9 +86,7 @@ function animSvg(o,mini){
 window.eigenSvg=(o,mini)=>animSvg(o,mini);
 
 // ---------- register: Jeugd & Senioren (window.SEN) en Mini's ----------
-// aandachtspunten die bij 'Eigen versie' ongemerkt van het origineel zijn meegekomen, niet tonen: alleen wat de trainer zelf schreef
-function eigenAa(o){const a=o.aandacht||[];if(!o.van||!a.length)return a;const d=(window.SEN||[]).find(x=>x.id===o.van&&!x.eigen&&!x.club),x=(window.VWX||{})[o.van];
- const org=new Set(((d&&d.aandacht)||(x&&x.a)||[]).map(v=>Array.isArray(v)?v.join(': '):String(v)));return a.filter(v=>!org.has(v));}
+function eigenAa(o){return Array.isArray(o.aandacht)?o.aandacht.slice():[];}
 function senObj(o){const p=o.p||[],geenTek=!p.some(q=>!isMat(q)),need=Math.max(1,p.filter(q=>!isTrainer(q)&&!isMat(q)).length);
  let bal=(o.bal||[]).length>=6?o.bal.map(v=>v.slice()):pad5(o.bal);if(!bal.length){const f=p.find(q=>!isMat(q));const v=f?f[2][0]:[280,500];bal=[v,v,v,v,v];}
  return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],th:Array.isArray(o.th)?o.th.slice():[],min:o.min,opzet:o.opzet||'',doel:'',stappen:o.stappen||[],aandacht:eigenAa(o),variatie:'',geenTek,
@@ -175,6 +176,10 @@ dialog#eigDlg.bord{width:min(1500px,97vw);max-height:98vh}
 #eigDlg.bord .eh .egok{background:#1d1d1b;color:var(--acc);border:0;border-radius:10px;font-weight:800;padding:9px 18px}
 #eigDlg .egtk{display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;font-weight:800;background:var(--acc);color:#1d1d1b;border-color:var(--acc)}
 #eigDlg .egleeg{aspect-ratio:560/680;max-width:260px;margin:0 auto;display:grid;place-items:center;border-radius:10px;background:var(--chip);color:var(--mut);font-weight:700}
+#eigDlg .egcon{margin:10px 16px 0;padding:10px 12px;border:1px solid var(--acc);border-radius:12px;background:var(--chip);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+#eigDlg .egcon span{flex:1;min-width:180px}
+#eigDlg .egcon .egok{background:var(--acc);color:#1d1d1b;border:0;border-radius:8px;font-weight:700;padding:6px 12px}
+#eigDlg .egcon button{padding:6px 10px;border-radius:8px;font-size:13px}
 .pkeig{display:block;width:100%;margin:0 0 6px;border-style:dashed!important;font-weight:700}
 `;
 function css(){if($('eig_css'))return;const st=document.createElement('style');st.id='eig_css';st.textContent=CSS;document.head.appendChild(st);}
@@ -185,6 +190,11 @@ function ensure(){
 }
 const lines=v=>String(v||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12);
 const kort=(s,n)=>String(s||'').trim().slice(0,n);
+const CON_KEY='vvw.eigen.concept';
+function conceptLees(soort){try{const c=JSON.parse(localStorage.getItem(CON_KEY)||'null');if(!c||!c.o||c.soort!==soort)return null;if(Date.now()-(c.tijd||0)>7*864e5){localStorage.removeItem(CON_KEY);return null;}return c;}catch(e){return null;}}
+function conceptBewaar(){if(!E||!E.nieuw||E.ctx.data)return;const o=E.o;if(!o.t&&!o.opzet&&!(o.stappen||[]).length&&!(o.p||[]).length)return;
+ try{localStorage.setItem(CON_KEY,JSON.stringify({soort:E.soort,o,tijd:Date.now()}));}catch(e){}}
+function conceptWis(){try{localStorage.removeItem(CON_KEY);}catch(e){}}
 
 // eigen.open({soort:'sen'|'mini', b, i, id (bewerken), van (id van een bestaande oefening als sjabloon)})
 function open(ctx){
@@ -195,7 +205,8 @@ function open(ctx){
   if(soort==='mini'){o.lvl=(typeof S!=='undefined'&&S.lvl)||0;o.ll=['warming','onderarms','bovenhands','tactiek_team'][Math.max(0,Math.min(3,ctx.b||0))];}
   if(ctx.van)vanaf(o,ctx.van);}
  if(soort==='sen'&&typeof o.blok!=='string')o.blok=SBLOK[0];
- E={o,ctx,fase:'start',sel:-1,nieuw,soort,mini:soort==='mini',meer:!!ctx.meer,sj:sjVan(o)};
+ const concept=nieuw&&!ctx.data&&!ctx.van?conceptLees(soort):null;
+ E={o,ctx,fase:'start',sel:-1,nieuw,soort,mini:soort==='mini',meer:!!ctx.meer,sj:sjVan(o),concept};
  teken();const dg=$('eigDlg');if(dg.showModal&&!dg.open)dg.showModal();else dg.setAttribute('open','');
  setTimeout(()=>{const t=$('eg_t');if(t&&!o.t)t.focus();},50);
 }
@@ -204,10 +215,10 @@ function vanaf(o,id){
  const eo=alle().find(x=>x.id===id);
  if(eo){const c=JSON.parse(JSON.stringify(eo));['id','tijd','club','door_naam','van'].forEach(k=>delete c[k]);Object.assign(o,c,{t:kort(eo.t+' (eigen versie)',80),doel:''});o.van=id;return;}
  if(o.soort==='sen'){const d=(window.SEN||[]).find(x=>x.id===id);if(!d)return;
-  Object.assign(o,{t:kort(d.t+' (eigen versie)',80),min:d.min,blok:d.blok,thema:d.thema.slice(),th:(d.th||[]).slice(),opzet:d.opzet||'',doel:'',stappen:(d.stappen||[]).slice(),aandacht:[],variatie:'',
+  Object.assign(o,{t:kort(d.t+' (eigen versie)',80),min:d.min,blok:d.blok,thema:d.thema.slice(),th:(d.th||[]).slice(),opzet:d.opzet||'',doel:'',stappen:(d.stappen||[]).slice(),aandacht:(d.aandacht||[]).slice(0,12),variatie:'',
    p:d.p.map(q=>[q[0],q[1],(q[2].length>=4?q[2].slice(0,4):q[2].concat(Array(4).fill(q[2][q[2].length-1])).slice(0,4)).map(v=>v.slice())]),bal:(d.bal||[]).slice(0,5).map(v=>v.slice()),door:!d.vast&&!d.allen&&!['zes','eind'].includes(d.blok)});o.van=id;return;}
  const x=(window.VWX||{})[id];if(!x)return;const a=window.eigenMini&&typeof D!=='undefined'?D.find(r=>r[3]===id):null;
- Object.assign(o,{t:kort((x.t||(a&&a[1])||'Oefening')+' (eigen versie)',80),min:x.min||(a&&a[2])||10,ll:x.c||(a&&a[5])||o.ll,lvl:x.l||o.lvl,opzet:x.i||'',stappen:(x.u||[]).map(String).slice(0,12),aandacht:[],
+ Object.assign(o,{t:kort((x.t||(a&&a[1])||'Oefening')+' (eigen versie)',80),min:x.min||(a&&a[2])||10,ll:x.c||(a&&a[5])||o.ll,lvl:x.l||o.lvl,opzet:x.i||'',stappen:(x.u||[]).map(String).slice(0,12),aandacht:(x.a||[]).map(v=>Array.isArray(v)?v.join(': '):String(v)).slice(0,12),
   variatie:'',p:JSON.parse(JSON.stringify(SJ.tweetal.p)),bal:SJ.tweetal.bal.map(v=>v.slice())});o.van=id;
 }
 // suggesties voor aandachtspunten: uit bestaande oefeningen met hetzelfde thema (of dezelfde leerlijn bij de mini's)
@@ -278,7 +289,9 @@ function raad(){const o=E.o,t=(o.t+' '+o.opzet+' '+o.stappen.join(' ')).toLowerC
 function teken(){
  const titel=E.ctx.data?'Gedeelde oefening':E.nieuw?(E.o.van?'Eigen versie maken':'Eigen oefening maken'):'Eigen oefening bewerken';
  const plek=E.ctx.b!=null&&E.ctx.b>=0;
+ const con=E.concept?'<div class="egcon"><span>Je hebt nog een onopgeslagen schets'+(E.concept.o.t?' (<b>'+esc(E.concept.o.t)+'</b>)':'')+'.</span><button type="button" class="egok" onclick="eigen.herstelConcept()">Verdergaan</button><button type="button" onclick="eigen.wisConcept()">Verwerpen</button></div>':'';
  $('eigDlg').innerHTML='<div class="eh"><h2>'+titel+'</h2><button type="button" onclick="document.getElementById(\'eigDlg\').close()">Sluiten</button></div>'
+  +con
   +(E.ctx.data?'<p class="note" style="margin:10px 16px 0">Een andere trainer heeft deze oefening met je gedeeld. Pas aan wat je wilt en tik op Bewaar: dan staat hij bij jouw oefeningen (Kies zelf).</p>':'')
   +(E.meer?'<div class="eb">'+velden()+opstelling()+'</div>':simpel())
   +'<div class="ef">'+(!E.nieuw&&E.meer?'<button type="button" class="weg" onclick="eigen.wis(this)">Verwijder oefening</button>':'')
@@ -294,24 +307,28 @@ function bord(){
  dg.innerHTML='<div class="eh"><h2>Teken de oefening</h2><button type="button" class="egok" onclick="eigen.bordKlaar()">Klaar</button></div><div id="eg_bord"></div>';
  dg.classList.remove('simpel');dg.classList.add('bord');
  window.vvwTeken.open($('eg_bord'),E.o,{mini:E.mini,door:!E.mini,veld:()=>veld(E.mini),
+  stapTekst:n=>(E&&E.o&&Array.isArray(E.o.stappen)?E.o.stappen[n-1]||'':''),
+  zetStapTekst:(n,v)=>{if(!E)return;E.o.stappen=E.o.stappen||[];while(E.o.stappen.length<n)E.o.stappen.push('');E.o.stappen[n-1]=String(v||'').slice(0,200);while(E.o.stappen.length&&!E.o.stappen[E.o.stappen.length-1])E.o.stappen.pop();conceptBewaar();},
   voorbeeld:o=>!E.mini&&window.senAnim?window.senAnim(Object.assign(senObj(Object.assign({},o,{id:'etk'})),{id:'etk'})):animSvg(o,E.mini),
   d3:E.mini?null:o=>{const SEN=window.SEN;if(!Array.isArray(SEN)||!window.d3Sen){melding('3D is nog niet geladen');return;}
    const d=senObj(Object.assign({},o,{id:'etk00',t:o.t||'Eigen oefening'}));SEN.push(d);try{window.d3Sen('etk00');}finally{const i=SEN.indexOf(d);if(i>=0)SEN.splice(i,1);}}});
 }
-function bordKlaar(){if(!E)return;if(window.vvwTeken)window.vvwTeken.sluit();E.bord=false;$('eigDlg').classList.remove('bord');E.sj=sjVan(E.o);teken();
+function bordKlaar(){if(!E)return;if(window.vvwTeken)window.vvwTeken.sluit();E.bord=false;$('eigDlg').classList.remove('bord');E.sj=sjVan(E.o);conceptBewaar();teken();
  const ev=$('eigDlg').querySelector(E.meer?'.ev':'.tiles');if(ev)ev.scrollIntoView({block:'nearest'});}
 const api={
  open,
- zet(k,v){if(!E)return;E.o[k]=v;if(k==='ll')E.llGezet=true;if(k==='min'||k==='ll'||k==='lvl'||k==='blok'){const f=$('eigDlg').querySelector('.eb>div');if(f){const t=document.createElement('div');t.innerHTML=velden();f.replaceWith(t.firstChild);}}},
- thema(k,on){if(!E)return;if(!Array.isArray(E.o.th))E.o.th=[];const t=new Set(E.o.th);on?t.add(k):t.delete(k);E.o.th=[...t];E.sugOff=0;const s=$('eg_sug'),f=$('eigDlg').querySelector('.eb>div');if(f){const sc=f.scrollTop;const t2=document.createElement('div');t2.innerHTML=velden();f.replaceWith(t2.firstChild);}},
- tekst(k,v){if(!E)return;E.o[k]=k==='stappen'||k==='aandacht'?lines(v):v;},
- voegAa(a){if(!E)return;E.o.aandacht=E.o.aandacht.concat([a]).slice(0,12);const t=$('eg_aa');if(t)t.value=E.o.aandacht.join('\n');const s=$('eg_sug');if(s){const n=document.createElement('div');n.innerHTML=velden();const ns=n.querySelector('#eg_sug');if(ns)s.replaceWith(ns);else s.remove();}},
+ herstelConcept(){if(!E||!E.concept)return;const c=E.concept.o;E.concept=null;Object.assign(E.o,c,{id:''});E.sj=sjVan(E.o);teken();melding('Schets hersteld');},
+ wisConcept(){if(!E)return;E.concept=null;conceptWis();teken();},
+ zet(k,v){if(!E)return;E.o[k]=v;if(k==='ll')E.llGezet=true;conceptBewaar();if(k==='min'||k==='ll'||k==='lvl'||k==='blok'){const f=$('eigDlg').querySelector('.eb>div');if(f){const sc=$('eigDlg').scrollTop;const t=document.createElement('div');t.innerHTML=velden();f.replaceWith(t.firstChild);$('eigDlg').scrollTop=sc;}}},
+ thema(k,on){if(!E)return;if(!Array.isArray(E.o.th))E.o.th=[];const t=new Set(E.o.th);on?t.add(k):t.delete(k);E.o.th=[...t];E.sugOff=0;conceptBewaar();const f=$('eigDlg').querySelector('.eb>div');if(f){const sc=$('eigDlg').scrollTop;const t2=document.createElement('div');t2.innerHTML=velden();f.replaceWith(t2.firstChild);$('eigDlg').scrollTop=sc;}},
+ tekst(k,v){if(!E)return;E.o[k]=k==='stappen'||k==='aandacht'?lines(v):v;conceptBewaar();},
+ voegAa(a){if(!E)return;E.o.aandacht=E.o.aandacht.concat([a]).slice(0,12);conceptBewaar();const t=$('eg_aa');if(t)t.value=E.o.aandacht.join('\n');const s=$('eg_sug');if(s){const n=document.createElement('div');n.innerHTML=velden();const ns=n.querySelector('#eg_sug');if(ns)s.replaceWith(ns);else s.remove();}},
  andere(){if(!E)return;E.sugOff=(E.sugOff||0)+5;const s=$('eg_sug');if(s){const n=document.createElement('div');n.innerHTML=velden();const ns=n.querySelector('#eg_sug');if(ns)s.replaceWith(ns);}},
  bewaar,wis,deel,club:clubDeel,bord,bordKlaar,
- kies(k){if(!E)return;E.sj=k;if(k!=='eigen'&&SJ[k]){E.o.p=JSON.parse(JSON.stringify(SJ[k].p));E.o.bal=SJ[k].bal.map(v=>v.slice());if(k==='aangever'&&!E.mini)E.o.door=true;}
+ kies(k){if(!E)return;E.sj=k;if(k!=='eigen'&&SJ[k]){E.o.p=JSON.parse(JSON.stringify(SJ[k].p));E.o.bal=SJ[k].bal.map(v=>v.slice());if(k==='aangever'&&!E.mini)E.o.door=true;}conceptBewaar();
   const w=$('eigDlg').querySelector('.tiles');if(w)w.querySelectorAll('.tile').forEach(b=>{const on=(b.getAttribute('onclick')||'').includes("'"+k+"'");b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});},
- simpelTekst(v){if(!E)return;const l=lines(v);E.o.stappen=l;E.o.opzet='';},
- zetS(k,v){if(!E)return;E.o[k]=v;$('eigDlg').querySelectorAll('.es .rw button').forEach(b=>b.classList.toggle('on',b.textContent===v+' min'));},
+ simpelTekst(v){if(!E)return;const l=lines(v);E.o.stappen=l;E.o.opzet='';conceptBewaar();},
+ zetS(k,v){if(!E)return;E.o[k]=v;conceptBewaar();$('eigDlg').querySelectorAll('.es .rw button').forEach(b=>b.classList.toggle('on',b.textContent===v+' min'));},
  meer(w){if(!E)return;E.meer=true;if(E.o.stappen.length&&!E.o.opzet&&E.o.stappen.length===1){E.o.opzet=E.o.stappen[0];E.o.stappen=[];}teken();
   if(w==='teken')bord();}
 };
@@ -339,6 +356,7 @@ function bewaar(plaats){
  if(!o.id)o.id=nieuwId();o.soort=E.soort;o.tijd=Date.now();
  const L=get().filter(x=>x.id!==o.id);L.unshift(o);
  if(!put(L)){melding('Bewaren lukt niet in deze browser');return;}
+ if(E.nieuw)conceptWis();
  sync();
  const ctx=E.ctx,nieuw=E.nieuw;
  if(E.mini){const a=window.eigenMini(o.id);if(window.miniEigen){if(plaats&&ctx.b!=null&&ctx.b>=0)window.miniEigen.plaats(ctx.b,ctx.i,a);else window.miniEigen.ververs();}}

@@ -205,6 +205,9 @@ const CSS=`
 #tkb .tkleg{font-size:12px;color:var(--mut);margin:6px 0 0;display:flex;gap:12px;flex-wrap:wrap}
 #tkb .tkleg i{display:inline-block;width:22px;height:0;border-top:3px dashed #ffcc00;vertical-align:middle;margin-right:4px}
 #tkb .tkleg i.b{border-top:3px solid var(--ink)}
+#tkb .tkst-in{width:100%;box-sizing:border-box;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;margin:2px 0 6px;background:var(--card);color:var(--ink)}
+#tkb .tkrol{display:inline-flex;gap:3px;align-items:center}
+#tkb .tkrol button{padding:4px 7px;font-size:12px;min-width:26px}
 `;
 function css(){if($('tk_css'))return;const s=document.createElement('style');s.id='tk_css';s.textContent=CSS;document.head.appendChild(s);}
 
@@ -264,9 +267,10 @@ function svg(drawing){
    s+='<path d="'+d+'"'+(a.n!==stapNu()&&!on?' opacity=".4"':'')+' fill="none" stroke="#fff" stroke-width="'+(on?4.5:3.5)+'" stroke-linecap="round" marker-end="url(#tkmfff)"/>';
    badges.push([.25*A[0]+.5*cx+.25*ex,.25*A[1]+.5*cy+.25*ey,a.n,i,on]);}
   s+='<path d="'+d+'" fill="none" stroke="transparent" stroke-width="24" data-k="a:'+i+'" style="cursor:pointer"/>';});
- // lichte bolletjes: waar een speler naartoe loopt (daar kun je verder tekenen of het eind verslepen)
- T.arr.forEach((a,i)=>{if(a.k!=='loop')return;const p=T.pl.find(x=>x.n===a.w);if(!p)return;
-  s+='<g data-k="g:'+i+'" opacity=".5" style="cursor:grab">'+S.tok(a.to[0],a.to[1],p.n,p.k,15,{fs:10})+'<circle cx="'+a.to[0]+'" cy="'+a.to[1]+'" r="22" fill="transparent"/></g>';});
+ // lichte bolletjes: waar een speler of losse bal naartoe gaat (daar kun je verder tekenen of het eind verslepen)
+ T.arr.forEach((a,i)=>{if(a.k==='loop'){const p=T.pl.find(x=>x.n===a.w);if(!p)return;
+   s+='<g data-k="g:'+i+'" opacity=".5" style="cursor:grab">'+S.tok(a.to[0],a.to[1],p.n,p.k,15,{fs:10})+'<circle cx="'+a.to[0]+'" cy="'+a.to[1]+'" r="22" fill="transparent"/></g>';}
+  else if(a.k==='bal'&&!a.sp&&a.n===stapNu()){s+='<g data-k="be:'+i+'" opacity=".65" style="cursor:grab"><circle cx="'+a.to[0]+'" cy="'+a.to[1]+'" r="8" fill="#fff" stroke="#1d1d1b" stroke-width="2" stroke-dasharray="3 2"/><circle cx="'+a.to[0]+'" cy="'+a.to[1]+'" r="20" fill="transparent"/></g>';}});
  // doordraaien: witte stippelpijlen van elke speler naar de beginplek van de volgende, met het volgnummer
  const toonK=B.opt.door&&T.door&&(B.doorOpen||B.vk),kn=[];
  if(toonK){const K=B.vk?B.vk.slice():keten(T),P=n=>{const p=T.pl.find(x=>x.n===n);return p?p.s:null;};
@@ -318,13 +322,16 @@ function doorBalk(){if(!B.opt.door||!B.doorOpen||B.play)return '';const T=B.T,N=
  return h+'</div>';}
 function speelKnoppen(){return '<div class="tkp"><button type="button" onclick="vvwTeken.terug()"'+(B.hist.length&&!B.play?'':' disabled')+'>&#8630; Terug</button>'
   +'<button type="button" class="y" onclick="vvwTeken.speel()">'+(B.play?'&#9632; Stop':'&#9654; Bekijk')+'</button>'
+  +(B.play?'<button type="button" onclick="vvwTeken.pauze()">'+(B.pauze?'&#9654; Verder':'&#10074;&#10074; Pauze')+'</button>':'')
   +(B.opt.d3?'<button type="button" onclick="vvwTeken.d3()">3D</button>':'')
+  +(!B.play&&B.T.pl.length?'<button type="button" onclick="vvwTeken.spiegel()" title="Spiegel het hele veld links en rechts">&#8644; Spiegel</button>':'')
   +(B.opt.door&&!B.play?'<button type="button" class="'+(B.doorOpen?'on':'')+'" onclick="vvwTeken.doorOpen()" title="Doordraaien: na welke stap, of niet tonen">&#8635; Door'+(smal()?'':'draaien')+'</button>':'')+'</div>';}
 // stappenbalk: kies in welke stap je tekent; wat je tekent krijgt dat nummer (alles met hetzelfde nummer gebeurt tegelijk)
 const stapNu=()=>Math.max(1,Math.min(MAXS,B.stap||1));
 function stapBalk(){const T=B.T,N=stapNu();let h='<div class="tkstap" role="group" aria-label="In welke stap teken je?"><span>Stap</span>';
  const M=Math.min(MAXS,Math.max(5,maxStap(T)+1,N));for(let i=1;i<=M;i++){const heeft=T.arr.some(a=>a.n===i);h+='<button type="button" class="'+(i===N?'on':'')+(heeft?' vol':'')+'" aria-pressed="'+(i===N)+'" onclick="vvwTeken.kiesStap('+i+')" title="'+(heeft?'Stap '+i+' (er gebeurt iets)':'Stap '+i+' (nog leeg)')+'">'+i+'</button>';}
  h+='</div>';
+ if(B.opt.stapTekst)h+='<input type="text" class="tkst-in" maxlength="200" placeholder="Uitleg bij stap '+N+' (optioneel)" value="'+esc(B.opt.stapTekst(N))+'" aria-label="Uitleg bij stap '+N+'" oninput="vvwTeken.stapTekst(this.value)">';
  // gekozen stap kopiëren naar het eind, alle stappen herhalen of de stap weghalen
  const M0=maxStap(T);if(T.arr.some(a=>a.n===N))h+='<div class="tkstapx" role="group" aria-label="Stap '+N+'"><b>Stap '+N+'</b>'
   +(M0<MAXS?'<button type="button" onclick="vvwTeken.kopieerStap()" title="Zet hetzelfde nog een keer achteraan, als stap '+(M0+1)+'">Herhaal als stap '+(M0+1)+'</button>':'')
@@ -359,7 +366,8 @@ function selBalk(){const s=B.sel,T=B.T;if(!s)return '';
  if(s.t==='o'){const p=T.pl[s.i];if(!p)return '';const k=soortMat([p.n]);
   // doordraaien: kies per speler of hij meedraait; trainer en tegenstanders blijven altijd staan
   const dr=B.opt.door&&T.door&&!k&&p.k!==MENS.T.k&&p.k!==MENS.O.k,st=dr&&(T.nd||[]).includes(p.n);
-  return '<div class="tks"><b>'+esc(k?MAT[k]?MAT[k].n:k:p.n)+'</b>'+(k?'':'<button type="button" class="on" onclick="vvwTeken.laatLopen()" title="Trek daarna waar deze speler heen loopt">&#10138; Laat lopen</button>')+(dr?'<button type="button" class="'+(st?'':'on')+'" onclick="vvwTeken.nd()" aria-pressed="'+!st+'" title="Draait deze speler mee bij het doordraaien?">&#8635; '+(st?'Blijft staan':'Draait door')+'</button>':'')+(T.pl.length<MAXP?'<button type="button" onclick="vvwTeken.kopie()" title="Zet er nog een neer, met dezelfde looproute en bal">'+(groep(T,p.n).length>1?'Kopieer groepje':'Kopieer')+'</button>':'')+weg+'</div>';}
+  const rk=!k?'<span class="tkrol" title="Wissel rol">'+Object.keys(MENS).filter(m=>!(B.mini&&m==='SV')).map(m=>'<button type="button" class="'+(p.k===MENS[m].k?'on':'')+'" onclick="vvwTeken.rol(\''+m+'\')">'+MENS[m].pre+'</button>').join('')+'</span>':'';
+  return '<div class="tks"><b>'+esc(k?MAT[k]?MAT[k].n:k:p.n)+'</b>'+(k?'':'<button type="button" class="on" onclick="vvwTeken.laatLopen()" title="Trek daarna waar deze speler heen loopt">&#10138; Laat lopen</button>')+rk+(dr?'<button type="button" class="'+(st?'':'on')+'" onclick="vvwTeken.nd()" aria-pressed="'+!st+'" title="Draait deze speler mee bij het doordraaien?">&#8635; '+(st?'Blijft staan':'Draait door')+'</button>':'')+(T.pl.length<MAXP?'<button type="button" onclick="vvwTeken.kopie()" title="Zet er nog een neer, met dezelfde looproute en bal">'+(groep(T,p.n).length>1?'Kopieer groepje':'Kopieer')+'</button>':'')+weg+'</div>';}
  if(s.t==='a'){const a=T.arr[s.i];if(!a)return '';return '<div class="tks"><b>'+(a.k==='bal'?'Bal gaat':esc(a.w)+' loopt')+'</b>'+stapKn(a)+weg+'</div>';}
  if(s.t==='x'){const v=T.tx[s.i];if(!v)return '';return '<div class="tks"><input type="text" id="tk_in" maxlength="40" value="'+esc(v[2])+'" aria-label="Tekst op het veld" oninput="vvwTeken.tekst(this.value)">'+weg+'</div>';}
  if(s.t==='b'){const bi=s.i||0,zonder=T.pl.filter(p=>!isMat([p.n])&&p.k!==MENS.T.k&&!heeftBalIn(T,p.n)).length;
@@ -456,8 +464,21 @@ const api={open,sluit,matSvg,txSvg,isMat,soortMat,route,vloeiend,gladVia,
    const e=L.shift()||{b0:null,b0w:null};T.b0=e.b0;T.b0w=e.b0w;T.xb=L;B.bi=0;}
   B.sel=null;B.stap=Math.max(1,Math.min(stapNu(),maxStap(T)+1));klaarMet();teken();},
  tekst(v){if(!B||!B.sel||B.sel.t!=='x')return;const x=B.T.tx[B.sel.i];if(!x)return;x[2]=String(v).slice(0,40);klaarMet();tekenVeld();},
+ stapTekst(v){if(!B||!B.opt.zetStapTekst)return;B.opt.zetStapTekst(stapNu(),v);},
+ rol(m){if(!B||!B.sel||B.sel.t!=='o'||!MENS[m])return;const T=B.T,p=T.pl[B.sel.i];if(!p||isMat([p.n])||p.k===MENS[m].k)return;
+  const nn=naam(MENS[m].pre);if(!nn){melding('Er staan er al genoeg van');return;}bewaarStap();const oud=p.n;p.n=nn;p.k=MENS[m].k;
+  T.arr.forEach(a=>{if(a.w===oud)a.w=nn;if(a.sp===oud)a.sp=nn;});
+  [T].concat(T.xb||[]).forEach(o=>{if(o.b0w===oud)o.b0w=nn;});
+  T.nd=(T.nd||[]).map(x=>x===oud?nn:x);T.vo=(T.vo||[]).map(x=>x===oud?nn:x);
+  if(B.lw===oud)B.lw=nn;klaarMet();teken();},
+ spiegel(){if(!B||!B.T.pl.length)return;bewaarStap();const T=B.T,sx=v=>{if(Array.isArray(v))v[0]=560-v[0];};
+  T.pl.forEach(p=>sx(p.s));T.arr.forEach(a=>{sx(a.to);if(Array.isArray(a.via))a.via.forEach(sx);});
+  [T].concat(T.xb||[]).forEach(o=>{if(o.b0)sx(o.b0);});T.tx.forEach(sx);
+  klaarMet();teken();melding('Veld gespiegeld');},
  terug(){if(!B||!B.hist.length)return;const h=JSON.parse(B.hist.pop());Object.assign(B.T,h);B.sel=null;B.stap=Math.max(1,Math.min(stapNu(),maxStap(B.T)+1));klaarMet();teken();},
- speel(){if(!B)return;B.play=!B.play;B.sel=null;klaarMet();teken();},
+ speel(){if(!B)return;B.play=!B.play;B.pauze=false;B.sel=null;klaarMet();teken();},
+ pauze(){if(!B||!B.play)return;B.pauze=!B.pauze;const sv=$('tk_v')&&$('tk_v').querySelector('svg');
+  if(sv){try{if(B.pauze&&sv.pauseAnimations)sv.pauseAnimations();else if(!B.pauze&&sv.unpauseAnimations)sv.unpauseAnimations();}catch(e){}}tekenTools();},
  d3(){if(!B||!B.opt.d3)return;klaarMet();B.opt.d3(B.o);},
  // voor de test en de schermafdrukken
  _staat:()=>B&&{T:B.T,o:B.o}
@@ -497,6 +518,7 @@ document.addEventListener('pointermove',e=>{const d=DR;if(!d||!B||e.pointerId!==
  const m=d.mv;
  if(m.t==='o'&&T.pl[m.i])T.pl[m.i].s=v;
  else if(m.t==='g'&&T.arr[m.i])T.arr[m.i].to=v;
+ else if(m.t==='be'&&T.arr[m.i]){T.arr[m.i].to=v;delete T.arr[m.i].sp;}
  else if(m.t==='x'&&T.tx[m.i]){T.tx[m.i][0]=v[0];T.tx[m.i][1]=v[1];}
  else if(m.t==='b'){const o=bObj(T,m.i>0?m.i:0);if(o){o.b0=v;o.b0w=null;}}
  tekenVeld();},{passive:false});
@@ -516,7 +538,8 @@ function los(e){const d=DR;if(!d||e.pointerId!==d.id)return;DR=null;if(!B)return
   if(!ob.b0&&!ob.b0w){bewaarStap();const w=bij(0);if(w)ob.b0w=w;else ob.b0=v;klaarMet();teken();return;}
   const n=T.arr.some(a=>a.k==='bal'&&bOf(a)===bi&&a.n===stapNu())?maxBal(T,bi)+1:stapNu();if(n>MAXS){melding('Maximaal '+MAXS+' stappen');return;}B.stap=n;
   bewaarStap();const w=bij(n),a={k:'bal',n,to:w?posAt(T,w,n).slice():v};if(bi)a.bi=bi;if(w)a.sp=w;T.arr.push(a);if(d.greep)B.sel={t:'b',i:bi};klaarMet();teken();return;}
- if(!d.moved){const m=d.mv;if(m.t==='b')B.bi=m.i>0?m.i:0;B.sel=m.t==='g'?{t:'a',i:m.i}:{t:m.t,i:m.i};teken();if(m.t==='x'){const i=$('tk_in');if(i)i.focus();}return;}
+ if(!d.moved){const m=d.mv;if(m.t==='b')B.bi=m.i>0?m.i:0;B.sel=(m.t==='g'||m.t==='be')?{t:'a',i:m.i}:{t:m.t,i:m.i};teken();if(m.t==='x'){const i=$('tk_in');if(i)i.focus();}return;}
+ if(d.mv&&d.mv.t==='be'&&T.arr[d.mv.i]){const a=T.arr[d.mv.i];let best=null,bd=38;T.pl.forEach(p=>{if(isMat([p.n]))return;const q=posAt(T,p.n,a.n),dd=Math.hypot(q[0]-a.to[0],q[1]-a.to[1]);if(dd<bd){bd=dd;best=p.n;}});if(best){a.sp=best;a.to=posAt(T,best,a.n).slice();}}
  klaarMet();teken();}
 document.addEventListener('pointerup',los);document.addEventListener('pointercancel',los);
 })();
