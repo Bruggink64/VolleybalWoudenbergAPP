@@ -119,6 +119,7 @@ const maxStap=T=>T.arr.reduce((m,a)=>Math.max(m,a.n),0);
 function doorNa(T){if(!T.door)return null;const N=Math.max(1,maxStap(T));return T.dna&&T.dna<N?T.dna:N;}
 // wie draait er door, en in welke volgorde: eerst de zelf gekozen volgorde, dan de rest in de volgorde van neerzetten
 // (trainer, tegenstanders, materiaal en spelers die blijven staan doen niet mee). Speler i gaat naar de beginplek van speler i+1, de laatste naar die van de eerste.
+const buiten=v=>v[0]<104||v[0]>456||v[1]<34||v[1]>646;
 function draaiers(T){return T.pl.filter(p=>!isMat([p.n])&&p.k!==MENS.T.k&&p.k!==MENS.O.k).map(p=>p.n);}
 function keten(T){const ok=draaiers(T).filter(n=>!(T.nd||[]).includes(n)),vo=(T.vo||[]).filter(n=>ok.includes(n));return vo.concat(ok.filter(n=>!vo.includes(n)));}
 function naarOefening(T,o){
@@ -217,6 +218,7 @@ function open(host,o,opt){
 }
 function sluit(){B=null;}
 function hint(){
+ if(B.dk)return 'Tik op de spelers die moeten doordraaien of moeten blijven staan. Klaar? Tik op Klaar met kiezen.';
  if(B.vk)return 'Tik de spelers aan in de volgorde van doordraaien. Nummer 1 gaat naar de plek van 2, 2 naar 3, en de laatste naar de plek van 1. Klaar? Tik op Klaar.';
  if(B.play)return 'Zo speelt de animatie in de training. De nummers zijn de stappen; wat hetzelfde nummer heeft, gebeurt tegelijk.';
  const T=B.T,np=T.pl.filter(p=>!isMat([p.n])).length;
@@ -263,7 +265,8 @@ function svg(drawing){
    s+='<path d="M'+sx.toFixed(1)+' '+sy.toFixed(1)+' Q'+cx.toFixed(1)+' '+cy.toFixed(1)+' '+ex.toFixed(1)+' '+ey.toFixed(1)+'" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round" opacity=".85" marker-end="url(#tkmfff)" pointer-events="none"/>';});}
  // spelers op hun beginplek
  T.pl.forEach((p,i)=>{if(isMat([p.n]))return;const on=sel&&sel.t==='o'&&sel.i===i;
-  s+='<g data-k="o:'+i+'" style="cursor:grab">'+(on?'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="28" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 4"/>':'')+(B.mode==='loop'&&B.lw===p.n?'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="28" fill="none" stroke="#ffcc00" stroke-width="3" stroke-dasharray="5 4"/>':'')+S.tok(p.s[0],p.s[1],p.n,p.k,18,{fs:11})+'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="25" fill="transparent"/></g>';
+  const licht=toonK&&draaiers(T).includes(p.n)&&(T.nd||[]).includes(p.n);
+  s+='<g data-k="o:'+i+'" style="cursor:'+(B.dk?'pointer':'grab')+'"'+(licht?' opacity=".45"':'')+'>'+(on?'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="28" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 4"/>':'')+(B.mode==='loop'&&B.lw===p.n?'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="28" fill="none" stroke="#ffcc00" stroke-width="3" stroke-dasharray="5 4"/>':'')+S.tok(p.s[0],p.s[1],p.n,p.k,18,{fs:11})+'<circle cx="'+p.s[0]+'" cy="'+p.s[1]+'" r="25" fill="transparent"/></g>';
   // greep naast de gekozen speler: trek daaraan om hem te laten lopen (zonder eerst Loopt te kiezen)
   if(on&&B.mode==='zet'){const q=posAt(T,p.n,stapNu()-1),hx=Math.min(540,q[0]+30),hy=Math.max(20,q[1]-30);s+='<g data-k="h:'+i+'" style="cursor:crosshair"><circle cx="'+hx+'" cy="'+hy+'" r="15" fill="#ffcc00" stroke="#1d1d1b" stroke-width="2.5"/><path d="M'+(hx-6)+' '+(hy+6)+'L'+(hx+5)+' '+(hy-5)+'M'+(hx-1)+' '+(hy-6)+'L'+(hx+6)+' '+(hy-6)+'L'+(hx+6)+' '+(hy+1)+'" fill="none" stroke="#1d1d1b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+hx+'" cy="'+hy+'" r="24" fill="transparent"/></g>';}});
  kn.forEach(([a,n])=>{const x=a[0]-21,y=a[1]-21;s+='<g pointer-events="none"><circle cx="'+x+'" cy="'+y+'" r="10" fill="#fff" stroke="#1d1d1b" stroke-width="2"/><text x="'+x+'" y="'+(y+4.5)+'" text-anchor="middle" font-size="12" font-weight="900" fill="#1d1d1b">'+n+'</text></g>';});
@@ -294,6 +297,13 @@ function doorBalk(){if(!B.opt.door||!B.doorOpen||B.play)return '';const T=B.T,N=
  h+='<span class="note" style="flex-basis:100%;order:-1;font-size:12px;margin:-2px 0 4px">Na een ronde schuift elke speler één plek op: naar de beginplek van de volgende (de witte stippelpijlen met nummers). Wissel erin? Zet een speler buiten het veld neer: bij doordraaien komt hij erin en gaat een ander eruit. Kies na welke stap dat gebeurt, of Niet tonen.</span>';
  for(let i=1;i<=N;i++)h+=kn(i,'Na stap '+i,k===i);
  if(k)h+=B.vk?'<span class="note" style="flex-basis:100%;font-size:12px"><b>Tik de spelers aan in de volgorde van doordraaien</b> ('+B.vk.length+' van '+keten(T).length+'). Nummer 1 gaat naar de plek van 2, 2 naar 3, en de laatste naar de plek van 1.</span><button type="button" class="on" onclick="vvwTeken.volgordeKlaar()">Klaar</button>':'<button type="button" onclick="vvwTeken.volgorde()" title="Tik de spelers aan in de volgorde waarin ze doordraaien">Volgorde kiezen</button>';
+ if(k){const D=draaiers(T),nd=(T.nd||[]).filter(n=>D.includes(n)),bu=D.filter(n=>{const p=T.pl.find(x=>x.n===n);return p&&buiten(p.s);}),
+   alleBu=bu.length&&nd.length===D.length-bu.length&&bu.every(n=>!nd.includes(n));
+  h+='<div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:4px"><b style="margin-right:4px">Wie draait door?</b>'
+   +'<button type="button" class="'+(!nd.length&&!B.dk?'on':'')+'" onclick="vvwTeken.wie(\'alle\')">Iedereen</button>'
+   +(bu.length?'<button type="button" class="'+(alleBu&&!B.dk?'on':'')+'" onclick="vvwTeken.wie(\'buiten\')" title="Alleen de spelers die buiten het veld staan">Alleen buiten het veld</button>':'')
+   +'<button type="button" class="'+(B.dk?'on':'')+'" onclick="vvwTeken.wie(\'kies\')">'+(B.dk?'Klaar met kiezen':'Zelf kiezen')+'</button></div>';
+  if(B.dk)h+='<span class="note" style="flex-basis:100%;font-size:12px"><b>Tik op een speler</b> om hem te laten doordraaien of te laten staan. Wie blijft staan is lichter en heeft geen nummer.</span>';}
  if(k)h+='<span class="note" style="flex-basis:100%;font-size:12px">De trainer blijft altijd staan. Moet een speler ook blijven staan? Tik op die speler en kies Blijft staan.</span>';
  return h+'</div>';}
 function speelKnoppen(){return '<div class="tkp"><button type="button" onclick="vvwTeken.terug()"'+(B.hist.length&&!B.play?'':' disabled')+'>&#8630; Terug</button>'
@@ -374,8 +384,8 @@ const api={open,sluit,matSvg,txSvg,isMat,soortMat,route,vloeiend,gladVia,
   if(smal()){B.meer=false;B.sheet=false;}klaarMet();teken();if(window.innerWidth<860){const v2=$('tk_v');if(v2)v2.scrollIntoView({block:'nearest',behavior:'smooth'});}},
  meer(){if(!B)return;B.meer=!B.meer;tekenTools();},
  zetNeer(){if(!B)return;B.sheet=!B.sheet;B.sel=null;B.doorOpen=false;teken();},
- doorOpen(){if(!B)return;B.doorOpen=!B.doorOpen;B.vk=null;B.sheet=false;B.sel=null;teken();},
- door(k){if(!B)return;bewaarStap();const T=B.T;if(!k)B.vk=null;if(!k){T.door=false;T.dna=null;}else{T.door=true;T.dna=k;}klaarMet();teken();
+ doorOpen(){if(!B)return;B.doorOpen=!B.doorOpen;B.vk=null;B.dk=false;B.sheet=false;B.sel=null;teken();},
+ door(k){if(!B)return;bewaarStap();const T=B.T;if(!k){B.vk=null;B.dk=false;}if(!k){T.door=false;T.dna=null;}else{T.door=true;T.dna=k;}klaarMet();teken();
   melding(k?'Doordraaien na stap '+k:'Doordraaien wordt niet getoond');},
  kopie(){if(!B||!B.sel||B.sel.t!=='o')return;const T=B.T,p0=T.pl[B.sel.i];if(!p0)return;
   const G=groep(T,p0.n);if(T.pl.length+G.length>MAXP){melding('Maximaal '+MAXP+' spelers en materiaal');return;}
@@ -405,9 +415,13 @@ const api={open,sluit,matSvg,txSvg,isMat,soortMat,route,vloeiend,gladVia,
   B.sel=null;klaarMet();teken();melding(n?n+(n===1?' bal':' ballen')+' erbij: iedere speler heeft nu een bal':'Iedere speler heeft al een bal');},
  nd(){if(!B||!B.sel||B.sel.t!=='o')return;const T=B.T,p=T.pl[B.sel.i];if(!p)return;bewaarStap();T.nd=T.nd||[];const i=T.nd.indexOf(p.n);if(i>=0)T.nd.splice(i,1);else T.nd.push(p.n);klaarMet();teken();
   melding(i>=0?p.n+' draait door':p.n+' blijft staan bij het doordraaien');},
- volgorde(){if(!B)return;B.vk=[];B.sel=null;B.mode='zet';B.doorOpen=true;teken();},
+ volgorde(){if(!B)return;B.dk=false;B.vk=[];B.sel=null;B.mode='zet';B.doorOpen=true;teken();},
  volgordeKlaar(){if(!B||!B.vk)return;const T=B.T,v=B.vk;B.vk=null;if(v.length>1){bewaarStap();T.vo=v.slice();klaarMet();melding('Volgorde van doordraaien bewaard');}teken();},
  // stappen kopiëren en herhalen: dezelfde pijlen nog een keer, achteraan. Stond doordraaien na de laatste stap, dan blijft dat zo.
+ wie(m){if(!B)return;const T=B.T,D=draaiers(T);B.vk=null;if(m==='kies'){B.dk=!B.dk;B.sel=null;B.mode='zet';teken();return;}
+  bewaarStap();B.dk=false;if(m==='alle')T.nd=(T.nd||[]).filter(n=>!D.includes(n));
+  else if(m==='buiten')T.nd=D.filter(n=>{const p=T.pl.find(x=>x.n===n);return p&&!buiten(p.s);});
+  klaarMet();teken();melding(m==='alle'?'Iedereen draait door':'Alleen de spelers buiten het veld draaien door');},
  kopieerStap(){if(!B)return;const T=B.T,N=stapNu(),A=T.arr.filter(a=>a.n===N),M=maxStap(T);if(!A.length){melding('In stap '+N+' gebeurt nog niets');return;}
   if(M+1>MAXS){melding('Maximaal '+MAXS+' stappen');return;}bewaarStap();A.forEach(a=>T.arr.push(Object.assign(JSON.parse(JSON.stringify(a)),{n:M+1})));
   if(T.door&&T.dna===M)T.dna=M+1;B.stap=M+1;B.sel=null;klaarMet();teken();melding('Stap '+N+' herhaald als stap '+(M+1));},
@@ -430,9 +444,9 @@ const api={open,sluit,matSvg,txSvg,isMat,soortMat,route,vloeiend,gladVia,
   else if(s.t==='b'){const bi=s.i||0,L=[{b0:T.b0,b0w:T.b0w}].concat(T.xb||[]);L.splice(bi,1);
    T.arr=T.arr.filter(a=>!(a.k==='bal'&&bOf(a)===bi));T.arr.forEach(a=>{if(a.k==='bal'&&bOf(a)>bi){a.bi=bOf(a)-1;if(!a.bi)delete a.bi;}});
    const e=L.shift()||{b0:null,b0w:null};T.b0=e.b0;T.b0w=e.b0w;T.xb=L;B.bi=0;}
-  B.sel=null;klaarMet();teken();},
+  B.sel=null;B.stap=Math.max(1,Math.min(stapNu(),maxStap(T)+1));klaarMet();teken();},
  tekst(v){if(!B||!B.sel||B.sel.t!=='x')return;const x=B.T.tx[B.sel.i];if(!x)return;x[2]=String(v).slice(0,40);klaarMet();tekenVeld();},
- terug(){if(!B||!B.hist.length)return;const h=JSON.parse(B.hist.pop());Object.assign(B.T,h);B.sel=null;klaarMet();teken();},
+ terug(){if(!B||!B.hist.length)return;const h=JSON.parse(B.hist.pop());Object.assign(B.T,h);B.sel=null;B.stap=Math.max(1,Math.min(stapNu(),maxStap(B.T)+1));klaarMet();teken();},
  speel(){if(!B)return;B.play=!B.play;B.sel=null;klaarMet();teken();},
  d3(){if(!B||!B.opt.d3)return;klaarMet();B.opt.d3(B.o);},
  // voor de test en de schermafdrukken
@@ -449,6 +463,7 @@ document.addEventListener('pointerdown',e=>{
  if(!B||B.play||!e.target.closest||!e.target.closest('#tk_svg'))return;if(e.pointerType==='mouse'&&e.button!==0)return;
  const T=B.T,d=doel(e),v=pt(e);e.preventDefault();
  // volgorde van doordraaien kiezen: tik de spelers aan
+ if(B.dk){const p=d&&d.t==='o'&&T.pl[d.i];if(p&&draaiers(T).includes(p.n)){bewaarStap();T.nd=T.nd||[];const i=T.nd.indexOf(p.n);if(i>=0)T.nd.splice(i,1);else T.nd.push(p.n);klaarMet();teken();melding(i>=0?p.n+' draait door':p.n+' blijft staan');}return;}
  if(B.vk){const p=d&&d.t==='o'&&T.pl[d.i];if(p&&keten(T).includes(p.n)&&!B.vk.includes(p.n)){B.vk.push(p.n);if(B.vk.length>=keten(T).length)api.volgordeKlaar();else teken();}return;}
  if(d&&d.t==='j'){B.bi=d.i>0?d.i:0;DR={bal:true,id:e.pointerId,v,greep:true};return;}
  if(d&&d.t==='h'&&T.pl[d.i]){const w=T.pl[d.i].n,k=stapNu()-1;B.lw=w;DR={loop:true,w,k,n:k+1,id:e.pointerId,v:posAt(T,w,k),cur:v,pad:[posAt(T,w,k)],hp:v};return;}
