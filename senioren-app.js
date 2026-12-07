@@ -129,9 +129,9 @@ const ZONES=[[4,165,412],[3,280,412],[2,395,412],[5,165,560],[6,280,560],[1,395,
 // Balbaan: witte stippellijn met boog en pijlpunt per balbeweging, met het stapnummer erop.
 // De baan van de stap die nu speelt is fel, de andere zijn gedimd (zo zie je in één oogopslag waar de bal nu heen gaat).
 // Spelers lopen met een doorgetrokken lijn in hun eigen kleur (zie anim), zodat bal en looproute niet door elkaar lopen.
-const STW=[0,.15,.3,.45,.6,.82];
-function hiAnim(n,lo,hi){const a=STW[n-1],b=STW[n];if(b==null)return '';
- return '<animate attributeName="opacity" calcMode="discrete" values="'+(a?lo+';'+hi+';'+lo:hi+';'+lo)+'" keyTimes="'+(a?'0;'+a+';'+b:'0;'+b)+'" dur="9s" repeatCount="indefinite"/>';}
+const STW=[0,.15,.3,.45,.6,.82];let TTNU=null; // tijdlijn van de animatie die nu getekend wordt (zie anim)
+function hiAnim(n,lo,hi){const W=TTNU?TTNU.stb:STW,a=W[n-1],b=W[n];if(b==null)return '';
+ return '<animate attributeName="opacity" calcMode="discrete" values="'+(a?lo+';'+hi+';'+lo:hi+';'+lo)+'" keyTimes="'+(a?'0;'+a+';'+b:'0;'+b)+'" dur="'+(TTNU?TTNU.D:9)+'s" repeatCount="indefinite"/>';}
 function balBaan(d,b){
  const segs=b.slice(1).map((v,i)=>[b[i],v,i+1]).filter(([a,c])=>Math.hypot(c[0]-a[0],c[1]-a[1])>8);
  if(!segs.length)return '';
@@ -147,9 +147,9 @@ function balBaan(d,b){
  return o+'</g>';
 }
 // Aanraking: een ring die even opflitst op de plek waar de bal aankomt (bij de speler die hem raakt of waar hij landt)
-function raakFlits(b){const six=b.length===6,T=six?[0,.15,.3,.45,.6,.82]:[0,.15,.3,.45,.6];let o='';
+function raakFlits(b){const six=b.length>=6,T=six?(TTNU?TTNU.stb:[0,.15,.3,.45,.6,.82]):[0,.15,.3,.45,.6],DUR=TTNU?TTNU.D:9;let o='';
  for(let i=1;i<b.length&&i<T.length;i++){const a=b[i-1],c=b[i];if(Math.hypot(c[0]-a[0],c[1]-a[1])<=8)continue;const t=T[i],t1=Math.min(.999,t+.07);
-  o+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r="12" fill="none" stroke="#fff" stroke-width="3" opacity="0"><animate attributeName="opacity" values="0;0;.95;0;0" keyTimes="0;'+(t-.001).toFixed(3)+';'+t.toFixed(3)+';'+t1.toFixed(3)+';1" dur="9s" repeatCount="indefinite"/><animate attributeName="r" values="12;12;12;30;30" keyTimes="0;'+(t-.001).toFixed(3)+';'+t.toFixed(3)+';'+t1.toFixed(3)+';1" dur="9s" repeatCount="indefinite"/></circle>';}
+  o+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r="12" fill="none" stroke="#fff" stroke-width="3" opacity="0"><animate attributeName="opacity" values="0;0;.95;0;0" keyTimes="0;'+(t-.001).toFixed(3)+';'+t.toFixed(3)+';'+t1.toFixed(3)+';1" dur="'+DUR+'s" repeatCount="indefinite"/><animate attributeName="r" values="12;12;12;30;30" keyTimes="0;'+(t-.001).toFixed(3)+';'+t.toFixed(3)+';'+t1.toFixed(3)+';1" dur="'+DUR+'s" repeatCount="indefinite"/></circle>';}
  return o;}
 // tekening per soort materiaal (veld 560x680)
 function objSvg(k,x,y){
@@ -170,26 +170,33 @@ function objSvg(k,x,y){
 }
 // Tijdlijn: standaard 9 s met 5 stappen. Een eigen oefening met minder stappen (d.ns = laatste tijdslot waarin iets gebeurt)
 // krijgt een kortere tijdlijn, zodat je niet hoeft te wachten op lege stappen.
-function tijden(d){const K=[0,.15,.3,.45,.6,.82,.96,1],N=d&&d.ns;
- if(!(N>=1&&N<5))return {kt:K,kb:[0,.15,.3,.45,.6,.7,.96,1],D:9,stb:[0,.15,.3,.45,.6,.82]};
- const H=.16,T=K[N]+H+.04,r=x=>Math.round(x*1e4)/1e4,kt=K.map((x,i)=>r(i<=N?x/T:i<7?(K[N]+H*(i-N)/(6-N))/T:1));
- return {kt,kb:kt,D:r(9*T),stb:kt.slice(0,6)};}
+// Een eigen oefening kan ook meer dan 5 stappen hebben (tekenbord, tot 12): dan heeft elke speler L = stappen + 2 plekken.
+const lenP=d=>Math.max(7,...((d&&d.p)||[]).map(p=>Array.isArray(p[2])?p[2].length:0));
+function tijden(d){const K=[0,.15,.3,.45,.6,.82,.96,1],L=lenP(d),NF=L-2,N=d&&d.ns>=1&&d.ns<NF?d.ns:NF;
+ if(L===7&&N===5)return {kt:K,kb:[0,.15,.3,.45,.6,.7,.96,1],D:9,stb:[0,.15,.3,.45,.6,.82],L};
+ // elke stap 1,35 s, daarna 1,4 s stil en in 0,36 s terug naar het begin
+ const u=1.35,H=1.4,R=.36,D=N*u+H+R,r=x=>Math.round(x*1e4)/1e4,kt=[];
+ for(let i=0;i<=L;i++)kt.push(r(i<=N?i*u/D:i<L?(N*u+H*(i-N)/(L-1-N))/D:1));
+ return {kt,kb:kt,D:r(D),stb:kt.slice(0,L-1),L};}
 window.senTijd=tijden;
 // Bewegende animatie op een groot veld (viewBox 560x680, net op y=340)
 function anim(d){
- const TT=tijden(d),D=TT.D,kt=TT.kt.join(';'),kb=TT.kb.join(';');
+ const TT=tijden(d),D=TT.D,kt=TT.kt.join(';'),kb=TT.kb.join(';'),LP=TT.L,IX=[...Array(LP+1).keys()];TTNU=TT;
  let o='<svg viewBox="0 0 560 680" role="img" aria-label="Animatie: '+esc(d.t)+'" class="senv"'+(TT.D!==9?' data-tm=\''+JSON.stringify({b:TT.stb,d:TT.D})+'\'':'')+'>'
   +S2D.court560({zones:ZONES})+'<text x="122" y="62" fill="#fff" fill-opacity=".7" font-size="14" font-weight="700">overkant</text><text x="122" y="628" fill="#fff" fill-opacity=".7" font-size="14" font-weight="700">eigen veld</text>';
  const v=verdeling(d),ord=doorOrder(d),start=nm=>{const p=d.p.find(x=>x[0]===nm);return p?p[2][0]:null;};
- const gap=Math.min(34,240/Math.max(1,v.rij-1)),ry=i=>420+i*gap,RX=55;
+ // rij: links naast het veld. Staat de eerste doordraaier zelf buiten het veld (een wissel die de trainer heeft neergezet)? Dan sluit de rij achter hem aan.
+ const s0=ord.length?start(ord[0]):null,buiten=!!(s0&&(s0[0]<104||s0[0]>456||s0[1]<34||s0[1]>646));
+ let gap=Math.min(34,240/Math.max(1,v.rij-1)),ry=i=>420+i*gap,RX=55;
+ if(buiten&&v.rij){const neer=665-s0[1],op=s0[1]-15,dir=neer>=op?1:-1;gap=Math.min(34,(dir>0?neer:op)/v.rij);RX=Math.max(18,Math.min(542,s0[0]));ry=i=>s0[1]+dir*(i+1)*gap;}
  // waar gaat elke speler heen bij het doordraaien?
  const dest={};ord.forEach((nm,i)=>{if(i<ord.length-1)dest[nm]=start(ord[i+1]);else dest[nm]=v.rij?[RX,ry(v.rij-1)]:start(ord[0]);});
  // doordraaien: standaard na stap 5 (tijdslot 6); bij een eigen oefening uit het tekenbord kan de trainer kiezen na welke stap (d.dna)
- const ds=d.dna>=1&&d.dna<=5?d.dna+1:6,op=[0,1,2,3,4,5,6,7].map(i=>i===ds-1||i===ds?1:0).join(';');
+ const ds=d.dna>=1&&d.dna<=LP-2?d.dna+1:LP-1,op=IX.map(i=>i===ds-1||i===ds?1:0).join(';');
  // pijlen en tekst tijdens het doordraaien
  if(ord.length>1||(ord.length&&v.rij)){
   o+='<defs><marker id="ah'+d.id+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#fff"/></marker></defs><g opacity="0"><animate attributeName="opacity" values="'+op+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>';
-  ord.forEach(nm=>{const p=d.p.find(x=>x[0]===nm);if(!p||!dest[nm])return;const a=p[2].length===7?p[2][ds-1]:p[2][3],b=dest[nm];if(Math.hypot(b[0]-a[0],b[1]-a[1])<8)return;
+  ord.forEach(nm=>{const p=d.p.find(x=>x[0]===nm);if(!p||!dest[nm])return;const a=p[2].length>=7?p[2][ds-1]:p[2][3],b=dest[nm];if(Math.hypot(b[0]-a[0],b[1]-a[1])<8)return;
    const mx=(a[0]+b[0])/2+(b[1]-a[1])*.18,my=(a[1]+b[1])/2-(b[0]-a[0])*.18;
    o+='<path d="M'+a[0]+' '+a[1]+' Q'+mx+' '+my+' '+b[0]+' '+b[1]+'" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ah'+d.id+')"/>';});
   if(v.rij&&start(ord[0])){const b=start(ord[0]);o+='<path d="M'+RX+' '+ry(0)+' Q'+((RX+b[0])/2)+' '+(Math.min(ry(0),b[1])-40)+' '+b[0]+' '+b[1]+'" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ah'+d.id+')"/>';}
@@ -197,9 +204,9 @@ function anim(d){
  }
  // spelers in de rij: links naast het veld; bij doordraaien schuift de voorste het veld in en de rest op
  for(let i=0;i<v.rij;i++){const y=ry(i),to=i===0&&ord.length&&start(ord[0])?start(ord[0]):[RX,ry(i-1)];
-  const dr=i=>i>=ds-1&&i<=6,xs=[0,1,2,3,4,5,6,7].map(i=>dr(i)?to[0]:RX).join(';'),ys=[0,1,2,3,4,5,6,7].map(i=>dr(i)?to[1]:y).join(';');
+  const dr=i=>i>=ds-1&&i<=LP-1,xs=IX.map(i=>dr(i)?to[0]:RX).join(';'),ys=IX.map(i=>dr(i)?to[1]:y).join(';');
   o+='<circle cx="'+RX+'" cy="'+y+'" r="13" fill="#14171f" stroke="#ffd100" stroke-opacity=".7" stroke-width="2.5">'+(ord.length?'<animate attributeName="cx" values="'+xs+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+ys+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>':'')+'</circle>';}
- if(v.rij)o+='<text x="55" y="404" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" fill-opacity=".85">rij</text>';
+ if(v.rij&&!buiten)o+='<text x="55" y="404" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" fill-opacity=".85">rij</text>';
  // label 'N× groep' alleen als de tekening minder spelers toont dan er meedoen
  const getekend=d.p.filter(p=>p[1]!=='#2dd4bf'&&!objOf(d,p)).length;
  if(!d.geenTek&&v.groepen>(d.baan?4:1)&&getekend<v.in)o+='<text x="505" y="404" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">'+v.groepen+'×</text><text x="505" y="422" text-anchor="middle" font-size="11" fill="#fff" fill-opacity=".85">groep</text>';
@@ -211,16 +218,16 @@ function anim(d){
   const c=S2D.bright(p[1]),id='lm'+d.id+String(c).replace('#','');
   if(!lk[id]){lk[id]=1;o+='<defs><marker id="'+id+'" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0L10,5L0,10z" fill="'+c+'"/></marker></defs>';}
   // laatste punt iets inkorten zodat de pijlpunt naast de speler valt en niet eronder
-  const lr=d.lr&&d.lr[p[0]],qq=lr&&q.length===7?q.reduce((A,v,i)=>A.concat(i&&Array.isArray(lr[i])&&window.vvwTeken?window.vvwTeken.gladVia(q[i-1],lr[i],v):[],[v]),[]):q;
+  const lr=d.lr&&d.lr[p[0]],qq=lr&&q.length>=7?q.reduce((A,v,i)=>A.concat(i&&Array.isArray(lr[i])&&window.vvwTeken?window.vvwTeken.gladVia(q[i-1],lr[i],v):[],[v]),[]):q;
   const pts=qq.filter((v,i)=>!i||Math.hypot(v[0]-qq[i-1][0],v[1]-qq[i-1][1])>2),z=pts[pts.length-1],y=pts[pts.length-2],L=Math.hypot(z[0]-y[0],z[1]-y[1])||1,k=Math.min(L*.5,15)/L;
   const end=[z[0]-(z[0]-y[0])*k,z[1]-(z[1]-y[1])*k];
   o+='<polyline points="'+pts.slice(0,-1).concat([end]).map(v=>v.map(n=>+(+n).toFixed(1)).join(',')).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity=".75" marker-end="url(#'+id+')"/>';});
  if(d.tx&&window.vvwTeken)o+=window.vvwTeken.txSvg(d.tx); // tekst op het veld (tekenbord, teken.js)
  const b=d.bal;o+=balBaan(d,b);
  const rm=rolMap(d);
- d.p.filter(p=>!isObj(p)).forEach(p=>{const q=p[2],to=dest[p[0]]||q[0],vs0=q.length===7?[...q,q[6]]:[...q,q[3],to,to,q[0]];
+ d.p.filter(p=>!isObj(p)).forEach(p=>{const q=p[2],to=dest[p[0]]||q[0],vs0=q.length>=7?[...q,q[q.length-1]]:[...q,q[3],to,to,q[0]];
   // zelf getrokken route (tekenbord, d.lr): extra tussenpunten met eigen tijden
-  const R=d.lr&&d.lr[p[0]]&&q.length===7&&window.vvwTeken?window.vvwTeken.route(vs0,kt.split(';').map(Number),d.lr[p[0]]):null,vs=R?R.v:vs0,ktp=R?R.t.map(x=>+x.toFixed(4)).join(';'):kt,vx=vs.map(v=>v[0]).join(';'),vy=vs.map(v=>v[1]).join(';');
+  const R=d.lr&&d.lr[p[0]]&&q.length>=7&&window.vvwTeken?window.vvwTeken.route(vs0,kt.split(';').map(Number),d.lr[p[0]]):null,vs=R?R.v:vs0,ktp=R?R.t.map(x=>+x.toFixed(4)).join(';'):kt,vx=vs.map(v=>v[0]).join(';'),vy=vs.map(v=>v[1]).join(';');
   const ty=S2D.tdy(p[0],17,11),an=(n,v)=>'<animate attributeName="'+n+'" values="'+v+'" keyTimes="'+ktp+'" dur="'+D+'s" repeatCount="indefinite"/>';
   o+='<g>'+S2D.tok(q[0][0],q[0][1],p[0],p[1],17,{fs:11,a:an('cx',vx)+an('cy',vy),ta:an('x',vx)+an('y',vs.map(v=>v[1]+ty).join(';'))})
    +(rm[p[0]]?'<text font-size="18" font-weight="900" text-anchor="middle" fill="#fff" stroke="#1d1d1b" stroke-width="6" stroke-linejoin="round" paint-order="stroke" x="'+q[0][0]+'" y="'+(q[0][1]+40)+'"><animate attributeName="x" values="'+vx+'" keyTimes="'+ktp+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="y" values="'+vs.map(v=>v[1]+40).join(';')+'" keyTimes="'+ktp+'" dur="'+D+'s" repeatCount="indefinite"/>'+rm[p[0]]+'</text>':'')+'</g>';});
@@ -229,8 +236,8 @@ function anim(d){
  const still=b.every(x=>x[0]===b[0][0]&&x[1]===b[0][1]);
  // bal die niet beweegt (bijv. de trainer houdt hem vast terwijl anderen met extra ballen werken): stil tekenen bij die plek
  if(still){if(b.length&&d.eb&&d.eb.length)o+='<circle r="9" fill="#ffd60a" stroke="#1f5fd1" stroke-width="2.5" transform="translate(11 -11)" cx="'+b[0][0]+'" cy="'+b[0][1]+'"/>';return o+'</svg>';}
- const bs=b.length===6?[...b,b[5],b[5]]:[...b,b[4],b[4],b[0]];
- o+=raakFlits(b)+'<circle r="9" fill="#ffd60a" stroke="#1f5fd1" stroke-width="2.5" transform="translate(11 -11)" cx="'+b[0][0]+'" cy="'+b[0][1]+'"><animate attributeName="cx" values="'+bs.map(v=>v[0]).join(';')+'" keyTimes="'+(b.length===6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+bs.map(v=>v[1]).join(';')+'" keyTimes="'+(b.length===6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/></circle>';
+ const bs=b.length>=6?[...b,b[b.length-1],b[b.length-1]]:[...b,b[4],b[4],b[0]];
+ o+=raakFlits(b)+'<circle r="9" fill="#ffd60a" stroke="#1f5fd1" stroke-width="2.5" transform="translate(11 -11)" cx="'+b[0][0]+'" cy="'+b[0][1]+'"><animate attributeName="cx" values="'+bs.map(v=>v[0]).join(';')+'" keyTimes="'+(b.length>=6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+bs.map(v=>v[1]).join(';')+'" keyTimes="'+(b.length>=6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/></circle>';
  if(d.baan){const G=Math.min(4,Math.max(1,v.groepen)),grp=o.slice(i0);o=o.slice(0,i0);
   for(let g=0;g<G;g++){o+='<g transform="translate('+((g-(G-1)/2)*85)+',0)">'+grp+'</g>';if(g<G-1)o+='<line x1="'+(280+(g-(G-1)/2)*85+42.5)+'" y1="40" x2="'+(280+(g-(G-1)/2)*85+42.5)+'" y2="640" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 7"/>';}}
  return o+'</svg>';
@@ -462,7 +469,7 @@ const STB=[0,.15,.3,.45,.6,.82],STD=9,STS=new WeakMap();
 // eigen tijdlijn van een animatie (data-tm, zie tijden()) of de standaard
 const tmOf=sv=>{if(!sv)return {b:STB,d:STD};if(!sv._tm){let t=null;try{t=JSON.parse(sv.getAttribute('data-tm')||'null');}catch(e){}sv._tm=t&&Array.isArray(t.b)&&t.d>0?t:{b:STB,d:STD};}return sv._tm;},SB=(sv,i)=>tmOf(sv).b[i]*tmOf(sv).d;
 function stpLabels(d){const v=verdeling(d),o=doorOrder(d),l=d.stappen.slice(0,4).map(String),h=l.map((x,i)=>i);
- if(d.bal.length===6){l.push(d.stappen[d.stappen.length-1]);h.push(h.length-1);}
+ if(d.bal.length>=6){l.push(d.stappen[d.stappen.length-1]);h.push(h.length-1);}
  else if(o.length>1||(o.length&&v.rij)){l.push('Doordraaien: iedereen schuift een plek door.');h.push(-1);}
  return {l,h};}
 function stpWrap(d,svg){const {l,h}=stpLabels(d);

@@ -52,9 +52,12 @@ const pion=(x,y)=>'<path d="M'+(x-10)+' '+(y+9)+'L'+x+' '+(y-13)+'L'+(x+10)+' '+
 const pad5=b=>{b=(b||[]).slice(0,5);if(!b.length)return [];while(b.length<5)b.push(b[b.length-1]);return b;};
 // animatie (zelfde tijden als Jeugd & Senioren: stappen op 0, .15, .3, .45 en .6 van 9 seconden)
 function animSvg(o,mini){
- const S=K();if(!S)return '';const D=9,an=(n,v,kt)=>'<animate attributeName="'+n+'" values="'+v+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>';
+ const S=K();if(!S)return '';
+ // langere oefening (meer dan 5 stappen): zelfde tijdlijn als Jeugd & Senioren (senioren-app.js tijden())
+ const LT=Math.max(7,...(o.p||[]).map(p=>Array.isArray(p[2])?p[2].length:0)),TL=LT>7&&window.senTijd?window.senTijd({p:o.p}):null;
+ const D=TL?TL.D:9,an=(n,v,kt)=>'<animate attributeName="'+n+'" values="'+v+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>';
  // 4 posities (oud): heen en terug; 7 posities (tekenbord): stap 1 t/m 5 en dan stil tot het opnieuw begint
- const KT='0;0.15;0.3;0.45;0.6;0.82;0.96;1',KB='0;0.15;0.3;0.45;0.6;0.7;0.96;1';
+ const KT=TL?TL.kt.join(';'):'0;0.15;0.3;0.45;0.6;0.82;0.96;1',KB='0;0.15;0.3;0.45;0.6;0.7;0.96;1';
  let s='<svg viewBox="0 0 560 680" class="eigv" role="img" aria-label="Animatie: '+esc(o.t)+'">'+veld(mini);
  const mk='em'+Math.random().toString(36).slice(2,7);
  s+='<defs><marker id="'+mk+'" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#fff"/></marker></defs>';
@@ -63,14 +66,14 @@ function animSvg(o,mini){
  const sp=(o.p||[]).filter(p=>!isMat(p));
  sp.forEach(p=>{const lr=o.lr&&o.lr[p[0]],q0=lr&&p[2].length>=7?p[2].reduce((A,v,i)=>A.concat(i&&Array.isArray(lr[i])&&TK?TK.gladVia(p[2][i-1],lr[i],v):[],[v]),[]):p[2],q=q0.filter((v,i,a)=>!i||Math.hypot(v[0]-a[i-1][0],v[1]-a[i-1][1])>=4);if(q.length<2||Math.hypot(q[q.length-1][0]-q[0][0],q[q.length-1][1]-q[0][1])<8&&q.length<3)return;
   s+='<polyline points="'+q.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="'+S.bright(p[1])+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity=".7" marker-end="url(#'+mk+')"/>';});
- const six=(o.bal||[]).length===6,b=six?o.bal.slice():pad5(o.bal);
+ const six=(o.bal||[]).length>=6,b=six?o.bal.slice():pad5(o.bal);
  for(let k=1;k<b.length;k++){const a=b[k-1],c=b[k];if(Math.hypot(c[0]-a[0],c[1]-a[1])<6)continue;
   const mx=(a[0]+c[0])/2,my=(a[1]+c[1])/2-Math.min(40,Math.hypot(c[0]-a[0],c[1]-a[1])*.18);
   s+='<path d="M'+a[0]+' '+a[1]+' Q'+mx+' '+my+' '+c[0]+' '+c[1]+'" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 6" opacity=".75" marker-end="url(#'+mk+')"/><text x="'+mx+'" y="'+(my-6)+'" text-anchor="middle" font-size="15" font-weight="900" fill="#ffd60a" stroke="#1d1d1b" stroke-width="4" paint-order="stroke">'+k+'</text>';}
  if(TK&&o.tx)s+=TK.txSvg(o.tx);
- sp.forEach(p=>{const q=p[2],vs0=q.length>=7?[...q.slice(0,7),q[6]]:[q[0],q[1],q[2],q[3],q[3],q[3],q[0],q[0]],R=o.lr&&o.lr[p[0]]&&q.length>=7&&TK?TK.route(vs0,KT.split(';').map(Number),o.lr[p[0]]):null,vs=R?R.v:vs0,kp=R?R.t.map(x=>+x.toFixed(4)).join(';'):KT,vx=vs.map(v=>v[0]).join(';'),vy=vs.map(v=>v[1]).join(';'),ty=S.tdy(p[0],17,11);
+ sp.forEach(p=>{const q=p[2],vs0=q.length>=7?[...q,q[q.length-1]]:[q[0],q[1],q[2],q[3],q[3],q[3],q[0],q[0]],R=o.lr&&o.lr[p[0]]&&q.length>=7&&TK?TK.route(vs0,KT.split(';').map(Number),o.lr[p[0]]):null,vs=R?R.v:vs0,kp=R?R.t.map(x=>+x.toFixed(4)).join(';'):KT,vx=vs.map(v=>v[0]).join(';'),vy=vs.map(v=>v[1]).join(';'),ty=S.tdy(p[0],17,11);
   s+='<g>'+S.tok(q[0][0],q[0][1],p[0],p[1],17,{fs:11,a:an('cx',vx,kp)+an('cy',vy,kp),ta:an('x',vx,kp)+an('y',vs.map(v=>v[1]+ty).join(';'),kp)})+'</g>';});
- if(b.length&&!b.every(v=>v[0]===b[0][0]&&v[1]===b[0][1])){const bs=six?[...b,b[5],b[5]]:[...b,b[4],b[0],b[0]];
+ if(b.length&&!b.every(v=>v[0]===b[0][0]&&v[1]===b[0][1])){const bs=six?[...b,b[b.length-1],b[b.length-1]]:[...b,b[4],b[0],b[0]];
   s+=S.ball(b[0][0],b[0][1],9,an('cx',bs.map(v=>v[0]).join(';'),six?KT:KB)+an('cy',bs.map(v=>v[1]).join(';'),six?KT:KB));}
  else if(b.length)s+=S.ball(b[0][0]+12,b[0][1]-12,9);
  // extra ballen uit het tekenbord (o.eb): 7 plekken op de spelertijden
@@ -84,15 +87,17 @@ window.eigenSvg=(o,mini)=>animSvg(o,mini);
 function eigenAa(o){const a=o.aandacht||[];if(!o.van||!a.length)return a;const d=(window.SEN||[]).find(x=>x.id===o.van&&!x.eigen&&!x.club),x=(window.VWX||{})[o.van];
  const org=new Set(((d&&d.aandacht)||(x&&x.a)||[]).map(v=>Array.isArray(v)?v.join(': '):String(v)));return a.filter(v=>!org.has(v));}
 function senObj(o){const p=o.p||[],geenTek=!p.some(q=>!isMat(q)),need=Math.max(1,p.filter(q=>!isTrainer(q)&&!isMat(q)).length);
- let bal=(o.bal||[]).length===6?o.bal.map(v=>v.slice()):pad5(o.bal);if(!bal.length){const f=p.find(q=>!isMat(q));const v=f?f[2][0]:[280,500];bal=[v,v,v,v,v];}
+ let bal=(o.bal||[]).length>=6?o.bal.map(v=>v.slice()):pad5(o.bal);if(!bal.length){const f=p.find(q=>!isMat(q));const v=f?f[2][0]:[280,500];bal=[v,v,v,v,v];}
  return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],th:Array.isArray(o.th)?o.th.slice():[],min:o.min,opzet:o.opzet||'',doel:'',stappen:o.stappen||[],aandacht:eigenAa(o),variatie:'',geenTek,
-  p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,tx:Array.isArray(o.tx)?o.tx.map(v=>v.slice()):undefined,eb:Array.isArray(o.eb)&&o.eb.length?o.eb.map(t=>t.map(v=>v.slice())):undefined,lr:o.lr&&typeof o.lr==='object'?JSON.parse(JSON.stringify(o.lr)):undefined,dna:o.door&&o.dna>=1&&o.dna<=5?o.dna:undefined,door:o.door&&Array.isArray(o.nd)&&o.nd.length?p.filter(q=>!isTrainer(q)&&!isMat(q)&&q[1]!=='#f87171'&&!o.nd.includes(q[0])).map(q=>q[0]):undefined,eigen:!o.club,club:!!o.club,door_naam:o.door_naam||'',vast:!o.door,ns:laatsteSlot(o,bal)};}
+  p:p.map(q=>[q[0],q[1],q[2].map(v=>v.slice())]),bal,need,tx:Array.isArray(o.tx)?o.tx.map(v=>v.slice()):undefined,eb:Array.isArray(o.eb)&&o.eb.length?o.eb.map(t=>t.map(v=>v.slice())):undefined,lr:o.lr&&typeof o.lr==='object'?JSON.parse(JSON.stringify(o.lr)):undefined,dna:o.door&&o.dna>=1&&o.dna<=30?o.dna:undefined,door:o.door&&((Array.isArray(o.nd)&&o.nd.length)||(Array.isArray(o.vo)&&o.vo.length>1))?doorKeten(o):undefined,eigen:!o.club,club:!!o.club,door_naam:o.door_naam||'',vast:!o.door,ns:laatsteSlot(o,bal)};}
+// volgorde van doordraaien: zelf gekozen (o.vo) eerst, dan de rest; zonder trainer, tegenstanders, materiaal en wie blijft staan (o.nd)
+function doorKeten(o){const nd=Array.isArray(o.nd)?o.nd:[],ok=(o.p||[]).filter(q=>!isTrainer(q)&&!isMat(q)&&q[1]!=='#f87171'&&!nd.includes(q[0])).map(q=>q[0]),vo=(Array.isArray(o.vo)?o.vo:[]).filter(n=>ok.includes(n));return vo.concat(ok.filter(n=>!vo.includes(n)));}
 // laatste tijdslot waarin er iets gebeurt (spelers, bal, extra ballen, doordraaien): dan wordt de animatie korter (senioren-app.js tijden())
-function laatsteSlot(o,bal){const p=(o.p||[]).filter(q=>q[2]&&q[2].length===7);if(!p.length||(bal||[]).length!==6&&(o.bal||[]).length>1)return undefined;
+function laatsteSlot(o,bal){const p=(o.p||[]).filter(q=>q[2]&&q[2].length>=7);if(!p.length||(bal||[]).length<6&&(o.bal||[]).length>1)return undefined;const L=Math.max(...p.map(q=>q[2].length)),NF=L-2;
  const ver=(a,b)=>a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])>2;let N=0;
- for(let t=1;t<=5;t++){if(p.some(q=>ver(q[2][t],q[2][t-1]))||ver(bal[t],bal[t-1])||(o.eb||[]).some(e=>ver(e[t],e[t-1])))N=t;}
- if(o.door&&o.dna>=1&&o.dna<=4)N=Math.max(N,o.dna+1);else if(o.door)N=5;
- return N>=1&&N<5?N:undefined;}
+ for(let t=1;t<=NF;t++){if(p.some(q=>ver(q[2][t],q[2][t-1]))||ver(bal[t],bal[t-1])||(o.eb||[]).some(e=>ver(e[t],e[t-1])))N=t;}
+ if(o.door&&o.dna>=1&&o.dna<NF)N=Math.max(N,o.dna+1);else if(o.door)N=NF;
+ return N>=1&&N<NF?N:undefined;}
 // clubbibliotheek: door de beheerder goedgekeurde oefeningen van andere trainers (id c + 5 tekens), kopie in localStorage 'vvw.club'
 const CKEY='vvw.club';
 const getClub=()=>{try{const v=JSON.parse(localStorage.getItem(CKEY)||'[]');return Array.isArray(v)?v.filter(o=>o&&/^c[0-9a-z]{5}$/.test(o.id)):[];}catch(e){return [];}};
@@ -352,16 +357,16 @@ function wis(btn){
 // De hele oefening zit in de link (geen server nodig): naam, duur, blok, thema of leerlijn, teksten en de opstelling.
 const b64=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
-function pak(o){return b64(JSON.stringify({v:1,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,t2:o.th,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:o.aandacht,va:o.variatie,dr:o.door?1:0,dn:o.door&&o.dna?o.dna:undefined,nd:o.door&&Array.isArray(o.nd)&&o.nd.length?o.nd:undefined,p:o.p,bl:o.bal,eb:Array.isArray(o.eb)&&o.eb.length?o.eb:undefined,lr:o.lr||undefined,tx:o.tx&&o.tx.length?o.tx:undefined}));}
+function pak(o){return b64(JSON.stringify({v:1,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,t2:o.th,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:o.aandacht,va:o.variatie,dr:o.door?1:0,dn:o.door&&o.dna?o.dna:undefined,nd:o.door&&Array.isArray(o.nd)&&o.nd.length?o.nd:undefined,vo:o.door&&Array.isArray(o.vo)&&o.vo.length>1?o.vo:undefined,p:o.p,bl:o.bal,eb:Array.isArray(o.eb)&&o.eb.length?o.eb:undefined,lr:o.lr||undefined,tx:o.tx&&o.tx.length?o.tx:undefined}));}
 function uitpak(c){const x=JSON.parse(unb64(c));if(!x||x.v!==1)return null;const n=v=>Array.isArray(v)&&v.length===2&&v.every(z=>typeof z==='number'&&isFinite(z))?[Math.max(0,Math.min(560,Math.round(v[0]))),Math.max(0,Math.min(680,Math.round(v[1])))]:null;
  const soort=x.s==='mini'?'mini':'sen',txt=(v,k)=>kort(typeof v==='string'?v:'',k),lst=v=>(Array.isArray(v)?v:[]).filter(z=>typeof z==='string').map(z=>kort(z,300)).slice(0,12);
- const p=(Array.isArray(x.p)?x.p:[]).slice(0,24).map(q=>{if(!Array.isArray(q)||typeof q[0]!=='string'||!Array.isArray(q[2]))return null;const pos=q[2].map(n).filter(Boolean);if(pos.length!==4&&pos.length!==7)return null;
+ const p=(Array.isArray(x.p)?x.p:[]).slice(0,24).map(q=>{if(!Array.isArray(q)||typeof q[0]!=='string'||!Array.isArray(q[2]))return null;const pos=q[2].map(n).filter(Boolean);if(pos.length!==4&&!(pos.length>=7&&pos.length<=32))return null;
   const kl=Object.values(SOORT).map(z=>z.k).includes(q[1])?q[1]:'#ffcc00';return [q[0].replace(/[^A-Za-z0-9]/g,'').slice(0,5)||'A',kl,pos];}).filter(Boolean);
- const eb=(Array.isArray(x.eb)?x.eb:[]).slice(0,12).map(t=>Array.isArray(t)&&t.length===7?t.map(v=>{const q=n(Array.isArray(v)?v.slice(0,2):null);return q?(Array.isArray(v)&&v[2]===1?q.concat([1]):q):null;}):null).filter(t=>t&&t.every(Boolean));
+ const eb=(Array.isArray(x.eb)?x.eb:[]).slice(0,12).map(t=>Array.isArray(t)&&t.length>=7&&t.length<=32?t.map(v=>{const q=n(Array.isArray(v)?v.slice(0,2):null);return q?(Array.isArray(v)&&v[2]===1?q.concat([1]):q):null;}):null).filter(t=>t&&t.every(Boolean));
  const lr={};if(x.lr&&typeof x.lr==='object')Object.keys(x.lr).slice(0,24).forEach(w=>{const nm=String(w).replace(/[^A-Za-z0-9]/g,'').slice(0,5),R=x.lr[w];if(!nm||!R||typeof R!=='object')return;
-  Object.keys(R).forEach(k=>{const i=+k;if(!(i>=1&&i<=6)||!Array.isArray(R[k]))return;const v=R[k].slice(0,12).map(n).filter(Boolean);if(v.length)(lr[nm]=lr[nm]||{})[i]=v;});});
+  Object.keys(R).forEach(k=>{const i=+k;if(!(i>=1&&i<=31)||!Array.isArray(R[k]))return;const v=R[k].slice(0,12).map(n).filter(Boolean);if(v.length)(lr[nm]=lr[nm]||{})[i]=v;});});
  return {soort,t:txt(x.t,80),eb:eb.length?eb:undefined,lr:Object.keys(lr).length?lr:undefined,min:Math.max(1,Math.min(60,+x.m||10)),blok:soort==='sen'?(SBLOK.includes(x.b)?x.b:'tech'):Math.max(0,Math.min(3,+x.b||0)),
-  thema:lst(x.th).filter(k=>STHEMA[k]),th:lst(x.t2).filter(k=>(window.SENTHN||{})[k]),ll:MLL[x.ll]?x.ll:'warming',lvl:Math.max(0,Math.min(5,+x.l||0)),opzet:txt(x.op,600),doel:'',stappen:lst(x.st),aandacht:lst(x.aa),variatie:txt(x.va,300),door:!!x.dr,dna:x.dr&&x.dn>=1&&x.dn<=5?Math.round(x.dn):undefined,nd:x.dr&&Array.isArray(x.nd)?x.nd.filter(n=>typeof n==='string').map(n=>n.slice(0,6)).slice(0,20):undefined,p,bal:(Array.isArray(x.bl)?x.bl:[]).map(n).filter(Boolean).slice(0,6),
+  thema:lst(x.th).filter(k=>STHEMA[k]),th:lst(x.t2).filter(k=>(window.SENTHN||{})[k]),ll:MLL[x.ll]?x.ll:'warming',lvl:Math.max(0,Math.min(5,+x.l||0)),opzet:txt(x.op,600),doel:'',stappen:lst(x.st),aandacht:lst(x.aa),variatie:txt(x.va,300),door:!!x.dr,dna:x.dr&&x.dn>=1&&x.dn<=30?Math.round(x.dn):undefined,vo:x.dr&&Array.isArray(x.vo)?x.vo.filter(n=>typeof n==='string').map(n=>n.slice(0,6)).slice(0,24):undefined,nd:x.dr&&Array.isArray(x.nd)?x.nd.filter(n=>typeof n==='string').map(n=>n.slice(0,6)).slice(0,20):undefined,p,bal:(Array.isArray(x.bl)?x.bl:[]).map(n).filter(Boolean).slice(0,31),
   tx:(Array.isArray(x.tx)?x.tx:[]).filter(v=>Array.isArray(v)&&n(v.slice(0,2))&&typeof v[2]==='string').slice(0,12).map(v=>n(v.slice(0,2)).concat([kort(v[2],40)]))};}
 function deel(){
  if(!E)return;const o=E.o;if(!kort(o.t,80)){melding('Geef de oefening eerst een naam');return;}o.soort=E.soort;

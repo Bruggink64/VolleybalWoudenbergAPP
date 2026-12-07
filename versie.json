@@ -1,7 +1,10 @@
 {
-  "versie": "1.9.2",
+  "versie": "1.10",
   "datum": "2026-12",
   "nieuw": [
+    "Tekenbord zonder stappenlimiet: teken zoveel stappen als je nodig hebt (tot 30). De stappenbalk groeit steeds met één stap mee. Doordraaien kan na elke stap.",
+    "Tekenbord: met ▶ Bekijk zie je meteen of de oefening goed loopt.",
+    "Doordraaien is duidelijker: witte stippelpijlen met nummers laten zien wie naar welke plek schuift. Met Volgorde kiezen tik je zelf de volgorde aan. Zet je een wissel buiten het veld neer, dan komt die bij het doordraaien erin en gaat een ander eruit; de rest van de rij sluit achter hem aan.",
     "Mijn oefeningen is sneller op de telefoon: de kleine tekeningen in de lijst zijn nu stilstaande plaatjes, zodat de pagina vloeiend scrollt. De animatie zie je als je op een oefening tikt (Wijzig).",
     "Opgelost: op de telefoon kon je de pagina zijwaarts schuiven (vooral bij Mijn oefeningen). Alles past nu binnen het scherm, ook de knoppen Wijzig, Kopie, Deel en Verwijder.",
     "Nieuw: Mijn oefeningen. Alle oefeningen die je zelf hebt gemaakt of getekend op één pagina, met de tekening erbij. Te openen via het menu rechtsboven en via Home. Per oefening kun je wijzigen, een kopie maken, delen met een link en verwijderen.",
