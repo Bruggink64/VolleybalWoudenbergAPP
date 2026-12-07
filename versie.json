@@ -1,7 +1,8 @@
 {
-  "versie": "1.9.1",
+  "versie": "1.9.2",
   "datum": "2026-12",
   "nieuw": [
+    "Mijn oefeningen is sneller op de telefoon: de kleine tekeningen in de lijst zijn nu stilstaande plaatjes, zodat de pagina vloeiend scrollt. De animatie zie je als je op een oefening tikt (Wijzig).",
     "Opgelost: op de telefoon kon je de pagina zijwaarts schuiven (vooral bij Mijn oefeningen). Alles past nu binnen het scherm, ook de knoppen Wijzig, Kopie, Deel en Verwijder.",
     "Nieuw: Mijn oefeningen. Alle oefeningen die je zelf hebt gemaakt of getekend op één pagina, met de tekening erbij. Te openen via het menu rechtsboven en via Home. Per oefening kun je wijzigen, een kopie maken, delen met een link en verwijderen.",
     "Nieuw: Mijn trainingen. Al je bewaarde trainingen van Mini's en Jeugd & Senioren op één eigen pagina, te openen via het menu rechtsboven en via Home. Per training kun je openen, een kopie maken, de naam wijzigen, delen via WhatsApp of met je team, en verwijderen. Filter op soort en zoek op naam.",

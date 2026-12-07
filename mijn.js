@@ -609,6 +609,12 @@ window.mijnTrView=function(aan){
 // Per oefening: bekijken en wijzigen (venster van eigen.js), kopie maken, delen met een link en verwijderen.
 let oeZicht=false,oeFilt='alle',oeZoek='',oeWeg=null;
 const EIG=()=>window.eigen&&window.eigen.lijst?window.eigen:null;
+// Kleine tekening in de lijst: stilstaand plaatje (beginopstelling met looplijnen en balbaan), zonder animatie.
+// Waarom (7-12-2026): met animatie liepen er per oefening ~60 SVG-animaties tegelijk; met 20+ oefeningen was de telefoon
+// ook in stilstand voortdurend bezig en haperde scrollen. De animatie zie je bij Wijzig. Plaatjes worden onthouden (id+tijd).
+const oeDuimC=new Map();
+function oeDuim(o,mini){if(!window.eigenSvg)return '';const k=o.id+'|'+(o.tijd||0)+'|'+(mini?1:0);let s=oeDuimC.get(k);
+ if(s==null){s=eigenSvg(o,mini).replace(/<(animate|animateMotion|animateTransform|set)\b[^>]*\/>/g,'').replace(/<(animate|animateMotion|animateTransform|set)\b[^>]*>[\s\S]*?<\/\1>/g,'');if(oeDuimC.size>300)oeDuimC.clear();oeDuimC.set(k,s);}return s;}
 const oeLijst=()=>{const e=EIG();return e?e.lijst().slice().sort((a,b)=>(b.tijd||0)-(a.tijd||0)):[];};
 function oePagina(){
  const L=oeLijst(),D=window.HM&&HM.mijnDatum?HM.mijnDatum:()=>'';
@@ -625,7 +631,7 @@ function oePagina(){
   if(L.length>5)h+='<input type="search" class="mj-zoek" id="mjoZoek" placeholder="Zoek in je oefeningen" aria-label="Zoek in je oefeningen" value="'+esc(oeZoek)+'">';
   h+='<ul class="mj-trl mj-oel">'+Z.map(o=>{const nm=esc(o.t||'Oefening'),mini=o.soort==='mini',id=esc(o.id);
    const z=[o.t,o.opzet].concat(o.stappen||[]).join(' ').toLowerCase();
-   return '<li data-z="'+esc(z)+'"><button type="button" class="mj-open mj-oe" data-oopen="'+id+'"><span class="mj-oet" aria-hidden="true">'+(window.eigenSvg?eigenSvg(o,mini):'')+'</span>'
+   return '<li data-z="'+esc(z)+'"><button type="button" class="mj-open mj-oe" data-oopen="'+id+'"><span class="mj-oet" aria-hidden="true">'+oeDuim(o,mini)+'</span>'
     +'<span class="mj-oei"><b>'+nm+'</b><small>'+(mini?'Mini’s'+(o.lvl?' level '+o.lvl:''):'Jeugd &amp; Senioren')+' · '+(+o.min||10)+' min'+(o.tijd?' · '+D(o.tijd):'')+'</small>'
     +(o.stappen&&o.stappen[0]?'<small class="mj-oes">'+esc(o.stappen[0])+'</small>':o.opzet?'<small class="mj-oes">'+esc(o.opzet)+'</small>':'')+'</span></button>'
     +'<div class="mj-trb">'
@@ -660,7 +666,7 @@ function oeKoppel(v){
  on('[data-oopen]',b=>{oeWeg=null;if(E2)E2.open({soort:soortVan(b.dataset.oopen),id:b.dataset.oopen});});
  on('[data-okopie]',b=>{oeWeg=null;if(E2&&E2.kopie(b.dataset.okopie)){oeTeken();scrollTo({top:0,behavior:'smooth'});}});
  on('[data-olink]',b=>{if(E2)E2.link(b.dataset.olink);});
- on('[data-oweg]',b=>{const id=b.dataset.oweg;if(oeWeg!==id){oeWeg=id;oeTeken();return;}oeWeg=null;if(E2)E2.weg(id);try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}oeTeken();});
+ on('[data-oweg]',b=>{const id=b.dataset.oweg;if(oeWeg!==id){v.querySelectorAll('[data-oweg]').forEach(x=>x.textContent='Verwijder');oeWeg=id;b.textContent='Zeker weten?';return;}oeWeg=null;if(E2)E2.weg(id);try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}oeTeken();});
 }
 // na bewaren of verwijderen in het venster van eigen.js: de lijst bijwerken
 document.addEventListener('close',e=>{if(oeZicht&&e.target&&e.target.id==='eigDlg')setTimeout(oeTeken,0);},true);
