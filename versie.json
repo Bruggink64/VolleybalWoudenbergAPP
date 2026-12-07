@@ -1,7 +1,8 @@
 {
-  "versie": "1.10",
+  "versie": "1.11",
   "datum": "2026-12",
   "nieuw": [
+    "Tekenbord: stappen herhalen. Kies een stap en tik op Herhaal als stap N (dezelfde pijlen nog een keer achteraan) of Herhaal stap 1-N (de hele reeks nog een keer). Verwijder stap haalt een stap weg en de stappen erna schuiven op. Pijlen die over elkaar liggen tonen alle nummers, bijvoorbeeld 1·5.",
     "Tekenbord zonder stappenlimiet: teken zoveel stappen als je nodig hebt (tot 30). De stappenbalk groeit steeds met één stap mee. Doordraaien kan na elke stap.",
     "Tekenbord: met ▶ Bekijk zie je meteen of de oefening goed loopt.",
     "Doordraaien is duidelijker: witte stippelpijlen met nummers laten zien wie naar welke plek schuift. Met Volgorde kiezen tik je zelf de volgorde aan. Zet je een wissel buiten het veld neer, dan komt die bij het doordraaien erin en gaat een ander eruit; de rest van de rij sluit achter hem aan.",
