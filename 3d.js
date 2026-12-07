@@ -3,17 +3,29 @@
 // De 2D-animatie blijft eronder bestaan als reserve: bij geen internet, geen WebGL, een te trage telefoon
 // of als de trainer zelf op "2D" tikt. De 3D-beelden volgen de 2D-animatie (zelfde tijd, zelfde knoppen),
 // dus er wordt niets per oefening opnieuw getekend.
-// three.js (open source, r128) komt van cdnjs en wordt pas geladen als er een animatie in beeld is.
+// three.js (open source, r186) komt van jsDelivr en wordt pas geladen als er een animatie in beeld is.
 (function(){
 'use strict';
-const SRC='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+// three.js: nieuwe versie (r186, 2026) als module van jsDelivr. Om de app er hetzelfde uit te laten zien als met r128
+// zetten we het oude kleurbeheer en de oude lichtsterkte terug: lampen x PI, geen sRGB-omzetting (zie compat hieronder).
+const SRC='https://cdn.jsdelivr.net/npm/three@0.186.1/+esm';
 let loading=null;
+function compat(m){
+ const T=Object.assign({},m);
+ try{m.ColorManagement.enabled=false;}catch(e){}
+ class WebGLRenderer extends m.WebGLRenderer{constructor(o){super(o);this.outputColorSpace=m.LinearSRGBColorSpace;}}
+ const licht=B=>class extends B{constructor(c,a,b,...r){super(c,a,b,...r);this.intensity*=Math.PI;}};
+ T.WebGLRenderer=WebGLRenderer;T.DirectionalLight=licht(m.DirectionalLight);T.HemisphereLight=licht(m.HemisphereLight);
+ T.AmbientLight=licht(m.AmbientLight);T.PointLight=licht(m.PointLight);T.SpotLight=licht(m.SpotLight);
+ T.REVISION_APP=m.REVISION;return T;
+}
 function loadThree(){
  if(window.THREE)return Promise.resolve();
  if(loading)return loading;
- loading=new Promise((res,rej)=>{const s=document.createElement('script');s.src=SRC;s.async=true;s.onload=res;s.onerror=()=>{loading=null;s.remove();rej(new Error('three.js niet geladen'));};document.head.appendChild(s);});
+ loading=import(SRC).then(m=>{window.THREE=compat(m);}).catch(e=>{loading=null;throw new Error('three.js niet geladen');});
  return loading;
 }
+window.vvwLaadThree=loadThree;
 
 // ---------- groot veld: SVG-coördinaten (560x680, veld x 110-450, y 40-640, net y 340) naar meters ----------
 const MX=x=>(x-280)/(340/9),MZ=y=>(y-340)/(600/18);

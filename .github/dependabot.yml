@@ -1,0 +1,13 @@
+# Dependabot (gratis, ingebouwd in GitHub): kijkt elke maand of de hulpmiddelen in de GitHub-taken
+# (.github/workflows: checkout, setup-node, Lighthouse enz.) een nieuwe versie hebben en maakt dan zelf een voorstel (pull request).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-taken:
+        patterns: ["*"]
+    commit-message:
+      prefix: "GitHub-taken"

@@ -1,0 +1,29 @@
+# Snelheidscijfer bij elke pull request (Lighthouse CI, gratis: de repo is openbaar).
+# Meet hoe snel de app opent op een (nagebootste) trage telefoon en geeft cijfers voor snelheid, toegankelijkheid
+# en goede gewoontes. Alleen ter informatie: een laag cijfer houdt de pull request niet tegen.
+# De cijfers staan in de samenvatting van de taak; het volledige rapport via de link daar (7 dagen bewaard).
+name: Snelheid
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lighthouse meten
+        id: lh
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          configPath: tools/lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: true
+      - name: Cijfers in de samenvatting
+        if: always()
+        env:
+          MANIFEST: ${{ steps.lh.outputs.manifest }}
+          LINKS: ${{ steps.lh.outputs.links }}
+        run: node tools/lighthouse-samenvatting.js >> "$GITHUB_STEP_SUMMARY"

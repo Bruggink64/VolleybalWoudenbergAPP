@@ -47,6 +47,6 @@ self.addEventListener('fetch',e=>{
  if(u.origin===self.location.origin){
   // versie.json: altijd vers (voor de melding "Nieuwe versie beschikbaar"), zonder internet de bewaarde
   e.respondWith(eerstNetwerk(req));return;}
- if(/^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|www\.gstatic\.com)$/.test(u.hostname)){e.respondWith(eerstBewaard(req));return;}
+ if(/^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|www\.gstatic\.com|cdn\.jsdelivr\.net)$/.test(u.hostname)){e.respondWith(eerstBewaard(req));return;}
  // al het andere (Nevobo, Firebase, kaarten): gewoon het netwerk
 });

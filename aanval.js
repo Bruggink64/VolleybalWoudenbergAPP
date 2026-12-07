@@ -2,7 +2,7 @@
 // en een plek om zelf aanvalscombinaties te maken, af te spelen, op te slaan (in deze browser) en te delen (link).
 // De bal vliegt als een echte set: een parabool met de zwaartekracht, met een hoogste punt dat bij de snelheid hoort.
 // Zo is de vliegtijd ook echt: een 1 is kort en vlak, een 3 hoog en lang. Te zien in 3D, in "Hoogte"
-// (vooraanzicht vanaf de achterlijn) en van boven. Het 3D-beeld gebruikt de bouwstenen van 3d.js (three.js r128, cdnjs).
+// (vooraanzicht vanaf de achterlijn) en van boven. Het 3D-beeld gebruikt de bouwstenen van 3d.js (three.js r186, jsDelivr).
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -105,14 +105,10 @@ function plan(aan,doel){
  return {dur,R,n,actors,at,ball:t=>{const [r,u]=at(t);return r.ball(u);},cap:t=>{const [r,u]=at(t);return r.cap(u);}};
 }
 
-// ---------- three.js laden (zelfde bron als 3d.js) ----------
-const SRC='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-let laden=null;
+// ---------- three.js laden (via 3d.js, zelfde versie en instellingen) ----------
 function three(){
  if(window.THREE)return Promise.resolve();
- if(laden)return laden;
- laden=new Promise((res,rej)=>{const s=document.createElement('script');s.src=SRC;s.async=true;s.onload=res;s.onerror=()=>{laden=null;s.remove();rej(new Error('three.js'));};document.head.appendChild(s);});
- return laden;
+ return window.vvwLaadThree?window.vvwLaadThree():Promise.reject(new Error('three.js'));
 }
 const kan3d=()=>!!(window.__a3&&window.__a3.build);
 
