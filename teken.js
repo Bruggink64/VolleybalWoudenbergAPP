@@ -190,6 +190,7 @@ const CSS=`
 #tkb .tkstap button.vol::after{content:'';position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}
 #tkb .tkstap button.on{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}#tkb .tkstap button.on.vol::after{background:#1d1d1b}
 #tkb.smal .tkstap{margin:0 0 6px}
+#tkb .tkstapx{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:2px 0 6px;font-size:12px;color:var(--mut)}#tkb .tkstapx b{color:var(--ink);margin-right:2px}#tkb .tkstapx button{padding:6px 10px;border-radius:9px;font-size:12.5px;font-weight:700}#tkb .tkstapx button.weg{color:#f87171}
 #tkb .tkleg{font-size:12px;color:var(--mut);margin:6px 0 0;display:flex;gap:12px;flex-wrap:wrap}
 #tkb .tkleg i{display:inline-block;width:22px;height:0;border-top:3px dashed #ffcc00;vertical-align:middle;margin-right:4px}
 #tkb .tkleg i.b{border-top:3px solid var(--ink)}
@@ -274,7 +275,9 @@ function svg(drawing){
   // greep bij de gekozen bal: trek eraan om de bal ergens heen te spelen
   if(sel&&sel.t==='b'&&(sel.i||0)===bi&&B.mode==='zet'){const q=ballAt(T,stapNu()-1,bi)||b0,hx=Math.min(540,q[0]+o[0]+28),hy=Math.max(20,q[1]+o[1]-28);s+='<g data-k="j:'+bi+'" style="cursor:crosshair"><circle cx="'+hx+'" cy="'+hy+'" r="15" fill="#fff" stroke="#1d1d1b" stroke-width="2.5"/><path d="M'+(hx-6)+' '+(hy+6)+'Q'+(hx-4)+' '+(hy-6)+' '+(hx+6)+' '+(hy-5)+'M'+(hx+1)+' '+(hy-9)+'L'+(hx+6)+' '+(hy-5)+'L'+(hx+2)+' '+(hy)+'" fill="none" stroke="#1d1d1b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+hx+'" cy="'+hy+'" r="24" fill="transparent"/></g>';}}
  // nummers (stap) bovenop
- badges.forEach(([x,y,n,i,on])=>{s+='<g data-k="a:'+i+'" style="cursor:pointer"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(on?15:13)+'" fill="#ffd100" stroke="'+(on?'#fff':'#1d1d1b')+'" stroke-width="'+(on?3:2.5)+'"/><text x="'+x.toFixed(1)+'" y="'+(y+5.5).toFixed(1)+'" text-anchor="middle" font-size="16" font-weight="900" fill="#1d1d1b">'+n+'</text></g>';});
+ // pijlen die precies over elkaar liggen (bijv. na Herhaal) krijgen één label met alle nummers: '1·5'
+ const bg=[];badges.forEach(v=>{const o=bg.find(w=>Math.hypot(w[0]-v[0],w[1]-v[1])<6);if(o){o[2]=o[2]+'·'+v[2];if(v[4]){o[3]=v[3];o[4]=true;}}else bg.push(v.slice());});
+ bg.forEach(([x,y,n,i,on])=>{const t=String(n),w=t.length<3?0:(t.length-2)*8;s+='<g data-k="a:'+i+'" style="cursor:pointer">'+(w?'<rect x="'+(x-13-w/2).toFixed(1)+'" y="'+(y-13).toFixed(1)+'" width="'+(26+w)+'" height="26" rx="13" fill="#ffd100" stroke="'+(on?'#fff':'#1d1d1b')+'" stroke-width="'+(on?3:2.5)+'"/>':'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(on?15:13)+'" fill="#ffd100" stroke="'+(on?'#fff':'#1d1d1b')+'" stroke-width="'+(on?3:2.5)+'"/>')+'<text x="'+x.toFixed(1)+'" y="'+(y+5.5).toFixed(1)+'" text-anchor="middle" font-size="'+(w?14:16)+'" font-weight="900" fill="#1d1d1b">'+t+'</text></g>';});
  // lijn die je nu aan het trekken bent
  if(drawing)s+='<polyline points="'+drawing[0].map(v=>v.join(',')).join(' ')+'" fill="none" stroke-linejoin="round" stroke="'+drawing[1]+'" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round" opacity=".9"/>';
  return s+'</svg>';
@@ -301,7 +304,13 @@ function speelKnoppen(){return '<div class="tkp"><button type="button" onclick="
 const stapNu=()=>Math.max(1,Math.min(MAXS,B.stap||1));
 function stapBalk(){const T=B.T,N=stapNu();let h='<div class="tkstap" role="group" aria-label="In welke stap teken je?"><span>Stap</span>';
  const M=Math.min(MAXS,Math.max(5,maxStap(T)+1,N));for(let i=1;i<=M;i++){const heeft=T.arr.some(a=>a.n===i);h+='<button type="button" class="'+(i===N?'on':'')+(heeft?' vol':'')+'" aria-pressed="'+(i===N)+'" onclick="vvwTeken.kiesStap('+i+')" title="'+(heeft?'Stap '+i+' (er gebeurt iets)':'Stap '+i+' (nog leeg)')+'">'+i+'</button>';}
- return h+'</div>';}
+ h+='</div>';
+ // gekozen stap kopiëren naar het eind, alle stappen herhalen of de stap weghalen
+ const M0=maxStap(T);if(T.arr.some(a=>a.n===N))h+='<div class="tkstapx" role="group" aria-label="Stap '+N+'"><b>Stap '+N+'</b>'
+  +(M0<MAXS?'<button type="button" onclick="vvwTeken.kopieerStap()" title="Zet hetzelfde nog een keer achteraan, als stap '+(M0+1)+'">Herhaal als stap '+(M0+1)+'</button>':'')
+  +(M0>1&&2*M0<=MAXS?'<button type="button" onclick="vvwTeken.herhaalAlles()" title="Stap 1 t/m '+M0+' nog een keer, als stap '+(M0+1)+' t/m '+(2*M0)+'">Herhaal stap 1-'+M0+'</button>':'')
+  +'<button type="button" class="weg" onclick="vvwTeken.wisStap()" title="Haal alles in deze stap weg; de stappen erna schuiven op">Verwijder stap</button></div>';
+ return h;}
 function modusKnoppen(){const m=B.mode;return knop("modus('zet')",IC.zet(),'Verplaats',m==='zet','aria-pressed="'+(m==='zet')+'"')
   +knop("modus('loop')",IC.loop(),'Loopt',m==='loop','aria-pressed="'+(m==='loop')+'"')+knop("modus('bal')",IC.balg(),'Bal gaat',m==='bal','aria-pressed="'+(m==='bal')+'"');}
 function tekenTools(){const t=$('tk_t'),top=$('tk_top');if(!t)return;
@@ -398,6 +407,15 @@ const api={open,sluit,matSvg,txSvg,isMat,soortMat,route,vloeiend,gladVia,
   melding(i>=0?p.n+' draait door':p.n+' blijft staan bij het doordraaien');},
  volgorde(){if(!B)return;B.vk=[];B.sel=null;B.mode='zet';B.doorOpen=true;teken();},
  volgordeKlaar(){if(!B||!B.vk)return;const T=B.T,v=B.vk;B.vk=null;if(v.length>1){bewaarStap();T.vo=v.slice();klaarMet();melding('Volgorde van doordraaien bewaard');}teken();},
+ // stappen kopiëren en herhalen: dezelfde pijlen nog een keer, achteraan. Stond doordraaien na de laatste stap, dan blijft dat zo.
+ kopieerStap(){if(!B)return;const T=B.T,N=stapNu(),A=T.arr.filter(a=>a.n===N),M=maxStap(T);if(!A.length){melding('In stap '+N+' gebeurt nog niets');return;}
+  if(M+1>MAXS){melding('Maximaal '+MAXS+' stappen');return;}bewaarStap();A.forEach(a=>T.arr.push(Object.assign(JSON.parse(JSON.stringify(a)),{n:M+1})));
+  if(T.door&&T.dna===M)T.dna=M+1;B.stap=M+1;B.sel=null;klaarMet();teken();melding('Stap '+N+' herhaald als stap '+(M+1));},
+ herhaalAlles(){if(!B)return;const T=B.T,M=maxStap(T);if(!M)return;if(2*M>MAXS){melding('Maximaal '+MAXS+' stappen');return;}bewaarStap();
+  T.arr.slice().forEach(a=>T.arr.push(Object.assign(JSON.parse(JSON.stringify(a)),{n:a.n+M})));
+  if(T.door&&T.dna===M)T.dna=2*M;B.stap=M+1;B.sel=null;klaarMet();teken();melding('Stap 1 t/m '+M+' herhaald als stap '+(M+1)+' t/m '+(2*M));},
+ wisStap(){if(!B)return;const T=B.T,N=stapNu();if(!T.arr.some(a=>a.n===N))return;bewaarStap();T.arr=T.arr.filter(a=>a.n!==N);T.arr.forEach(a=>{if(a.n>N)a.n--;});
+  if(T.dna&&T.dna>N)T.dna--;if(T.dna&&T.dna>Math.max(1,maxStap(T)))T.dna=Math.max(1,maxStap(T));B.stap=Math.max(1,Math.min(N,maxStap(T)+1));B.sel=null;klaarMet();teken();melding('Stap '+N+' verwijderd');},
  kiesStap(n){if(!B)return;B.stap=Math.max(1,Math.min(MAXS,n));B.sel&&B.sel.t==='a'&&(B.sel=null);teken();},
  modus(m){if(!B)return;B.mode=m;B.sel=null;if(m!=='loop')B.lw=null;teken();},
  // speler kiezen en dan laten lopen: daarna kun je overal op het veld de route trekken
