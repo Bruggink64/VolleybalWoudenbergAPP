@@ -1306,6 +1306,9 @@ N += NIEUW_0112
 # 02-12-2026: nieuwsbrief yoursportplanner, oefeningen gemaakt door trainers (tools/extra-0212.py)
 exec((pathlib.Path(__file__).resolve().parent / 'extra-0212.py').read_text())
 N += NIEUW_0212
+# 07-12-2026: derde wekelijkse lijst (tools/extra-0712.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-0712.py').read_text())
+N += NIEUW_0712
 
 # Titels en niveaus van de oude oefeningen opschonen
 OUD = {
