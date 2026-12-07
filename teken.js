@@ -122,6 +122,16 @@ function doorNa(T){if(!T.door)return null;const N=Math.max(1,maxStap(T));return 
 const buiten=v=>v[0]<104||v[0]>456||v[1]<34||v[1]>646;
 function draaiers(T){return T.pl.filter(p=>!isMat([p.n])&&p.k!==MENS.T.k&&p.k!==MENS.O.k).map(p=>p.n);}
 function keten(T){const ok=draaiers(T).filter(n=>!(T.nd||[]).includes(n)),vo=(T.vo||[]).filter(n=>ok.includes(n));return vo.concat(ok.filter(n=>!vo.includes(n)));}
+// herhalen: pijlen A nog een keer, 'sh' stappen later. Is de bal dan niet terug waar hij begon (bijv. bij aangooien: de aangooier
+// gooit telkens een nieuwe bal), dan komt er een nieuwe bal bij, in de hand van wie de bal toen had. Geeft het aantal nieuwe ballen.
+function herhaal(T,A,sh){const map={},M=maxStap(T);let nieuw=0;
+ A.slice().sort((a,b)=>a.n-b.n).forEach(a=>{const c=JSON.parse(JSON.stringify(a));c.n=a.n+sh;
+  if(a.k==='bal'){const bi=bOf(a);if(map[bi]==null){const v0=ballAt(T,a.n-1,bi),v1=ballAt(T,Math.min(M,a.n-1+sh),bi);
+    if(!v0||!v1||same(v0,v1)||nBal(T)>=MAXB)map[bi]=bi;
+    else{const w=T.pl.find(p=>!isMat([p.n])&&same(posAt(T,p.n,a.n-1),v0)&&same(posAt(T,p.n,0),v0));T.xb=T.xb||[];T.xb.push(w?{b0:null,b0w:w.n}:{b0:v0.slice(),b0w:null});map[bi]=nBal(T)-1;nieuw++;}}
+   if(map[bi])c.bi=map[bi];else delete c.bi;}
+  T.arr.push(c);});
+ return nieuw;}
 function naarOefening(T,o){
  const k=doorNa(T),ds=k?k+1:0,f=t=>!ds||t<ds?t:t-1; // tijdslot t -> stap van de trainer (het doordraai-slot herhaalt stap k)
  // aantal tijdslots: minstens 5 stappen (zoals de gewone oefeningen); meer stappen = langere oefening, plus 1 bij doordraaien tussendoor
@@ -423,11 +433,11 @@ const api={open,sluit,matSvg,txSvg,isMat,soortMat,route,vloeiend,gladVia,
   else if(m==='buiten')T.nd=D.filter(n=>{const p=T.pl.find(x=>x.n===n);return p&&!buiten(p.s);});
   klaarMet();teken();melding(m==='alle'?'Iedereen draait door':'Alleen de spelers buiten het veld draaien door');},
  kopieerStap(){if(!B)return;const T=B.T,N=stapNu(),A=T.arr.filter(a=>a.n===N),M=maxStap(T);if(!A.length){melding('In stap '+N+' gebeurt nog niets');return;}
-  if(M+1>MAXS){melding('Maximaal '+MAXS+' stappen');return;}bewaarStap();A.forEach(a=>T.arr.push(Object.assign(JSON.parse(JSON.stringify(a)),{n:M+1})));
-  if(T.door&&T.dna===M)T.dna=M+1;B.stap=M+1;B.sel=null;klaarMet();teken();melding('Stap '+N+' herhaald als stap '+(M+1));},
+  if(M+1>MAXS){melding('Maximaal '+MAXS+' stappen');return;}bewaarStap();const nb=herhaal(T,A,M+1-N);
+  if(T.door&&T.dna===M)T.dna=M+1;B.stap=M+1;B.sel=null;klaarMet();teken();melding('Stap '+N+' herhaald als stap '+(M+1)+(nb?' (met '+(nb>1?nb+' nieuwe ballen':'een nieuwe bal')+')':''));},
  herhaalAlles(){if(!B)return;const T=B.T,M=maxStap(T);if(!M)return;if(2*M>MAXS){melding('Maximaal '+MAXS+' stappen');return;}bewaarStap();
-  T.arr.slice().forEach(a=>T.arr.push(Object.assign(JSON.parse(JSON.stringify(a)),{n:a.n+M})));
-  if(T.door&&T.dna===M)T.dna=2*M;B.stap=M+1;B.sel=null;klaarMet();teken();melding('Stap 1 t/m '+M+' herhaald als stap '+(M+1)+' t/m '+(2*M));},
+  const nb=herhaal(T,T.arr.slice(),M);
+  if(T.door&&T.dna===M)T.dna=2*M;B.stap=M+1;B.sel=null;klaarMet();teken();melding('Stap 1 t/m '+M+' herhaald als stap '+(M+1)+' t/m '+(2*M)+(nb?' (met '+(nb>1?nb+' nieuwe ballen':'een nieuwe bal')+')':''));},
  wisStap(){if(!B)return;const T=B.T,N=stapNu();if(!T.arr.some(a=>a.n===N))return;bewaarStap();T.arr=T.arr.filter(a=>a.n!==N);T.arr.forEach(a=>{if(a.n>N)a.n--;});
   if(T.dna&&T.dna>N)T.dna--;if(T.dna&&T.dna>Math.max(1,maxStap(T)))T.dna=Math.max(1,maxStap(T));B.stap=Math.max(1,Math.min(N,maxStap(T)+1));B.sel=null;klaarMet();teken();melding('Stap '+N+' verwijderd');},
  kiesStap(n){if(!B)return;B.stap=Math.max(1,Math.min(MAXS,n));B.sel&&B.sel.t==='a'&&(B.sel=null);teken();},
