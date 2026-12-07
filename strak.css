@@ -75,3 +75,16 @@ dialog::backdrop{background:rgba(5,6,8,.72)!important;backdrop-filter:none!impor
 :root[data-theme="dark"] .mj .mj-up,:root:not([data-theme]) .mj .mj-up,
 :root[data-theme="dark"] .ll .ll-up,:root:not([data-theme]) .ll .ll-up{color:#4ade80!important}
 @media (prefers-color-scheme:light){:root:not([data-theme]) .mj .mj-tr .mj-wa,:root:not([data-theme]) .mj .mj-up,:root:not([data-theme]) .ll .ll-up{color:#15803d!important}}
+
+/* Geen zijwaarts scrollen op de telefoon (07-12): niets mag breder worden dan het scherm.
+   clip (geen hidden) zodat position:sticky blijft werken. */
+html,body{overflow-x:clip;max-width:100%}
+@supports not (overflow:clip){html,body{overflow-x:hidden}}
+.dr.closed{grid-template-columns:92px minmax(0,1fr)}
+.dr .dh,.dr .meta,.dr .dh>*{min-width:0}
+.dr .body{grid-template-columns:minmax(0,1fr)}.dr .body>*{min-width:0}
+@media (max-width:700px){
+ .dr.closed{grid-template-columns:84px minmax(0,1fr)}
+ .nl-held{margin-left:-12px;margin-right:-12px}
+ .owmenu .owlist{left:auto;right:0;max-width:calc(100vw - 24px)}
+}
