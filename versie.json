@@ -1,7 +1,9 @@
 {
-  "versie": "1.11",
+  "versie": "1.11.1",
   "datum": "2026-12",
   "nieuw": [
+    "Tekenbord, doordraaien: kies wie er doordraait. Iedereen, alleen de spelers buiten het veld, of Zelf kiezen: tik op de spelers die moeten doordraaien of blijven staan.",
+    "Opgelost: na een paar keer Terug begon een nieuwe bal bij een hoger stapnummer (bijv. 4) in plaats van bij 1.",
     "Tekenbord: stappen herhalen. Kies een stap en tik op Herhaal als stap N (dezelfde pijlen nog een keer achteraan) of Herhaal stap 1-N (de hele reeks nog een keer). Verwijder stap haalt een stap weg en de stappen erna schuiven op. Pijlen die over elkaar liggen tonen alle nummers, bijvoorbeeld 1·5.",
     "Tekenbord zonder stappenlimiet: teken zoveel stappen als je nodig hebt (tot 30). De stappenbalk groeit steeds met één stap mee. Doordraaien kan na elke stap.",
     "Tekenbord: met ▶ Bekijk zie je meteen of de oefening goed loopt.",
