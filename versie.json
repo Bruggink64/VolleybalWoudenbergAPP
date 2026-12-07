@@ -1,7 +1,9 @@
 {
-  "versie": "1.11.2",
+  "versie": "1.12",
   "datum": "2026-12",
   "nieuw": [
+    "Nieuw hier? Een korte rondleiding laat zien waar alles staat. Hij start één keer vanzelf bij nieuwe trainers en je opent hem altijd via Menu > Rondleiding.",
+    "3D draait nu op een nieuwe versie van three.js (2026 in plaats van 2021). Het ziet er hetzelfde uit, maar is bijgewerkt voor nieuwe telefoons en browsers.",
     "Tekenbord, aangooien: Herhaal gebruikt vanzelf een nieuwe bal uit de hand van de aangooier als de bal niet terug is gekomen. Teken één keer gooien en spelen en tik op Herhaal: elke keer wordt dezelfde bal gegooid.",
     "Tekenbord, doordraaien: kies wie er doordraait. Iedereen, alleen de spelers buiten het veld, of Zelf kiezen: tik op de spelers die moeten doordraaien of blijven staan.",
     "Opgelost: na een paar keer Terug begon een nieuwe bal bij een hoger stapnummer (bijv. 4) in plaats van bij 1.",
