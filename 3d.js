@@ -40,16 +40,16 @@ const SKIND={pion:'pylon',mat:'mat',hoepel:'hoepel',korf:'korf',box:'kast',kar:'
 function senModel(d){
  // tijdlijn: standaard 9 s; een eigen oefening met minder stappen is korter (senioren-app.js tijden())
  const TT=window.senTijd?window.senTijd(d):null,kt=TT?TT.kt:[0,.15,.3,.45,.6,.82,.96,1],kb=TT?TT.kb:[0,.15,.3,.45,.6,.7,.96,1],STB=TT?TT.stb:[0,.15,.3,.45,.6,.82];
- const b=d.bal||[],six=b.length===6,still=!b.length||b.every(x=>x[0]===b[0][0]&&x[1]===b[0][1]);
+ const b=d.bal||[],six=b.length>=6,still=!b.length||b.every(x=>x[0]===b[0][0]&&x[1]===b[0][1]);
  const items=[];
  const ok=p=>typeof window.senObj==='function'?window.senObj(d,p):null;
  const people=d.p.filter(p=>!ok(p));
- const tracks=people.map(p=>{const q=p[2];return q.length>=7?[...q.slice(0,7),q[6]]:[...q,q[3],q[0],q[0],q[0]];});
+ const tracks=people.map(p=>{const q=p[2];return q.length>=7?[...q,q[q.length-1]]:[...q,q[3],q[0],q[0],q[0]];});
  // zelf getrokken routes (tekenbord, d.lr): extra tussenpunten met eigen tijden voor de beweging
  const rt=people.map((p,j)=>d.lr&&d.lr[p[0]]&&p[2].length>=7&&window.vvwTeken?window.vvwTeken.route(tracks[j],kt,d.lr[p[0]]):{v:tracks[j],t:kt});
  d.p.forEach(p=>{const k=ok(p);if(!k)return;const [x,y]=p[2][0];const P=[MX(x),MZ(y)];items.push({kind:SKIND[k]||'kast',pos:()=>P});});
  let bp=null,bt=null;
- if(!still){const bs=six?[...b,b[5],b[5]]:[...b,b[4],b[4],b[0]];bp=bs.map(v=>[MX(v[0]),1,MZ(v[1])]);bt=six?kt:kb;}
+ if(!still){const bs=six?[...b,b[b.length-1],b[b.length-1]]:[...b,b[4],b[4],b[0]];bp=bs.map(v=>[MX(v[0]),1,MZ(v[1])]);bt=six?kt:kb;}
  // sprong: een speler dicht bij het net die de bal raakt en de bal gaat daarna over het net
  const jumps=people.map(()=>[]);
  if(bp)for(let i=1;i<b.length;i++){const t=bt[i],nx=bp[i+1];if(!nx||bp[i][2]*nx[2]>=0)continue;
@@ -67,15 +67,15 @@ function senModel(d){
  (d.eb||[]).forEach(t=>{const tr=[...t,t[t.length-1]];balls.push({at:f=>{let i=0;while(i<kt.length-2&&f>=kt[i+1])i++;const a=tr[i],c=tr[i+1],u=Math.max(0,Math.min(1,(f-kt[i])/((kt[i+1]-kt[i])||1)));const w=c[2]===1,e=w?u:ease(u),L=Math.hypot(MX(c[0])-MX(a[0]),MZ(c[1])-MZ(a[1])),h=w?Math.min(1.8,.4+L*.22)*4*u*(1-u):0;return [MX(a[0]+(c[0]-a[0])*e),1.15+h,MZ(a[1]+(c[1]-a[1])*e)];}});});
  // hulplijnen voor de stap die nu speelt: de boog van de bal met een landingsring, en de looproutes op de vloer
  const guides=[];
- if(bp)for(let i=0;i<bp.length-1;i++){const t0=bt[i],t1=bt[i+1];if(t0>=.82-1e-6)break;
+ if(bp)for(let i=0;i<bp.length-1;i++){const t0=bt[i],t1=bt[i+1];if(t0>=STB[STB.length-1]-1e-6)break;
   const a=bp[i],c=bp[i+1];if(Math.hypot(c[0]-a[0],c[2]-a[2])<.35)continue;
   const pts=[];for(let k=1;k<=22;k++)pts.push(ballAt(bp,bt,t0+(t1-t0)*k/22));
   guides.push({kind:'bal',t0,t1,pts,end:[c[0],c[2]]});}
- people.forEach((p,j)=>{const tr=tracks[j];for(let k=0;k<5;k++){const a=tr[k],c=tr[k+1];if(Math.hypot(c[0]-a[0],c[1]-a[1])<22)continue;
+ people.forEach((p,j)=>{const tr=tracks[j];for(let k=0;k<tr.length-3;k++){const a=tr[k],c=tr[k+1];if(Math.hypot(c[0]-a[0],c[1]-a[1])<22)continue;
   guides.push({kind:'loop',t0:kt[k],t1:kt[k+1],color:p[1],from:[MX(a[0]),MZ(a[1])],to:[MX(c[0]),MZ(c[1])]});}});
- const st=(d.stappen||[]).slice(0,4);
+ const st=(d.stappen||[]).slice(0,Math.max(4,STB.length-2));
  // doordraaien tussendoor (eigen oefening, d.dna): dat tijdslot heet 'Doordraaien', de stappen erna schuiven één op
- const dsl=d.dna>=1&&d.dna<5?d.dna+1:0;
+ const dsl=d.dna>=1&&d.dna<STB.length-1?d.dna+1:0;
  const cap=f=>{for(let i=1;i<STB.length;i++)if(f<STB[i]){if(dsl&&i===dsl)return 'Doordraaien';const j=dsl&&i>dsl?i-1:i;return j<=st.length?'Stap '+j+': '+st[j-1]:'';}return six?'Stap 5: '+(d.stappen[d.stappen.length-1]||''):'Terug naar de beginopstelling';};
  return {title:d.t,dur:TT?TT.D:9,items,balls,cap,guides};
 }
