@@ -217,27 +217,36 @@ function anim(d){
  const lk={};d.p.forEach(p=>{const q=p[2];if(isObj(p)||!q.some((v,i)=>i&&Math.hypot(v[0]-q[i-1][0],v[1]-q[i-1][1])>4))return;
   const c=S2D.bright(p[1]),id='lm'+d.id+String(c).replace('#','');
   if(!lk[id]){lk[id]=1;o+='<defs><marker id="'+id+'" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0L10,5L0,10z" fill="'+c+'"/></marker></defs>';}
-  // laatste punt iets inkorten zodat de pijlpunt naast de speler valt en niet eronder
-  const lr=d.lr&&d.lr[p[0]],qq=lr&&q.length>=7?q.reduce((A,v,i)=>A.concat(i&&Array.isArray(lr[i])&&window.vvwTeken?window.vvwTeken.gladVia(q[i-1],lr[i],v):[],[v]),[]):q;
-  const pts=qq.filter((v,i)=>!i||Math.hypot(v[0]-qq[i-1][0],v[1]-qq[i-1][1])>2),z=pts[pts.length-1],y=pts[pts.length-2],L=Math.hypot(z[0]-y[0],z[1]-y[1])||1,k=Math.min(L*.5,15)/L;
-  const end=[z[0]-(z[0]-y[0])*k,z[1]-(z[1]-y[1])*k];
-  o+='<polyline points="'+pts.slice(0,-1).concat([end]).map(v=>v.map(n=>+(+n).toFixed(1)).join(',')).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity=".75" marker-end="url(#'+id+')"/>';});
+  const lr=d.lr&&d.lr[p[0]];
+  for(let i=1;i<q.length;i++){if(Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1])<=4)continue;
+   const seg=lr&&q.length>=7&&Array.isArray(lr[i])&&window.vvwTeken?[q[i-1]].concat(window.vvwTeken.gladVia(q[i-1],lr[i],q[i]),[q[i]]):[q[i-1],q[i]];
+   const z=seg[seg.length-1],y=seg[seg.length-2],L=Math.hypot(z[0]-y[0],z[1]-y[1])||1,k=Math.min(L*.45,14)/L,end=[z[0]-(z[0]-y[0])*k,z[1]-(z[1]-y[1])*k];
+   const pts=seg.slice(0,-1).concat([end]).map(v=>v.map(n=>+(+n).toFixed(1)).join(',')).join(' '),hi=i<TT.stb.length?hiAnim(i,.35,1):'';
+   o+='<polyline points="'+pts+'" fill="none" stroke="'+c+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity="'+(hi?'.35':'.5')+'" marker-end="url(#'+id+')">'+hi+'</polyline>';}});
  if(d.tx&&window.vvwTeken)o+=window.vvwTeken.txSvg(d.tx); // tekst op het veld (tekenbord, teken.js)
  const b=d.bal;o+=balBaan(d,b);
  const rm=rolMap(d);
  d.p.filter(p=>!isObj(p)).forEach(p=>{const q=p[2],to=dest[p[0]]||q[0],vs0=q.length>=7?[...q,q[q.length-1]]:[...q,q[3],to,to,q[0]];
   // zelf getrokken route (tekenbord, d.lr): extra tussenpunten met eigen tijden
   const R=d.lr&&d.lr[p[0]]&&q.length>=7&&window.vvwTeken?window.vvwTeken.route(vs0,kt.split(';').map(Number),d.lr[p[0]]):null,vs=R?R.v:vs0,ktp=R?R.t.map(x=>+x.toFixed(4)).join(';'):kt,vx=vs.map(v=>v[0]).join(';'),vy=vs.map(v=>v[1]).join(';');
-  const ty=S2D.tdy(p[0],17,11),an=(n,v)=>'<animate attributeName="'+n+'" values="'+v+'" keyTimes="'+ktp+'" dur="'+D+'s" repeatCount="indefinite"/>';
+  const spAttr=R?'':' calcMode="spline" keySplines="'+Array(ktp.split(';').length-1).fill('0.42 0 0.58 1').join(';')+'"';
+  const ty=S2D.tdy(p[0],17,11),an=(n,v)=>'<animate attributeName="'+n+'" values="'+v+'" keyTimes="'+ktp+'"'+spAttr+' dur="'+D+'s" repeatCount="indefinite"/>';
   o+='<g>'+S2D.tok(q[0][0],q[0][1],p[0],p[1],17,{fs:11,a:an('cx',vx)+an('cy',vy),ta:an('x',vx)+an('y',vs.map(v=>v[1]+ty).join(';'))})
-   +(rm[p[0]]?'<text font-size="18" font-weight="900" text-anchor="middle" fill="#fff" stroke="#1d1d1b" stroke-width="6" stroke-linejoin="round" paint-order="stroke" x="'+q[0][0]+'" y="'+(q[0][1]+40)+'"><animate attributeName="x" values="'+vx+'" keyTimes="'+ktp+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="y" values="'+vs.map(v=>v[1]+40).join(';')+'" keyTimes="'+ktp+'" dur="'+D+'s" repeatCount="indefinite"/>'+rm[p[0]]+'</text>':'')+'</g>';});
+   +(rm[p[0]]?'<text font-size="18" font-weight="900" text-anchor="middle" fill="#fff" stroke="#1d1d1b" stroke-width="6" stroke-linejoin="round" paint-order="stroke" x="'+q[0][0]+'" y="'+(q[0][1]+40)+'"><animate attributeName="x" values="'+vx+'" keyTimes="'+ktp+'"'+spAttr+' dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="y" values="'+vs.map(v=>v[1]+40).join(';')+'" keyTimes="'+ktp+'"'+spAttr+' dur="'+D+'s" repeatCount="indefinite"/>'+rm[p[0]]+'</text>':'')+'</g>';});
  // extra ballen (d.eb): ballen die spelers in de hand houden of naar elkaar gooien; 7 plekken, zelfde tijden als de spelers
  (d.eb||[]).forEach(t=>{const vs=[...t,t[t.length-1]];o+='<circle r="7" fill="#ffd60a" stroke="#fff" stroke-width="2" class="eb" cx="'+t[0][0]+'" cy="'+t[0][1]+'"><animate attributeName="cx" values="'+vs.map(v=>v[0]).join(';')+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+vs.map(v=>v[1]).join(';')+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/></circle>';});
  const still=b.every(x=>x[0]===b[0][0]&&x[1]===b[0][1]);
  // bal die niet beweegt (bijv. de trainer houdt hem vast terwijl anderen met extra ballen werken): stil tekenen bij die plek
  if(still){if(b.length&&d.eb&&d.eb.length)o+='<circle r="9" fill="#ffd60a" stroke="#1f5fd1" stroke-width="2.5" transform="translate(11 -11)" cx="'+b[0][0]+'" cy="'+b[0][1]+'"/>';return o+'</svg>';}
- const bs=b.length>=6?[...b,b[b.length-1],b[b.length-1]]:[...b,b[4],b[4],b[0]];
- o+=raakFlits(b)+'<circle r="9" fill="#ffd60a" stroke="#1f5fd1" stroke-width="2.5" transform="translate(11 -11)" cx="'+b[0][0]+'" cy="'+b[0][1]+'"><animate attributeName="cx" values="'+bs.map(v=>v[0]).join(';')+'" keyTimes="'+(b.length>=6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+bs.map(v=>v[1]).join(';')+'" keyTimes="'+(b.length>=6?kt:kb)+'" dur="'+D+'s" repeatCount="indefinite"/></circle>';
+ const bs=b.length>=6?[...b,b[b.length-1],b[b.length-1]]:[...b,b[4],b[4],b[0]],bt=b.length>=6?TT.kt:TT.kb;
+ const bPos=[bs[0]],bKt=[bt[0]],bRad=[9];
+ for(let k=1;k<bs.length;k++){const a=bs[k-1],c=bs[k],L=Math.hypot(c[0]-a[0],c[1]-a[1]);
+  if(k<b.length&&L>8){const bend=L<40?0:Math.min(.16,.06+L/3000),bx=+((a[0]+c[0])/2+(c[1]-a[1])*bend*.5).toFixed(1),by=+((a[1]+c[1])/2-(c[0]-a[0])*bend*.5).toFixed(1);
+   bPos.push([bx,by]);bKt.push(+((bt[k-1]+bt[k])/2).toFixed(4));bRad.push(L>140?12.5:11);}
+  bPos.push(c);bKt.push(bt[k]);bRad.push(9);}
+ const bKts=bKt.join(';'),shKts=bt.join(';');
+ o+=raakFlits(b)+'<ellipse rx="8" ry="4" fill="#000" fill-opacity=".26" transform="translate(11 -3)" cx="'+b[0][0]+'" cy="'+b[0][1]+'"><animate attributeName="cx" values="'+bs.map(v=>v[0]).join(';')+'" keyTimes="'+shKts+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+bs.map(v=>v[1]).join(';')+'" keyTimes="'+shKts+'" dur="'+D+'s" repeatCount="indefinite"/></ellipse>'
+  +'<circle r="9" fill="#ffd60a" stroke="#1f5fd1" stroke-width="2.5" transform="translate(11 -11)" cx="'+b[0][0]+'" cy="'+b[0][1]+'"><animate attributeName="cx" values="'+bPos.map(v=>v[0]).join(';')+'" keyTimes="'+bKts+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+bPos.map(v=>v[1]).join(';')+'" keyTimes="'+bKts+'" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="r" values="'+bRad.join(';')+'" keyTimes="'+bKts+'" dur="'+D+'s" repeatCount="indefinite"/></circle>';
  if(d.baan){const G=Math.min(4,Math.max(1,v.groepen)),grp=o.slice(i0);o=o.slice(0,i0);
   for(let g=0;g<G;g++){o+='<g transform="translate('+((g-(G-1)/2)*85)+',0)">'+grp+'</g>';if(g<G-1)o+='<line x1="'+(280+(g-(G-1)/2)*85+42.5)+'" y1="40" x2="'+(280+(g-(G-1)/2)*85+42.5)+'" y2="640" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 7"/>';}}
  return o+'</svg>';
@@ -406,6 +415,7 @@ const CSS='.prow{display:flex;align-items:center;gap:8px;margin:4px 0}.prow span
  +'.sgrip{cursor:grab;touch-action:none;user-select:none;padding:0 8px 0 0;font-size:20px;font-style:normal;opacity:.55;align-self:center}.blk.sdrag{position:relative;z-index:5;opacity:.85;box-shadow:0 8px 24px rgba(0,0,0,.25)}.blk.sdoel{outline:2px dashed var(--acc,#0089fe);outline-offset:4px}.sadd{margin-top:4px;width:100%}#s_out .bh h2{flex:1}'
  +'.pkth{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:thin}.pkth button{flex:none;min-height:34px;padding:4px 12px;border-radius:17px;font-size:13.5px;white-space:nowrap}.pkth button.on{background:var(--acc,#0089fe);color:#fff;border-color:transparent}.pkh #s_pq{flex:1;width:100%;min-width:0}.pkg{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px}.pkg input{width:auto}'
  +'.linkb{border:0;background:none;padding:0;min-height:0;color:var(--link,#0b63c5);text-decoration:underline;font:inherit;cursor:pointer}'
+ +'.stpprog{height:3px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0 2px}.stpprog>i{display:block;height:100%;width:0;background:var(--acc,#ffd100);border-radius:3px}'
  +'@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .stot.over{background:#431407;color:#fed7aa}}:root[data-theme=dark] .stot.over{background:#431407;color:#fed7aa}';
 function build(){
  if(!document.getElementById('s_css')){const st=document.createElement('style');st.id='s_css';st.textContent=CSS;document.head.appendChild(st);}
@@ -474,6 +484,7 @@ function stpLabels(d){const v=verdeling(d),o=doorOrder(d),l=d.stappen.slice(0,4)
  return {l,h};}
 function stpWrap(d,svg){const {l,h}=stpLabels(d);
  return '<div class="stp" data-senid="'+d.id+'" data-l="'+esc(JSON.stringify(l))+'" data-h="'+esc(JSON.stringify(h))+'">'+svg
+  +'<div class="stpprog noprint" aria-hidden="true"><i class="stppr"></i></div>'
   +'<div class="stpbar noprint" role="group" aria-label="Animatie bedienen">'
   +'<button type="button" data-stp="prev" aria-label="Vorige stap">&lsaquo;<span class="stpt"> Vorige</span></button>'
   +'<button type="button" data-stp="play" class="stpp" aria-label="Pauze">&#10074;&#10074;</button>'
@@ -512,11 +523,12 @@ function stpWrap(d,svg){const {l,h}=stpLabels(d);
  },true);
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
  function tick(){document.querySelectorAll('.stp').forEach(el=>{if(!el.offsetParent&&!el.closest('#stpFull'))return;const sv=svgOf(el);if(!sv)return;
-  const s=st(el),n=N(el),t=now(sv);
+  const s=st(el),n=N(el),t=now(sv),D=tmOf(sv).d;
   if(s.mode==='step'&&s.stop!=null&&(t>=s.stop-.02||t<SB(sv,Math.max(0,s.step-1))-.05)){sv.pauseAnimations();setT(sv,s.stop);s.stop=null;}
   const i=s.mode==='step'?s.step:stepAt(t,n,sv),L=JSON.parse(el.dataset.l||'[]'),H=JSON.parse(el.dataset.h||'[]');
   const cap=i>0?'<b>Stap '+i+' van '+n+'</b> '+esc(L[i-1]||''):(s.mode==='step'?'<b>Beginopstelling</b> Druk op Volgende voor stap 1.':'<b>Terug naar de beginopstelling</b>');
   const c=el.querySelector('.stpcap');if(c&&c._h!==cap){c._h=cap;c.innerHTML=cap;}
+  const pr=el.querySelector('.stppr');if(pr){const w=Math.max(0,Math.min(100,t/D*100)).toFixed(1)+'%';if(pr._w!==w){pr._w=w;pr.style.width=w;}}
   const pb=el.querySelector('.stpp'),pl=s.mode==='play';if(pb&&pb._p!==pl){pb._p=pl;pb.innerHTML=pl?'&#10074;&#10074;':'&#9654;';pb.setAttribute('aria-label',pl?'Pauze':'Afspelen');}
   const pv=el.querySelector('[data-stp=prev]');if(pv){const dis=s.mode==='step'&&s.step===0;if(pv.disabled!==dis)pv.disabled=dis;}
   const body=el.closest('.body'),ol=body&&body.querySelector('ol.stpol');

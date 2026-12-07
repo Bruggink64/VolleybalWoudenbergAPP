@@ -58,7 +58,7 @@ function animSvg(o,mini){
  const S=K();if(!S)return '';
  // langere oefening (meer dan 5 stappen): zelfde tijdlijn als Jeugd & Senioren (senioren-app.js tijden())
  const LT=Math.max(7,...(o.p||[]).map(p=>Array.isArray(p[2])?p[2].length:0)),TL=LT>7&&window.senTijd?window.senTijd({p:o.p}):null;
- const D=TL?TL.D:9,an=(n,v,kt)=>'<animate attributeName="'+n+'" values="'+v+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>';
+ const D=TL?TL.D:9,an=(n,v,kt,ex)=>'<animate attributeName="'+n+'" values="'+v+'" keyTimes="'+kt+'"'+(ex||'')+' dur="'+D+'s" repeatCount="indefinite"/>';
  // 4 posities (oud): heen en terug; 7 posities (tekenbord): stap 1 t/m 5 en dan stil tot het opnieuw begint
  const KT=TL?TL.kt.join(';'):'0;0.15;0.3;0.45;0.6;0.82;0.96;1',KB='0;0.15;0.3;0.45;0.6;0.7;0.96;1';
  let s='<svg viewBox="0 0 560 680" class="eigv" role="img" aria-label="Animatie: '+esc(o.t)+'">'+veld(mini);
@@ -75,9 +75,19 @@ function animSvg(o,mini){
   s+='<path d="M'+a[0]+' '+a[1]+' Q'+mx+' '+my+' '+c[0]+' '+c[1]+'" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 6" opacity=".75" marker-end="url(#'+mk+')"/><text x="'+mx+'" y="'+(my-6)+'" text-anchor="middle" font-size="15" font-weight="900" fill="#ffd60a" stroke="#1d1d1b" stroke-width="4" paint-order="stroke">'+k+'</text>';}
  if(TK&&o.tx)s+=TK.txSvg(o.tx);
  sp.forEach(p=>{const q=p[2],vs0=q.length>=7?[...q,q[q.length-1]]:[q[0],q[1],q[2],q[3],q[3],q[3],q[0],q[0]],R=o.lr&&o.lr[p[0]]&&q.length>=7&&TK?TK.route(vs0,KT.split(';').map(Number),o.lr[p[0]]):null,vs=R?R.v:vs0,kp=R?R.t.map(x=>+x.toFixed(4)).join(';'):KT,vx=vs.map(v=>v[0]).join(';'),vy=vs.map(v=>v[1]).join(';'),ty=S.tdy(p[0],17,11);
-  s+='<g>'+S.tok(q[0][0],q[0][1],p[0],p[1],17,{fs:11,a:an('cx',vx,kp)+an('cy',vy,kp),ta:an('x',vx,kp)+an('y',vs.map(v=>v[1]+ty).join(';'),kp)})+'</g>';});
- if(b.length&&!b.every(v=>v[0]===b[0][0]&&v[1]===b[0][1])){const bs=six?[...b,b[b.length-1],b[b.length-1]]:[...b,b[4],b[0],b[0]];
-  s+=S.ball(b[0][0],b[0][1],9,an('cx',bs.map(v=>v[0]).join(';'),six?KT:KB)+an('cy',bs.map(v=>v[1]).join(';'),six?KT:KB));}
+  const spAttr=R?'':' calcMode="spline" keySplines="'+Array(kp.split(';').length-1).fill('0.42 0 0.58 1').join(';')+'"';
+  s+='<g>'+S.tok(q[0][0],q[0][1],p[0],p[1],17,{fs:11,a:an('cx',vx,kp,spAttr)+an('cy',vy,kp,spAttr),ta:an('x',vx,kp,spAttr)+an('y',vs.map(v=>v[1]+ty).join(';'),kp,spAttr)})+'</g>';});
+ if(b.length&&!b.every(v=>v[0]===b[0][0]&&v[1]===b[0][1])){const bs=six?[...b,b[b.length-1],b[b.length-1]]:[...b,b[4],b[0],b[0]],bt=(six?KT:KB).split(';').map(Number);
+  for(let k=1;k<b.length&&k<bt.length;k++){if(Math.hypot(b[k][0]-b[k-1][0],b[k][1]-b[k-1][1])<6)continue;const t=bt[k],t1=Math.min(.999,t+.07);
+   s+='<circle cx="'+b[k][0]+'" cy="'+b[k][1]+'" r="12" fill="none" stroke="#fff" stroke-width="3" opacity="0"><animate attributeName="opacity" values="0;0;.95;0;0" keyTimes="0;'+(t-.001).toFixed(3)+';'+t.toFixed(3)+';'+t1.toFixed(3)+';1" dur="'+D+'s" repeatCount="indefinite"/><animate attributeName="r" values="12;12;12;30;30" keyTimes="0;'+(t-.001).toFixed(3)+';'+t.toFixed(3)+';'+t1.toFixed(3)+';1" dur="'+D+'s" repeatCount="indefinite"/></circle>';}
+  const bPos=[bs[0]],bKt=[bt[0]],bRad=[9];
+  for(let k=1;k<bs.length;k++){const a=bs[k-1],c=bs[k],L=Math.hypot(c[0]-a[0],c[1]-a[1]);
+   if(k<b.length&&L>=6){const bx=+((a[0]+c[0])/2).toFixed(1),by=+((a[1]+c[1])/2-.5*Math.min(40,L*.18)).toFixed(1);
+    bPos.push([bx,by]);bKt.push(+((bt[k-1]+bt[k])/2).toFixed(4));bRad.push(L>140?12.5:11);}
+   bPos.push(c);bKt.push(bt[k]);bRad.push(9);}
+  const bKts=bKt.join(';'),shKts=bt.join(';');
+  s+='<ellipse rx="8" ry="4" fill="#000" fill-opacity=".26" transform="translate(0 8)" cx="'+b[0][0]+'" cy="'+b[0][1]+'">'+an('cx',bs.map(v=>v[0]).join(';'),shKts)+an('cy',bs.map(v=>v[1]).join(';'),shKts)+'</ellipse>'
+   +S.ball(b[0][0],b[0][1],9,an('cx',bPos.map(v=>v[0]).join(';'),bKts)+an('cy',bPos.map(v=>v[1]).join(';'),bKts)+an('r',bRad.join(';'),bKts));}
  else if(b.length)s+=S.ball(b[0][0]+12,b[0][1]-12,9);
  // extra ballen uit het tekenbord (o.eb): 7 plekken op de spelertijden
  (Array.isArray(o.eb)?o.eb:[]).forEach(t=>{const vs=[...t,t[t.length-1]];s+=S.ball(t[0][0],t[0][1],8,an('cx',vs.map(v=>v[0]).join(';'),KT)+an('cy',vs.map(v=>v[1]).join(';'),KT));});

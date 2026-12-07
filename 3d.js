@@ -62,17 +62,38 @@ function senModel(d){
  d.p.forEach(p=>{const k=ok(p);if(!k)return;const [x,y]=p[2][0];const P=[MX(x),MZ(y)];items.push({kind:SKIND[k]||'kast',pos:()=>P});});
  let bp=null,bt=null;
  if(!still){const bs=six?[...b,b[b.length-1],b[b.length-1]]:[...b,b[4],b[4],b[0]];bp=bs.map(v=>[MX(v[0]),1,MZ(v[1])]);bt=six?kt:kb;}
- // sprong: een speler dicht bij het net die de bal raakt en de bal gaat daarna over het net
- const jumps=people.map(()=>[]);
- if(bp)for(let i=1;i<b.length;i++){const t=bt[i],nx=bp[i+1];if(!nx||bp[i][2]*nx[2]>=0)continue;
-  people.forEach((p,j)=>{const q=kfAt(rt[j].v,rt[j].t,t);if(Math.hypot(q[0]-b[i][0],q[1]-b[i][1])<45&&Math.abs(q[1]-340)<110){jumps[j].push(t);bp[i][1]=2.7;}});}
- people.forEach((p,j)=>items.push({kind:'player',label:p[0],color:p[1],pos:f=>{const q=kfAt(rt[j].v,rt[j].t,f);return [MX(q[0]),MZ(q[1])];},lift:f=>jumps[j].reduce((h,t)=>h+bump(f,t,.05,.6),0)}));
+ // analyse van alle balcontacten: actiehoudingen (hit, set, serve, pass), raakhoogtes en contactringen
+ const jumps=people.map(()=>[]),poses=people.map(()=>[]),hitIdx=new Set(),touches=[];
+ if(bp)for(let i=0;i<b.length;i++){
+  if(i>0&&Math.hypot(b[i][0]-b[i-1][0],b[i][1]-b[i-1][1])<6)continue;
+  const t=bt[i],nx=bp[i+1];
+  let best=-1,bd=48;
+  people.forEach((p,j)=>{const q=kfAt(rt[j].v,rt[j].t,t),dd=Math.hypot(q[0]-b[i][0],q[1]-b[i][1]);if(dd<bd){bd=dd;best=j;}});
+  if(best>=0){
+   const p=people[best],q=kfAt(rt[best].v,rt[best].t,t),over=nx&&bp[i][2]*nx[2]<0;
+   if(Math.abs(q[1]-340)<115&&(over||(i>0&&Math.abs(q[1]-340)<95&&!/^O?SV|SET/i.test(p[0])))){
+    jumps[best].push({t,w:.055,h:.62});bp[i][1]=2.75;poses[best].push({t,k:'hit'});
+   }else if(/^O?SV|SET/i.test(p[0])||p[1]==='#c084fc'||(i>0&&Math.abs(q[1]-340)<135&&nx&&bp[i][2]*nx[2]>=0)){
+    jumps[best].push({t,w:.045,h:.16});bp[i][1]=2.35;poses[best].push({t,k:'set'});
+   }else if(i===0&&(Math.abs(q[1]-340)>230||p[1]==='#2dd4bf')){
+    bp[i][1]=2.1;poses[best].push({t,k:'serve'});
+   }else{
+    bp[i][1]=.92;poses[best].push({t,k:'pass'});
+   }
+   hitIdx.add(i);
+  }
+ }
+ people.forEach((p,j)=>items.push({kind:'player',label:p[0],color:p[1],
+  pos:f=>{const q=kfAt(rt[j].v,rt[j].t,f);return [MX(q[0]),MZ(q[1])];},
+  lift:f=>jumps[j].reduce((h,jp)=>h+bump(f,jp.t,jp.w,jp.h),0),
+  pose:f=>{let best=null,bu=0;poses[j].forEach(ps=>{const u=bump(f,ps.t,.065,1);if(u>bu){bu=u;best=ps.k;}});return best?{k:best,u:bu}:null;}}));
  // een tussenpunt midden op een rechte baan waar niemand staat (bijv. halverwege een set) is alleen voor de timing
  // in 2D; in 3D zou de bal daar naar de grond zakken en weer omhoog stuiteren. Zo'n punt laten we weg.
  if(bp){const keep=[];for(let i=0;i<bp.length;i++){let drop=false;
   if(i>0&&i<b.length-1&&bp[i][1]===1){const a=b[i-1],c=b[i],n=b[i+1],lx=n[0]-a[0],ly=n[1]-a[1],L=Math.hypot(lx,ly)||1,off=Math.abs((c[0]-a[0])*ly-(c[1]-a[1])*lx)/L,al=(c[0]-a[0])*lx+(c[1]-a[1])*ly;
    if(off<10&&al>0&&al<L*L&&!people.some((p,j)=>{const q=kfAt(rt[j].v,rt[j].t,bt[i]);return Math.hypot(q[0]-c[0],q[1]-c[1])<45;}))drop=true;}
   if(!drop)keep.push(i);}
+  keep.forEach(i=>{if(i<b.length&&(hitIdx.has(i)||(i>0&&Math.hypot(b[i][0]-b[i-1][0],b[i][1]-b[i-1][1])>=6)))touches.push({t:bt[i],x:bp[i][0],y:bp[i][1],z:bp[i][2]});});
   bp=keep.map(i=>bp[i]);bt=keep.map(i=>bt[i]);}
  const balls=bp?[{at:f=>(!six&&f>=.96)?null:ballAt(bp,bt,f)}]:[];
  // extra ballen (d.eb): 7 plekken op de spelertijden; een punt met een derde waarde 1 is een worp (boog), anders in de hand
@@ -89,7 +110,7 @@ function senModel(d){
  // doordraaien tussendoor (eigen oefening, d.dna): dat tijdslot heet 'Doordraaien', de stappen erna schuiven één op
  const dsl=d.dna>=1&&d.dna<STB.length-1?d.dna+1:0;
  const cap=f=>{for(let i=1;i<STB.length;i++)if(f<STB[i]){if(dsl&&i===dsl)return 'Doordraaien';const j=dsl&&i>dsl?i-1:i;return j<=st.length?'Stap '+j+': '+st[j-1]:'';}return six?'Stap 5: '+(d.stappen[d.stappen.length-1]||''):'Terug naar de beginopstelling';};
- return {title:d.t,dur:TT?TT.D:9,items,balls,cap,guides};
+ return {title:d.t,dur:TT?TT.D:9,items,balls,cap,guides,touches};
 }
 // 5-1 rotaties: vier fases (service, pass naar SV, set-up en aanloop, punt en wie er serveert), zoals op het tabblad 5-1 rotaties
 function rotModel(n){
@@ -99,46 +120,54 @@ function rotModel(n){
  const RN=window.vvwRotNamen&&window.vvwRotNamen.n||{};
  const items=Object.entries(R.players).map(([k,o])=>({kind:'player',label:k,naam:RN[k]?String(RN[k]).slice(0,9):'',color:o.c,
   pos:f=>{const F=f*4,seg=Math.min(3,Math.floor(F)),lt=F-seg;if(seg===3)return P(rotP4(n,k,lt));const st=eio(lt),a=P(o.kf[seg]),b=P(o.kf[seg+1]||o.kf[seg]);if(seg===1&&o.via){const c=P(o.via),u=1-st;return [u*u*a[0]+2*u*st*c[0]+st*st*b[0],u*u*a[1]+2*u*st*c[1]+st*st*b[1]];}let x=a[0]+(b[0]-a[0])*st;const z=a[1]+(b[1]-a[1])*st;if(seg===0&&o.arc0)x+=Math.sin(st*Math.PI)*MX(280+o.arc0);return [x,z];},
-  lift:f=>{const F=f*4;return F>=2&&F<3.2&&tgCol.has(o.c)&&k!=='SV'?bump(F,2.85,.2,.65):0;}}));
+  lift:f=>{const F=f*4;return F>=2&&F<3.2&&tgCol.has(o.c)&&k!=='SV'?bump(F,2.85,.2,.65):0;},
+  pose:f=>{const F=f*4;if(k===R.recv){const u=bump(F,1,.22,1);if(u)return {k:'pass',u};}if(k==='SV'){const u=bump(F,2,.22,1);if(u)return {k:'set',u};}if(tgCol.has(o.c)&&k!=='SV'){const u=bump(F,2.85,.22,1);if(u)return {k:'hit',u};}return null;}}));
  // serveerder van de tegenstander achter de achterlijn: van hem komt de service
- items.push({kind:'player',label:'TEG',color:'#ef4444',pos:()=>[MX(280),MZ(20)]});
+ items.push({kind:'player',label:'TEG',color:'#ef4444',pos:()=>[MX(280),MZ(20)],pose:f=>{const u=bump(f*4,.08,.18,1);return u?{k:'serve',u}:null;}});
  const rv=R.players[R.recv].kf[0],pass=[MX(rv[0]),.9,MZ(my(rv[1]))],sv=[MX(336),2.5,MZ(my(188))],srv=[MX(296),2.6,MZ(26)];
  const s0=seg3(srv,pass,2.2),s1=seg3(pass,sv,2.6);
  const srvK=rotSrv(n),balls=[{at:f=>{const F=f*4;if(F<1)return s0(F);if(F<2)return s1(F-1);return null;}},{at:f=>{const F=f*4;if(F<3.4)return null;const q=P(rotP4(n,srvK,F-3));return [q[0]+.5,1.1,q[1]];}}]
   .concat(R.tg.map(t=>{const to=[MX(t.to[0]),3,MZ(my(t.to[1]))],s2=seg3(sv,to,1.2);return {at:f=>{const F=f*4;return F>=2&&F<3?s2(F-2):null;},color:t.col};}));
+ const touches=[{t:.02,x:srv[0],y:srv[1],z:srv[2]},{t:.25,x:pass[0],y:pass[1],z:pass[2]},{t:.5,x:sv[0],y:sv[1],z:sv[2]}];
  const caps=['Fase 1: service onderweg; SV, MID1 en DIA maken direct ruimte','Fase 2: pass naar SV; de aanvallers halen uit om aan te lopen','Fase 3: vier set-up-opties vanuit SV; iedereen loopt tegelijk aan',rotCap4(n)];
- return {title:R.title,dur:4/.48,crowd:true,items,balls,cap:f=>caps[Math.min(3,Math.floor(f*4))],sig:'r'+n};
+ return {title:R.title,dur:4/.48,crowd:true,items,balls,touches,cap:f=>caps[Math.min(3,Math.floor(f*4))],sig:'r'+n};
 }
 // Verdediging en blokdekking: zelfde gegevens als het tabblad Verdediging (DEFS/DEFZ, getDef())
 function defModel(){
  const {key,sc}=getDef(),fd=dMode==='field_defense';
  const P=v=>[MX(v[0]),MZ(my(v[1]))];
  const kfPos=kf=>f=>{const F=Math.min(2.999,f*3),s=Math.floor(F),st=ease(F-s),a=P(kf[s]),b=P(kf[s+1]||kf[s]);return [a[0]+(b[0]-a[0])*st,a[1]+(b[1]-a[1])*st];};
- const items=[],balls=[],polys=[];
+ const items=[],balls=[],polys=[],touches=[];
  const own=Object.entries(sc.players);
  let hitter=null;
  if(!fd){const h=P(sc.hit);let best=1e9;own.forEach(([k,o])=>{const q=P(o.kf[2]),d=Math.hypot(q[0]-h[0],q[1]-h[1]);if(d<best){best=d;hitter=k;}});}
  own.forEach(([k,o])=>{const end=P(o.kf[2]),net=fd&&end[1]<1.4;
   items.push({kind:'player',label:k,color:o.c,ring:k===dInsp,pos:kfPos(o.kf),
-   lift:f=>{const F=f*3;return net?bump(F,2.35,.25,.6):(k===hitter?bump(F,2,.3,.7):0);}});});
+   lift:f=>{const F=f*3;return net?bump(F,2.35,.25,.6):(k===hitter?bump(F,2,.3,.7):0);},
+   pose:f=>{const F=f*3;if(fd){const u=net?bump(F,2.35,.25,1):bump(F,2.75,.22,1);return u?{k:net?'hit':'pass',u}:null;}
+    const u=k===hitter?bump(F,2,.3,1):bump(F,2.55,.28,1);return u?{k:k===hitter?'hit':'pass',u}:null;}});});
  if(fd){
-  Object.values(sc.opp).forEach(o=>items.push({kind:'player',label:o.label,color:o.active?'#ef4444':'#64748b',pos:kfPos(o.kf),lift:f=>o.active?bump(f*3,2,.25,.7):0}));
+  Object.values(sc.opp).forEach(o=>items.push({kind:'player',label:o.label,color:o.active?'#ef4444':'#64748b',pos:kfPos(o.kf),lift:f=>o.active?bump(f*3,2,.25,.7):0,
+   pose:o.active?(f=>{const u=bump(f*3,2,.25,1);return u?{k:'hit',u}:null;}):null}));
   const pp=P(sc.pas),sp=P(sc.set),dt=P(sc.tgt);
-  items.push({kind:'player',label:'PASS',color:'#64748b',pos:()=>pp},{kind:'player',label:'SET',color:'#f97316',pos:()=>sp});
+  items.push({kind:'player',label:'PASS',color:'#64748b',pos:()=>pp,pose:f=>{const u=bump(f*3,.08,.22,1);return u?{k:'pass',u}:null;}},
+   {kind:'player',label:'SET',color:'#f97316',pos:()=>sp,pose:f=>{const u=bump(f*3,1,.22,1);return u?{k:'set',u}:null;}});
   const ao=Object.values(sc.opp).find(o=>o.active),hit=ao?P(ao.kf[2]):[0,MZ(my(158))];
   const a0=seg3([pp[0],1,pp[1]],[sp[0],2.6,sp[1]],1.6),a1=seg3([sp[0],2.6,sp[1]],[hit[0],3.1,hit[1]],1.2),a2=seg3([hit[0],3.1,hit[1]],[dt[0],.6,dt[1]],0);
   balls.push({at:f=>{const F=Math.min(2.999,f*3),s=Math.floor(F),u=F-s;return s===0?a0(u):s===1?a1(u):a2(u);}});
+  touches.push({t:.02,x:pp[0],y:1,z:pp[1]},{t:1/3,x:sp[0],y:2.6,z:sp[1]},{t:2/3,x:hit[0],y:3.1,z:hit[1]});
   if(DEFZ[key])Object.entries(DEFZ[key]).forEach(([r,z])=>{const sel=r===dInsp;if(!dAll&&!sel)return;
    polys.push({pts:z.poly.trim().split(/\s+/).map(q=>{const a=q.split(',');return [MX(+a[0]),MZ(+a[1])];}),color:z.fill,op:sel?.56:.34});});
   if(sc.shadow)polys.push({pts:sc.shadow.trim().split(/\s+/).map(q=>{const a=q.split(',');return [MX(+a[0]),MZ(my(+a[1]))];}),color:'#ef4444',op:.3,vis:f=>f*3>=1});
  }else{
-  sc.blk.forEach(q=>{const p=P(q);items.push({kind:'player',label:'BLK',color:'#ef4444',pos:()=>p,lift:f=>bump(f*3,2,.3,.7)});});
+  sc.blk.forEach(q=>{const p=P(q);items.push({kind:'player',label:'BLK',color:'#ef4444',pos:()=>p,lift:f=>bump(f*3,2,.3,.7),pose:f=>{const u=bump(f*3,2,.3,1);return u?{k:'hit',u}:null;}});});
   const sf=P(sc.setFrom),h=P(sc.hit),reb=P([sc.hit[0]+18,sc.hit[1]+68]);
   const a0=seg3([sf[0],2.5,sf[1]],[h[0],3.1,h[1]],1.4),a1=seg3([h[0],3.1,h[1]],[reb[0],.3,reb[1]],.4);
   balls.push({at:f=>{const F=Math.min(2.999,f*3);return F<2?a0(F/2):a1(F-2);}});
+  touches.push({t:.02,x:sf[0],y:2.5,z:sf[1]},{t:2/3,x:h[0],y:3.1,z:h[1]});
  }
  const caps=fd?['Fase 1: pass onderweg naar hun setter (team wacht in 1e uitgangspositie)','Fase 2: setter speelt naar aanvaller; verplaatsen van 1e naar 2e uitgangspositie','Fase 3: slagmoment; blok sluiten en stilzitten uit de blokschaduw']:['Fase 1: pass naar onze spelverdeler (aanloop start)','Fase 2: set onderweg; 2-3 cup blokdekking sluit onder de aanvaller','Fase 3: slag en afgeketste blokbal oprapen in de 1e of 2e ring'];
- return {title:sc.title,dur:3/.48,items,balls,polys,cap:f=>caps[Math.min(2,Math.floor(f*3))],sig:key+dMode+dInsp+dAll};
+ return {title:sc.title,dur:3/.48,items,balls,polys,touches,cap:f=>caps[Math.min(2,Math.floor(f*3))],sig:key+dMode+dInsp+dAll};
 }
 // Mini's: de animatie komt uit scenes.js (SVG met SMIL). Het 3D-beeld leest elk beeldje de posities uit
 // die SVG (spelers, bal, materiaal), dus het loopt altijd gelijk met 2D. Hoogte van de bal = grootte in 2D.
@@ -198,7 +227,7 @@ const VBW=320; // breedte van de mini-SVG (scenes.js)
 // palen met gele strepen, spelers in zwart clubshirt met gele strepen (libero geel) en code op de rug, gloeiende ring en
 // pil-label in de rolkleur, echte volleybal met gele lichtstreep. Alles met eenvoudige vormen en zelfgetekende plaatjes;
 // veel onderdelen zijn samengevoegd zodat een telefoon het makkelijk trekt.
-const C={bg:'#0c0d12',apron:'#2b303b',court:'#46516a',line:'#ffffff',band:'#ffd100',post:'#11131a',jersey:'#14171f',
+const C={bg:'#0c0d12',apron:'#2b303b',court:'#46516a',front:'#536280',line:'#ffffff',band:'#ffd100',post:'#11131a',jersey:'#14171f',
  skin:'#dcb495',shorts:'#0f1218',hair:'#1c1917',concrete:'#262c3a',riser:'#1a1e29',seat:'#323a4d',seatB:'#3a4358',truss:'#1f2430',
  ball:'#ffd60a',ball2:'#1f5fd1'};
 // klein plaatje tekenen als textuur
@@ -313,6 +342,7 @@ function build(model){
   flat(.08,2*hz,hx+1.3*s,0,new THREE.MeshBasicMaterial({color:C.band,transparent:true,opacity:.35}),.005);
  }
  flat(140,140,0,0,mat(C.apron),-.01);
+ let mainBand=null;
  if(model.mini){
   const M=model.mini;
   M.courts.forEach(c=>{flat(c.w,c.d,c.x,c.z,courtM,0);flat(c.w*1.6,c.d*1.4,c.x,c.z,poolM,.003);const L=(w,d,x,z)=>flat(w,d,x,z,C.line,.015);
@@ -323,11 +353,11 @@ function build(model){
   if(M.lines.length){const pts=[];M.lines.forEach(([a,b])=>{pts.push(new THREE.Vector3(a[0],.02,a[1]),new THREE.Vector3(b[0],.02,b[1]));});
    const g=new THREE.BufferGeometry().setFromPoints(pts);scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,opacity:.5})));}
  }else{
-  flat(9,18,0,0,courtM,0);flat(12,22,0,1,poolM,.003);
+  flat(9,18,0,0,courtM,0);flat(9,6,0,0,new THREE.MeshLambertMaterial({color:C.front}),.002);flat(12,22,0,1,poolM,.003);
   const L=(w,d,x,z)=>flat(w,d,x,z,C.line,.015);
   L(9.06,.06,0,-9);L(9.06,.06,0,9);L(.06,18.06,-4.5,0);L(.06,18.06,4.5,0);L(9,.06,0,0);L(9,.06,0,-3);L(9,.06,0,3);
   [-1,1].forEach(sd=>[-3,3].forEach(z=>{for(let i=0;i<5;i++)L(.18,.05,sd*(4.72+i*.34),z);}));
-  net(-4.5,4.5,0,2.43);
+  mainBand=net(-4.5,4.5,0,2.43);
   // antennes rood-wit
   const antT=tex(THREE,8,64,(g)=>{for(let i=0;i<18;i++){g.fillStyle=i%2?'#ffffff':'#e11d48';g.fillRect(0,i*64/18,8,64/18+1);}});antT.magFilter=THREE.NearestFilter;
   [-4.5,4.5].forEach(x=>add(new THREE.CylinderGeometry(.014,.014,1.8,8),new THREE.MeshBasicMaterial({map:antT}),x,2.33,.015));
@@ -434,26 +464,39 @@ function build(model){
     // kegel ligt plat op de vloer en wijst in de looprichting
     c.lookAt(g.to[0],.05,g.to[1]);c.rotateX(Math.PI/2);grp.add(c);}
    grp.visible=false;scene.add(grp);gd.push({g,grp});});}
+ const trG=new THREE.RingGeometry(.18,.28,32);
+ const touchRings=(model.touches||[]).map(t=>{const m=new THREE.Mesh(trG,new THREE.MeshBasicMaterial({color:'#ffd100',transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
+  m.rotation.x=-Math.PI/2;m.position.set(t.x,Math.max(.02,t.y),t.z);m.visible=false;scene.add(m);return {t:t.t,m};});
  const near=z=>{let best=nets[0]||0;nets.forEach(n=>{if(Math.abs(n-z)<Math.abs(best-z))best=n;});return best;};
  const turn=(a,b,t)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*t;};
  const V1=new THREE.Vector3(),V2=new THREE.Vector3(),V3=new THREE.Vector3();
  function update(f,camera){
   if(model.tick)model.tick();
-  for(const a of actors){const p=a.it.pos(f);const vis=!!p;a.g.visible=vis;if(a.ring)a.ring.visible=vis;if(a.hl)a.hl.visible=vis;if(!p)continue;
-   const h=a.it.lift?a.it.lift(f):0;a.g.position.set(p[0],h,p[1]);
+  const bPos=balls.length?balls[0].b.at(f):null;
+  for(let ai=0;ai<actors.length;ai++){const a=actors[ai],p=a.it.pos(f);const vis=!!p;a.g.visible=vis;if(a.ring)a.ring.visible=vis;if(a.hl)a.hl.visible=vis;if(!p)continue;
+   const h=a.it.lift?a.it.lift(f):0,ps=a.it.pose?a.it.pose(f):null,crouch=ps&&ps.k==='pass'?-.09*ps.u:0;
+   a.g.position.set(p[0],h+crouch,p[1]);
    if(!a.fig)continue;
-   // lopen: benen en armen zwaaien mee met de verplaatsing; springen: armen omhoog
+   // lopen: draaien in de looprichting en benen/armen zwaaien mee; stilstaan: kijkrichting volgt de bal; balcontact: volleybalhouding
    let step=a.prev?Math.hypot(p[0]-a.prev[0],p[1]-a.prev[1]):0;if(step>.8)step=0;
    const dx=a.prev?p[0]-a.prev[0]:0,dz=a.prev?p[1]-a.prev[1]:0;a.prev=[p[0],p[1]];
    a.dist+=step;a.amp=a.amp*.8+Math.min(.6,step*7/a.k)*.2;
-   let want;
-   if(a.it.kid&&step>.004)want=Math.atan2(-dx,-dz);
-   else if(a.it.kid)want=a.ang==null?(model.mini&&model.mini.nets.length?(p[1]>near(p[1])?0:Math.PI):-Math.PI/2):a.ang;
-   else want=p[1]>near(p[1])?0:Math.PI;
+   let want;const netAng=p[1]>near(p[1])?0:Math.PI;
+   if(step>.004)want=Math.atan2(-dx,-dz);
+   else if(a.it.kid)want=a.ang==null?(model.mini&&model.mini.nets.length?netAng:-Math.PI/2):a.ang;
+   else if(bPos&&Math.hypot(bPos[0]-p[0],bPos[2]-p[1])>.4){const bAng=Math.atan2(-(bPos[0]-p[0]),-(bPos[2]-p[1]));want=ps?bAng:turn(netAng,bAng,.55);}
+   else want=netAng;
    a.ang=a.ang==null?want:turn(a.ang,want,.25);a.fig.rotation.y=a.ang;
    const sw=Math.sin(a.dist*5.2/a.k)*a.amp,up=Math.min(1,h/.45);
-   a.legs[0].rotation.x=sw*(1-up)+up*.35;a.legs[1].rotation.x=-sw*(1-up)+up*.15;
-   a.arms.forEach((m,i)=>{m.rotation.x=(.3-(i?sw:-sw)*.8)*(1-up)+up*2.8;});
+   const lean=step>.004?-Math.min(.16,step*2.2):0,ready=step<=.004&&!up&&!ps?-.05-.025*Math.sin(f*Math.PI*4+ai):0;
+   let fx=lean+ready,lx0=sw*(1-up)+up*.35,lx1=-sw*(1-up)+up*.15,ax0=(.3+sw*.8)*(1-up)+up*2.8,ax1=(.3-sw*.8)*(1-up)+up*2.8,az0=-.08,az1=.08;
+   if(ps){const u=ps.u;
+    if(ps.k==='pass'){fx=-.34*u;lx0=.36*u;lx1=-.26*u;ax0=1.08*u;ax1=1.08*u;az0=.28*u;az1=-.28*u;}
+    else if(ps.k==='set'){fx=-.06*u;ax0=2.45*u;ax1=2.45*u;az0=.18*u;az1=-.18*u;}
+    else if(ps.k==='serve'){fx=-.1*u;ax0=1.05*u;ax1=2.65*u;az0=.06;az1=-.12*u;}
+    else if(ps.k==='hit'){fx=.1*u;ax0=(.9+up*1.6)*u;ax1=2.85*u;az0=-.15;az1=.05;}}
+   a.fig.rotation.x=fx;a.legs[0].rotation.x=lx0;a.legs[1].rotation.x=lx1;
+   a.arms[0].rotation.x=ax0;a.arms[1].rotation.x=ax1;a.arms[0].rotation.z=az0;a.arms[1].rotation.z=az1;
    if(a.it.tilt)a.body.rotation.z=a.it.tilt(f);
    a.ring.position.set(p[0],.018,p[1]);a.ring.rotation.set(-Math.PI/2,0,a.ang);
    if(a.hl){a.hl.position.set(p[0],.02,p[1]);a.hl.scale.setScalar(1+.08*Math.sin(performance.now()/180));}}
@@ -470,6 +513,10 @@ function build(model){
    pa.needsUpdate=true;
    o.m.position.set(q[0],q[1],q[2]);const sz=Math.max(.3,1-q[1]/6);o.sh.position.set(q[0],.012,q[2]);o.sh.scale.setScalar(br*4.5*(1.3-sz*.3));o.sh.material.opacity=sz;
    if(o.ring){o.ring.position.copy(o.m.position);o.ring.lookAt(camera.position);}}
+  for(const tr of touchRings){let dt=f-tr.t;if(dt<0)dt+=1;
+   if(dt>=0&&dt<.09){const p=dt/.09;tr.m.visible=true;tr.m.scale.setScalar(.6+p*1.8);tr.m.material.opacity=.85*(1-p);}else tr.m.visible=false;}
+  if(mainBand){let vib=0;for(const o of balls){const q=o.b.at(f);if(q&&Math.abs(q[2])<.45&&q[1]<3.1)vib=Math.max(vib,1-Math.abs(q[2])/.45);}
+   mainBand.position.y=2.43-vib*.045*Math.sin(f*Math.PI*24);}
   for(const P of polys)if(P.p.vis)P.m.visible=P.p.vis(f);
   for(const G of gd)G.grp.visible=f>=G.g.t0-.004&&f<G.g.t1+.012;
  }
@@ -491,6 +538,7 @@ const CSS='#d3{border:0;padding:0;margin:0;width:100vw;max-width:100vw;height:10
  +'#d3 .d3c{position:relative;flex:1;min-height:200px;margin:0 12px;border-radius:14px;overflow:hidden;background:#0c0e12;touch-action:none}'
  +'#d3 canvas{display:block;width:100%;height:100%;cursor:grab}#d3 .d3msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-align:center;padding:20px}'
  +'#d3 .d3cap{margin:8px 12px 0;font-size:15px;min-height:1.3em}'
+ +'#d3 .d3sc{width:calc(100% - 24px);margin:4px 12px 2px;accent-color:var(--acc,#ffd100);cursor:pointer}'
  +'#d3 .d3bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px}#d3 .d3bar .on{outline:2px solid var(--acc,#0089fe)}'
  +'#d3 .d3n{margin:0 12px calc(10px + env(safe-area-inset-bottom));font-size:12.5px;opacity:.75}'
  // ingebouwde 3D over de 2D-animatie
@@ -510,17 +558,20 @@ function ui(){
  dlg.innerHTML='<div class="d3h"><b></b><button type="button" data-d3="close" aria-label="Sluiten">&#10005; Sluiten</button></div>'
   +'<div class="d3c"><div class="d3msg">3D laden&hellip;</div></div>'
   +'<p class="d3cap" aria-live="polite"></p>'
+  +'<input type="range" class="d3sc" min="0" max="1" step="0.002" value="0" aria-label="Tijdlijn van de animatie">'
   +'<div class="d3bar" role="group" aria-label="Standpunt"><button type="button" data-cam="achter">Achter</button><button type="button" data-cam="boven">Boven</button><button type="button" data-cam="zij">Zij</button><button type="button" data-cam="overkant">Overkant</button></div>'
   +'<div class="d3bar" role="group" aria-label="Afspelen"><button type="button" data-d3="play" aria-label="Pauze">&#10074;&#10074;</button><button type="button" data-d3="reset" aria-label="Opnieuw">&#8634;</button><button type="button" data-spd=".25">0,25x</button><button type="button" data-spd=".5">0,5x</button><button type="button" data-spd="1">1x</button></div>'
   +'<p class="d3n">Sleep om te draaien, knijp of scroll om in te zoomen.</p>';
  document.body.appendChild(dlg);
  dlg.addEventListener('close',stop);
+ dlg.querySelector('.d3sc').addEventListener('input',e=>{if(!V||V.model.dur>=1e6)return;V.play=false;V.t=(+e.target.value)*V.model.dur;mark();});
  dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!V)return;
   if(b.dataset.d3==='close')dlg.close();
   else if(b.dataset.d3==='play'){V.play=!V.play;mark();}
   else if(b.dataset.d3==='reset'){V.t=0;V.play=true;mark();}
   else if(b.dataset.spd){V.spd=+b.dataset.spd;mark();}
-  else if(b.dataset.cam){V.view=b.dataset.cam;aim(V.O,V.view,V.asp,V.model);place(V.O,V.camera);mark();}});
+  else if(b.dataset.cam){V.view=b.dataset.cam;const to={r:V.O.r,th:V.O.th,ph:V.O.ph,tg:V.O.tg.clone()};aim(to,V.view,V.asp,V.model);
+   V.tween={t0:performance.now(),r0:V.O.r,th0:V.O.th,ph0:V.O.ph,tg0:V.O.tg.clone(),r1:to.r,th1:to.th,ph1:to.ph,tg1:to.tg};mark();}});
  return dlg;
 }
 function mark(){const dlg=document.getElementById('d3');if(!dlg||!V)return;
@@ -530,6 +581,7 @@ function mark(){const dlg=document.getElementById('d3');if(!dlg||!V)return;
 function open(model,t0){
  const dlg=ui();
  dlg.querySelector('.d3h b').textContent=model.title;
+ const sc=dlg.querySelector('.d3sc');if(sc){sc.style.display=model.dur>=1e6?'none':'';sc.value=0;}
  const box=dlg.querySelector('.d3c');box.innerHTML='<div class="d3msg">3D laden&hellip;</div>';
  dlg.querySelector('.d3cap').textContent='';
  if(!dlg.open)dlg.showModal();
@@ -547,28 +599,33 @@ function start(model,box,t0){
  const B=build(model);
  const camera=new THREE.PerspectiveCamera(45,1,.1,200);
  const O={r:20,th:0,ph:1.05,tg:new THREE.Vector3(0,.8,0)};
- V={renderer,B,camera,model,O,t:t0,play:true,spd:1,view:'achter',asp:1,raf:0,last:0,ro:null,frames:0,slow:0};
+ V={renderer,B,camera,model,O,t:t0,play:true,spd:1,view:'achter',asp:1,raf:0,last:0,ro:null,frames:0,slow:0,tween:null};
  window.__d3=V;
  const size=()=>{const w=box.clientWidth||300,h=box.clientHeight||300;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();V.asp=h/w;};
  const el=renderer.domElement,pts=new Map();let pinch=0;
- el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);}if(V)V.view='';mark();});
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);}if(V){V.view='';V.tween=null;}mark();});
  el.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;
   if(pts.size===1){O.th-=(e.clientX-p[0])*.008;O.ph-=(e.clientY-p[1])*.006;place(O,camera);}
   pts.set(e.pointerId,[e.clientX,e.clientY]);
   if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){O.r*=pinch/d;place(O,camera);}pinch=d;}});
  const up=e=>{pts.delete(e.pointerId);pinch=0;};
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
- el.addEventListener('wheel',e=>{e.preventDefault();O.r*=Math.exp(e.deltaY*.001);place(O,camera);},{passive:false});
+ el.addEventListener('wheel',e=>{e.preventDefault();if(V)V.tween=null;O.r*=Math.exp(e.deltaY*.001);place(O,camera);},{passive:false});
  V.view=model.view||'achter';size();aim(O,V.view,V.asp,model);place(O,camera);
- V.ro=new ResizeObserver(()=>{size();if(V&&V.view)aim(O,V.view,V.asp,model);place(O,camera);});V.ro.observe(box);
+ V.ro=new ResizeObserver(()=>{size();if(V&&V.view){V.tween=null;aim(O,V.view,V.asp,model);}place(O,camera);});V.ro.observe(box);
  mark();
- const capEl=document.getElementById('d3').querySelector('.d3cap');
+ const dlg=document.getElementById('d3'),capEl=dlg.querySelector('.d3cap'),scEl=dlg.querySelector('.d3sc');
  const loop=ts=>{
   if(!V||V.renderer!==renderer)return;
   const dt=V.last?Math.min(.1,(ts-V.last)/1000):0;V.last=ts;
+  if(V.tween){const tw=V.tween,u=Math.min(1,(performance.now()-tw.t0)/360),e=ease(u);
+   let dth=tw.th1-tw.th0;while(dth>Math.PI)dth-=2*Math.PI;while(dth<-Math.PI)dth+=2*Math.PI;
+   O.r=tw.r0+(tw.r1-tw.r0)*e;O.th=tw.th0+dth*e;O.ph=tw.ph0+(tw.ph1-tw.ph0)*e;O.tg.lerpVectors(tw.tg0,tw.tg1,e);
+   place(O,camera);if(u>=1)V.tween=null;}
   if(V.play)V.t+=dt*V.spd;
   if(model.seek)model.seek(V.t);
   const f=(V.t/model.dur)%1;
+  if(scEl&&model.dur<1e6&&(V.play||document.activeElement!==scEl))scEl.value=f.toFixed(3);
   B.update(f,camera);
   const c=model.cap(f);if(capEl._c!==c){capEl._c=c;capEl.textContent=c;}
   renderer.render(B.scene,camera);

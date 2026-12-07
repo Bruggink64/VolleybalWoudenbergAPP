@@ -5,7 +5,7 @@
 // kleuren via stijl2d.css (de 3D leest de mini-tekening uit, daarom blijven die kleurcodes in de SVG staan).
 (function(){
 'use strict';
-const K={bg:'#1b1f28',apron:'#2b303b',court:'#4b5a7a',line:'#ffffff',band:'#ffd100',post:'#11131a',
+const K={bg:'#1b1f28',apron:'#2b303b',court:'#4b5a7a',front:'#56688c',line:'#ffffff',band:'#ffd100',post:'#11131a',
  jersey:'#14171f',ball:'#ffd60a',ball2:'#1f5fd1',lib:'#ffd100'};
 // donkere rolkleuren lichter maken, zoals in 3D (anders verdwijnen ze tegen het zwarte shirt)
 const BRIGHT={'#1e293b':'#ffd100','#7f1d1d':'#ef4444','#0f766e':'#14b8a6','#6d28d9':'#a78bfa','#b45309':'#fb923c','#1d1d1b':'#cbd5e1','#64748b':'#94a3b8'};
@@ -18,6 +18,7 @@ const isLib=l=>/^(LIB|L)$/i.test(String(l||'').trim());
 function court560(o){o=o||{};
  return '<rect width="560" height="680" fill="'+K.apron+'"/>'
   +'<rect x="110" y="40" width="340" height="600" fill="'+K.court+'"/>'
+  +'<rect x="110" y="230" width="340" height="220" fill="'+K.front+'"/>'
   +'<rect x="110" y="40" width="340" height="600" fill="none" stroke="'+K.line+'" stroke-width="3"/>'
   +'<line x1="110" y1="230" x2="450" y2="230" stroke="'+K.line+'" stroke-opacity=".7" stroke-width="2"/>'
   +'<line x1="110" y1="450" x2="450" y2="450" stroke="'+K.line+'" stroke-opacity=".7" stroke-width="2"/>'
