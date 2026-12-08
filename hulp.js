@@ -99,7 +99,7 @@ function html(mini){
    +'<div><b>'+esc(d.t)+'</b><span class="note">'+esc(String(d.tekst).slice(0,110))+(String(d.tekst).length>110?'...':'')+'</span>'
    +'<button type="button" onclick="vvwHulp.gebruik('+i+')">Gebruik</button></div></div>').join('')+'</div>';
  }
- if(ai)h+='<p class="note hp_p">Je idee gaat naar Google Gemini. Zet er geen namen van spelers in. Beschermd door reCAPTCHA (<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">privacy</a>, <a href="https://policies.google.com/terms" target="_blank" rel="noopener">voorwaarden</a>).</p>';
+ if(ai)h+='<p class="note hp_p">Je idee gaat naar Google Gemini. Zet er geen namen van spelers in.</p>';
  return h+'</div>';
 }
 function ververs(){const b=$('hp_box');const info=window.eigen&&window.eigen.hulpInfo&&window.eigen.hulpInfo();if(!b||!info)return;
@@ -147,8 +147,7 @@ function css(){if($('hp_css'))return;const s=document.createElement('style');s.i
  +'#eigDlg .hp_t{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:8px}'
  +'#eigDlg .hp_t>div:last-child{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}'
  +'#eigDlg .hp_t button{align-self:flex-start;margin-top:4px}'
- +'#eigDlg .hp_s{width:72px;flex:none}#eigDlg .hp_s svg{width:100%;height:auto;display:block}'
- +'.grecaptcha-badge{visibility:hidden}';
+ +'#eigDlg .hp_s{width:72px;flex:none}#eigDlg .hp_s svg{width:100%;height:auto;display:block}';
  document.head.appendChild(s);}
 css();
 window.vvwHulp={html,typ:v=>{idee=v;},ai:doeAI,zoek:doeZoek,gebruik,
