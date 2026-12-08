@@ -1,7 +1,7 @@
 // Hulp bij "Eigen oefening maken" (december 2026).
 // Bovenaan het eenvoudige scherm (eigen.js) beschrijft de trainer zijn idee in een paar woorden. Daarna:
 // - AI-voorstel (alleen officiële trainers en de beheerder, vvw.rol): Gemini via Firebase AI Logic, gratis tier op het
-//   Spark-plan (geen betaalkaart). De sleutel is beschermd met App Check (reCAPTCHA v3), zodat alleen deze app hem kan gebruiken.
+//   Spark-plan (geen betaalkaart). De sleutel is beschermd met App Check (Fraud Defense, voorheen reCAPTCHA Enterprise; gratis tot 10.000 per maand), zodat alleen deze app hem kan gebruiken.
 //   De AI kiest een naam, schrijft "wat doen de spelers" en kiest een tekening uit de sjablonen of een bestaande oefening.
 //   Zelf coördinaten verzinnen doet hij niet (daar zijn taalmodellen onbetrouwbaar in).
 // - Zonder AI (niet ingelogd, AI nog niet ingesteld, daglimiet op, geen internet): de app zoekt zelf de best passende
@@ -11,8 +11,8 @@
 'use strict';
 // ---- instellingen (Firebase-console) ----
 const FB={apiKey:'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY',projectId:'vv-woudenberg-trainersapp',
- appId:'',          // Firebase-console > Projectinstellingen > Jouw apps > Web-app > App-ID (1:...:web:...)
- recaptcha:''};     // reCAPTCHA v3-sitesleutel die ook in App Check staat
+ appId:'1:789192692876:web:8a9449912b003a2af517a9', // Projectinstellingen > Jouw apps > Trainersapp website
+ recaptcha:'6LfCrkIuAAAAAJvbtCbt4aX5Cv3kyNx_kLjOFwqF'}; // openbare sitesleutel (reCAPTCHA/Fraud Defense), staat ook in App Check
 const MODELLEN=['gemini-3.5-flash-lite','gemini-3.8-flash']; // eerste die werkt; flash-lite heeft de ruimste gratis limiet
 const SDK='https://www.gstatic.com/firebasejs/13.4.0/';
 const AI_KLAAR=()=>!!(FB.appId&&FB.recaptcha)||!!window.__hulpTestAI;
@@ -50,7 +50,7 @@ function laadAI(){
  if(window.__hulpTestAI)return Promise.resolve(window.__hulpTestAI);
  if(!aiP)aiP=Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-app-check.js'),import(SDK+'firebase-ai.js')]).then(([A,C,G])=>{
   const app=A.initializeApp({apiKey:FB.apiKey,projectId:FB.projectId,appId:FB.appId,authDomain:FB.projectId+'.firebaseapp.com'},'hulp');
-  C.initializeAppCheck(app,{provider:new C.ReCaptchaV3Provider(FB.recaptcha),isTokenAutoRefreshEnabled:false});
+  C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(FB.recaptcha),isTokenAutoRefreshEnabled:false});
   const ai=G.getAI(app,{backend:new G.GoogleAIBackend()});
   const S=G.Schema;
   const schema=S.object({properties:{naam:S.string(),stappen:S.array({items:S.string()}),tekening:S.string(),minuten:S.integer()}});
