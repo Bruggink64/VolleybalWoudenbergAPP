@@ -1,7 +1,8 @@
 {
-  "versie": "1.13",
+  "versie": "1.13.1",
   "datum": "2026-12",
   "nieuw": [
+    "3D-veld herstelt zichzelf: werd het 3D-beeld zwart (bijvoorbeeld na het terughalen van de app op de telefoon), dan bouwt de app het nu vanzelf opnieuw op in plaats van over te schakelen op 2D tot je herlaadt.",
     "Eigen oefening maken: je schets wordt tussendoor automatisch bewaard als concept. Ook 3 nieuwe startsjablonen toegevoegd (Pass-rij, Aanval pos. 4 + blok en Serveren op doel) en bij Eigen versie blijven de aandachtspunten van het origineel zichtbaar.",
     "Tekenbord: schrijf of wijzig bij elke stap direct de uitleg, versleep het eindpunt van een losse balpijl, wissel snel de rol van een speler (A, SV, O, T), spiegel het hele veld links/rechts en zet de voorbeeldanimatie op Pauze.",
     "Nieuw hier? Een korte rondleiding laat zien waar alles staat. Hij start één keer vanzelf bij nieuwe trainers en je opent hem altijd via Menu > Rondleiding.",

@@ -224,6 +224,8 @@ function draw(B){
   if(!kan3d()){B.view='hoogte';marks(B);}
   else if(!window.THREE){if(B.sig!=='laden'){B.sig='laden';B.stage.innerHTML='<div class="av-msg">3D laden&hellip;</div>';three().then(()=>{B.sig='';draw(B);kick();}).catch(()=>{B.view='hoogte';marks(B);B.sig='';draw(B);});}return;}
   else{
+   // WebGL stilletjes kwijt (telefoon na de achtergrond): opnieuw opbouwen in plaats van een zwart vlak
+   if(B.r3){let weg=true;try{weg=B.r3.renderer.getContext().isContextLost();}catch(e){}if(weg){B.r3=null;B.sig='';}}
    if(B.sig!==sig||!B.r3){B.sig=sig;if(!bouw3d(B)){draw(B);return;}B.stage.innerHTML='';B.stage.appendChild(B.r3.cv);}
    const R3=B.r3,w=B.stage.clientWidth||320,h=Math.round(w*.62);
    if(R3.w!==w){R3.w=w;R3.renderer.setSize(w,h,false);R3.cam.aspect=w/h;R3.cam.updateProjectionMatrix();}
