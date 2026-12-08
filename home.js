@@ -625,12 +625,16 @@ function teken(){
   +'<p class="note hm-bron">'+((fout||bij)?esc(fout||bij)+'. ':'')+(S?'#3 = huidige plek in de competitiestand. ':'')+'Wedstrijdgegevens: Nevobo (volleybal.nl). Tik op een wedstrijd voor alle details. Meer over de club op <a href="https://www.volleybalwoudenberg.nl" target="_blank" rel="noopener">volleybalwoudenberg.nl</a>.</p>';
  // De grote zaal bovenaan blijft staan als hij niet verandert: opnieuw tekenen (elke keer dat de wedstrijden of
  // live standen binnenkomen) zou de animatie van de zaal opnieuw laten beginnen en dat haperde bij het laden.
+ // schermpositie vasthouden: alles onder de zaal wordt hieronder vervangen; zonder dit sprong de pagina op de telefoon
+ // na een tik (of na het automatisch verversen) een stuk omhoog (de browser raakte zijn houvast kwijt)
+ const zichtbaar=el.offsetParent!==null,y0=window.scrollY;
  if(oudH&&oudH.dataset.k===hb){
   const t=document.createElement('div');t.innerHTML=html;
   const top=el.querySelector(':scope>.nl-top'),nTop=t.querySelector(':scope>.nl-top');
   [...top.children].forEach(c=>{if(c!==oudH)c.remove();});[...nTop.children].forEach(c=>{if(!c.classList.contains('nl-held'))top.appendChild(c);});
   [...el.children].forEach(c=>{if(c!==top)c.remove();});nTop.remove();el.append(...t.childNodes);
  }else{el.innerHTML=html;const h=el.querySelector('.nl-held');if(h)h.dataset.k=hb;}
+ if(zichtbaar&&Math.abs(window.scrollY-y0)>1)window.scrollTo(0,y0);
  el.querySelectorAll('.hm-mijn [data-tr]').forEach(b=>b.onclick=()=>openTraining(b.dataset.tr[0],+b.dataset.tr.slice(1)));
  el.querySelectorAll('.hm-mijn [data-mt]').forEach(b=>b.onclick=()=>{window.__mijnTeam=+b.dataset.mt;setView('mijn');window.scrollTo(0,0);});
  el.querySelectorAll('.hm-mijn [data-v]').forEach(b=>b.onclick=()=>{setView(b.dataset.v||'mijn');window.scrollTo(0,0);});
