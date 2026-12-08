@@ -121,7 +121,7 @@ async function doeAI(){
   v.stil=true;window.eigen.hulpZet(v);
  }catch(e){
   bezig=false;const t=String(e&&e.message||e);
-  melding=(/429|quota|RESOURCE_EXHAUSTED/i.test(t)?'De AI heeft zijn gratis limiet voor vandaag bereikt.':!navigator.onLine?'Geen internet, dus geen AI.':'De AI lukt nu niet.')+' Hieronder vergelijkbare oefeningen.';
+  melding=(/overload|UNAVAILABLE|503/i.test(t)?'De AI is nu even te druk, probeer het zo nog eens.':/429|quota|RESOURCE_EXHAUSTED/i.test(t)?'De AI heeft zijn gratis limiet voor vandaag bereikt.':!navigator.onLine?'Geen internet, dus geen AI.':'De AI lukt nu niet.')+' Hieronder vergelijkbare oefeningen.';
   treffers=kand.slice(0,3);if(!treffers.length)melding=melding.replace(' Hieronder vergelijkbare oefeningen.','');
   ververs();
  }
