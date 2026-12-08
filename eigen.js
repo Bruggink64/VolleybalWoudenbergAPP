@@ -198,7 +198,7 @@ function conceptWis(){try{localStorage.removeItem(CON_KEY);}catch(e){}}
 
 // eigen.open({soort:'sen'|'mini', b, i, id (bewerken), van (id van een bestaande oefening als sjabloon)})
 function open(ctx){
- ensure();ctx=ctx||{};const soort=ctx.soort==='mini'?'mini':'sen';let o=null,nieuw=true;
+ ensure();if(window.vvwHulp)window.vvwHulp.reset();ctx=ctx||{};const soort=ctx.soort==='mini'?'mini':'sen';let o=null,nieuw=true;
  if(ctx.id){o=get().find(x=>x.id===ctx.id);if(o){o=JSON.parse(JSON.stringify(o));o.aandacht=eigenAa(o);o.doel='';nieuw=false;}}
  if(!o&&ctx.data){o=ctx.data;o.id='';o.soort=soort;}
  if(!o){o={id:'',soort,t:'',min:10,blok:soort==='sen'?SBLOK[Math.max(0,ctx.b||0)]:Math.max(0,ctx.b||0),thema:[],th:ctx.th?[ctx.th]:[],ll:'',lvl:0,opzet:'',doel:'',stappen:[],aandacht:[],variatie:'',p:[],bal:[],door:false};
@@ -271,6 +271,7 @@ function simpel(){
   +'<button type="button" class="tile" onclick="eigen.bord()"><div class="tleeg" style="font-size:32px">&#9998;</div><span>Zelf tekenen</span></button>';
  const tekst=[o.opzet].concat(o.stappen).filter(Boolean).join('\n');
  return '<div class="es">'
+  +(window.vvwHulp?window.vvwHulp.html(mini):'')
   +'<label class="t" for="eg_t"><b class="nr">1</b> Hoe heet de oefening?</label><input type="text" id="eg_t" maxlength="80" value="'+esc(o.t)+'" placeholder="Bijv. Passen op doel" oninput="eigen.tekst(\'t\',this.value)">'
   +'<label class="t" for="eg_st"><b class="nr">2</b> Wat doen de spelers? <span class="note">Gewoon opschrijven, elke stap op een nieuwe regel</span></label>'
   +'<textarea id="eg_st" rows="4" maxlength="1200" placeholder="Trainer gooit de bal over het net&#10;Speler passt naar de spelverdeler&#10;Spelverdeler zet op, speler slaat" oninput="eigen.simpelTekst(this.value)">'+esc(tekst)+'</textarea>'
@@ -332,6 +333,20 @@ const api={
  meer(w){if(!E)return;E.meer=true;if(E.o.stappen.length&&!E.o.opzet&&E.o.stappen.length===1){E.o.opzet=E.o.stappen[0];E.o.stappen=[];}teken();
   if(w==='teken')bord();}
 };
+// hulp bij maken (hulp.js): AI-voorstel of een vergelijkbare oefening overnemen. Alles komt in de zichtbare velden;
+// "Ongedaan maken" zet terug wat er stond.
+api.hulpInfo=()=>E?{mini:E.mini,t:E.o.t,tekst:[E.o.opzet].concat(E.o.stappen).filter(Boolean).join('\n')}:null;
+api.svg=o=>animSvg(o,!!(E&&E.mini));
+api.hulpZet=function(v){if(!E)return;E.hulpOud={o:JSON.parse(JSON.stringify(E.o)),sj:E.sj};const o=E.o;
+ if(v.t)o.t=kort(v.t,80);
+ if(Array.isArray(v.stappen)&&v.stappen.length){o.stappen=v.stappen.map(x=>kort(x,200)).filter(Boolean).slice(0,12);o.opzet='';}
+ if([5,10,15,20].includes(v.min))o.min=v.min;
+ if(v.sj&&SJ[v.sj]&&!(SJ[v.sj].sen&&E.mini)){o.p=JSON.parse(JSON.stringify(SJ[v.sj].p));o.bal=SJ[v.sj].bal.map(x=>x.slice());delete o.van;if(v.sj==='aangever'&&!E.mini)o.door=true;}
+ else if(v.van&&!E.mini){const tmp={soort:'sen'};vanaf(tmp,v.van);if(tmp.p&&tmp.p.length){o.p=tmp.p;o.bal=tmp.bal;o.door=tmp.door;if(!v.stil)o.van=v.van;else delete o.van;['eb','lr','tx','dna','nd','vo'].forEach(k=>delete o[k]);}}
+ E.sj=sjVan(o);conceptBewaar();teken();};
+api.hulpTerug=function(){if(!E||!E.hulpOud)return;const oud=E.hulpOud.o;Object.keys(E.o).forEach(k=>{if(!(k in oud))delete E.o[k];});Object.assign(E.o,oud);E.sj=E.hulpOud.sj;E.hulpOud=null;conceptBewaar();teken();};
+api.sjLijst=()=>Object.entries(SJ).filter(([k,x])=>k!=='leeg'&&!(x.sen&&E&&E.mini)).map(([k,x])=>[k,x.n]);
+api.hulpKan=()=>!!(E&&E.hulpOud);
 window.eigen=api;
 // voor de pagina Mijn oefeningen (mijn.js): lijst, kopie, delen met een link en verwijderen zonder het venster te openen
 api.lijst=()=>get();
