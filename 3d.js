@@ -528,7 +528,7 @@ function mark(){const dlg=document.getElementById('d3');if(!dlg||!V)return;
  dlg.querySelectorAll('[data-spd]').forEach(b=>b.classList.toggle('on',+b.dataset.spd===V.spd));
  dlg.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('on',b.dataset.cam===V.view));}
 function open(model,t0){
- const dlg=ui();
+ const dlg=ui();vLoss=0;
  dlg.querySelector('.d3h b').textContent=model.title;
  const box=dlg.querySelector('.d3c');box.innerHTML='<div class="d3msg">3D laden&hellip;</div>';
  dlg.querySelector('.d3cap').textContent='';
@@ -544,6 +544,7 @@ function start(model,box,t0){
  try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){box.innerHTML='<div class="d3msg">Dit toestel kan geen 3D tonen. De 2D-animatie werkt gewoon.</div>';return;}
  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
  box.appendChild(renderer.domElement);
+ renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>{if(V&&V.renderer===renderer)herstelVenster();},300);},false);
  const B=build(model);
  const camera=new THREE.PerspectiveCamera(45,1,.1,200);
  const O={r:20,th:0,ph:1.05,tg:new THREE.Vector3(0,.8,0)};
@@ -565,6 +566,7 @@ function start(model,box,t0){
  const capEl=document.getElementById('d3').querySelector('.d3cap');
  const loop=ts=>{
   if(!V||V.renderer!==renderer)return;
+  if(stuk(renderer)){herstelVenster();return;}
   const dt=V.last?Math.min(.1,(ts-V.last)/1000):0;V.last=ts;
   if(V.play)V.t+=dt*V.spd;
   if(model.seek)model.seek(V.t);
@@ -575,6 +577,14 @@ function start(model,box,t0){
   if(dt){V.frames++;if(dt>.07)V.slow++;if(V.frames===90&&V.slow>45)capEl.insertAdjacentHTML('afterend','<p class="d3n">Deze telefoon heeft moeite met 3D. Tik op Sluiten en daarna op 2D voor de gewone animatie.</p>');}
   V.raf=requestAnimationFrame(loop);};
  V.raf=requestAnimationFrame(loop);
+}
+// groot venster: WebGL kwijt? Opnieuw beginnen op dezelfde plek in de animatie (max. 3 keer, daarna een melding)
+let vLoss=0;
+function herstelVenster(){
+ if(!V)return;const m=V.model,t=V.t,box=V.renderer.domElement.parentNode;stop();
+ if(!box)return;
+ if(++vLoss>3){box.innerHTML='<div class="d3msg">3D lukt nu niet op dit toestel. Sluit het venster; de 2D-animatie werkt gewoon.</div>';return;}
+ start(m,box,t);
 }
 function stop(){
  if(!V)return;cancelAnimationFrame(V.raf);if(V.ro)V.ro.disconnect();
@@ -652,16 +662,21 @@ function ensure(){
    // WebGL kwijt (bijv. door de videokaart): opnieuw beginnen in plaats van een stilstaand beeld te laten staan
    c.addEventListener('webglcontextlost',e=>{e.preventDefault();lost();},false);}
   catch(e){broken=true;refresh();return;}
-  kick();
+  if(stuk(R)){R=null;broken=true;refresh();return;} // nieuwe WebGL meteen al kwijt: dan 2D
+  cost=0;costN=0;kick();
  }).catch(()=>{/* geen internet: 2D blijft */});
 }
-function lost(){const r=R;R=null;hosts.forEach(h=>{h.B=null;h.sig='';h.wrap.classList.remove('a3on');btns(h);});try{if(r)r.dispose();}catch(e){}
+function stuk(r){try{const g=r.getContext();return !g||g.isContextLost();}catch(e){return true;}}
+function lost(){const r=R;if(!r)return;R=null;cost=0;costN=0;
+ hosts.forEach(h=>{h.B=null;h.sig='';h.w=0;h.wrap.classList.remove('a3on');try{h.ctx.clearRect(0,0,h.cv.width,h.cv.height);}catch(e){}btns(h);});try{r.dispose();}catch(e){}
  if(++losses<=3)setTimeout(ensure,500);else{broken=true;refresh();}}
 let losses=0;
 function kick(){if(!raf&&on()&&hosts.some(h=>h.vis&&!h.small))raf=requestAnimationFrame(loop);}
 function loop(ts){
  raf=0;
  if(!on()||!R)return;
+ // WebGL stilletjes kwijt (gebeurt op telefoons na de achtergrond, soms zonder melding): dan zou het veld zwart blijven
+ if(stuk(R)){lost();return;}
  if(V){raf=requestAnimationFrame(loop);return;} // groot venster open: even niet
  // zo vloeiend als het scherm (meestal 60 beelden per seconde); alleen als het tekenen zwaar is, terug naar ~30
  if(cost>18&&ts-lastTs<31){raf=requestAnimationFrame(loop);return;}
@@ -675,11 +690,12 @@ function loop(ts){
  let need=[1,1];act.forEach(a=>{need[0]=Math.max(need[0],Math.round(a.r.width*dpr));need[1]=Math.max(need[1],Math.round(a.r.height*dpr));});
  const cur=R.getSize(new THREE.Vector2());if(need[0]>cur.x||need[1]>cur.y)R.setSize(Math.max(need[0],cur.x),Math.max(need[1],cur.y),false);
  const H=R.domElement.height;
+ let bouw=false; // in dit beeld een animatie (opnieuw) opgebouwd: telt niet mee voor "te traag"
  for(const a of act){const h=a.h;
   try{
   if(h.err)continue;
   const sig=sigOf(h);
-  if(!h.B||h.sig!==sig){if(h.B)h.B.dispose();h.B=null;h.model=modelOf(h);if(!h.model){h.wrap.classList.remove('a3on');btns(h);continue;}h.B=build(h.model);h.sig=sig;
+  if(!h.B||h.sig!==sig){if(h.B)h.B.dispose();h.B=null;h.model=modelOf(h);if(!h.model){h.wrap.classList.remove('a3on');btns(h);continue;}h.B=build(h.model);h.sig=sig;bouw=true;
    h.cam=new THREE.PerspectiveCamera(45,1,.1,200);h.O={r:20,th:0,ph:1.05,tg:new THREE.Vector3(0,.8,0)};h.w=0;h.wrap.classList.add('a3on');btns(h);}
   const w=Math.round(a.r.width*dpr),hh=Math.round(a.r.height*dpr);
   if(h.w!==w||h.hgt!==hh){h.w=w;h.hgt=hh;h.cv.width=w;h.cv.height=hh;h.cam.aspect=w/hh;h.cam.updateProjectionMatrix();aim(h.O,h.model.view||'achter',hh/w,h.model);place(h.O,h.cam);}
@@ -695,7 +711,8 @@ function loop(ts){
    h.err=true;h.B=null;h.wrap.classList.remove('a3on');btns(h);if(window.console)console.warn('3D',e);}
  }
  // te traag? dan terug naar 2D voor deze sessie
- if(act.length){cost=cost*.9+(performance.now()-t0)*.1;costN++;
+ // (opbouwen na openen, wisselen of herstel duurt eenmalig lang en telde eerst mee: daardoor viel 3D na herstel weg)
+ if(act.length&&!bouw){cost=cost*.9+(performance.now()-t0)*.1;costN++;
   if(costN>60&&cost>40){broken=true;refresh();return;}}
  if(act.length&&R)raf=requestAnimationFrame(loop);
 }
@@ -708,7 +725,8 @@ function init(){
   if(n.matches('svg.scn,svg.senv')||(n.nodeName!=='svg'&&n.querySelector&&n.querySelector('svg.scn,svg.senv'))){queueScan();return;}}}).observe(document.body,{childList:true,subtree:true});
  scan();
  if(on())ensure();
- document.addEventListener('visibilitychange',kick);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(R&&stuk(R))lost();if(V&&stuk(V.renderer))herstelVenster();}kick();});
+ window.addEventListener('pageshow',e=>{if(e.persisted&&R&&stuk(R))lost();});
 }
 
 // ---------- knoppen ----------
