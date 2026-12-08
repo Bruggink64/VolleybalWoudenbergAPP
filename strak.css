@@ -88,3 +88,6 @@ html,body{overflow-x:clip;max-width:100%}
  .nl-held{margin-left:-12px;margin-right:-12px}
  .owmenu .owlist{left:auto;right:0;max-width:calc(100vw - 24px)}
 }
+
+/* Home (en Mijn team, Mijn trainingen, Mijn oefeningen, Leerlijn) wordt bij elke tik en bij het verversen opnieuw opgebouwd: geen scroll-anchoring daar, anders springt de pagina omhoog (08-12-2026) */
+#v_home,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn{overflow-anchor:none}
