@@ -311,9 +311,15 @@ function bord(){
   stapTekst:n=>(E&&E.o&&Array.isArray(E.o.stappen)?E.o.stappen[n-1]||'':''),
   zetStapTekst:(n,v)=>{if(!E)return;E.o.stappen=E.o.stappen||[];while(E.o.stappen.length<n)E.o.stappen.push('');E.o.stappen[n-1]=String(v||'').slice(0,200);while(E.o.stappen.length&&!E.o.stappen[E.o.stappen.length-1])E.o.stappen.pop();conceptBewaar();},
   voorbeeld:o=>!E.mini&&window.senAnim?window.senAnim(Object.assign(senObj(Object.assign({},o,{id:'etk'})),{id:'etk'})):animSvg(o,E.mini),
-  d3:E.mini?null:o=>{const SEN=window.SEN;if(!Array.isArray(SEN)||!window.d3Sen){melding('3D is nog niet geladen');return;}
+  d3:o=>{if(E.mini){d3Mini(o);return;}const SEN=window.SEN;if(!Array.isArray(SEN)||!window.d3Sen){melding('3D is nog niet geladen');return;}
    const d=senObj(Object.assign({},o,{id:'etk00',t:o.t||'Eigen oefening'}));SEN.push(d);try{window.d3Sen('etk00');}finally{const i=SEN.indexOf(d);if(i>=0)SEN.splice(i,1);}}});
 }
+// mini's in 3D (09-12, Yannick zag geen 3D-knop bij een mini-oefening): zelfde 3D als Jeugd & Senioren, maar op het miniveld
+// van het tekenbord (x 150-410, y 100-580, net op y 340) met kinderen (kleinere spelers)
+function d3Mini(o){const A=window.__a3;if(!A||!A.senModel||!window.open3D){melding('3D is nog niet geladen');return;}
+ const m=A.senModel(senObj(Object.assign({},o,{id:'etkm0',t:o.t||'Eigen oefening'}))),px=340/9,py=600/18;
+ m.mini={courts:[{x:0,z:0,w:260/px,d:480/py}],nets:[{z:0,x0:(126-280)/px,x1:(434-280)/px}],lines:[]};
+ m.items.forEach(it=>{if(it.kind==='player')it.kid=true;});window.open3D(m,0);}
 function bordKlaar(){if(!E)return;if(window.vvwTeken)window.vvwTeken.sluit();E.bord=false;$('eigDlg').classList.remove('bord');E.sj=sjVan(E.o);conceptBewaar();teken();
  const ev=$('eigDlg').querySelector(E.meer?'.ev':'.tiles');if(ev)ev.scrollIntoView({block:'nearest'});}
 const api={
