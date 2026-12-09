@@ -89,7 +89,9 @@ function animSvg(o,mini,d3){
 window.eigenSvg=(o,mini,d3)=>animSvg(o,mini,d3);
 
 // ---------- register: Jeugd & Senioren (window.SEN) en Mini's ----------
-function eigenAa(o){return Array.isArray(o.aandacht)?o.aandacht.slice():[];}
+// alleen aandachtspunten die de trainer zelf schreef: wat bij 'Eigen versie' ongemerkt van het origineel is meegekomen, niet tonen
+function eigenAa(o){const a=Array.isArray(o.aandacht)?o.aandacht.slice():[];if(!o.van||!a.length)return a;const d=(window.SEN||[]).find(x=>x.id===o.van&&!x.eigen&&!x.club),x=(window.VWX||{})[o.van];
+ const org=new Set(((d&&d.aandacht)||(x&&x.a)||[]).map(v=>Array.isArray(v)?v.join(': '):String(v)));return a.filter(v=>!org.has(v));}
 function senObj(o){const p=o.p||[],geenTek=!p.some(q=>!isMat(q)),need=Math.max(1,p.filter(q=>!isTrainer(q)&&!isMat(q)).length);
  let bal=(o.bal||[]).length>=6?o.bal.map(v=>v.slice()):pad5(o.bal);if(!bal.length){const f=p.find(q=>!isMat(q));const v=f?f[2][0]:[280,500];bal=[v,v,v,v,v];}
  return {id:o.id,t:o.t,blok:o.blok,thema:o.thema&&o.thema.length?o.thema.slice():['inspelen'],th:Array.isArray(o.th)?o.th.slice():[],min:o.min,opzet:o.opzet||'',doel:'',stappen:o.stappen||[],aandacht:eigenAa(o),variatie:'',geenTek,
@@ -216,12 +218,12 @@ function open(ctx){
 // tekst (en bij Jeugd & Senioren de opstelling) overnemen van een bestaande oefening
 function vanaf(o,id){
  const eo=alle().find(x=>x.id===id);
- if(eo){const c=JSON.parse(JSON.stringify(eo));['id','tijd','club','door_naam','van'].forEach(k=>delete c[k]);Object.assign(o,c,{t:kort(eo.t+' (eigen versie)',80),doel:''});o.van=id;return;}
+ if(eo){const c=JSON.parse(JSON.stringify(eo));c.aandacht=eigenAa(eo);['id','tijd','club','door_naam','van'].forEach(k=>delete c[k]);Object.assign(o,c,{t:kort(eo.t+' (eigen versie)',80),doel:''});o.van=id;return;}
  if(o.soort==='sen'){const d=(window.SEN||[]).find(x=>x.id===id);if(!d)return;
-  Object.assign(o,{t:kort(d.t+' (eigen versie)',80),min:d.min,blok:d.blok,thema:d.thema.slice(),th:(d.th||[]).slice(),opzet:d.opzet||'',doel:'',stappen:(d.stappen||[]).slice(),aandacht:(d.aandacht||[]).slice(0,12),variatie:'',
+  Object.assign(o,{t:kort(d.t+' (eigen versie)',80),min:d.min,blok:d.blok,thema:d.thema.slice(),th:(d.th||[]).slice(),opzet:d.opzet||'',doel:'',stappen:(d.stappen||[]).slice(),aandacht:[],variatie:'',
    p:d.p.map(q=>[q[0],q[1],(q[2].length>=4?q[2].slice(0,4):q[2].concat(Array(4).fill(q[2][q[2].length-1])).slice(0,4)).map(v=>v.slice())]),bal:(d.bal||[]).slice(0,5).map(v=>v.slice()),door:!d.vast&&!d.allen&&!['zes','eind'].includes(d.blok)});o.van=id;return;}
  const x=(window.VWX||{})[id];if(!x)return;const a=window.eigenMini&&typeof D!=='undefined'?D.find(r=>r[3]===id):null;
- Object.assign(o,{t:kort((x.t||(a&&a[1])||'Oefening')+' (eigen versie)',80),min:x.min||(a&&a[2])||10,ll:x.c||(a&&a[5])||o.ll,lvl:x.l||o.lvl,opzet:x.i||'',stappen:(x.u||[]).map(String).slice(0,12),aandacht:(x.a||[]).map(v=>Array.isArray(v)?v.join(': '):String(v)).slice(0,12),
+ Object.assign(o,{t:kort((x.t||(a&&a[1])||'Oefening')+' (eigen versie)',80),min:x.min||(a&&a[2])||10,ll:x.c||(a&&a[5])||o.ll,lvl:x.l||o.lvl,opzet:x.i||'',stappen:(x.u||[]).map(String).slice(0,12),aandacht:[],
   variatie:'',p:JSON.parse(JSON.stringify(SJ.tweetal.p)),bal:SJ.tweetal.bal.map(v=>v.slice())});o.van=id;
 }
 // suggesties voor aandachtspunten: uit bestaande oefeningen met hetzelfde thema (of dezelfde leerlijn bij de mini's)
@@ -401,7 +403,7 @@ function wis(btn){
 // De hele oefening zit in de link (geen server nodig): naam, duur, blok, thema of leerlijn, teksten en de opstelling.
 const b64=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
-function pak(o){return b64(JSON.stringify({v:1,tk:o.tk?1:undefined,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,t2:o.th,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:o.aandacht,va:o.variatie,dr:o.door?1:0,dn:o.door&&o.dna?o.dna:undefined,nd:o.door&&Array.isArray(o.nd)&&o.nd.length?o.nd:undefined,vo:o.door&&Array.isArray(o.vo)&&o.vo.length>1?o.vo:undefined,p:o.p,bl:o.bal,eb:Array.isArray(o.eb)&&o.eb.length?o.eb:undefined,lr:o.lr||undefined,tx:o.tx&&o.tx.length?o.tx:undefined}));}
+function pak(o){return b64(JSON.stringify({v:1,tk:o.tk?1:undefined,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,t2:o.th,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:eigenAa(o),va:o.variatie,dr:o.door?1:0,dn:o.door&&o.dna?o.dna:undefined,nd:o.door&&Array.isArray(o.nd)&&o.nd.length?o.nd:undefined,vo:o.door&&Array.isArray(o.vo)&&o.vo.length>1?o.vo:undefined,p:o.p,bl:o.bal,eb:Array.isArray(o.eb)&&o.eb.length?o.eb:undefined,lr:o.lr||undefined,tx:o.tx&&o.tx.length?o.tx:undefined}));}
 function uitpak(c){const x=JSON.parse(unb64(c));if(!x||x.v!==1)return null;const n=v=>Array.isArray(v)&&v.length===2&&v.every(z=>typeof z==='number'&&isFinite(z))?[Math.max(0,Math.min(560,Math.round(v[0]))),Math.max(0,Math.min(680,Math.round(v[1])))]:null;
  const soort=x.s==='mini'?'mini':'sen',txt=(v,k)=>kort(typeof v==='string'?v:'',k),lst=v=>(Array.isArray(v)?v:[]).filter(z=>typeof z==='string').map(z=>kort(z,300)).slice(0,12);
  const p=(Array.isArray(x.p)?x.p:[]).slice(0,24).map(q=>{if(!Array.isArray(q)||typeof q[0]!=='string'||!Array.isArray(q[2]))return null;const pos=q[2].map(n).filter(Boolean);if(pos.length!==4&&!(pos.length>=7&&pos.length<=32))return null;
