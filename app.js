@@ -154,11 +154,24 @@ function decode(code){const m=/^t([1-5])-(\d{2,3})-(\d{1,2})-([1-3])-([0-9a-z_-]
  S.slots=bl.map(s=>s==='x'?[]:(s.match(/_[ec][0-9a-z]{5}|[0-9a-z]{2}/g)||[]).map(c=>c[0]==='_'?(window.eigenMini?window.eigenMini(c.slice(1)):null):D[parseInt(c,36)]).filter(Boolean));
  S.lvl=+m[1];S.dur=60; // mini's trainen altijd 60 minuten (oude links met een andere duur worden omgezet)S.n=Math.max(2,Math.min(18,+m[3]));S.courts=+m[4];S.ll='all';S.pins=new Set();
  $('n').value=S.n;$('nv').textContent=S.n;S.later=false;controls();render();return true;}
-function savedUI(){const a=LS.get('vvw.trainingen',[]);$('saved').innerHTML=a.length?a.map((t,i)=>'<div class="sv"><button class="lnk" title="Open deze training" onclick="loadSaved('+i+')">'+esc(t.name)+'</button><button onclick="delSaved('+i+',this)">Verwijder</button></div>').join(''):'<p class="note" style="margin:8px 0 0">Nog geen bewaarde trainingen.</p>';if(window.vvwAcc)vvwAcc.ui();}
-function saveCur(){if(!S.slots.flat().length){toast('Deze training is nog leeg');return;}
- const name=$('sname').value.trim()||('Level '+S.lvl+', '+new Date().toLocaleDateString('nl-NL'));const a=LS.get('vvw.trainingen',[]);a.unshift({name,code:encode(),t:Date.now()});
- if(LS.set('vvw.trainingen',a.slice(0,50))){$('sname').value='';toast(window.vvwAcc&&vvwAcc.aan()?'Training bewaard (ook online)':'Training bewaard op dit apparaat');try{if(window.vvwTeam)vvwTeam.naBewaren('m');}catch(e){}savedUI();if(window.vvwAcc)vvwAcc.bewaard();}else toast('Bewaren lukt niet in deze browser');}
-function loadSaved(i){const t=LS.get('vvw.trainingen',[])[i];if(t&&decode(t.code))toast('Training geopend: '+t.name);else toast('Deze training kan niet meer geopend worden');}
+function savedUI(){const a=LS.get('vvw.trainingen',[]);$('saved').innerHTML=a.length?a.map((t,i)=>'<div class="sv"><button class="lnk" title="Open deze training" onclick="loadSaved('+i+')">'+esc(t.name)+'</button><button onclick="delSaved('+i+',this)">Verwijder</button></div>').join(''):'<p class="note" style="margin:8px 0 0">Nog geen bewaarde trainingen.</p>';bronUI();if(window.vvwAcc)vvwAcc.ui();}
+// geopende bewaarde training (BRON): bij Bewaar kiezen tussen overschrijven en opslaan als nieuwe
+let BRON=null;
+const bronIdx=a=>BRON?a.findIndex(x=>x&&(BRON.t?x.t===BRON.t:x.name===BRON.name)):-1;
+function bronUI(){const row=$('sname').parentElement,bt=row.querySelector('button');let el=$('sbron');
+ if(!el){el=document.createElement('div');el.id='sbron';el.className='sbron noprint';row.after(el);}
+ if(BRON){const L0=LS.get('vvw.trainingen',[]),j0=bronIdx(L0);if(j0<0)BRON=null;else BRON.name=L0[j0].name;}
+ if(!BRON){el.innerHTML='';el.style.display='none';bt.style.display='';return;}
+ bt.style.display='none';el.style.display='';
+ el.innerHTML='<p class="note">Geopend: <b>'+esc(BRON.name)+'</b>. Hoe wil je bewaren?</p><div class="row"><button class="go" onclick="saveCur(\'over\')">Wijzigingen opslaan</button><button onclick="saveCur()">Als nieuwe training</button></div><button class="linkb" onclick="bronWeg()">Niet meer aan deze training werken</button>';}
+window.bronWeg=()=>{BRON=null;$('sname').value='';bronUI();};
+function saveCur(mode){if(!S.slots.flat().length){toast('Deze training is nog leeg');return;}
+ const name=$('sname').value.trim()||(mode==='over'&&BRON?BRON.name:'')||('Level '+S.lvl+', '+new Date().toLocaleDateString('nl-NL'));const a=LS.get('vvw.trainingen',[]);
+ const nw={name,code:encode(),t:Date.now()};let over=false;
+ if(mode==='over'){const j=bronIdx(a);if(j>=0){const o=a.splice(j,1)[0];if(o.tid){nw.tid=o.tid;nw.tteam=o.tteam;}over=true;}}
+ a.unshift(nw);
+ if(LS.set('vvw.trainingen',a.slice(0,50))){BRON={t:nw.t,name};$('sname').value=name;toast((over?'Wijzigingen opgeslagen':'Training bewaard')+(window.vvwAcc&&vvwAcc.aan()?' (ook online)':' op dit apparaat'));try{if(window.vvwTeam)vvwTeam.naBewaren('m');}catch(e){}savedUI();if(window.vvwAcc)vvwAcc.bewaard();}else toast('Bewaren lukt niet in deze browser');}
+function loadSaved(i){const t=LS.get('vvw.trainingen',[])[i];if(t&&decode(t.code)){BRON={t:t.t,name:t.name};$('sname').value=t.name;bronUI();toast('Training geopend: '+t.name);}else toast('Deze training kan niet meer geopend worden');}
 function delSaved(i,btn){if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Zeker weten?';return;}const a=LS.get('vvw.trainingen',[]);a.splice(i,1);LS.set('vvw.trainingen',a);savedUI();toast('Training verwijderd');if(window.vvwAcc)vvwAcc.bewaard();}
 function asText(){let t0=0;return 'Training mini\'s level '+S.lvl+' ('+S.dur+' minuten, '+S.n+' spelers)\n\n'+S.slots.map((b,k)=>{const s=t0;t0+=SPL[S.dur][k];return 'Minuut '+s+': '+NAMES[k]+' ('+SPL[S.dur][k]+' min)\n'+(b.length?b.map(d=>'- '+d[1]+' (± '+d[2]+' min)').join('\n'):'- nog geen oefening');}).join('\n\n');}
 function copyOut(text,msg){const box=$('shareBox');box.value=text;box.style.display='block';const fail=()=>{box.focus();box.select();toast('Kopiëren lukt hier niet automatisch. De tekst staat geselecteerd in het vak.');};
@@ -175,7 +188,7 @@ function shareLink(){const code=encode();try{location.hash=code;}catch(e){}
  const local=location.protocol==='file:',preview=/claude/.test(location.hostname);
  $('shareNote').textContent=local?'Deze link werkt alleen op deze pc. Voor andere trainers moet de app online staan; gebruik tot die tijd "Kopieer als tekst".':preview?'In deze voorbeeldpagina werkt de link niet voor anderen; gebruik "Kopieer als tekst".':'';
  copyOut(location.href.split('#')[0]+'#'+code,'Link gekopieerd');}
-window.addEventListener('hashchange',()=>{const c=location.hash.slice(1);if(c&&c!==encode())decode(c);});
+window.addEventListener('hashchange',()=>{const c=location.hash.slice(1);if(c&&c!==encode()){BRON=null;decode(c);bronUI();}});
 // ---------- zaalweergave ----------
 const H={i:0,t0:0,tick:null,w:null};
 function hallItems(){let t0=0;const out=[];S.slots.forEach((b,k)=>{let t=t0;b.forEach(d=>{out.push({d,b:k,start:t});t+=d[2];});t0+=SPL[S.dur][k];});return out;}
@@ -202,7 +215,7 @@ function controls(){
 }
 $('n').oninput=e=>{S.n=+e.target.value;$('nv').textContent=S.n;render();};
 $('ll').onchange=e=>{S.ll=e.target.value;gen();};
-$('gen').onclick=gen;
+$('gen').onclick=()=>{if(BRON)bronWeg();gen();};
 const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 const mapY=y=>y<=170?Math.round(40+((y-30)/140)*300):Math.round(340+((y-170)/140)*300);
 const P=(c,kf,role,arc0)=>({c,kf,role,arc0}),T=(label,x,y,col)=>({label,to:[x,y],col});

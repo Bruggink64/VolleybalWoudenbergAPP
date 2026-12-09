@@ -101,7 +101,7 @@ function open(){if(typeof setView==='function'&&$('v_sen').style.display==='none
  const a=A();if(!a)return;let el=dl();
  if(!el){el=document.createElement('dialog');el.id='stDlg';el.className='noprint';el.setAttribute('aria-label','Training maken, stap voor stap');document.body.appendChild(el);el.addEventListener('click',klik);
   el.addEventListener('close',()=>{document.body.classList.remove('st-open');if(!W.over)A().T.n=W.n0;});}
- W.stap=0;W.vb='';W.thKies=false;W.mijn=false;W.wacht=null;W.n=a.T.n||12;W.n0=a.T.n;W.over=false;W.naam='';W.terug=false;
+ if(window.senBronWeg)senBronWeg();W.stap=0;W.vb='';W.thKies=false;W.mijn=false;W.wacht=null;W.n=a.T.n||12;W.n0=a.T.n;W.over=false;W.naam='';W.terug=false;
  teken();if(!el.open)try{el.showModal();}catch(e){el.setAttribute('open','');}document.body.classList.add('st-open');}
 function sluit(){const el=dl();if(el&&el.open)el.close();}
 window.stapOpen=open;
