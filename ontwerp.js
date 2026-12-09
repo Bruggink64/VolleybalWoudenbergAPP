@@ -90,6 +90,8 @@ function card(dr){
    else if(/del\(/i.test(o)){b.textContent='Verwijderen';b.classList.add('owdel');}
    list.appendChild(b);});
   tl.appendChild(menu);
+  // open menu: kaart en blok een klasse geven, zodat het menu bovenop de volgende oefening ligt (ook in browsers zonder :has)
+  menu.addEventListener('toggle',()=>{dr.classList.toggle('owopen',menu.open);const bl=dr.closest('.blk');if(bl)bl.classList.toggle('owopen',!!q('.owmenu[open]',bl));});
  }
  if(!q(':scope>.owexp',dr)){const e=document.createElement('button');e.type='button';e.className='owexp noprint';e.innerHTML='<span></span>'+ic(I.down);
   e.onclick=ev=>{ev.stopPropagation();if(wide()){select(dr);return;}const o=!dr.classList.contains('open');OPEN.set(keyOf(dr),o);setOpen(dr,o);};dr.appendChild(e);}
