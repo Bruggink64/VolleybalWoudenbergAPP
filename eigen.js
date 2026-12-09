@@ -54,14 +54,17 @@ function veld(mini){const S=K();if(!mini||!S)return S?S.court560():'';
 const pion=(x,y)=>'<path d="M'+(x-10)+' '+(y+9)+'L'+x+' '+(y-13)+'L'+(x+10)+' '+(y+9)+'Z" fill="#fb923c" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>';
 const pad5=b=>{b=(b||[]).slice(0,5);if(!b.length)return [];while(b.length<5)b.push(b[b.length-1]);return b;};
 // animatie (zelfde tijden als Jeugd & Senioren: stappen op 0, .15, .3, .45 en .6 van 9 seconden)
-function animSvg(o,mini){
+// d3: de mini-animatie in de training ook in 3D (3d.js zoekt svg.eig3 en haalt de oefening op via data-eid)
+const EIG3=window.__eig3=window.__eig3||{};let eig3n=0;
+function animSvg(o,mini,d3){
  const S=K();if(!S)return '';
  // langere oefening (meer dan 5 stappen): zelfde tijdlijn als Jeugd & Senioren (senioren-app.js tijden())
  const LT=Math.max(7,...(o.p||[]).map(p=>Array.isArray(p[2])?p[2].length:0)),TL=LT>7&&window.senTijd?window.senTijd({p:o.p}):null;
  const D=TL?TL.D:9,an=(n,v,kt)=>'<animate attributeName="'+n+'" values="'+v+'" keyTimes="'+kt+'" dur="'+D+'s" repeatCount="indefinite"/>';
  // 4 posities (oud): heen en terug; 7 posities (tekenbord): stap 1 t/m 5 en dan stil tot het opnieuw begint
  const KT=TL?TL.kt.join(';'):'0;0.15;0.3;0.45;0.6;0.82;0.96;1',KB='0;0.15;0.3;0.45;0.6;0.7;0.96;1';
- let s='<svg viewBox="0 0 560 680" class="eigv" role="img" aria-label="Animatie: '+esc(o.t)+'">'+veld(mini);
+ let id3='';if(d3&&mini){id3='e'+(++eig3n);EIG3[id3]=o;if(eig3n%200===0)Object.keys(EIG3).slice(0,100).forEach(k=>delete EIG3[k]);}
+ let s='<svg viewBox="0 0 560 680" class="eigv'+(id3?' eig3':'')+'"'+(id3?' data-eid="'+id3+'" data-d="'+D+'"':'')+' role="img" aria-label="Animatie: '+esc(o.t)+'">'+veld(mini);
  const mk='em'+Math.random().toString(36).slice(2,7);
  s+='<defs><marker id="'+mk+'" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#fff"/></marker></defs>';
  const TK=window.vvwTeken;
@@ -83,7 +86,7 @@ function animSvg(o,mini){
  (Array.isArray(o.eb)?o.eb:[]).forEach(t=>{const vs=[...t,t[t.length-1]];s+=S.ball(t[0][0],t[0][1],8,an('cx',vs.map(v=>v[0]).join(';'),KT)+an('cy',vs.map(v=>v[1]).join(';'),KT));});
  return s+'</svg>';
 }
-window.eigenSvg=(o,mini)=>animSvg(o,mini);
+window.eigenSvg=(o,mini,d3)=>animSvg(o,mini,d3);
 
 // ---------- register: Jeugd & Senioren (window.SEN) en Mini's ----------
 function eigenAa(o){return Array.isArray(o.aandacht)?o.aandacht.slice():[];}
@@ -316,10 +319,12 @@ function bord(){
 }
 // mini's in 3D (09-12, Yannick zag geen 3D-knop bij een mini-oefening): zelfde 3D als Jeugd & Senioren, maar op het miniveld
 // van het tekenbord (x 150-410, y 100-580, net op y 340) met kinderen (kleinere spelers)
-function d3Mini(o){const A=window.__a3;if(!A||!A.senModel||!window.open3D){melding('3D is nog niet geladen');return;}
+function miniModel(o){const A=window.__a3;if(!A||!A.senModel)return null;
  const m=A.senModel(senObj(Object.assign({},o,{id:'etkm0',t:o.t||'Eigen oefening'}))),px=340/9,py=600/18;
  m.mini={courts:[{x:0,z:0,w:260/px,d:480/py}],nets:[{z:0,x0:(126-280)/px,x1:(434-280)/px}],lines:[]};
- m.items.forEach(it=>{if(it.kind==='player')it.kid=true;});window.open3D(m,0);}
+ m.items.forEach(it=>{if(it.kind==='player')it.kid=true;});return m;}
+window.eigenMiniModel=miniModel;
+function d3Mini(o){const m=miniModel(o);if(!m||!window.open3D){melding('3D is nog niet geladen');return;}window.open3D(m,0);}
 function bordKlaar(){if(!E)return;if(window.vvwTeken)window.vvwTeken.sluit();E.bord=false;$('eigDlg').classList.remove('bord');E.sj=sjVan(E.o);conceptBewaar();teken();
  const ev=$('eigDlg').querySelector(E.meer?'.ev':'.tiles');if(ev)ev.scrollIntoView({block:'nearest'});}
 const api={

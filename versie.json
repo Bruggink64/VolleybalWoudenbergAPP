@@ -1,7 +1,8 @@
 {
-  "versie": "1.14.5",
+  "versie": "1.14.6",
   "datum": "2026-12",
   "nieuw": [
+    "Eigen mini-oefening in de training: de uitleg rechts laadt nu ook vanzelf in 3D (op een miniveld met kinderen), net als de andere oefeningen. Met 2D schakel je terug.",
     "Tekenbord bij Mini's: nu ook de knop 3D. Je ziet je mini-oefening meteen in 3D, op een miniveld met kinderen.",
     "Opgelost (echt nu): het menu ⋯ bij een oefening viel in sommige browsers nog steeds achter de volgende oefening. Het menu ligt nu in elke browser bovenop.",
     "Opgelost: het menu ⋯ bij een oefening (Kies zelf, Eigen versie, Eerder, Later, Verwijderen) viel half achter de volgende oefening, waardoor je niet op Verwijderen kon tikken. Het menu ligt nu altijd bovenop, bij Mini's en Jeugd & Senioren, op pc en telefoon.",
