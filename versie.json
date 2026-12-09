@@ -1,7 +1,8 @@
 {
-  "versie": "1.15.0",
+  "versie": "1.15.1",
   "datum": "2026-12",
   "nieuw": [
+    "Mijn op de pc: Team, Trainingen en Oefeningen staan nu als vaste knoppen in de zijbalk links, onder Mijn. Opgelost: de keuzebalk van Mijn stond soms onderin de pagina (ook op Home) en de tekst op de gele knop was slecht leesbaar.",
     "Rustiger oefeningkaart bij Mini's en Jeugd & Senioren: één gele knop Andere met tekst, en al het andere (Kies zelf, Vastzetten, Eigen versie, Eerder, Later, Opmerking, Verwijderen) met uitleg onder ⋯. Op de kaart alleen nog minuten en spelers; een vastgezette oefening heeft het label Vast. Tik op de regel Uitleg en animatie onderaan voor de uitleg.",
     "Kop per deel: je ziet van wanneer tot wanneer (bijv. 10–25 min). Passen de oefeningen niet in de tijd, dan staat er in oranje hoeveel te veel of te weinig. De tijdbalk bovenaan toont weer namen (Warm., Inspelen, Techniek) in plaats van losse cijfers.",
     "Start in de zaal is weg uit de app.",
