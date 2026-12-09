@@ -97,7 +97,8 @@ function svg(cat){
 function render(){
  let t0=0;
  $('out').innerHTML=S.slots.map((items,b)=>{const start=t0,len=SPL[S.dur][b],sum=items.reduce((a,d)=>a+d[2],0);t0+=len;
-  return '<section class="blk"><div class="tm" title="Start na '+start+' minuten"><div>'+start+'<small>min</small></div></div><div class="bc"><div class="bh"><h2>'+NAMES[b]+'</h2><span>'+len+' minuten, ingepland ± '+sum+'</span></div>'
+  const v0=sum-len,ver=Math.abs(v0)>5?v0:0; // kop: van wanneer tot wanneer; pas bij meer dan 5 minuten verschil een waarschuwing (de minuten zijn ongeveer)
+  return '<section class="blk" data-len="'+len+'"><div class="tm" title="Start na '+start+' minuten"><div>'+start+'<small>min</small></div></div><div class="bc"><div class="bh"><h2>'+NAMES[b]+'</h2><span'+(items.length&&ver?' class="bhw"':'')+'>'+(items.length&&ver>0?ver+' min te veel':items.length&&ver<0?(-ver)+' min te weinig':start+'–'+(start+len)+' min')+'</span></div>'
   +items.map((d,i)=>{const p=plan(d[5]),id=d[3],pinned=S.pins.has(id);return '<div class="dr'+(pinned?' pin':'')+'" data-oid="'+esc(id)+'"><div class="dh"><h3>'+esc(d[1])+'</h3><div class="tools noprint">'
    +'<button class="'+(pinned?'on':'')+'" aria-pressed="'+pinned+'" title="Blijft staan bij een nieuwe training" onclick="pin(\''+id+'\')">'+(pinned?'Vastgezet':'Vastzetten')+'</button>'
    +'<button title="Willekeurige andere oefening" onclick="swap('+b+','+i+')">Wissel</button><button onclick="openPick('+b+','+i+')">Kies zelf</button>'

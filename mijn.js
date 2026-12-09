@@ -426,7 +426,7 @@ function teken(){
  const v=$('v_mijn');if(!v||!zichtbaar)return;css();
  const f=document.activeElement&&v.contains(document.activeElement)&&document.activeElement.name==='n'&&document.activeElement.closest('#mjAdd');
  const ae=document.activeElement,sf=ae&&v.contains(ae)&&ae.closest&&ae.closest('#mjScout')&&ae.name==='x'?[ae.selectionStart,ae.selectionEnd]:null;
- v.innerHTML='<div class="mj"><section class="card mj-team">'+teamHtml()+'</section><section class="card mj-trs">'+trHtml()+'</section></div>';
+ v.innerHTML='<div class="mj"><section class="card mj-team">'+teamHtml()+'</section></div>'; // trainingen staan onder het tabblad Trainingen (nl.js)
  koppel(v);if(f&&$('mjAdd'))$('mjAdd').n.focus();
  if(sf&&$('mjScout')){const x=$('mjScout').x;x.focus();try{x.setSelectionRange(sf[0],sf[1]);}catch(e){}}
 }

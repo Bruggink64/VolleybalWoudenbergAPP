@@ -80,16 +80,18 @@ function card(dr){
   const bs=qa(':scope>button',tl),on=b=>b.getAttribute('onclick')||'';
   const pin=bs.find(b=>/pin\(/i.test(on(b))),sw=bs.find(b=>/swap\(/i.test(on(b)));
   const menu=document.createElement('details');menu.className='owmenu';
-  menu.innerHTML='<summary class="owb" aria-label="Meer: zelf kiezen, verplaatsen, verwijderen">'+ic(I.more)+'</summary><div class="owlist"></div>';
+  menu.innerHTML='<summary class="owb" aria-label="Meer: zelf kiezen, vastzetten, verplaatsen, verwijderen">'+ic(I.more)+'</summary><div class="owlist"></div>';
   const list=q('.owlist',menu);
-  if(sw){sw.classList.add('owsw');sw.title='Willekeurige andere oefening';sw.innerHTML=ic(I.swap)+'<span>Andere oefening</span>';sw.setAttribute('aria-label','Andere oefening');tl.appendChild(sw);}
-  if(pin){const p=pin.classList.contains('on');pin.classList.add('owb');pin.title=p?'Vastgezet: blijft staan bij een nieuwe training':'Vastzetten: blijft staan bij een nieuwe training';
-   pin.setAttribute('aria-label',p?'Vastgezet':'Vastzetten');pin.innerHTML=ic(I.pin);tl.appendChild(pin);}
-  bs.filter(b=>b!==pin&&b!==sw).forEach(b=>{const o=on(b);
+  // rustige kaart (december 2026): één knop met tekst (Andere), al het andere met tekst in het menu ⋯
+  if(sw){sw.classList.add('owsw');sw.title='Willekeurige andere oefening';sw.innerHTML=ic(I.swap)+'<span>Andere</span>';sw.setAttribute('aria-label','Andere oefening');tl.appendChild(sw);}
+  if(pin){const p=pin.classList.contains('on');pin.classList.add('owpin');pin.removeAttribute('title');pin.removeAttribute('aria-label');
+   pin.innerHTML=p?'Losmaken <small>staat nu vast</small>':'Vastzetten <small>blijft bij nieuwe training</small>';}
+  bs.filter(b=>b!==sw).forEach(b=>{const o=on(b);
    if(/mv\(.*-1\)/.test(o))b.textContent='Eerder in de training';else if(/mv\(/.test(o))b.textContent='Later in de training';
    else if(/del\(/i.test(o)){b.textContent='Verwijderen';b.classList.add('owdel');}
    list.appendChild(b);});
   tl.appendChild(menu);
+  if(pin){const kz=qa('button',list).find(b=>/pick\(/i.test(on(b)));if(kz)kz.after(pin);}
   // open menu: kaart en blok een klasse geven, zodat het menu bovenop de volgende oefening ligt (ook in browsers zonder :has)
   menu.addEventListener('toggle',()=>{dr.classList.toggle('owopen',menu.open);const bl=dr.closest('.blk');if(bl)bl.classList.toggle('owopen',!!q('.owmenu[open]',bl));});
  }
@@ -104,7 +106,7 @@ function card(dr){
 // de Suggestie-knop (suggestie.js) komt later bij; verplaats hem naar het menu
 // de Suggestie-knop blijft zichtbaar naast de andere knoppen (als icoon), zodat de suggestie direct bij deze oefening hoort
 function late(){qa('.dr .tools').forEach(tl=>{const list=q('.owlist',tl);if(!list)return;
- qa(':scope>button,.owlist>.sug',tl).forEach(b=>{if(b.classList.contains('sug')){if(!b.classList.contains('owb')){b.classList.add('owb');b.innerHTML=ic(I.sug);b.setAttribute('aria-label','Suggestie voor deze oefening');}if(b.parentElement!==tl||b.nextElementSibling!==q('.owmenu',tl))tl.insertBefore(b,q('.owmenu',tl));return;}
+ qa(':scope>button,.owlist>.sug',tl).forEach(b=>{if(b.classList.contains('sug')){if(!b.dataset.ow){b.dataset.ow=1;b.classList.remove('owb');b.textContent='Opmerking over deze oefening';b.removeAttribute('aria-label');}const del=list.querySelector('.owdel');if(b.parentElement!==list||(del&&b.nextElementSibling!==del))list.insertBefore(b,del);return;}
   if(!b.classList.contains('owsw')&&!b.classList.contains('owb'))list.insertBefore(b,list.querySelector('.owdel'));});});}
 // sluit een open menu als je ergens anders tikt
 document.addEventListener('click',e=>{qa('details.owmenu[open]').forEach(d=>{if(!d.contains(e.target))d.removeAttribute('open');});});
@@ -116,14 +118,16 @@ function timebar(outId){
  const blks=qa(':scope>.blk',out);let tb=out.previousElementSibling;
  if(!tb||!tb.classList.contains('timebar')){tb=document.createElement('div');tb.className='timebar noprint';out.parentNode.insertBefore(tb,out);}
  if(!blks.length){tb.innerHTML='';return;}
- let tot=0;const segs=blks.map((b,i)=>{const len=parseInt((q('.bh span',b)||{}).textContent,10)||10;tot+=len;
+ let tot=0;const segs=blks.map((b,i)=>{const len=parseInt(b.dataset.len,10)||parseInt((q('.bh span',b)||{}).textContent,10)||10;tot+=len;
   if(!b.id)b.id=outId+'_blk'+i;return {id:b.id,len,name:(q('.bh h2',b)||{}).textContent||''};});
  const h='<div class="tbh"><span>Opbouw van de training</span><span>'+tot+' min'+(wide()?'':' · <button type="button" class="owall">'+(isAllOpen(out)?'Alles inklappen':'Alles uitklappen')+'</button>')+'</span></div><div class="tbs">'
-  +segs.map((s,i)=>'<a href="#'+s.id+'" style="flex:'+s.len+'" title="'+s.name+', '+s.len+' minuten"><i style="background:'+COL[i%COL.length]+'"></i><span data-k="'+((s.name.match(/^\d+/)||[i+1])[0])+'">'+s.name+'</span></a>').join('')+'</div>';
+  +segs.map((s,i)=>'<a href="#'+s.id+'" style="flex:'+s.len+'" title="'+s.name+', '+s.len+' minuten"><i style="background:'+COL[i%COL.length]+'"></i><span>'+s.name.replace(/^\d+\.\s*/,'')+'</span></a>').join('')+'</div>';
  const nieuw=tb._h!==h;
  if(nieuw){tb._h=h;tb.innerHTML=h;const ab=q('.owall',tb);if(ab)ab.onclick=()=>{allOpen=!isAllOpen(out);OPEN.clear();qa('.dr',out).forEach(d=>setOpen(d,allOpen));timebar(outId);};}
- // namen die niet passen worden alleen een nummer (volledige naam staat in de tooltip en in de lijst)
- const w=tb.clientWidth;if(w&&(nieuw||tb._w!==w)){tb._w=w;qa('.tbs span',tb).forEach((sp,i)=>{const naam=segs[i].name;if(sp.textContent!==naam)sp.textContent=naam;if(sp.scrollWidth>sp.clientWidth+1)sp.textContent=sp.dataset.k;});}
+ // namen die niet passen worden afgekort of weggelaten (volledige naam staat in de tooltip en boven elk deel)
+ const w=tb.clientWidth;if(w&&(nieuw||tb._w!==w)){tb._w=w;qa('.tbs span',tb).forEach((sp,i)=>{const naam=segs[i].name.replace(/^\d+\.\s*/,'');if(sp.textContent!==naam)sp.textContent=naam;
+   // past de naam niet: eerst een afkorting (Warm., Insp.), anders niets (de naam staat in de tooltip en boven elk deel)
+   if(sp.scrollWidth>sp.clientWidth+1){sp.textContent=naam.length>5?naam.slice(0,4).replace(/[-\s]+$/,'')+'.':naam;if(sp.scrollWidth>sp.clientWidth+1)sp.textContent='';}});}
 }
 function isAllOpen(out){const d=qa('.dr',out);return d.length>0&&d.every(x=>x.classList.contains('open'));}
 
