@@ -55,11 +55,13 @@ function uitOefening(o){
  const LP=Math.max(7,...(o.p||[]).map(p=>Array.isArray(p[2])?p[2].length:0));
  const ds=o.door&&o.dna>=1&&o.dna<LP-2?o.dna+1:0,zd=(a,n)=>ds&&a.length===n?a.filter((v,i)=>i!==ds):a;
  // een looproute die over een paar stappen in dezelfde richting doorgaat (oude tekeningen met tussenpunten) wordt één pijl,
- // met het nummer van de stap waarin de speler aankomt
+ // met het nummer van de stap waarin de speler aankomt. Niet bij een tekening van het tekenbord zelf (o.tk): daar is elke pijl een eigen stap,
+ // en ook niet als er op het tussenpunt een bal aankomt (anders raakt de bal zijn speler kwijt en lijkt er een stap over te slaan)
+ const bz=[zd(o.bal||[],LP-1)].concat((Array.isArray(o.eb)?o.eb:[]).map(t=>Array.isArray(t)?zd(t,LP):[])),balOp=(v,k)=>bz.some(t=>t[k]&&same(t[k],v));
  (o.p||[]).forEach(p=>{if(isMat(p))return;const q=zd(p[2],LP),L=Math.min(MAXS,p[2].length>=7?p[2].length-2:q.length-1);let vorige=null;
   for(let k=1;k<=L;k++){if(same(q[k],q[k-1])){vorige=null;continue;}
    const dir=Math.atan2(q[k][1]-q[k-1][1],q[k][0]-q[k-1][0]);
-   if(vorige&&vorige.n===k-1&&Math.abs(Math.atan2(Math.sin(dir-vorige.dir),Math.cos(dir-vorige.dir)))<.35){vorige.n=k;vorige.to=q[k].slice();continue;}
+   if(!o.tk&&vorige&&vorige.n===k-1&&!balOp(q[k-1],k-1)&&Math.abs(Math.atan2(Math.sin(dir-vorige.dir),Math.cos(dir-vorige.dir)))<.35){vorige.n=k;vorige.to=q[k].slice();continue;}
    vorige={k:'loop',n:k,w:p[0],to:q[k].slice(),dir};arr.push(vorige);
    // zelf getrokken route (o.lr): tussenpunten voor deze stap; de sleutel is het tijdslot waarin de speler aankomt
    const via=o.lr&&o.lr[p[0]]&&o.lr[p[0]][ds&&k>=ds?k+1:k];if(Array.isArray(via)&&via.length){vorige.via=via.map(v=>v.slice(0,2));vorige.dir=NaN;}}});
@@ -141,6 +143,7 @@ function naarOefening(T,o){
  const heeftBal=T.arr.some(a=>a.k==='bal'&&!bOf(a));
  o.bal=!T.b0&&!T.b0w?[]:heeftBal?IX.slice(0,-1).map(t=>rnd(ballAt(T,f(t)))):[rnd(ballAt(T,0))];
  o.door=!!T.door;if(k)o.dna=k;else delete o.dna;
+ o.tk=1; // getekend op het tekenbord: elke pijl is een eigen stap (niet samenvoegen bij opnieuw openen)
  // extra ballen: 7 plekken op de spelertijden; een plek waar de bal met een pijl naartoe gaat krijgt een 1 (worp, met boog)
  const eb=[];(T.xb||[]).forEach((st,j)=>{const bi=j+1;if(!st||(!st.b0&&!st.b0w))return;let vorige=null;
   eb.push(IX.map(t=>{const sk=Math.min(MAXS,f(t)),v=rnd(ballAt(T,sk,bi));const w=t>0&&t!==ds&&t<SL+1&&vorige&&!same(v,vorige)&&T.arr.some(a=>a.k==='bal'&&bOf(a)===bi&&a.n===sk);vorige=v;return w?v.concat([1]):v;}));});
@@ -198,6 +201,7 @@ const CSS=`
 #tkb.smal .tktop .tkp button.on{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}
 #tkb .tkstap{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 2px}#tkb .tkstap span{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin-right:4px}
 #tkb .tkstap button{flex:1 0 34px;min-width:34px;max-width:52px;padding:7px 0;border-radius:10px;font-weight:800;font-size:15px;position:relative}
+#tkb .tkstap button.tkvlg{flex:0 0 auto;max-width:none;padding:7px 12px;font-size:13.5px;background:var(--acc);color:#1d1d1b;border-color:var(--acc)}
 #tkb .tkstap button.vol::after{content:'';position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}
 #tkb .tkstap button.on{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}#tkb .tkstap button.on.vol::after{background:#1d1d1b}
 #tkb.smal .tkstap{margin:0 0 6px}
@@ -235,11 +239,11 @@ function hint(){
  if(B.vk)return 'Tik de spelers aan in de volgorde van doordraaien. Nummer 1 gaat naar de plek van 2, 2 naar 3, en de laatste naar de plek van 1. Klaar? Tik op Klaar.';
  if(B.play)return 'Zo speelt de animatie in de training. De nummers zijn de stappen; wat hetzelfde nummer heeft, gebeurt tegelijk.';
  const T=B.T,np=T.pl.filter(p=>!isMat([p.n])).length;
- if(B.mode==='loop'&&B.lw&&B.T.pl.some(p=>p.n===B.lw))return B.lw+' is gekozen: trek met je vinger of muis waar '+B.lw+' heen loopt, gewoon ergens op het veld. Nog een stuk verder? Trek nog een keer. Andere speler? Tik op die speler.';
- if(B.mode==='loop')return np?'Tik op een speler en trek waar hij heen loopt, of sleep vanaf een speler naar de plek waar hij naartoe loopt. Nog een stuk verder? Sleep dan vanaf het lichte bolletje aan het eind.':'Zet eerst een speler neer.';
- if(B.mode==='bal'){const bi=B.bi||0,o=bObj(T,bi),wie=nBal(T)>1?'Bal '+(bi+1):'De bal',nog=nBal(T)>1?' Andere bal tekenen? Tik eerst op die bal.':'';if(!o||(!o.b0&&!o.b0w))return 'Tik waar de bal begint, bijvoorbeeld op de trainer.';const n=T.arr.some(a=>a.k==='bal'&&bOf(a)===bi&&a.n===stapNu())?maxBal(T,bi)+1:stapNu();return n>MAXS?wie+' heeft al '+MAXS+' stappen. Tik op een nummer om het te veranderen of te verwijderen.'+nog:wie+': tik waar hij heen gaat (stap '+n+'). Tik op een speler: de bal gaat naar die speler.'+nog;}
+ if(B.mode==='loop'&&B.lw&&B.T.pl.some(p=>p.n===B.lw))return 'Stap '+stapNu()+'. '+B.lw+' is gekozen: trek met je vinger of muis waar '+B.lw+' heen loopt, gewoon ergens op het veld. Langer maken? Trek verder vanaf het lichte bolletje. In de volgende stap verder lopen? Tik op Volgende stap. Andere speler? Tik op die speler.';
+ if(B.mode==='loop')return np?'Stap '+stapNu()+'. Tik eerst op een speler en trek dan waar hij heen loopt. Verder lopen in de volgende stap? Tik op Volgende stap en trek opnieuw.':'Zet eerst een speler neer.';
+ if(B.mode==='bal'){const bi=B.bi||0,o=bObj(T,bi),wie=nBal(T)>1?'Bal '+(bi+1):'De bal',nog=nBal(T)>1?' Andere bal tekenen? Tik eerst op die bal.':'';if(!o||(!o.b0&&!o.b0w))return 'Tik waar de bal begint, bijvoorbeeld op de trainer.';const n=stapNu(),al=T.arr.some(a=>a.k==='bal'&&bOf(a)===bi&&a.n===n);return 'Stap '+n+'. '+wie+': tik waar hij heen gaat, of op een speler.'+(al?' (De pass van stap '+n+' wordt dan vervangen. Volgende pass? Tik eerst op Volgende stap.)':'')+nog;}
  if(!T.pl.length)return 'Zet spelers en materiaal neer met de knoppen. Daarna kun je alles verslepen.';
- return 'Kies de stap. Tik op een speler of de bal en trek aan het pijltje ernaast: zo laat je hem lopen of speel je de bal. Wat in dezelfde stap staat, gebeurt tegelijk. Sleep om te verplaatsen.';
+ return 'Je tekent in stap '+stapNu()+'. Tik eerst op een speler of de bal en trek dan aan het pijltje ernaast: zo laat je hem lopen of speel je de bal. Alles in dezelfde stap gebeurt tegelijk. Klaar met deze stap? Tik op Volgende stap.';
 }
 function teken(){if(!B)return;tekenVeld();tekenTools();}
 function tekenVeld(){const v=$('tk_v');if(!v)return;
@@ -287,10 +291,12 @@ function svg(drawing){
  // tekst
  T.tx.forEach((v,i)=>{const on=sel&&sel.t==='x'&&sel.i===i;s+='<g data-k="x:'+i+'" style="cursor:grab">'+txSvg([v])+'<rect x="'+(v[0]-Math.max(30,String(v[2]).length*6))+'" y="'+(v[1]-20)+'" width="'+(2*Math.max(30,String(v[2]).length*6))+'" height="28" rx="6" fill="transparent"'+(on?' stroke="#fff" stroke-width="2" stroke-dasharray="4 4"':'')+'/></g>';});
  // bal op de beginplek
- for(let bi=0;bi<nBal(T);bi++){const b0=ballAt(T,0,bi),ob=bObj(T,bi);if(!b0)continue;const on=(sel&&sel.t==='b'&&(sel.i||0)===bi)||(B.mode==='bal'&&nBal(T)>1&&(B.bi||0)===bi),o=ob.b0w?[13,-13]:[0,0];
+ // vanaf stap 2 staat de bal waar hij aan het begin van de gekozen stap is (daar vertrekt de volgende pass)
+ for(let bi=0;bi<nBal(T);bi++){const K=stapNu()-1,b0=ballAt(T,K,bi),ob=bObj(T,bi);if(!b0)continue;const on=(sel&&sel.t==='b'&&(sel.i||0)===bi)||(B.mode==='bal'&&nBal(T)>1&&(B.bi||0)===bi),
+  bijSp=K?T.pl.some(p=>!isMat([p.n])&&same(posAt(T,p.n,K),b0)):!!ob.b0w,o=bijSp?[13,-13]:[0,0];
   s+='<g data-k="b:'+bi+'" style="cursor:grab">'+(on?'<circle cx="'+(b0[0]+o[0])+'" cy="'+(b0[1]+o[1])+'" r="17" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>':'')+S.ball(b0[0]+o[0],b0[1]+o[1],10)+'<circle cx="'+(b0[0]+o[0])+'" cy="'+(b0[1]+o[1])+'" r="18" fill="transparent"/></g>';
   // greep bij de gekozen bal: trek eraan om de bal ergens heen te spelen
-  if(sel&&sel.t==='b'&&(sel.i||0)===bi&&B.mode==='zet'){const q=ballAt(T,stapNu()-1,bi)||b0,hx=Math.min(540,q[0]+o[0]+28),hy=Math.max(20,q[1]+o[1]-28);s+='<g data-k="j:'+bi+'" style="cursor:crosshair"><circle cx="'+hx+'" cy="'+hy+'" r="15" fill="#fff" stroke="#1d1d1b" stroke-width="2.5"/><path d="M'+(hx-6)+' '+(hy+6)+'Q'+(hx-4)+' '+(hy-6)+' '+(hx+6)+' '+(hy-5)+'M'+(hx+1)+' '+(hy-9)+'L'+(hx+6)+' '+(hy-5)+'L'+(hx+2)+' '+(hy)+'" fill="none" stroke="#1d1d1b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+hx+'" cy="'+hy+'" r="24" fill="transparent"/></g>';}}
+  if(sel&&sel.t==='b'&&(sel.i||0)===bi&&B.mode==='zet'){const q=b0,hx=Math.min(540,q[0]+o[0]+28),hy=Math.max(20,q[1]+o[1]-28);s+='<g data-k="j:'+bi+'" style="cursor:crosshair"><circle cx="'+hx+'" cy="'+hy+'" r="15" fill="#fff" stroke="#1d1d1b" stroke-width="2.5"/><path d="M'+(hx-6)+' '+(hy+6)+'Q'+(hx-4)+' '+(hy-6)+' '+(hx+6)+' '+(hy-5)+'M'+(hx+1)+' '+(hy-9)+'L'+(hx+6)+' '+(hy-5)+'L'+(hx+2)+' '+(hy)+'" fill="none" stroke="#1d1d1b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+hx+'" cy="'+hy+'" r="24" fill="transparent"/></g>';}}
  // nummers (stap) bovenop
  // pijlen die precies over elkaar liggen (bijv. na Herhaal) krijgen één label met alle nummers: '1·5'
  const bg=[];badges.forEach(v=>{const o=bg.find(w=>Math.hypot(w[0]-v[0],w[1]-v[1])<6);if(o){o[2]=o[2]+'·'+v[2];if(v[4]){o[3]=v[3];o[4]=true;}}else bg.push(v.slice());});
@@ -330,7 +336,7 @@ function speelKnoppen(){return '<div class="tkp"><button type="button" onclick="
 const stapNu=()=>Math.max(1,Math.min(MAXS,B.stap||1));
 function stapBalk(){const T=B.T,N=stapNu();let h='<div class="tkstap" role="group" aria-label="In welke stap teken je?"><span>Stap</span>';
  const M=Math.min(MAXS,Math.max(5,maxStap(T)+1,N));for(let i=1;i<=M;i++){const heeft=T.arr.some(a=>a.n===i);h+='<button type="button" class="'+(i===N?'on':'')+(heeft?' vol':'')+'" aria-pressed="'+(i===N)+'" onclick="vvwTeken.kiesStap('+i+')" title="'+(heeft?'Stap '+i+' (er gebeurt iets)':'Stap '+i+' (nog leeg)')+'">'+i+'</button>';}
- h+='</div>';
+ h+='<button type="button" class="tkvlg" onclick="vvwTeken.kiesStap('+(N+1)+')"'+(N>=MAXS?' disabled':'')+' title="Naar stap '+(N+1)+'">Volgende stap &#8250;</button></div>';
  if(B.opt.stapTekst)h+='<input type="text" class="tkst-in" maxlength="200" placeholder="Uitleg bij stap '+N+' (optioneel)" value="'+esc(B.opt.stapTekst(N))+'" aria-label="Uitleg bij stap '+N+'" oninput="vvwTeken.stapTekst(this.value)">';
  // gekozen stap kopiëren naar het eind, alle stappen herhalen of de stap weghalen
  const M0=maxStap(T);if(T.arr.some(a=>a.n===N))h+='<div class="tkstapx" role="group" aria-label="Stap '+N+'"><b>Stap '+N+'</b>'
@@ -497,11 +503,14 @@ document.addEventListener('pointerdown',e=>{
  if(B.dk){const p=d&&d.t==='o'&&T.pl[d.i];if(p&&draaiers(T).includes(p.n)){bewaarStap();T.nd=T.nd||[];const i=T.nd.indexOf(p.n);if(i>=0)T.nd.splice(i,1);else T.nd.push(p.n);klaarMet();teken();melding(i>=0?p.n+' draait door':p.n+' blijft staan');}return;}
  if(B.vk){const p=d&&d.t==='o'&&T.pl[d.i];if(p&&keten(T).includes(p.n)&&!B.vk.includes(p.n)){B.vk.push(p.n);if(B.vk.length>=keten(T).length)api.volgordeKlaar();else teken();}return;}
  if(d&&d.t==='j'){B.bi=d.i>0?d.i:0;DR={bal:true,id:e.pointerId,v,greep:true};return;}
+ if(d&&d.t==='b'&&stapNu()>1&&B.mode!=='bal'){B.bi=d.i>0?d.i:0;DR={bal:true,id:e.pointerId,v,greep:true,tik:true};return;}
  if(d&&d.t==='h'&&T.pl[d.i]){const w=T.pl[d.i].n,k=stapNu()-1;B.lw=w;DR={loop:true,w,k,n:k+1,id:e.pointerId,v:posAt(T,w,k),cur:v,pad:[posAt(T,w,k)],hp:v};return;}
  if(B.mode==='bal'){if(d&&d.t==='b'&&(d.i>0?d.i:0)!==(B.bi||0)){B.bi=d.i>0?d.i:0;melding('Bal '+(B.bi+1)+' gekozen');teken();return;}DR={bal:true,id:e.pointerId,v};return;}
  if(B.mode==='loop'){
   if(d&&d.t==='o'&&T.pl[d.i]&&!isMat([T.pl[d.i].n])){const w=T.pl[d.i].n,k=stapNu()-1;if(B.lw!==w){B.lw=w;tekenTools();}DR={loop:true,w,k,n:k+1,id:e.pointerId,v:posAt(T,w,k),cur:v,pad:[posAt(T,w,k)]};return;}
-  if(d&&d.t==='g'&&T.arr[d.i]){const a=T.arr[d.i];DR={loop:true,w:a.w,k:a.n,n:a.n+1,id:e.pointerId,v:a.to.slice(),cur:v,pad:[a.to.slice()]};return;}
+  if(d&&d.t==='g'&&T.arr[d.i]){const a=T.arr[d.i],k=stapNu()-1;B.lw=a.w;
+   if(a.n===k+1){DR={loop:true,w:a.w,k,n:k+1,ext:d.i,id:e.pointerId,v:a.to.slice(),cur:v,pad:[a.to.slice()]};return;}
+   const s0=posAt(T,a.w,k);DR={loop:true,w:a.w,k,n:k+1,id:e.pointerId,v:s0,cur:v,pad:[s0]};return;}
   if(d&&d.t==='a'){B.sel={t:'a',i:d.i};teken();return;}
   // gekozen speler: de route begint bij de speler, ook als je ergens anders op het veld begint te trekken
   if(B.lw&&T.pl.some(p=>p.n===B.lw)){const w=B.lw,k=stapNu()-1,s0=posAt(T,w,k);DR={loop:true,w,k,n:k+1,id:e.pointerId,v:s0,cur:v,pad:Math.hypot(v[0]-s0[0],v[1]-s0[1])>30?[s0,v]:[s0]};return;}
@@ -526,18 +535,22 @@ function los(e){const d=DR;if(!d||e.pointerId!==d.id)return;DR=null;if(!B)return
  if(d.loop){const v=d.cur||d.v;
   if(Math.hypot(v[0]-d.v[0],v[1]-d.v[1])<20){tekenVeld();return;}
   const n=d.n||d.k+1;
-  if(n>MAXS){melding('Maximaal '+MAXS+' stappen');tekenVeld();return;}B.stap=n;
+  if(n>MAXS){melding('Maximaal '+MAXS+' stappen');tekenVeld();return;}
+  let pad=d.pad;const ea=d.ext!=null?T.arr[d.ext]:null;if(ea&&ea.k==='loop'&&ea.w===d.w&&ea.n===n)pad=[posAt(T,d.w,n-1)].concat(ea.via||[],[ea.to],d.pad.slice(1));
   bewaarStap();T.arr=T.arr.filter(a=>!(a.k==='loop'&&a.w===d.w&&a.n===n));const na={k:'loop',n,w:d.w,to:v};
   // zelf getrokken bocht of omweg: de punten die de vorm bepalen worden tussenpunten; een (bijna) rechte lijn blijft recht
-  const vorm=rdp(d.pad.concat([v]),12);const s0=vorm[0],via=vorm.slice(1,-1).filter(q=>Math.hypot(q[0]-s0[0],q[1]-s0[1])>38&&Math.hypot(q[0]-v[0],q[1]-v[1])>25);if(via.length)na.via=via.slice(0,12).map(rnd);T.arr.push(na);
+  const vorm=rdp(pad.concat([v]),12);const s0=vorm[0],via=vorm.slice(1,-1).filter(q=>Math.hypot(q[0]-s0[0],q[1]-s0[1])>38&&Math.hypot(q[0]-v[0],q[1]-v[1])>25);if(via.length)na.via=via.slice(0,12).map(rnd);T.arr.push(na);
   B.sel=B.mode==='zet'?{t:'o',i:T.pl.findIndex(p=>p.n===d.w)}:null;klaarMet();teken();return;}
- if(d.bal){const v=pt(e);if(d.greep&&Math.hypot(v[0]-d.v[0],v[1]-d.v[1])<20){tekenVeld();return;}
+ if(d.bal){const v=pt(e);if(d.greep&&Math.hypot(v[0]-d.v[0],v[1]-d.v[1])<20){if(d.tik){B.sel={t:'b',i:B.bi||0};teken();}else tekenVeld();return;}
   // speler dichtbij? Dan gaat de bal naar die speler (op de plek waar hij in die stap staat)
   const bij=k=>{let best=null,bd=38;T.pl.forEach(p=>{if(isMat([p.n]))return;const q=posAt(T,p.n,k),dd=Math.hypot(q[0]-v[0],q[1]-v[1]);if(dd<bd){bd=dd;best=p.n;}});return best;};
   const bi=Math.min(B.bi||0,nBal(T)-1),ob=bObj(T,bi);
   if(!ob.b0&&!ob.b0w){bewaarStap();const w=bij(0);if(w)ob.b0w=w;else ob.b0=v;klaarMet();teken();return;}
-  const n=T.arr.some(a=>a.k==='bal'&&bOf(a)===bi&&a.n===stapNu())?maxBal(T,bi)+1:stapNu();if(n>MAXS){melding('Maximaal '+MAXS+' stappen');return;}B.stap=n;
-  bewaarStap();const w=bij(n),a={k:'bal',n,to:w?posAt(T,w,n).slice():v};if(bi)a.bi=bi;if(w)a.sp=w;T.arr.push(a);if(d.greep)B.sel={t:'b',i:bi};klaarMet();teken();return;}
+  // vaste stappen (wens Yannick 09-12): de pass komt altijd in de gekozen stap; de stap gaat niet vanzelf verder.
+  // Ging deze bal in deze stap al ergens heen, dan wordt die pass vervangen (Terug zet hem terug).
+  const n=stapNu(),oud=T.arr.findIndex(a=>a.k==='bal'&&bOf(a)===bi&&a.n===n);
+  bewaarStap();if(oud>=0)T.arr.splice(oud,1);const w=bij(n),a={k:'bal',n,to:w?posAt(T,w,n).slice():v};if(bi)a.bi=bi;if(w)a.sp=w;T.arr.push(a);B.sel={t:'b',i:bi};klaarMet();teken();
+  melding((oud>=0?'Pass in stap '+n+' vervangen':'Stap '+n+': bal naar '+(w||'die plek'))+'. Volgende actie? Tik eerst op Volgende stap.');return;}
  if(!d.moved){const m=d.mv;if(m.t==='b')B.bi=m.i>0?m.i:0;B.sel=(m.t==='g'||m.t==='be')?{t:'a',i:m.i}:{t:m.t,i:m.i};teken();if(m.t==='x'){const i=$('tk_in');if(i)i.focus();}return;}
  if(d.mv&&d.mv.t==='be'&&T.arr[d.mv.i]){const a=T.arr[d.mv.i];let best=null,bd=38;T.pl.forEach(p=>{if(isMat([p.n]))return;const q=posAt(T,p.n,a.n),dd=Math.hypot(q[0]-a.to[0],q[1]-a.to[1]);if(dd<bd){bd=dd;best=p.n;}});if(best){a.sp=best;a.to=posAt(T,best,a.n).slice();}}
  klaarMet();teken();}

@@ -326,7 +326,7 @@ const api={
  voegAa(a){if(!E)return;E.o.aandacht=E.o.aandacht.concat([a]).slice(0,12);conceptBewaar();const t=$('eg_aa');if(t)t.value=E.o.aandacht.join('\n');const s=$('eg_sug');if(s){const n=document.createElement('div');n.innerHTML=velden();const ns=n.querySelector('#eg_sug');if(ns)s.replaceWith(ns);else s.remove();}},
  andere(){if(!E)return;E.sugOff=(E.sugOff||0)+5;const s=$('eg_sug');if(s){const n=document.createElement('div');n.innerHTML=velden();const ns=n.querySelector('#eg_sug');if(ns)s.replaceWith(ns);}},
  bewaar,wis,deel,club:clubDeel,bord,bordKlaar,
- kies(k){if(!E)return;E.sj=k;if(k!=='eigen'&&SJ[k]){E.o.p=JSON.parse(JSON.stringify(SJ[k].p));E.o.bal=SJ[k].bal.map(v=>v.slice());if(k==='aangever'&&!E.mini)E.o.door=true;}conceptBewaar();
+ kies(k){if(!E)return;E.sj=k;if(k!=='eigen'&&SJ[k]){E.o.p=JSON.parse(JSON.stringify(SJ[k].p));E.o.bal=SJ[k].bal.map(v=>v.slice());delete E.o.tk;if(k==='aangever'&&!E.mini)E.o.door=true;}conceptBewaar();
   const w=$('eigDlg').querySelector('.tiles');if(w)w.querySelectorAll('.tile').forEach(b=>{const on=(b.getAttribute('onclick')||'').includes("'"+k+"'");b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});},
  simpelTekst(v){if(!E)return;const l=lines(v);E.o.stappen=l;E.o.opzet='';conceptBewaar();},
  zetS(k,v){if(!E)return;E.o[k]=v;conceptBewaar();$('eigDlg').querySelectorAll('.es .rw button').forEach(b=>b.classList.toggle('on',b.textContent===v+' min'));},
@@ -341,8 +341,8 @@ api.hulpZet=function(v){if(!E)return;E.hulpOud={o:JSON.parse(JSON.stringify(E.o)
  if(v.t)o.t=kort(v.t,80);
  if(Array.isArray(v.stappen)&&v.stappen.length){o.stappen=v.stappen.map(x=>kort(x,200)).filter(Boolean).slice(0,12);o.opzet='';}
  if([5,10,15,20].includes(v.min))o.min=v.min;
- if(v.sj&&SJ[v.sj]&&!(SJ[v.sj].sen&&E.mini)){o.p=JSON.parse(JSON.stringify(SJ[v.sj].p));o.bal=SJ[v.sj].bal.map(x=>x.slice());delete o.van;if(v.sj==='aangever'&&!E.mini)o.door=true;}
- else if(v.van&&!E.mini){const tmp={soort:'sen'};vanaf(tmp,v.van);if(tmp.p&&tmp.p.length){o.p=tmp.p;o.bal=tmp.bal;o.door=tmp.door;if(!v.stil)o.van=v.van;else delete o.van;['eb','lr','tx','dna','nd','vo'].forEach(k=>delete o[k]);}}
+ if(v.sj&&SJ[v.sj]&&!(SJ[v.sj].sen&&E.mini)){o.p=JSON.parse(JSON.stringify(SJ[v.sj].p));o.bal=SJ[v.sj].bal.map(x=>x.slice());delete o.van;delete o.tk;if(v.sj==='aangever'&&!E.mini)o.door=true;}
+ else if(v.van&&!E.mini){const tmp={soort:'sen'};vanaf(tmp,v.van);if(tmp.p&&tmp.p.length){o.p=tmp.p;o.bal=tmp.bal;o.door=tmp.door;if(!v.stil)o.van=v.van;else delete o.van;['eb','lr','tx','dna','nd','vo','tk'].forEach(k=>delete o[k]);}}
  E.sj=sjVan(o);conceptBewaar();teken();};
 api.hulpTerug=function(){if(!E||!E.hulpOud)return;const oud=E.hulpOud.o;Object.keys(E.o).forEach(k=>{if(!(k in oud))delete E.o[k];});Object.assign(E.o,oud);E.sj=E.hulpOud.sj;E.hulpOud=null;conceptBewaar();teken();};
 api.sjLijst=()=>Object.entries(SJ).filter(([k,x])=>k!=='leeg'&&!(x.sen&&E&&E.mini)).map(([k,x])=>[k,x.n]);
@@ -390,7 +390,7 @@ function wis(btn){
 // De hele oefening zit in de link (geen server nodig): naam, duur, blok, thema of leerlijn, teksten en de opstelling.
 const b64=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
-function pak(o){return b64(JSON.stringify({v:1,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,t2:o.th,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:o.aandacht,va:o.variatie,dr:o.door?1:0,dn:o.door&&o.dna?o.dna:undefined,nd:o.door&&Array.isArray(o.nd)&&o.nd.length?o.nd:undefined,vo:o.door&&Array.isArray(o.vo)&&o.vo.length>1?o.vo:undefined,p:o.p,bl:o.bal,eb:Array.isArray(o.eb)&&o.eb.length?o.eb:undefined,lr:o.lr||undefined,tx:o.tx&&o.tx.length?o.tx:undefined}));}
+function pak(o){return b64(JSON.stringify({v:1,tk:o.tk?1:undefined,s:o.soort,t:o.t,m:o.min,b:o.blok,th:o.thema,t2:o.th,ll:o.ll,l:o.lvl,op:o.opzet,st:o.stappen,aa:o.aandacht,va:o.variatie,dr:o.door?1:0,dn:o.door&&o.dna?o.dna:undefined,nd:o.door&&Array.isArray(o.nd)&&o.nd.length?o.nd:undefined,vo:o.door&&Array.isArray(o.vo)&&o.vo.length>1?o.vo:undefined,p:o.p,bl:o.bal,eb:Array.isArray(o.eb)&&o.eb.length?o.eb:undefined,lr:o.lr||undefined,tx:o.tx&&o.tx.length?o.tx:undefined}));}
 function uitpak(c){const x=JSON.parse(unb64(c));if(!x||x.v!==1)return null;const n=v=>Array.isArray(v)&&v.length===2&&v.every(z=>typeof z==='number'&&isFinite(z))?[Math.max(0,Math.min(560,Math.round(v[0]))),Math.max(0,Math.min(680,Math.round(v[1])))]:null;
  const soort=x.s==='mini'?'mini':'sen',txt=(v,k)=>kort(typeof v==='string'?v:'',k),lst=v=>(Array.isArray(v)?v:[]).filter(z=>typeof z==='string').map(z=>kort(z,300)).slice(0,12);
  const p=(Array.isArray(x.p)?x.p:[]).slice(0,24).map(q=>{if(!Array.isArray(q)||typeof q[0]!=='string'||!Array.isArray(q[2]))return null;const pos=q[2].map(n).filter(Boolean);if(pos.length!==4&&!(pos.length>=7&&pos.length<=32))return null;
@@ -398,7 +398,7 @@ function uitpak(c){const x=JSON.parse(unb64(c));if(!x||x.v!==1)return null;const
  const eb=(Array.isArray(x.eb)?x.eb:[]).slice(0,12).map(t=>Array.isArray(t)&&t.length>=7&&t.length<=32?t.map(v=>{const q=n(Array.isArray(v)?v.slice(0,2):null);return q?(Array.isArray(v)&&v[2]===1?q.concat([1]):q):null;}):null).filter(t=>t&&t.every(Boolean));
  const lr={};if(x.lr&&typeof x.lr==='object')Object.keys(x.lr).slice(0,24).forEach(w=>{const nm=String(w).replace(/[^A-Za-z0-9]/g,'').slice(0,5),R=x.lr[w];if(!nm||!R||typeof R!=='object')return;
   Object.keys(R).forEach(k=>{const i=+k;if(!(i>=1&&i<=31)||!Array.isArray(R[k]))return;const v=R[k].slice(0,12).map(n).filter(Boolean);if(v.length)(lr[nm]=lr[nm]||{})[i]=v;});});
- return {soort,t:txt(x.t,80),eb:eb.length?eb:undefined,lr:Object.keys(lr).length?lr:undefined,min:Math.max(1,Math.min(60,+x.m||10)),blok:soort==='sen'?(SBLOK.includes(x.b)?x.b:'tech'):Math.max(0,Math.min(3,+x.b||0)),
+ return {soort,tk:x.tk===1?1:undefined,t:txt(x.t,80),eb:eb.length?eb:undefined,lr:Object.keys(lr).length?lr:undefined,min:Math.max(1,Math.min(60,+x.m||10)),blok:soort==='sen'?(SBLOK.includes(x.b)?x.b:'tech'):Math.max(0,Math.min(3,+x.b||0)),
   thema:lst(x.th).filter(k=>STHEMA[k]),th:lst(x.t2).filter(k=>(window.SENTHN||{})[k]),ll:MLL[x.ll]?x.ll:'warming',lvl:Math.max(0,Math.min(5,+x.l||0)),opzet:txt(x.op,600),doel:'',stappen:lst(x.st),aandacht:lst(x.aa),variatie:txt(x.va,300),door:!!x.dr,dna:x.dr&&x.dn>=1&&x.dn<=30?Math.round(x.dn):undefined,vo:x.dr&&Array.isArray(x.vo)?x.vo.filter(n=>typeof n==='string').map(n=>n.slice(0,6)).slice(0,24):undefined,nd:x.dr&&Array.isArray(x.nd)?x.nd.filter(n=>typeof n==='string').map(n=>n.slice(0,6)).slice(0,20):undefined,p,bal:(Array.isArray(x.bl)?x.bl:[]).map(n).filter(Boolean).slice(0,31),
   tx:(Array.isArray(x.tx)?x.tx:[]).filter(v=>Array.isArray(v)&&n(v.slice(0,2))&&typeof v[2]==='string').slice(0,12).map(v=>n(v.slice(0,2)).concat([kort(v[2],40)]))};}
 function deel(){
