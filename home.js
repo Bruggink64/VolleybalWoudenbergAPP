@@ -572,7 +572,15 @@ function mijnBlok(llOk){
 function groet(){const u=+new Date().toLocaleString('nl-NL',{...TZ,hour:'numeric',hour12:false});return u<6?'Goedenacht':u<12?'Goedemorgen':u<18?'Goedemiddag':'Goedenavond';}
 function heldBlok(naam){
  const v=(naam||'').trim().split(/\s+/)[0];
- return '<section class="nl-held" aria-label="Welkom"><div class="nl-held-t"><span class="nl-datum">'+esc(dag(new Date()))+'</span>'
+ // (1.16) banner met drie echte clubfoto's (ongewijzigd, alleen bijgesneden en verkleind) achter schuine stroken
+ const f=(k,src,alt,x)=>'<figure class="nl-f nl-f'+k+'"><img src="img/'+src+'" alt="'+alt+'" decoding="async"'+(k===2?' fetchpriority="high"':' loading="eager"')+'></figure>';
+ return '<section class="nl-held nl-held2" aria-label="Welkom"><div class="nl-collage">'
+  +f(1,'club-klaar.webp','Heren van Woudenberg klaar voor de pass')
+  +f(2,'club-smash.webp','Aanvaller nummer 5 van Woudenberg slaat de bal')
+  +f(3,'club-feest.webp','Speelsters van Woudenberg juichen na een gewonnen set')
+  +'<i class="nl-st nl-st1"></i><i class="nl-st nl-st2"></i><i class="nl-st nl-st3"></i><i class="nl-st nl-st4"></i>'
+  +'<small class="nl-credit">Foto aanvaller: &copy; John Haket</small></div>'
+  +'<div class="nl-held-t"><span class="nl-datum">'+esc(dag(new Date()))+'</span>'
   +'<h2 class="nl-groet">'+(v?esc(groet())+',<br><span>'+esc(v)+'</span>':'Welkom bij<br><span>Woudenberg</span>')+'</h2>'
   +'<p class="nl-held-p">'+esc(WELKOM_KORT)+'</p></div></section>';
 }

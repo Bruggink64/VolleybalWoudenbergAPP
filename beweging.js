@@ -58,7 +58,7 @@ function held(v){
 }
 let zaalP=null;
 function zaalKlaar(){
- if(!zaalP)zaalP=new Promise(ok=>{const im=new Image();im.src='img/zaal.jpg';const t=setTimeout(ok,1500);
+ if(!zaalP)zaalP=new Promise(ok=>{const im=new Image();im.src='img/club-smash.webp';const t=setTimeout(ok,1500);
   (im.decode?im.decode():new Promise((a,b)=>{im.onload=a;im.onerror=b;})).then(()=>{clearTimeout(t);ok();},()=>{clearTimeout(t);ok();});});
  return zaalP;
 }
