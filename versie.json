@@ -1,7 +1,8 @@
 {
-  "versie": "1.14.3",
+  "versie": "1.14.4",
   "datum": "2026-12",
   "nieuw": [
+    "Opgelost (echt nu): het menu ⋯ bij een oefening viel in sommige browsers nog steeds achter de volgende oefening. Het menu ligt nu in elke browser bovenop.",
     "Opgelost: het menu ⋯ bij een oefening (Kies zelf, Eigen versie, Eerder, Later, Verwijderen) viel half achter de volgende oefening, waardoor je niet op Verwijderen kon tikken. Het menu ligt nu altijd bovenop, bij Mini's en Jeugd & Senioren, op pc en telefoon.",
     "Bewaarde training aanpassen: open je een bewaarde training, dan staat de naam al ingevuld en kies je bij bewaren Wijzigingen opslaan (de training wordt bijgewerkt, geen dubbele meer) of Als nieuwe training (een kopie, eventueel met een andere naam).",
     "Tekenbord: vaste stappen. Na een pass of een looproute gaat de stap niet meer vanzelf verder; alles wat je tekent komt in de stap die je gekozen hebt. Klaar met een stap? Tik op Volgende stap. De bal staat op het veld waar hij in die stap is, zodat je hem daar aantikt en verder speelt. Opgelost: een looproute na een pass kwam in dezelfde stap terecht, waardoor er een stap leek over te slaan, en bij opnieuw openen werden twee looproutes soms samengevoegd.",

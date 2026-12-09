@@ -246,6 +246,8 @@ aside .row:not(.seg)>button{flex:1 0 auto;white-space:nowrap}
 }
 /* uitklapmenu (⋯) op een oefeningkaart: kaart en blok met een open menu boven de volgende kaart/blok leggen,
    anders valt het menu half achter de volgende oefening en kun je niet op Verwijderen tikken */
+.blk.owopen,.dr.owopen{z-index:60!important;position:relative}
+.dr.owopen{transform:none!important}
 .blk:has(.owmenu[open]),.dr:has(.owmenu[open]){z-index:60}
 .dr:has(.owmenu[open]){transform:none!important}
 /* bewaren van een geopende training: Wijzigingen opslaan of Als nieuwe training */
