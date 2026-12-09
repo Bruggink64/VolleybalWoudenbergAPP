@@ -244,3 +244,13 @@ aside .row:not(.seg)>button{flex:1 0 auto;white-space:nowrap}
 @media (min-width:701px) and (max-height:520px) and (pointer:coarse){
  header{flex-wrap:nowrap}
 }
+/* uitklapmenu (⋯) op een oefeningkaart: kaart en blok met een open menu boven de volgende kaart/blok leggen,
+   anders valt het menu half achter de volgende oefening en kun je niet op Verwijderen tikken */
+.blk:has(.owmenu[open]),.dr:has(.owmenu[open]){z-index:60}
+.dr:has(.owmenu[open]){transform:none!important}
+/* bewaren van een geopende training: Wijzigingen opslaan of Als nieuwe training */
+.sbron{margin:8px 0 4px}
+.sbron .note{margin:0 0 6px}
+.sbron .row{display:flex;gap:8px;flex-wrap:wrap}
+.sbron .row button{flex:1 1 140px;margin:0}
+.sbron .linkb{margin-top:6px;background:none;border:0;padding:4px 0;color:var(--link,inherit);text-decoration:underline;font-size:13px;cursor:pointer}

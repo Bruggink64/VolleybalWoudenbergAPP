@@ -346,11 +346,23 @@ window.senShare=()=>{const t=asText();(navigator.clipboard?navigator.clipboard.w
 // ---------- bewaren en laden ----------
 // Nieuw formaat: items [{th,id,min}]. Voor oudere versies van de app (nog in de cache) schrijven we ook slots (6 blokken) mee.
 const KEY='vvw.senioren.bewaard',OBLOK=['wu','insp','tech','spel','zes','eind'];
-function savedUI(){const L=LS.get(KEY,[]);$('s_saved').innerHTML=L.map((s,i)=>'<div class="row sv-rij"><button class="sv-naam" onclick="senLoad('+i+')">'+esc(s.name)+'</button><button aria-label="Verwijder '+esc(s.name)+'" onclick="senForget('+i+')">×</button></div>').join('');if(window.vvwAcc)vvwAcc.ui();}
+function savedUI(){const L=LS.get(KEY,[]);$('s_saved').innerHTML=L.map((s,i)=>'<div class="row sv-rij"><button class="sv-naam" onclick="senLoad('+i+')">'+esc(s.name)+'</button><button aria-label="Verwijder '+esc(s.name)+'" onclick="senForget('+i+')">×</button></div>').join('');bronUI();if(window.vvwAcc)vvwAcc.ui();}
 window.senSavedUI=()=>{if($('s_saved'))savedUI();};
-window.senSave=()=>{if(!T.items.some(it=>it.d)){toast('Deze training is nog leeg');return;}const name=$('s_name').value.trim()||'Training '+new Date().toLocaleDateString('nl-NL');
+// geopende bewaarde training (BRON): bij Bewaar kiezen tussen overschrijven en opslaan als nieuwe
+let BRON=null;
+const bronIdx=L=>BRON?L.findIndex(x=>x&&(BRON.t?x.t===BRON.t:x.name===BRON.name)):-1;
+function bronUI(){const inp=$('s_name');if(!inp)return;const row=inp.parentElement,bt=row.querySelector('button');let el=$('s_bron');
+ if(!el){el=document.createElement('div');el.id='s_bron';el.className='sbron noprint';row.after(el);}
+ if(BRON){const L0=LS.get(KEY,[]),j0=bronIdx(L0);if(j0<0)BRON=null;else BRON.name=L0[j0].name;}
+ if(!BRON){el.innerHTML='';el.style.display='none';bt.style.display='';return;}
+ bt.style.display='none';el.style.display='';
+ el.innerHTML='<p class="note">Geopend: <b>'+esc(BRON.name)+'</b>. Hoe wil je bewaren?</p><div class="row"><button class="go" onclick="senSave(\'over\')">Wijzigingen opslaan</button><button onclick="senSave()">Als nieuwe training</button></div><button class="linkb" onclick="senBronWeg()">Niet meer aan deze training werken</button>';}
+window.senBronWeg=()=>{BRON=null;const e=$('s_name');if(e)e.value='';bronUI();};
+window.senSave=mode=>{if(!T.items.some(it=>it.d)){toast('Deze training is nog leeg');return;}const name=$('s_name').value.trim()||(mode==='over'&&BRON?BRON.name:'')||'Training '+new Date().toLocaleDateString('nl-NL');
  const slots=OBLOK.map(k=>T.items.filter(it=>it.d&&it.d.blok===k).map(it=>it.d.id));
- const L=LS.get(KEY,[]);L.unshift({name,t:Date.now(),v:2,n:T.n,pm:T.pm,R:Object.assign({},T.R),items:T.items.map(it=>({th:it.th,id:it.d?it.d.id:'',min:it.min})),th:OBLOK.map(()=>'all'),slots});if(LS.set(KEY,L.slice(0,20))){toast(window.vvwAcc&&vvwAcc.aan()?'Training bewaard (ook online)':'Bewaard op dit apparaat');try{if(window.vvwTeam)vvwTeam.naBewaren('s');}catch(e){}$('s_name').value='';savedUI();if(window.vvwAcc)vvwAcc.bewaard();}else toast('Bewaren lukt niet in deze browser');};
+ const L=LS.get(KEY,[]),nw={name,t:Date.now(),v:2,n:T.n,pm:T.pm,R:Object.assign({},T.R),items:T.items.map(it=>({th:it.th,id:it.d?it.d.id:'',min:it.min})),th:OBLOK.map(()=>'all'),slots};let over=false;
+ if(mode==='over'){const j=bronIdx(L);if(j>=0){const o=L.splice(j,1)[0];if(o.tid){nw.tid=o.tid;nw.tteam=o.tteam;}over=true;}}
+ L.unshift(nw);if(LS.set(KEY,L.slice(0,20))){BRON={t:nw.t,name};$('s_name').value=name;toast((over?'Wijzigingen opgeslagen':'Training bewaard')+(window.vvwAcc&&vvwAcc.aan()?' (ook online)':' op dit apparaat'));try{if(window.vvwTeam)vvwTeam.naBewaren('s');}catch(e){}savedUI();if(window.vvwAcc)vvwAcc.bewaard();}else toast('Bewaren lukt niet in deze browser');};
 // oude bewaarde training (6 blokken met thema per blok) omzetten naar de vrije lijst
 const OTH={warming:'wu',inspelen:'insp',sideout:'sideout',service:'serve',aanval:'aanval',blok:'blok',verdediging:'vral',transitie:'trans'};
 const OBDEF=['wu','insp','tech','tech','wed','wed'];
@@ -360,7 +372,7 @@ function vanOud(s){const sl=s.slots.slice(),th=Array.isArray(s.th)?s.th.slice():
 window.senLoad=i=>{const s=LS.get(KEY,[])[i];if(!s)return;
  T.items=Array.isArray(s.items)?s.items.map(x=>({th:TN[x.th]?x.th:'tech',d:byId.get(x.id)||null,min:rond(x.min),pin:false})):vanOud(s);
  T.n=Math.max(NMIN,Math.min(NMAX,s.n||12));T.pm=!!s.pm&&!!s.R;if(T.pm){T.R=Object.assign({sv:0,dia:0,pl:0,mid:0,lib:0},s.R);T.n=Math.max(NMIN,Math.min(NMAX,rsum(T.R)));}
- controls();render();toast('Training geladen');};
+ BRON={t:s.t,name:s.name};$('s_name').value=s.name||'';bronUI();controls();render();toast('Training geopend: '+s.name);};
 window.senForget=i=>{const L=LS.get(KEY,[]);L.splice(i,1);LS.set(KEY,L);savedUI();if(window.vvwAcc)vvwAcc.bewaard();};
 // ---------- opbouw als sjabloon (alleen thema's en minuten), op dit apparaat en ingelogd ook in het account (account.js) ----------
 const SKEY='vvw.senioren.opbouw';
@@ -459,7 +471,7 @@ let klaarNu=-1;
 function klaarHtml(){const L=window.SENKLAAR||[];if(!L.length)return '';
  return '<div class="klaar-h"><h3>Kant-en-klare trainingen</h3><span class="note">Eén tik en de hele training van 90 minuten staat klaar. Daarna kun je alles nog aanpassen.</span></div><div class="klaar-r">'
   +L.map((k,i)=>'<button type="button" class="klaar-k'+(i===klaarNu?' on':'')+'" aria-pressed="'+(i===klaarNu)+'" onclick="senKlaar('+i+')"><b>'+esc(k.t)+'</b><span>'+esc(k.doel)+'</span><small>'+k.i.length+' oefeningen &middot; vanaf '+k.n+' spelers</small></button>').join('')+'</div>';}
-window.senKlaar=i=>{const k=(window.SENKLAAR||[])[i];if(!k)return;klaarNu=i;if(zetKlaar(k.i,k.n)){const e=$('s_klaar');if(e)e.innerHTML=klaarHtml();toast('Training "'+k.t+'" staat klaar');}};
+window.senKlaar=i=>{const k=(window.SENKLAAR||[])[i];if(!k)return;window.senBronWeg();klaarNu=i;if(zetKlaar(k.i,k.n)){const e=$('s_klaar');if(e)e.innerHTML=klaarHtml();toast('Training "'+k.t+'" staat klaar');}};
 window.addEventListener('hashchange',vanLink);setTimeout(vanLink,0);
 window.senText=()=>asText();window.senLink=()=>senLink();window.__sen={T,verdeling,okF,ontbreekt,reqOf};
 window.senView=()=>{if(!T.built)build();};
