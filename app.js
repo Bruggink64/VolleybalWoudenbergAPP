@@ -18,7 +18,7 @@ function detail(d,full){
  return o;
 }
 const LEG='<p class="leg"><span><i class="s2-bal"></i>bal</span><span><i style="background:#ffd100"></i>eigen team</span><span><i style="background:#14b8a6"></i>trainer</span><span><i style="background:#a78bfa"></i>spelverdeler</span><span><i style="background:#ef4444"></i>tegenstander of tikker</span><span><i style="background:#fb923c"></i>wissel</span><span><i class="ln"></i>looplijn</span></p>';
-const anim=d=>{if(d.eigen&&window.eigenSvg)return window.eigenSvg(d.eigen,true)+LEG;const s=window.scene&&window.scene(d,S.n,S.courts);return s?s+LEG:svg(d[5]);};
+const anim=d=>{if(d.eigen&&window.eigenSvg)return window.eigenSvg(d.eigen,true,true)+LEG;const s=window.scene&&window.scene(d,S.n,S.courts);return s?s+LEG:svg(d[5]);};
 const LL={aanvallen:'Aanvallen',blokkeren:'Blokkeren',bovenhands:'Bovenhands spelen',onderarms:'Onderarms spelen',serveren:'Serveren',verdedigen:'Verdedigen',tactiek_ind:'Tactiek individueel',tactiek_team:'Tactiek team',warming:'Warming-up / fysiek'};
 const GS={warming:0,aanvallen:2,blokkeren:2,bovenhands:2,onderarms:2,serveren:2,verdedigen:2,tactiek_ind:2,tactiek_team:4};
 const SPL={60:[10,15,20,15],75:[12,20,23,20],90:[15,25,25,25],120:[20,35,35,30]};
