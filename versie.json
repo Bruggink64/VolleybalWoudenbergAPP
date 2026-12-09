@@ -1,7 +1,8 @@
 {
-  "versie": "1.14.1",
+  "versie": "1.14.2",
   "datum": "2026-12",
   "nieuw": [
+    "Tekenbord: vaste stappen. Na een pass of een looproute gaat de stap niet meer vanzelf verder; alles wat je tekent komt in de stap die je gekozen hebt. Klaar met een stap? Tik op Volgende stap. De bal staat op het veld waar hij in die stap is, zodat je hem daar aantikt en verder speelt. Opgelost: een looproute na een pass kwam in dezelfde stap terecht, waardoor er een stap leek over te slaan, en bij opnieuw openen werden twee looproutes soms samengevoegd.",
     "Geen sprong meer: op de telefoon schoot de pagina (vooral Home) na een tik op een knop een stuk omhoog. De pagina blijft nu staan waar je was, ook als de uitslagen of live standen tussendoor ververst worden.",
     "Eigen oefening maken: nieuw blok \"Hulp bij maken\". Beschrijf je idee in een paar woorden en tik op Zoek vergelijkbare: de app zoekt de best passende bestaande oefeningen, met Gebruik neem je tekst en tekening over. Officiële trainers krijgen ook Maak voorstel: de AI (Google Gemini, gratis) vult naam, stappen en tekening voor je in. Altijd met Ongedaan maken.",
     "3D-veld herstelt zichzelf: werd het 3D-beeld zwart (bijvoorbeeld na het terughalen van de app op de telefoon), dan bouwt de app het nu vanzelf opnieuw op in plaats van over te schakelen op 2D tot je herlaadt.",
