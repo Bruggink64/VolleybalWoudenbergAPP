@@ -1,6 +1,6 @@
 // Stap voor stap een training maken (Jeugd & Senioren, december 2026).
 // Eén vraag tegelijk: eerst voor wie, daarna per deel van de training drie voorstellen met plaatje. Tik er één aan en je gaat
-// door naar het volgende deel. Aan het eind het overzicht met Bewaar, Start in de zaal en Verder aanpassen (het gewone scherm).
+// door naar het volgende deel. Aan het eind het overzicht met Bewaar en Klaar, naar de training (het gewone scherm).
 // Gebruikt window.senAPI uit senioren-app.js en $, esc, toast en LS uit app.js.
 (function(){
 const A=()=>window.senAPI;
@@ -64,7 +64,7 @@ function teken(){const el=dl();if(!el)return;const a=A(),N=W.items.length;
    +'<div class="stov">'+W.items.map((x,i)=>{const s=t0;t0+=x.min;return '<button class="stol" data-naar="'+(i+1)+'"><span class="stm">'+s+'\'</span><span><small>'+esc(a.TN[x.th]||'')+' · '+x.min+' min</small><b>'+(x.d?esc(x.d.t):'nog niets gekozen')+'</b></span></button>';}).join('')+'</div>'
    +'<p class="stsub" style="margin-top:6px">Tik op een deel om het te wisselen.</p>'
    +'<div class="stbew"><input type="text" id="stNaam" maxlength="40" aria-label="Naam van de training" value="'+esc(W.naam||((W.team||'Training')+', '+DAG()))+'"><button data-st="bewaar">Bewaar</button></div>'
-   +'<div class="stbtm"><button data-st="aanpassen">Verder aanpassen</button><button class="stp1" data-st="zaal">Start in de zaal</button></div>';}
+   +'<div class="stbtm"><button class="stp1" data-st="aanpassen">Klaar, naar de training</button></div>';}
  el.innerHTML='<div class="stin">'+h+'</div>';pauze(el);el.scrollTop=0;const ib=el.querySelector('.stin');if(ib)ib.scrollTop=0;}
 // training overzetten naar het gewone scherm
 function zetOver(){const a=A();W.over=true;a.zet(W.items.filter(x=>x.d),W.n);}
@@ -119,6 +119,8 @@ function zaal(){if(!zaalL().length){toast('Zet eerst een oefening in de training
  try{if(!H.t0)H.t0=Date.now();clearInterval(H.tick);H.tick=setInterval(hallClock,1000);if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{H.w=w;},()=>{});}catch(e){}
  $('hall').style.display='block';document.body.style.overflow='hidden';zaalToon();}
 window.senZaal=zaal;
+window.senKlaarOpen=()=>{const k=$('s_klaar'),b=$('s_klk');if(!k)return;const o=!k.classList.contains('open');k.classList.toggle('open',o);if(b)b.setAttribute('aria-expanded',String(o));if(o)setTimeout(()=>k.scrollIntoView({behavior:'smooth',block:'start'}),30);};
+window.senZelf=()=>{const o=$('s_out');if(o)o.scrollIntoView({behavior:'smooth',block:'start'});};
 (function(){const oStep=window.hallStep,oClose=window.hallClose;if(typeof oStep!=='function'||typeof oClose!=='function')return;
  window.hallStep=n=>{if(!HZ.on)return oStep(n);const L=zaalL();if(n>0&&HZ.i>=L.length-1){window.hallClose();return;}HZ.i+=n;zaalToon();};
  window.hallClose=()=>{HZ.on=false;oClose();};})();
@@ -127,7 +129,13 @@ window.senZaal=zaal;
 let geladen=false,alGezien=(()=>{try{return localStorage.getItem('vvw.stapGezien')==='1';}catch(e){return false;}})();
 ['senLoad','senAantal','senPick'].forEach(f=>{const o=window[f];if(typeof o==='function')window[f]=function(){geladen=true;return o.apply(this,arguments);};});
 window.stapBanner=()=>{const el=$('s_stap');if(!el)return;
- el.innerHTML='<div class="stban"><div><b>Training maken, stap voor stap</b><span>Per deel kies je uit drie oefeningen. In een minuut klaar.</span></div><button class="stp1" onclick="stapOpen()">Begin</button><button onclick="senZaal()">Start in de zaal</button><button onclick="eigen.open({soort:\'sen\',th:\'tech\',b:2,i:-1})">Eigen oefening maken</button></div>';
+ // één start met drie routes (december 2026): stap voor stap, kant-en-klaar (klapt de rij open) of zelf samenstellen
+ const kl=(window.SENKLAAR||[]).length;
+ el.innerHTML='<div class="stban"><b class="stbt">Nieuwe training</b><div class="stbr">'
+  +'<button type="button" class="stbk rec" onclick="stapOpen()"><span class="stbi">1·2·3</span><span><b>Stap voor stap <em>aanbevolen</em></b><small>Per deel kies je uit drie voorstellen</small></span></button>'
+  +(kl?'<button type="button" class="stbk" id="s_klk" aria-expanded="false" aria-controls="s_klaar" onclick="senKlaarOpen()"><span class="stbi">&#9733;</span><span><b>Kant-en-klaar</b><small>'+kl+' trainingen, één tik en klaar</small></span></button>':'')
+  +'<button type="button" class="stbk" onclick="senZelf()"><span class="stbi">&#9998;</span><span><b>Zelf samenstellen</b><small>Kies per deel een thema en oefening</small></span></button>'
+  +'</div></div>';
  // eerste keer Jeugd & Senioren openen: meteen stap voor stap (niet als er net een bewaarde training of oefening geopend wordt)
  setTimeout(()=>{if(!geladen&&!alGezien&&$('v_sen').style.display!=='none'){alGezien=true;try{localStorage.setItem('vvw.stapGezien','1');}catch(e){}open();}},60);};
 const CSS='.stban{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:var(--r,16px);box-shadow:var(--shadow);padding:12px 14px;margin:0 0 14px;border-left:5px solid var(--acc)}'

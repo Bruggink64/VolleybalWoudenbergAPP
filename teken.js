@@ -331,7 +331,7 @@ function speelKnoppen(){return '<div class="tkp"><button type="button" onclick="
   +(B.play?'<button type="button" onclick="vvwTeken.pauze()">'+(B.pauze?'&#9654; Verder':'&#10074;&#10074; Pauze')+'</button>':'')
   +(B.opt.d3?'<button type="button" onclick="vvwTeken.d3()">3D</button>':'')
   +(!B.play&&B.T.pl.length?'<button type="button" onclick="vvwTeken.spiegel()" title="Spiegel het hele veld links en rechts">&#8644; Spiegel</button>':'')
-  +(B.opt.door&&!B.play?'<button type="button" class="'+(B.doorOpen?'on':'')+'" onclick="vvwTeken.doorOpen()" title="Doordraaien: na welke stap, of niet tonen">&#8635; Door'+(smal()?'':'draaien')+'</button>':'')+'</div>';}
+  +(B.opt.door&&!B.play?'<button type="button" class="'+(B.doorOpen?'on':'')+'" onclick="vvwTeken.doorOpen()" title="Doordraaien: na welke stap, of niet tonen">&#8635; Doordraaien</button>':'')+'</div>';}
 // stappenbalk: kies in welke stap je tekent; wat je tekent krijgt dat nummer (alles met hetzelfde nummer gebeurt tegelijk)
 const stapNu=()=>Math.max(1,Math.min(MAXS,B.stap||1));
 function stapBalk(){const T=B.T,N=stapNu();let h='<div class="tkstap" role="group" aria-label="In welke stap teken je?"><span>Stap</span>';
@@ -352,7 +352,7 @@ function tekenTools(){const t=$('tk_t'),top=$('tk_top');if(!t)return;
   if(top)top.innerHTML=speelKnoppen();
   let h='<p class="tkh" id="tk_h">'+esc(hint())+'</p>';
   if(!B.play){h+=doorBalk()+selBalk();
-   if(B.sheet)h+='<div class="tksheet"><div class="tkr">'+zetKnoppen(true)+'</div></div>';
+   if(B.sheet)h+='<div class="tksheet"><div class="tkr">'+zetKnoppen(B.meer)+knop('meer()',IC.meer(),B.meer?'Minder':'Meer',B.meer)+'</div></div>'; // paneel over het veld: eerst de vaste knoppen, materiaal achter Meer
    h+=stapBalk()+'<div class="tkr t4" role="group" aria-label="Wat doe je op het veld?">'+knop('zetNeer()',IC.plus(),B.sheet?'Sluiten':'Zet neer',B.sheet,'aria-expanded="'+!!B.sheet+'"')+modusKnoppen()+'</div>';}
   t.innerHTML=h;return;}
  if(top)top.innerHTML='';

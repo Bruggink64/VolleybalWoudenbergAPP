@@ -1,5 +1,6 @@
 // nl.js – "next level" ontwerp (december 2026), hoort bij nl.css.
-// - rondje rechtsboven met een menu: weergave (thema), Mijn trainingen en Mijn oefeningen (mijn.js), account, leerlijn, idee of suggestie, beheer (alleen beheerder), wat is nieuw, rondleiding (rondleiding.js)
+// - rondje rechtsboven met een menu: instellingen (weergave, account) en hulp (idee of suggestie, beheer alleen beheerder, wat is nieuw, rondleiding)
+// - knop Mijn in het dock met keuzebalk Team | Trainingen | Oefeningen (mijn.js)
 // - onderbalk van 7 naar 5 knoppen: 5-1, Verdediging en Aanval samen onder "Systeem", met een keuzebalk bovenin
 // - donker is de standaard (keuze staat in vvw.thema: light, dark of auto)
 // Verandert niets aan de trainingslogica; de oude knoppen blijven bestaan (verborgen) en worden aangeroepen.
@@ -26,11 +27,9 @@ let menu=null,terug=null;
 function bouwMenu(){
  menu=document.createElement('div');menu.className='nl-menu noprint';menu.id='nlMenu';
  menu.innerHTML='<div class="nl-pan" role="dialog" aria-modal="true" aria-labelledby="nlMenuT"><div class="nl-grab"></div><h2 id="nlMenuT">Menu</h2>'
-  +'<div class="nl-mi" style="cursor:default">'+svg(P.thema)+'Weergave<div class="nl-tgl" role="group" aria-label="Weergave"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Licht</button><button type="button" data-t="dark">Donker</button></div></div>'
-  +'<button type="button" class="nl-mi" data-a="trn">'+svg(P.trn)+'Mijn trainingen<small id="nlTrN"></small></button>'
-  +'<button type="button" class="nl-mi" data-a="oef">'+svg(P.oef)+'Mijn oefeningen<small id="nlOeN"></small></button>'
+  +'<div class="nl-mh">Instellingen</div><div class="nl-mi" style="cursor:default">'+svg(P.thema)+'Weergave<div class="nl-tgl" role="group" aria-label="Weergave"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Licht</button><button type="button" data-t="dark">Donker</button></div></div>'
   +'<button type="button" class="nl-mi" data-a="acc">'+svg(P.acc)+'Account en favoriete teams<small>op Home</small></button>'
-  +'<button type="button" class="nl-mi" data-a="leer">'+svg(P.leer)+'Leerlijn mini’s<small>level 1 t/m 5</small></button>'
+  +'<div class="nl-mh">Hulp</div>'
   +'<button type="button" class="nl-mi" data-a="idee">'+svg(P.idee)+'Idee of suggestie</button>'
   +'<button type="button" class="nl-mi" data-a="beheer" hidden>'+svg(P.beheer)+'Beheer<small>suggesties, trainers, club</small></button>'
   +'<button type="button" class="nl-mi" data-a="nieuw">'+svg(P.nieuw)+'Wat is nieuw</button>'
@@ -72,7 +71,7 @@ function sysKnop(){const sen=$('t_sen');if(!sen||$('t_sys'))return;
  b.onclick=()=>naar(LS.get('vvw.nl.sys')||'rot');sen.after(b);
  // labels die in het dock passen
  const s=sen.querySelector('.short');if(s)s.textContent='Jeugd/Sen.';
- const m=$('t_mijn');if(m){const k=m.querySelector('.short'),l=m.querySelector('.long');if(k)k.textContent='Mijn team';if(l)l.textContent='Mijn team';}
+ const m=$('t_mijn');if(m){const k=m.querySelector('.short'),l=m.querySelector('.long');if(k)k.textContent='Mijn';if(l)l.textContent='Mijn';}
  // aan/uit volgt de verborgen knoppen
  const sync=()=>{sysBalk();const on=SYS.some(([k])=>{const t=$('t_'+k);return t&&t.className==='on';});b.className=on?'on':'';
   SYS.forEach(([k])=>{const t=$('t_'+k);if(t&&t.className==='on')LS.set('vvw.nl.sys',k);});
@@ -83,10 +82,27 @@ function sysBalk(){SYS.forEach(([k])=>{const v=$('v_'+k);if(!v||v.querySelector(
  n.innerHTML=SYS.map(([x,l])=>'<button type="button" data-v="'+x+'"'+(x===k?' aria-current="page"':'')+'>'+l+'</button>').join('');
  n.onclick=e=>{const b=e.target.closest('button');if(b)naar(b.dataset.v);};v.insertBefore(n,v.firstChild);});}
 
-function init(){kop();sysKnop();sysBalk();if(!menu)bouwMenu();}
+// ---------- Mijn: één knop in het dock, keuzebalk Team | Trainingen | Oefeningen bovenin (december 2026) ----------
+const MIJN=[['mijn','Team'],['mijntr','Trainingen'],['mijnoef','Oefeningen']];
+function mijnKnop(){const m=$('t_mijn');if(!m||m.dataset.nlm)return;m.dataset.nlm=1;
+ const k=m.querySelector('.short'),l=m.querySelector('.long');if(k)k.textContent='Mijn';if(l)l.textContent='Mijn';m.title='Mijn: team, trainingen en oefeningen';
+ m.removeAttribute('onclick');m.onclick=()=>{const v=LS.get('vvw.nl.mijn')||'mijn';naar(MIJN.some(([x])=>x===v)?v:'mijn');scrollTo(0,0);};
+ // setView zet alleen t_mijn aan bij Mijn team; bij Trainingen en Oefeningen ook
+ const sync=()=>{const v=MIJN.find(([x])=>{const e=$('v_'+x);return e&&e.style.display!=='none';});
+  if(v){if(m.className!=='on')m.className='on';LS.set('vvw.nl.mijn',v[0]);}
+  const nb=$('nlMijn');if(nb)nb.hidden=!v;
+  document.querySelectorAll('.nl-mijn button').forEach(x=>{x.toggleAttribute('aria-current',false);if(v&&x.dataset.v===v[0])x.setAttribute('aria-current','page');});};
+ const mo=new MutationObserver(sync);MIJN.forEach(([x])=>{const e=$('v_'+x);if(e)mo.observe(e,{attributes:true,attributeFilter:['style']});});mo.observe(m,{attributes:true,attributeFilter:['class']});sync();}
+function mijnBalk(){if($('nlMijn'))return;const v=$('v_mijn');if(!v)return;
+ // één balk vóór de drie weergaven: mijn.js tekent de weergaven telkens opnieuw, dus de balk staat erbuiten
+ const n=document.createElement('nav');n.id='nlMijn';n.className='nl-sys nl-mijn noprint';n.setAttribute('aria-label','Mijn');n.hidden=true;
+ n.innerHTML=MIJN.map(([x,l])=>'<button type="button" data-v="'+x+'">'+l+'</button>').join('');
+ n.onclick=e=>{const b=e.target.closest('button');if(b){naar(b.dataset.v);scrollTo(0,0);}};v.parentNode.insertBefore(n,v);}
+
+function init(){kop();sysKnop();sysBalk();mijnBalk();mijnKnop();if(!menu)bouwMenu();}
 // ontwerp.js zet de iconen in de knoppen; daarna pas ons werk
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);
 // aanval.js en de rest laden later en kunnen de weergaven opnieuw vullen
-new MutationObserver(()=>{if(!$('t_sys')||!document.querySelector('.nl-av'))init();else sysBalk();}).observe(document.body,{childList:true});
+new MutationObserver(()=>{if(!$('t_sys')||!document.querySelector('.nl-av'))init();else{sysBalk();mijnBalk();mijnKnop();}}).observe(document.body,{childList:true});
 window.vvwMenu={open,dicht,zetThema};
 })();

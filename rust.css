@@ -1,0 +1,90 @@
+/* rust.css – rustiger knoppen, menu's en indeling (december 2026, versie 1.15). Laatste stijlbestand: wint van ontwerp/nl/strak.
+   - oefeningkaart: één gele knop "Andere" met tekst, al het andere met tekst in het menu ⋯, vastgezet = label "Vast"
+   - uitleg-knop als rustige regel onderaan de kaart (de hele kaart is tikbaar)
+   - kop per deel: van wanneer tot wanneer, oranje als het niet past
+   - Jeugd & Senioren: één start met drie keuzes, linkerpaneel in drie groepen
+   - menu met kopjes, Mijn met keuzebalk
+   - tekenbord telefoon: Zet neer als paneel over het veld */
+
+/* ---------- oefeningkaart ---------- */
+/* geen los pijltje voor ⋯ (het uitklap-pijltje van nl.css hoort alleen bij gewone uitklapblokken) */
+.owmenu>summary::before{content:none!important;display:none!important}
+/* knoppenrij onder de naam, zodat een lange naam de gele knop niet meer van de kaart duwt */
+.dr .dh{flex-wrap:wrap!important;row-gap:8px}
+.dr .dh h3{flex:1 1 100%!important;min-width:0}
+.dr .dh .tools{flex:0 0 auto;margin-left:0!important;display:flex!important;gap:6px;align-items:center}
+.dr .tools .owsw,.dr.closed .tools .owsw,.ow-wide .dr.closed .tools .owsw{width:auto!important;height:36px!important;padding:0 14px!important;border-radius:999px!important;font:700 13.5px Inter,system-ui,sans-serif!important;gap:6px!important}
+.dr .tools .owsw span,.dr.closed .tools .owsw span,.ow-wide .dr.closed .owsw span{display:inline!important}
+.dr .tools .owsw svg{width:16px!important;height:16px!important}
+.dr .tools .owmenu>summary.owb{width:36px!important;height:36px!important;border-radius:999px!important}
+/* menu ⋯ ook zichtbaar bij een ingeklapte kaart */
+.dr.closed .tools>.owmenu{display:inline-flex!important}
+.owmenu .owlist{min-width:240px}
+.owmenu .owlist button{font:600 14px Inter,system-ui,sans-serif!important;color:var(--ink)}
+.owmenu .owlist button.owdel{color:#ff6b5e!important}
+.owmenu .owlist button small{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:1px}
+.owmenu .owlist .owpin{order:0}
+/* vastgezet: klein geel label vooraan bij de gegevens */
+.dr.pin .meta::before{content:"Vast";display:inline-flex;align-items:center;background:var(--acc,#ffd100);color:#111;font:700 11.5px Inter,system-ui,sans-serif;border-radius:999px;padding:2px 9px;margin-right:2px}
+/* gegevens als gewone tekst: minuten · spelers */
+.dr .meta .chip{background:none!important;border:0!important;padding:0!important;color:var(--mut)!important;font-size:13px!important;box-shadow:none!important}
+.dr .meta .chip:not(:last-child)::after{content:"·";margin:0 6px 0 6px;color:var(--mut)}
+.dr .meta .chip.warn{color:#ffb020!important}
+.dr .meta .chip.clb,.dr .meta .chip.eig{color:var(--acc,#ffd100)!important}
+.dr .meta{gap:0 2px!important;align-items:center}
+/* uitleg: rustige regel onderaan in plaats van een gele knop */
+.dr .owexp{grid-column:1/-1!important;justify-self:stretch!important;width:100%;display:flex!important;justify-content:space-between;align-items:center;background:none!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding:9px 2px 2px!important;margin-top:8px!important;color:var(--mut)!important;font:600 13px Inter,system-ui,sans-serif!important}
+.dr .owexp svg{transform:rotate(-90deg)}
+.dr.open .owexp svg{transform:rotate(180deg)}
+.ow-wide .dr .owexp svg{transform:rotate(-90deg)!important}
+.dr .owexp:hover{color:var(--ink)!important}
+
+/* ---------- kop per deel ---------- */
+.blk .bh span.bhw{color:#ffb020!important;font-weight:700}
+
+/* ---------- Jeugd & Senioren: één start ---------- */
+#s_klaar:not(.open){display:none!important}
+#s_stap .stban{display:block!important;border-left:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0 0 16px!important}
+#s_stap .stbt{display:block;font:800 22px var(--nl-d,"Barlow Condensed",sans-serif)!important;text-transform:uppercase;margin:0 0 8px}
+#s_stap .stbr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px}
+#s_stap .stbk{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:64px;color:var(--ink)}
+#s_stap .stbk.rec{border-color:var(--acc,#ffd100)}
+#s_stap .stbk[aria-expanded="true"]{border-color:var(--acc,#ffd100);background:rgba(255,209,0,.08)}
+#s_stap .stbk:focus-visible{outline:2px solid var(--acc,#ffd100);outline-offset:2px}
+#s_stap .stbi{width:40px;height:40px;border-radius:12px;background:var(--nl-s2,#1c1f24);display:grid;place-items:center;color:var(--acc,#ffd100);font:800 15px var(--nl-d,"Barlow Condensed",sans-serif)}
+#s_stap .stbk b{display:block;font:700 15px Inter,system-ui,sans-serif!important}
+#s_stap .stbk em{font-style:normal;font:700 11px Inter,system-ui,sans-serif;color:#111;background:var(--acc,#ffd100);border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+#s_stap .stbk small{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
+
+/* linkerpaneel: drie groepen */
+#v_sen aside .sgrp+.sgrp{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+#v_sen aside .sgh{font:800 18px var(--nl-d,"Barlow Condensed",sans-serif);text-transform:uppercase;margin:0 0 8px;color:var(--ink)}
+#v_sen aside .sgmeer{margin-top:8px;font-size:14px}
+#v_sen aside .sgmeer>summary{color:var(--mut);font-weight:600}
+
+/* ---------- menu met kopjes ---------- */
+.nl-menu .nl-mh{font:700 12px Inter,system-ui,sans-serif;color:var(--mut);margin:14px 4px 2px}
+.nl-menu h2+.nl-mh{margin-top:4px}
+
+/* ---------- Mijn: keuzebalk ---------- */
+.nl-mijn{margin-top:4px}
+/* pc: Mijn trainingen en Mijn oefeningen gebruiken de breedte */
+@media (min-width:1000px){
+ #v_mijntr,#v_mijnoef{max-width:1240px!important}
+ #v_mijntr>*:not(.nl-mijn),#v_mijnoef>*:not(.nl-mijn){max-width:none!important;width:auto!important}
+}
+
+/* ---------- tekenbord telefoon: Zet neer als paneel over het veld ---------- */
+#tkb.smal #tk_t{position:relative}
+#tkb.smal .tksheet{position:absolute!important;left:0;right:0;bottom:calc(100% + 6px);z-index:6;margin:0!important;max-height:52dvh;background:var(--card,#14161a);border:1px solid var(--line);border-radius:18px;padding:10px;box-shadow:0 -10px 30px rgba(0,0,0,.45)}
+#tkb.smal .tksheet .tkr{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#tkb.smal .tktop .tkp button{font-size:12.5px!important;white-space:nowrap}
+/* gegevens lopen als gewone tekst door */
+.dr .meta{display:block!important;line-height:1.5}
+.dr .meta .chip{display:inline-block!important;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.dr.pin .meta::before{display:inline-block;margin-right:6px}
+/* balk Mijn staat vóór de weergaven */
+#nlMijn{margin:8px 14px 12px!important;max-width:560px}
+@media (min-width:1000px){#nlMijn{margin:18px 20px 4px!important}}
+#v_mijn .mj{grid-template-columns:minmax(0,1fr)!important}
+#v_mijn .mj>.mj-team{max-width:none!important}
