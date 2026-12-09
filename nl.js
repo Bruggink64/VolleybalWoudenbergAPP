@@ -87,11 +87,15 @@ const MIJN=[['mijn','Team'],['mijntr','Trainingen'],['mijnoef','Oefeningen']];
 function mijnKnop(){const m=$('t_mijn');if(!m||m.dataset.nlm)return;m.dataset.nlm=1;
  const k=m.querySelector('.short'),l=m.querySelector('.long');if(k)k.textContent='Mijn';if(l)l.textContent='Mijn';m.title='Mijn: team, trainingen en oefeningen';
  m.removeAttribute('onclick');m.onclick=()=>{const v=LS.get('vvw.nl.mijn')||'mijn';naar(MIJN.some(([x])=>x===v)?v:'mijn');scrollTo(0,0);};
+ // pc (zijbalk): Team, Trainingen en Oefeningen als vaste subknoppen onder Mijn
+ if(!$('nlMijnSub')){const d=document.createElement('div');d.id='nlMijnSub';d.className='nl-sub noprint';d.setAttribute('role','group');d.setAttribute('aria-label','Mijn');
+  d.innerHTML=MIJN.map(([x,l])=>'<button type="button" data-v="'+x+'">'+l+'</button>').join('');
+  d.onclick=e=>{const b=e.target.closest('button');if(b){naar(b.dataset.v);scrollTo(0,0);}};m.after(d);}
  // setView zet alleen t_mijn aan bij Mijn team; bij Trainingen en Oefeningen ook
  const sync=()=>{const v=MIJN.find(([x])=>{const e=$('v_'+x);return e&&e.style.display!=='none';});
   if(v){if(m.className!=='on')m.className='on';LS.set('vvw.nl.mijn',v[0]);}
   const nb=$('nlMijn');if(nb)nb.hidden=!v;
-  document.querySelectorAll('.nl-mijn button').forEach(x=>{x.toggleAttribute('aria-current',false);if(v&&x.dataset.v===v[0])x.setAttribute('aria-current','page');});};
+  document.querySelectorAll('.nl-mijn button,#nlMijnSub button').forEach(x=>{x.toggleAttribute('aria-current',false);if(v&&x.dataset.v===v[0])x.setAttribute('aria-current','page');});};
  const mo=new MutationObserver(sync);MIJN.forEach(([x])=>{const e=$('v_'+x);if(e)mo.observe(e,{attributes:true,attributeFilter:['style']});});mo.observe(m,{attributes:true,attributeFilter:['class']});sync();}
 function mijnBalk(){if($('nlMijn'))return;const v=$('v_mijn');if(!v)return;
  // één balk vóór de drie weergaven: mijn.js tekent de weergaven telkens opnieuw, dus de balk staat erbuiten
