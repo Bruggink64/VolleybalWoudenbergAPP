@@ -1,88 +1,112 @@
 /* ================= Home: banner met clubfoto's (1.16, december 2026) =================
-   Drie echte clubfoto's, ongewijzigd (alleen bijgesneden, verkleind en als webp bewaard), in schuine stroken
-   met gele lijnen. De foto's zelf worden niet bewerkt: alleen een donker verloop eroverheen voor leesbare tekst. */
-.nl-held2{--sk:-18deg;--geel:var(--acc,#ffd100);background:#0d0e11!important}
+   Naar Yannicks voorbeeld "Wedstrijd & Spanning": zwart vlak met logo en begroeting, dikke gele schuine stroken,
+   stippen en vonkjes, en drie echte clubfoto's als schuine collage. De foto's zelf worden NIET bewerkt
+   (alleen bijgesneden en verkleind); er ligt hooguit een donker verloop overheen voor leesbare tekst. */
+.nl-held2{--sk:-24deg;--geel:var(--acc,#ffd100);background:#0b0c0e!important}
 .nl-held2::before,.nl-held2 .bw-glans{display:none!important}
 .nl-held2::after{background:none!important}
 .nl-collage{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-/* fijne diagonale streepjes op de achtergrond, zoals op een wedstrijdshirt */
+/* zwart vlak met fijne schuine streepjes, zoals op een wedstrijdshirt */
 .nl-collage::before{content:"";position:absolute;inset:0;
- background:repeating-linear-gradient(-72deg,rgba(255,255,255,.035) 0 2px,transparent 2px 14px),
-  radial-gradient(120% 80% at 0% 0%,#1b1d22 0%,#0d0e11 60%)}
-.nl-f{position:absolute;margin:0;overflow:hidden;transform:skewX(var(--sk));background:#16181c;
- box-shadow:-3px 0 0 var(--geel),0 20px 50px rgba(0,0,0,.45)}
-.nl-f img{position:absolute;inset:0 -30%;width:160%;height:100%;object-fit:cover;transform:skewX(calc(-1 * var(--sk)));display:block}
-/* één kleurstemming over alle drie, zodat ze bij elkaar horen (alleen een verloop, de foto blijft zoals hij is) */
-.nl-f::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,14,17,.05),rgba(13,14,17,.35))}
-.nl-f1 img{object-position:50% 40%}
-.nl-f2 img{object-position:50% 20%}
+ background:repeating-linear-gradient(-66deg,rgba(255,255,255,.03) 0 2px,transparent 2px 13px),
+  radial-gradient(90% 70% at 10% 10%,#1c1e23 0%,#0b0c0e 65%)}
+.nl-f{position:absolute;margin:0;overflow:hidden;transform:skewX(var(--sk));background:#16181c;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.nl-f img{position:absolute;inset:0 -40%;width:180%;height:100%;object-fit:cover;transform:skewX(calc(-1 * var(--sk)));display:block}
+.nl-f::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,12,14,0),rgba(11,12,14,.3))}
+.nl-f1 img{object-position:55% 45%}
+.nl-f2 img{object-position:50% 22%}
 .nl-f3 img{object-position:35% 45%}
-/* gele stroken */
+/* gele stroken: dik en dun, allemaal onder dezelfde hoek */
 .nl-st{position:absolute;transform:skewX(var(--sk));background:var(--geel)}
-.nl-st2,.nl-st4{background:linear-gradient(180deg,transparent,rgba(255,209,0,.9) 40%,transparent)}
-.nl-st3{background:linear-gradient(180deg,rgba(255,209,0,.0),rgba(255,209,0,.55))}
-.nl-credit{position:absolute;z-index:2;font:600 10px/1.2 Inter,system-ui,sans-serif;color:rgba(255,255,255,.78);
- text-shadow:0 1px 3px rgba(0,0,0,.9);letter-spacing:.02em;white-space:nowrap}
-.nl-held2 .nl-held-t{position:relative}
-.nl-held2 .nl-groet>span:not(.bw-w),.nl-held2 .nl-groet>span:not(.bw-w) .bw-w{color:#fff}
+.nl-st2{background:linear-gradient(180deg,transparent,rgba(255,209,0,.95) 35%,rgba(255,209,0,.95) 65%,transparent)}
+.nl-st3{background:linear-gradient(180deg,rgba(255,209,0,.25),transparent)}
+.nl-st4{background:linear-gradient(180deg,transparent,#ffd100 40%,rgba(255,209,0,.15))}
+.nl-st5{background:linear-gradient(180deg,#ffd100,rgba(255,209,0,.6))}
+/* rasterstippen */
+.nl-stip{position:absolute;background:radial-gradient(circle,rgba(255,209,0,.55) 1.3px,transparent 1.8px) 0 0/8px 8px;
+ -webkit-mask:radial-gradient(closest-side,#000 30%,transparent);mask:radial-gradient(closest-side,#000 30%,transparent)}
+/* vonkjes: gouden puntjes die zacht oplichten (alleen opacity) */
+.nl-vonk{position:absolute;background:
+ radial-gradient(circle,#ffd76a 0 1.6px,transparent 2.4px) 12% 30%/120px 90px,
+ radial-gradient(circle,#ffb800 0 1.2px,transparent 2px) 60% 70%/90px 70px,
+ radial-gradient(circle,rgba(255,220,120,.9) 0 1px,transparent 1.8px) 30% 10%/60px 50px,
+ radial-gradient(circle,rgba(255,190,40,.8) 0 2px,transparent 3px) 80% 40%/170px 130px;
+ -webkit-mask:linear-gradient(135deg,transparent 5%,#000 45%,transparent 95%);mask:linear-gradient(135deg,transparent 5%,#000 45%,transparent 95%);
+ animation:nl-twinkel 3.6s ease-in-out infinite}
+@keyframes nl-twinkel{0%,100%{opacity:.55}50%{opacity:1}}
+.nl-credit{display:none!important}
+/* tekst */
+.nl-held2 .nl-held-t{position:relative;display:flex;align-items:flex-start;gap:22px}
+.nl-logo{display:none;width:150px;height:auto;flex:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
 .nl-held2 .nl-groet{color:var(--geel)!important;text-shadow:0 4px 24px rgba(0,0,0,.55)}
-.nl-held2 .nl-held-p{color:#e3e5e9;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.nl-held2 .nl-groet>span:not(.bw-w),.nl-held2 .nl-groet>span:not(.bw-w) .bw-w{color:#fff}
+.nl-held2 .nl-held-p{color:#e6e8ec;text-shadow:0 1px 8px rgba(0,0,0,.7)}
 :root[data-theme="light"] .nl-held2 .nl-groet{color:var(--geel)!important}
+/* wedstrijdkaart: gouden rand op het zwart */
+.nl-top .nl-held2 ~ .nl-spot{background:linear-gradient(180deg,rgba(255,209,0,.06),rgba(255,255,255,.02)),rgba(14,15,18,.92);
+ border-color:rgba(255,209,0,.55);box-shadow:0 0 0 1px rgba(255,209,0,.15),0 18px 50px rgba(0,0,0,.55),0 0 30px rgba(255,209,0,.08)}
 
-/* ---------- telefoon: collage bovenaan, tekst eronder ---------- */
+/* ---------- telefoon: zwart vlak met begroeting bovenaan, collage eronder ---------- */
 @media (max-width:700px){
- .nl-held2{min-height:500px;padding-top:270px}
- .nl-collage{bottom:auto;height:330px;-webkit-mask:linear-gradient(180deg,#000 62%,transparent);mask:linear-gradient(180deg,#000 62%,transparent)}
- .nl-f1{left:-22%;width:52%;top:0;bottom:0}
- .nl-f2{left:30%;width:44%;top:0;bottom:0;z-index:1}
- .nl-f3{left:72%;width:56%;top:0;bottom:0}
- .nl-f1 img{object-position:62% 40%}
- .nl-f3 img{object-position:30% 45%}
- .nl-st1{left:27%;width:4px;top:-10%;height:120%}
- .nl-st2{left:96%;width:3px;top:0;height:100%}
- .nl-st3,.nl-st4{display:none}
- .nl-credit{right:14px;top:208px}
- /* bovenin een donker verloop, zodat het logo en de accountknop goed te zien blijven */
- .nl-collage::after{content:"";position:absolute;left:0;right:0;top:0;height:110px;background:linear-gradient(180deg,rgba(13,14,17,.7),transparent);z-index:2}
- .nl-held2 .nl-groet{font-size:clamp(40px,11vw,60px)!important}
+ .nl-held2{min-height:640px;align-items:flex-start;padding:104px 20px 0}
+ .nl-collage{top:auto;bottom:0;height:340px;
+  -webkit-mask:linear-gradient(180deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(180deg,transparent,#000 14%,#000 86%,transparent)}
+ .nl-collage::before{display:none}
+ .nl-held2 .nl-groet{font-size:clamp(40px,11.5vw,60px)!important}
+ .nl-f3{left:56%;width:62%;top:4%;height:50%}
+ .nl-f2{left:21%;width:42%;top:0;bottom:0;z-index:1}
+ .nl-f1{left:-16%;width:46%;top:46%;bottom:0}
+ .nl-f1 img{object-position:72% 40%}
+ .nl-st1{left:16%;width:9px;top:-4%;height:60%}
+ .nl-st2{left:20.5%;width:2px;top:20%;height:80%}
+ .nl-st5{left:2%;width:12px;top:26%;height:18%}
+ .nl-st3{left:62%;width:40px;top:56%;height:50%}
+ .nl-st4{left:78%;width:4px;top:54%;height:46%}
+ .nl-stip1{left:-4%;top:10%;width:34%;height:40%}
+ .nl-stip2{right:-4%;top:58%;width:34%;height:36%}
+ .nl-vonk{left:52%;top:52%;width:48%;height:48%}
+ .nl-top .nl-held2 ~ .nl-spot{margin-top:-30px}
 }
+@media (max-width:700px) and (max-height:700px){.nl-held2{min-height:580px}.nl-collage{height:290px}}
 
-/* ---------- tablet en pc: tekst links, collage rechts en onder ---------- */
+/* ---------- tablet en pc: zoals het voorbeeld ---------- */
 @media (min-width:701px){
- .nl-held2{min-height:480px;align-items:flex-start;padding:44px 40px 40px}
- .nl-held2 .nl-held-t{max-width:min(46%,470px)}
- .nl-held2 .nl-groet{font-size:clamp(46px,5vw,66px)!important}
- .nl-f1{left:-14%;width:50%;top:57%;bottom:0;box-shadow:3px 0 0 var(--geel),0 20px 50px rgba(0,0,0,.45)}
- .nl-f1::after{background:linear-gradient(180deg,rgba(13,14,17,.55),rgba(13,14,17,.1) 40%,rgba(13,14,17,.25))}
- .nl-f2{left:44%;width:29%;top:-2%;bottom:-2%;z-index:1}
- .nl-f3{left:73%;width:40%;top:0;height:54%}
- .nl-st1{left:41%;width:6px;top:-5%;height:110%}
- .nl-st2{left:36.5%;width:2px;top:10%;height:80%}
- .nl-st3{left:70%;width:44px;top:54%;height:60%;background:linear-gradient(180deg,transparent,rgba(255,209,0,.22))}
- .nl-st4{left:88%;width:3px;top:40%;height:70%}
- .nl-credit{left:calc(44% + 14px);bottom:12px}
+ .nl-held2{min-height:480px;align-items:flex-start;padding:40px}
+ .nl-logo{display:block;width:120px}
+ .nl-held2 .nl-held-t{max-width:56%}
+ .nl-held2 .nl-groet{font-size:clamp(44px,4.8vw,64px)!important}
+ .nl-held2 .nl-held-p{max-width:330px}
+ .nl-f1{left:-8%;width:56%;top:54%;bottom:0}
+ .nl-f1::after{background:linear-gradient(180deg,rgba(11,12,14,.5),rgba(11,12,14,0) 35%,rgba(11,12,14,.2))}
+ .nl-f2{left:42%;width:28%;top:0;bottom:0;z-index:1}
+ .nl-f3{left:66%;width:44%;top:0;height:52%}
+ .nl-st1{left:43%;width:14px;top:-4%;height:42%}
+ .nl-st2{left:40%;width:3px;top:6%;height:88%}
+ .nl-st5{left:2%;width:16px;top:48%;height:22%}
+ .nl-st3{left:64%;width:70px;top:52%;height:60%}
+ .nl-st4{left:93%;width:6px;top:40%;height:60%}
+ .nl-stip1{left:-2%;top:36%;width:20%;height:34%}
+ .nl-stip2{right:-2%;top:44%;width:14%;height:30%}
+ .nl-vonk{left:56%;top:44%;width:44%;height:56%}
 }
 @media (min-width:701px) and (max-width:999px){
  .nl-held2{min-height:440px}
- .nl-held2 .nl-held-t{max-width:52%}
- .nl-f1{top:60%}
- .nl-f2{left:50%;width:30%}
- .nl-f3{left:78%;height:100%}
- .nl-st1{left:47%}.nl-st2{left:43%}.nl-st3,.nl-st4{display:none}
- .nl-credit{left:calc(50% + 14px)}
+ .nl-logo{width:96px}
+ .nl-f2{left:48%;width:30%}
+ .nl-f3{left:74%;height:100%}
+ .nl-st1{left:49%}.nl-st2{left:46%}.nl-st3,.nl-st4,.nl-vonk,.nl-stip2{display:none}
 }
 @media (min-width:1000px){
  .nl-held2{min-height:540px;padding-right:40px}
- .nl-held2 .nl-held-t{max-width:min(40%,470px)}
- .nl-held2 .nl-held-p{max-width:340px}
- .nl-f1{width:46%}
- .nl-f2{left:35%;width:27%}
- .nl-f3{left:64%;height:48%}
- .nl-st1{left:32%}.nl-st2{display:none}.nl-st3{left:61%;top:48%}.nl-st4{left:80%;top:30%}
- .nl-credit{left:calc(35% + 14px)}
- .nl-top .nl-held2 ~ .nl-spot{width:420px;right:28px;bottom:28px}
- /* de wedstrijdkaart staat rechtsonder op de donkere hoek */
- .nl-top .nl-held2 ~ .nl-spot{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),rgba(16,17,20,.86)}
+ .nl-held2 .nl-held-t{max-width:min(46%,560px)}
+ .nl-held2 .nl-groet{font-size:clamp(44px,4.2vw,58px)!important}
+ .nl-f2{left:49%;width:25%}
+ .nl-f2 img{object-position:0% 22%}
+ .nl-f3{left:70%;width:40%}
+ .nl-st1{left:50%;width:12px}
+ .nl-st2{left:47%}
+ .nl-st3{left:67%}
+ .nl-top .nl-held2 ~ .nl-spot{width:410px;right:28px;bottom:28px}
 }
 
 /* ---------- beweging: de foto's schuiven één keer rustig in beeld (alleen transform/opacity) ---------- */
@@ -92,4 +116,4 @@
 .nl-held2.bw-in .nl-f{animation:nl-fin .9s cubic-bezier(.2,.8,.2,1) both}
 .nl-held2.bw-in .nl-f2{animation-delay:.08s}.nl-held2.bw-in .nl-f3{animation-delay:.16s}.nl-held2.bw-in .nl-f1{animation-delay:.24s}
 .nl-held2.bw-in .nl-st{animation:nl-sin .8s ease both .35s}
-@media (prefers-reduced-motion:reduce){.nl-held2 .nl-f,.nl-held2 .nl-st{animation:none!important;opacity:1!important}}
+@media (prefers-reduced-motion:reduce){.nl-held2 .nl-f,.nl-held2 .nl-st,.nl-vonk{animation:none!important;opacity:1!important}}

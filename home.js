@@ -573,16 +573,17 @@ function groet(){const u=+new Date().toLocaleString('nl-NL',{...TZ,hour:'numeric
 function heldBlok(naam){
  const v=(naam||'').trim().split(/\s+/)[0];
  // (1.16) banner met drie echte clubfoto's (ongewijzigd, alleen bijgesneden en verkleind) achter schuine stroken
- const f=(k,src,alt,x)=>'<figure class="nl-f nl-f'+k+'"><img src="img/'+src+'" alt="'+alt+'" decoding="async"'+(k===2?' fetchpriority="high"':' loading="eager"')+'></figure>';
+ const f=(k,src,alt,x)=>'<figure class="nl-f nl-f'+k+'">'+(k===2?'<picture><source media="(min-width:1000px)" srcset="img/club-smash-pc.webp">':'')+'<img src="img/'+src+'" alt="'+alt+'" decoding="async"'+(k===2?' fetchpriority="high"':' loading="eager"')+'>'+(k===2?'</picture>':'')+'</figure>';
  return '<section class="nl-held nl-held2" aria-label="Welkom"><div class="nl-collage">'
   +f(1,'club-klaar.webp','Heren van Woudenberg klaar voor de pass')
   +f(2,'club-smash.webp','Aanvaller nummer 5 van Woudenberg slaat de bal')
   +f(3,'club-feest.webp','Speelsters van Woudenberg juichen na een gewonnen set')
-  +'<i class="nl-st nl-st1"></i><i class="nl-st nl-st2"></i><i class="nl-st nl-st3"></i><i class="nl-st nl-st4"></i>'
-  +'<small class="nl-credit">Foto aanvaller: &copy; John Haket</small></div>'
-  +'<div class="nl-held-t"><span class="nl-datum">'+esc(dag(new Date()))+'</span>'
+  +'<i class="nl-st nl-st1"></i><i class="nl-st nl-st2"></i><i class="nl-st nl-st3"></i><i class="nl-st nl-st4"></i><i class="nl-st nl-st5"></i>'
+  +'<i class="nl-stip nl-stip1"></i><i class="nl-stip nl-stip2"></i><i class="nl-vonk"></i>'
+  +'</div>'
+  +'<div class="nl-held-t"><img class="nl-logo" alt="" aria-hidden="true" width="360" height="248"><div><span class="nl-datum">'+esc(dag(new Date()))+'</span>'
   +'<h2 class="nl-groet">'+(v?esc(groet())+',<br><span>'+esc(v)+'</span>':'Welkom bij<br><span>Woudenberg</span>')+'</h2>'
-  +'<p class="nl-held-p">'+esc(WELKOM_KORT)+'</p></div></section>';
+  +'<p class="nl-held-p">'+esc(WELKOM_KORT)+'</p></div></div></section>';
 }
 const letters=s=>{const w=String(s).replace(/\s+[A-Z]{1,3}\s*\d+(\s+\d+)?$/,'').replace(/[^\p{L}\s]/gu,' ').trim().split(/\s+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,2)).toUpperCase();};
 function spotBlok(team){
@@ -630,7 +631,7 @@ function teken(){
   +'<section class="card hm-lijst hm-u"><h3>Uitslagen</h3>'+(D?uitslagen(f(D.u)):'<p class="hm-leeg">Uitslagen laden…</p>')+'</section></div>'
   +stand(team)
   +'<section class="card hm-acc noprint" id="hm_acc" style="display:none"></section>'
-  +'<p class="note hm-bron">'+((fout||bij)?esc(fout||bij)+'. ':'')+(S?'#3 = huidige plek in de competitiestand. ':'')+'Wedstrijdgegevens: Nevobo (volleybal.nl). Tik op een wedstrijd voor alle details. Meer over de club op <a href="https://www.volleybalwoudenberg.nl" target="_blank" rel="noopener">volleybalwoudenberg.nl</a>.</p>';
+  +'<p class="note hm-bron">'+((fout||bij)?esc(fout||bij)+'. ':'')+(S?'#3 = huidige plek in de competitiestand. ':'')+'Wedstrijdgegevens: Nevobo (volleybal.nl). Foto aanvaller bovenaan: &copy; John Haket. Tik op een wedstrijd voor alle details. Meer over de club op <a href="https://www.volleybalwoudenberg.nl" target="_blank" rel="noopener">volleybalwoudenberg.nl</a>.</p>';
  // De grote zaal bovenaan blijft staan als hij niet verandert: opnieuw tekenen (elke keer dat de wedstrijden of
  // live standen binnenkomen) zou de animatie van de zaal opnieuw laten beginnen en dat haperde bij het laden.
  // schermpositie vasthouden: alles onder de zaal wordt hieronder vervangen; zonder dit sprong de pagina op de telefoon
@@ -642,6 +643,7 @@ function teken(){
   [...top.children].forEach(c=>{if(c!==oudH)c.remove();});[...nTop.children].forEach(c=>{if(!c.classList.contains('nl-held'))top.appendChild(c);});
   [...el.children].forEach(c=>{if(c!==top)c.remove();});nTop.remove();el.append(...t.childNodes);
  }else{el.innerHTML=html;const h=el.querySelector('.nl-held');if(h)h.dataset.k=hb;}
+ {const lg=el.querySelector('.nl-logo:not([src])'),bl=document.querySelector('header .logo');if(lg&&bl)lg.src=bl.src;}
  if(zichtbaar&&Math.abs(window.scrollY-y0)>1)window.scrollTo(0,y0);
  el.querySelectorAll('.hm-mijn [data-tr]').forEach(b=>b.onclick=()=>openTraining(b.dataset.tr[0],+b.dataset.tr.slice(1)));
  el.querySelectorAll('.hm-mijn [data-mt]').forEach(b=>b.onclick=()=>{window.__mijnTeam=+b.dataset.mt;setView('mijn');window.scrollTo(0,0);});
