@@ -1,7 +1,8 @@
 {
-  "versie": "1.16.0",
+  "versie": "1.16.1",
   "datum": "2026-12",
   "nieuw": [
+    "Banner op de telefoon: meer zwart met schuine foto's en gele lijnen, zoals het voorbeeld. De fotonaam staat niet meer over de foto maar onderaan Home.",
     "Nieuwe banner op Home: drie echte clubfoto's in schuine stroken met gele lijnen, je begroeting links en de volgende wedstrijd rechtsonder. Foto aanvaller: © John Haket.",
     "Mijn op de pc: Team, Trainingen en Oefeningen staan nu als vaste knoppen in de zijbalk links, onder Mijn. Opgelost: de keuzebalk van Mijn stond soms onderin de pagina (ook op Home) en de tekst op de gele knop was slecht leesbaar.",
     "Rustiger oefeningkaart bij Mini's en Jeugd & Senioren: één gele knop Andere met tekst, en al het andere (Kies zelf, Vastzetten, Eigen versie, Eerder, Later, Opmerking, Verwijderen) met uitleg onder ⋯. Op de kaart alleen nog minuten en spelers; een vastgezette oefening heeft het label Vast. Tik op de regel Uitleg en animatie onderaan voor de uitleg.",

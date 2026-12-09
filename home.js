@@ -579,7 +579,7 @@ function heldBlok(naam){
   +f(2,'club-smash.webp','Aanvaller nummer 5 van Woudenberg slaat de bal')
   +f(3,'club-feest.webp','Speelsters van Woudenberg juichen na een gewonnen set')
   +'<i class="nl-st nl-st1"></i><i class="nl-st nl-st2"></i><i class="nl-st nl-st3"></i><i class="nl-st nl-st4"></i>'
-  +'<small class="nl-credit">Foto aanvaller: &copy; John Haket</small></div>'
+  +'</div>'
   +'<div class="nl-held-t"><span class="nl-datum">'+esc(dag(new Date()))+'</span>'
   +'<h2 class="nl-groet">'+(v?esc(groet())+',<br><span>'+esc(v)+'</span>':'Welkom bij<br><span>Woudenberg</span>')+'</h2>'
   +'<p class="nl-held-p">'+esc(WELKOM_KORT)+'</p></div></section>';
@@ -630,7 +630,7 @@ function teken(){
   +'<section class="card hm-lijst hm-u"><h3>Uitslagen</h3>'+(D?uitslagen(f(D.u)):'<p class="hm-leeg">Uitslagen laden…</p>')+'</section></div>'
   +stand(team)
   +'<section class="card hm-acc noprint" id="hm_acc" style="display:none"></section>'
-  +'<p class="note hm-bron">'+((fout||bij)?esc(fout||bij)+'. ':'')+(S?'#3 = huidige plek in de competitiestand. ':'')+'Wedstrijdgegevens: Nevobo (volleybal.nl). Tik op een wedstrijd voor alle details. Meer over de club op <a href="https://www.volleybalwoudenberg.nl" target="_blank" rel="noopener">volleybalwoudenberg.nl</a>.</p>';
+  +'<p class="note hm-bron">'+((fout||bij)?esc(fout||bij)+'. ':'')+(S?'#3 = huidige plek in de competitiestand. ':'')+'Wedstrijdgegevens: Nevobo (volleybal.nl). Foto aanvaller bovenaan: &copy; John Haket. Tik op een wedstrijd voor alle details. Meer over de club op <a href="https://www.volleybalwoudenberg.nl" target="_blank" rel="noopener">volleybalwoudenberg.nl</a>.</p>';
  // De grote zaal bovenaan blijft staan als hij niet verandert: opnieuw tekenen (elke keer dat de wedstrijden of
  // live standen binnenkomen) zou de animatie van de zaal opnieuw laten beginnen en dat haperde bij het laden.
  // schermpositie vasthouden: alles onder de zaal wordt hieronder vervangen; zonder dit sprong de pagina op de telefoon

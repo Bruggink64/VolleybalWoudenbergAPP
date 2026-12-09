@@ -21,7 +21,7 @@
 .nl-st{position:absolute;transform:skewX(var(--sk));background:var(--geel)}
 .nl-st2,.nl-st4{background:linear-gradient(180deg,transparent,rgba(255,209,0,.9) 40%,transparent)}
 .nl-st3{background:linear-gradient(180deg,rgba(255,209,0,.0),rgba(255,209,0,.55))}
-.nl-credit{position:absolute;z-index:2;font:600 10px/1.2 Inter,system-ui,sans-serif;color:rgba(255,255,255,.78);
+.nl-credit{display:none!important;position:absolute;z-index:2;font:600 10px/1.2 Inter,system-ui,sans-serif;color:rgba(255,255,255,.78);
  text-shadow:0 1px 3px rgba(0,0,0,.9);letter-spacing:.02em;white-space:nowrap}
 .nl-held2 .nl-held-t{position:relative}
 .nl-held2 .nl-groet>span:not(.bw-w),.nl-held2 .nl-groet>span:not(.bw-w) .bw-w{color:#fff}
@@ -31,19 +31,19 @@
 
 /* ---------- telefoon: collage bovenaan, tekst eronder ---------- */
 @media (max-width:700px){
- .nl-held2{min-height:500px;padding-top:270px}
- .nl-collage{bottom:auto;height:330px;-webkit-mask:linear-gradient(180deg,#000 62%,transparent);mask:linear-gradient(180deg,#000 62%,transparent)}
- .nl-f1{left:-22%;width:52%;top:0;bottom:0}
- .nl-f2{left:30%;width:44%;top:0;bottom:0;z-index:1}
- .nl-f3{left:72%;width:56%;top:0;bottom:0}
- .nl-f1 img{object-position:62% 40%}
+ /* (1.16.1) zoals Yannicks voorbeeld: losse schuine foto's met zwarte vlakken en gele lijnen ertussen */
+ .nl-held2{min-height:520px;padding-top:350px}
+ .nl-collage{bottom:auto;height:380px;-webkit-mask:linear-gradient(180deg,#000 78%,transparent);mask:linear-gradient(180deg,#000 78%,transparent)}
+ .nl-f3{left:58%;width:56%;top:0;height:46%}
+ .nl-f2{left:26%;width:38%;top:6%;bottom:6%;z-index:1}
+ .nl-f1{left:-24%;width:50%;top:48%;bottom:0}
+ .nl-f1 img{object-position:70% 40%}
+ .nl-f2 img{object-position:50% 30%}
  .nl-f3 img{object-position:30% 45%}
- .nl-st1{left:27%;width:4px;top:-10%;height:120%}
- .nl-st2{left:96%;width:3px;top:0;height:100%}
- .nl-st3,.nl-st4{display:none}
- .nl-credit{right:14px;top:208px}
- /* bovenin een donker verloop, zodat het logo en de accountknop goed te zien blijven */
- .nl-collage::after{content:"";position:absolute;left:0;right:0;top:0;height:110px;background:linear-gradient(180deg,rgba(13,14,17,.7),transparent);z-index:2}
+ .nl-st1{left:22%;width:4px;top:-6%;height:112%}
+ .nl-st2{left:68%;width:2px;top:30%;height:70%}
+ .nl-st3{left:62%;width:34px;top:52%;height:50%;background:linear-gradient(180deg,transparent,rgba(255,209,0,.22))}
+ .nl-st4{left:86%;width:3px;top:46%;height:50%}
  .nl-held2 .nl-groet{font-size:clamp(40px,11vw,60px)!important}
 }
 
