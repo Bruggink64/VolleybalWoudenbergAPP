@@ -48,11 +48,15 @@
 
 /* ---------- telefoon: zwart vlak met begroeting bovenaan, collage eronder ---------- */
 @media (max-width:700px){
- .nl-held2{min-height:640px;align-items:flex-start;padding:104px 20px 0}
- .nl-collage{top:auto;bottom:0;height:340px;
-  -webkit-mask:linear-gradient(180deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(180deg,transparent,#000 14%,#000 86%,transparent)}
+ /* (1.16.2) compact: begroeting en volgende wedstrijd samen in het eerste scherm; de foto's liggen achter de
+    onderkant van de tekst en de wedstrijdkaart zweeft over de onderkant van de foto's */
+ .nl-held2{min-height:clamp(430px,58vh,500px);align-items:flex-start;padding:86px 20px 0}
+ .nl-collage{top:auto;bottom:0;height:clamp(250px,36vh,300px);
+  -webkit-mask:linear-gradient(180deg,transparent,#000 22%,#000 90%,transparent);mask:linear-gradient(180deg,transparent,#000 22%,#000 90%,transparent)}
+ .nl-held2 .nl-held-p{font-size:14px;margin-top:6px}
+ .nl-held2 .nl-datum{margin-bottom:2px}
  .nl-collage::before{display:none}
- .nl-held2 .nl-groet{font-size:clamp(40px,11.5vw,60px)!important}
+ .nl-held2 .nl-groet{font-size:clamp(38px,10.5vw,56px)!important}
  .nl-f3{left:56%;width:62%;top:4%;height:50%}
  .nl-f2{left:21%;width:42%;top:0;bottom:0;z-index:1}
  .nl-f1{left:-16%;width:46%;top:46%;bottom:0}
@@ -65,9 +69,9 @@
  .nl-stip1{left:-4%;top:10%;width:34%;height:40%}
  .nl-stip2{right:-4%;top:58%;width:34%;height:36%}
  .nl-vonk{left:52%;top:52%;width:48%;height:48%}
- .nl-top .nl-held2 ~ .nl-spot{margin-top:-30px}
+ .nl-top .nl-held2 ~ .nl-spot{margin-top:-96px;box-shadow:0 0 0 1px rgba(255,209,0,.15),0 -10px 40px rgba(0,0,0,.6),0 0 30px rgba(255,209,0,.08)}
 }
-@media (max-width:700px) and (max-height:700px){.nl-held2{min-height:580px}.nl-collage{height:290px}}
+
 
 /* ---------- tablet en pc: zoals het voorbeeld ---------- */
 @media (min-width:701px){
