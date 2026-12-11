@@ -385,6 +385,7 @@ function heldHtml(t,P,sp){
  const U=(H&&H.D&&Array.isArray(H.D.u)?H.D.u:[]).filter(w=>w.team===t.team&&isFinite(w.sa)&&isFinite(w.sb)).sort((a,b)=>a.t-b.t);
  if(!tiles.length&&U.length){const g=U.filter(w=>{const o=onsSets(w);return o[0]>o[1];}).length;tiles.push([g+'<em>/'+U.length+'</em>','gewonnen']);}
  if(P.length)tiles.push([P.length,'spelers']);
+ else if(U.length&&tiles.length<4){const g=U.filter(w=>{const o=onsSets(w);return o[0]>o[1];}).length;if(!tiles.some(x=>x[1]==='gewonnen'))tiles.push([g+'<em>/'+U.length+'</em>','wedstrijden gewonnen']);}
  if(tiles.length)h+='<div class="mj-stats">'+tiles.slice(0,4).map(x=>'<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('')+'</div>';
  // vorm: laatste 8 wedstrijden als staafjes boven (gewonnen) en onder (verloren) de lijn
  const V=U.slice(-8);
