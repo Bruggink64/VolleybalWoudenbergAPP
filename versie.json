@@ -1,8 +1,8 @@
 {
-  "versie": "1.18.0",
+  "versie": "1.18.1",
   "datum": "2026-12",
   "nieuw": [
-    "Meer diepte in de hele app: de velden bij Systeem (5-1 en Verdediging) en bij Opstelling liggen schuin op tafel met een dikke rand, de spelers op de opstelling staan rechtop. Rotatietegels staan schuin in een rij en de gekozen tegel komt omhoog. Knoppen, kaarten en tegels zijn blokjes met een dikke rand die indrukken als je tikt, koppen en de begroeting op Home zijn 3D-letters, en de wedstrijdkaart op Home leunt naar achter. De oefening-animaties zelf zijn niet veranderd.",
+    "De extra diepte van versie 1.18.0 (schuine velden, dikke randen en 3D-letters) is teruggedraaid. De app ziet er weer uit zoals in 1.17.3.",
     "Opstellingsveld in de kleuren van de app: grijsblauwe vloer en gele netband, net als het 3D-veld op Home (geen oranje meer).",
     "Opstelling per set ziet er nu uit als een echt veld: oranje vloer met witte lijnen, net met antennes en 3-meterlijn. Spelers staan als ronde shirtjes in de kleur van hun rol (zelfde kleuren als bij 5-1 rotaties) met de naam eronder, de serveerder heeft een bal en de libero staat op een nette bank. Rotatie kiezen met grote pijltjes.",
     "Eigen oefening: er staan geen standaard aandachtspunten meer bij. Je ziet alleen wat je zelf invult. Bij Eigen versie worden de aandachtspunten van het origineel niet meer overgenomen, en bij al bewaarde eigen oefeningen zijn die overgenomen punten verborgen (je eigen punten blijven staan). Ook de standaard Opdracht per positie staat niet meer bij een eigen oefening.",
