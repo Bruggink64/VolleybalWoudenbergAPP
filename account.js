@@ -110,24 +110,60 @@ async function start(inloggen){
  }finally{clearTimeout(klok);if(huidig()){bezig=false;ui();}}
 }
 function opTijd(p,ms){let t;return Promise.race([p,new Promise((_,nee)=>{t=setTimeout(()=>nee(new Error('te lang')),ms);})]).finally(()=>clearTimeout(t));}
-// aanmelding bijhouden (naam, e-mail, laatste keer) zodat de beheerder je als officiële trainer kan aanwijzen,
-// en daarna je rol ophalen. Eén keer per 12 uur, of direct bij inloggen.
+// aanmelding als trainer (aanmeldingen/<uid>: naam, e-mail, laatste keer) zodat de beheerder je als officiële trainer
+// kan aanwijzen. Sinds december 2026 alleen via een uitnodiging: de beheerder maakt in #beheer > Trainers een link
+// (#uitnodiging=<code>, uitnodigingen/<code> met het team). Wie die link opent en inlogt, komt met de code in de lijst;
+// wie zonder uitnodiging inlogt is gewoon speler (of ouder) en staat niet in de trainerslijst. Wie al een aanmelding
+// heeft of officieel is, wordt gewoon bijgewerkt (eens per 12 uur, of direct bij inloggen).
+const UK='vvw.uitnodiging';
+const uitCode=()=>{try{return localStorage.getItem(UK)||'';}catch(e){return '';}};
+// uitnodigingslink geopend: code onthouden, de link uit de adresbalk halen en naar Home (daar log je in)
+(function(){const m=/^#uitnodiging=([A-Za-z0-9]{16,32})$/.exec(location.hash||'');if(!m)return;
+ try{localStorage.setItem(UK,m[1]);}catch(e){}
+ try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+ setTimeout(()=>{try{if(typeof setView==='function')setView('home');scrollTo(0,0);if(typeof toast==='function')toast('Je bent uitgenodigd als trainer. Log in bij Mijn account om de uitnodiging aan te nemen.');}catch(e){}},400);})();
+async function schrijfAanmelding(u){
+ const F=window.vvwFire,code=uitCode();
+ const velden={naam:{stringValue:String(u.naam||voornaam(u)).slice(0,80)},email:{stringValue:String(u.email||'').slice(0,200)},tijd:{timestampValue:new Date().toISOString()}};
+ if(code)velden.code={stringValue:code};
+ // bevestigd: is het e-mailadres gecontroleerd (Google altijd; e-mail pas na de link in de bevestigingsmail). Kent de regel dit veld nog niet: zonder.
+ try{await F.schrijf('aanmeldingen',u.uid,Object.assign({bevestigd:{booleanValue:!!u.bevestigd}},velden));}catch(e){if(e&&(e.status===400||e.status===403))await F.schrijf('aanmeldingen',u.uid,velden);else throw e;}
+ localStorage.setItem(AANK,JSON.stringify({uid:u.uid,t:Date.now(),ja:1}));
+}
 async function rol(u,inloggen){
  const F=window.vvwFire;if(!F)return;
+ // eigen rol en de teams die de beheerder aan je heeft gekoppeld (team.js deelt Mijn team met de andere trainers van dat team)
+ let off=false,teams=null,heeft=false,ids=[];
+ try{const d=await F.lees('rollen',u.uid),f=(d&&d.fields)||{};off=!!(f.officieel&&f.officieel.booleanValue===true);
+  ids=((f.teams&&f.teams.arrayValue&&f.teams.arrayValue.values)||[]).map(x=>x.stringValue).filter(Boolean);
+  teams=[];try{const a=JSON.parse((f.teamnamen&&f.teamnamen.stringValue)||'[]');if(Array.isArray(a))teams=a.filter(x=>typeof x==='string');}catch(e){}}catch(e){}
+ // uitnodiging als trainer (link van de beheerder of van een trainer van het team): jezelf aan dat team koppelen.
+ // De Firestore-regel (rollen) staat dat alleen toe met een geldige uitnodiging, voor precies dat ene team.
+ const code=uitCode();
+ if(code&&u.bevestigd&&teams){
+  let inv=null;try{inv=await F.lees('uitnodigingen',code);}catch(e){}
+  if(!inv)localStorage.removeItem(UK); // ingetrokken of al gebruikt
+  else{const g=inv.fields||{},tid=(g.teamid&&g.teamid.stringValue)||'',tn=(g.team&&g.team.stringValue)||'';
+   if(tid&&!ids.includes(tid)){
+    const nIds=ids.concat(tid).slice(0,10),nT=teams.concat(tn).slice(0,10);
+    try{await F.schrijf('rollen',u.uid,{officieel:{booleanValue:true},naam:{stringValue:String(u.naam||voornaam(u)).slice(0,80)},teams:{arrayValue:{values:nIds.map(x=>({stringValue:x}))}},
+      teamnamen:{stringValue:JSON.stringify(nT)},code:{stringValue:code},tijd:{timestampValue:new Date().toISOString()}});
+     off=true;ids=nIds;teams=nT;try{await F.wis('uitnodigingen',code);}catch(e){}localStorage.removeItem(UK);
+     setTimeout(()=>{try{if(typeof toast==='function')toast('Welkom! Je bent nu trainer van '+tn+'. Je vindt je team bij Mijn team.');}catch(e){}},300);
+    }catch(e){} // lukt het niet (bijv. te oud), dan blijft de uitnodiging staan en ziet de beheerder je met de code
+   }else if(tid){try{await F.wis('uitnodigingen',code);}catch(e){}localStorage.removeItem(UK);}
+  }
+ }
+ try{heeft=!!(await F.lees('aanmeldingen',u.uid));}catch(e){}
  try{const st=JSON.parse(localStorage.getItem(AANK)||'{}');
-  if(inloggen||st.uid!==u.uid||Date.now()-(st.t||0)>12*3600e3){
-   const velden={naam:{stringValue:String(u.naam||voornaam(u)).slice(0,80)},email:{stringValue:String(u.email||'').slice(0,200)},tijd:{timestampValue:new Date().toISOString()}};
-   // bevestigd: is het e-mailadres gecontroleerd (Google altijd; e-mail pas na de link in de bevestigingsmail). Kent de regel dit veld nog niet: zonder.
-   try{await F.schrijf('aanmeldingen',u.uid,Object.assign({bevestigd:{booleanValue:!!u.bevestigd}},velden));}catch(e){if(e&&(e.status===400||e.status===403))await F.schrijf('aanmeldingen',u.uid,velden);else throw e;}
-   localStorage.setItem(AANK,JSON.stringify({uid:u.uid,t:Date.now()}));}
+  if((off||heeft||uitCode())&&(inloggen||st.uid!==u.uid||!st.ja||Date.now()-(st.t||0)>12*3600e3)){
+   try{await schrijfAanmelding(u);}catch(e){if(e&&e.status===403&&uitCode()){localStorage.removeItem(UK);if(off||heeft)await schrijfAanmelding(u);}else throw e;} // ongeldige of ingetrokken uitnodiging
+  }
+  else if(!off&&!heeft&&!uitCode())localStorage.removeItem(AANK);
  }catch(e){}
- let r='';
+ let r='';if(off)r='trainer';
  try{if(F.lijst){await F.lijst('aanmeldingen',1);r='beheerder';}}catch(e){} // alleen de beheerder mag de lijst lezen
  try{if(!r&&localStorage.getItem('sgAdmin')==='1')r='beheerder';}catch(e){}
- // eigen rol en de teams die de beheerder aan je heeft gekoppeld (team.js deelt Mijn team met de andere trainers van dat team)
- let teams=null;
- try{const d=await F.lees('rollen',u.uid),f=(d&&d.fields)||{};if(!r&&f.officieel&&f.officieel.booleanValue===true)r='trainer';
-  teams=[];try{const a=JSON.parse((f.teamnamen&&f.teamnamen.stringValue)||'[]');if(Array.isArray(a))teams=a.filter(x=>typeof x==='string');}catch(e){}}catch(e){}
  try{if(r)localStorage.setItem(ROLK,r);else localStorage.removeItem(ROLK);}catch(e){}
  // lukt het lezen niet (geen internet), dan de vorige lijst houden
  try{if(!r)localStorage.removeItem(TEAMK);else if(teams)localStorage.setItem(TEAMK,JSON.stringify(teams.slice(0,10)));}catch(e){}
@@ -195,9 +231,11 @@ function html(home){
  let h=kop;
  // je was ingelogd, maar het ophalen hing of mislukte: niet de inlogknoppen tonen (je bent niet uitgelogd), alleen de melding en Opnieuw proberen
  if(!user&&opnieuw&&aan.get())return h+'<p class="note acc-warn">'+esc(fout)+'</p><div class="row"><button type="button" data-a="opnieuw">Opnieuw proberen</button></div>';
+ const rolNu=(()=>{try{return localStorage.getItem(ROLK)||'';}catch(e){return '';}})();
+ if(uitCode()&&!rolNu)h+='<p class="note acc-uit" style="border-left:4px solid var(--acc,#facc15);padding-left:8px">'+(user?'&#9203; Je uitnodiging als trainer is ontvangen. Zodra de beheerder je toegang geeft, zie je bij Mijn team je spelers, kaarten en de Leerlijn.':'Je bent uitgenodigd als trainer. Log hieronder in met Google of e-mail om de uitnodiging aan te nemen.')+'</p>';
  if(user){
   h+='<p class="note acc-on">&#9729; Ingelogd als '+esc(user.email)+'. Je favoriete teams en bewaarde trainingen staan in je account; je ziet ze op elk apparaat waar je inlogt.</p>'
-   +(user.bevestigd?'':'<p class="note acc-bev" style="border-left:4px solid #f59e0b;padding-left:8px">Bevestig nog je e-mailadres: klik op de link in de mail die we naar '+esc(user.email)+' stuurden (kijk ook in je spam). Pas daarna kan de beheerder je als trainer aanwijzen.</p><div class="row"><button type="button" data-a="bevok">Ik heb bevestigd</button><button type="button" data-a="bevnog">Stuur de mail opnieuw</button></div>')
+   +(user.bevestigd?'':'<p class="note acc-bev" style="border-left:4px solid #f59e0b;padding-left:8px">Bevestig nog je e-mailadres: klik op de link in de mail die we naar '+esc(user.email)+' stuurden (kijk ook in je spam). Pas daarna kun je je aanmelden bij je team, of als trainer toegang krijgen.</p><div class="row"><button type="button" data-a="bevok">Ik heb bevestigd</button><button type="button" data-a="bevnog">Stuur de mail opnieuw</button></div>')
    +'<div class="row"><button type="button" data-a="uit">Uitloggen</button><button type="button" data-a="info">'+(open?'Minder':'Wat wordt er bewaard?')+'</button></div>';
   if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams, je opbouw-sjablonen, de koppeling met je eigen team (teamnaam en voornamen van je spelers; bij een team dat de beheerder aan je koppelt ook gedeeld met de andere trainers van dat team) en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
    +'<div class="row"><button type="button" data-a="wis">Mijn online gegevens wissen</button></div></div>';
@@ -232,6 +270,9 @@ function ui(){
 window.vvwAcc={
  ui,
  aan:()=>!!user,
+ // uitnodiging als trainer ontvangen (link van de beheerder)? trainerGevraagd: staat er een aanmelding als trainer?
+ uitnodiging:()=>!!uitCode(),
+ trainerGevraagd:()=>{if(!user)return false;try{const st=JSON.parse(localStorage.getItem(AANK)||'{}');return st.uid===user.uid&&!!st.ja;}catch(e){return false;}},
  // aanroepen na bewaren of verwijderen van een training
  bewaard(){if(user)schrijf();else if(aan.get())vuil.set(true);}
 };

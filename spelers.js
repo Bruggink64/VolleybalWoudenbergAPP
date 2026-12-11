@@ -40,7 +40,11 @@ async function aanmelden(team,naam){
  const u=await f.user();if(!u){const e=new Error('niet ingelogd');e.status=401;throw e;}
  naam=String(naam||'').trim().replace(/\s+/g,' ').slice(0,40);
  await f.schrijf(AK,id+'_'+u.uid,{team:s(id),teamnaam:s(String(team).slice(0,40)),naam:s(naam),uid:s(u.uid),status:s('nieuw'),tijd:{timestampValue:new Date().toISOString()}});
- zetStatus(team,{status:'nieuw',naam,bevestigd:u.bevestigd});ververs();
+ zetStatus(team,{status:'nieuw',naam,bevestigd:u.bevestigd});
+ // een speler hoort niet in de trainerslijst van de beheerder: een oude aanmelding als trainer (van vóór december 2026,
+ // toen iedereen die inlogde erin kwam) weghalen, behalve als hij zelf toegang als trainer heeft gevraagd of trainer is
+ try{const tr=localStorage.getItem('vvw.rol')||localStorage.getItem('vvw.uitnodiging');if(!tr){await f.wis('aanmeldingen',u.uid);localStorage.removeItem('vvw.aanmelding');}}catch(e){}
+ ververs();
 }
 async function afmelden(team){
  const f=F(),id=teamId(team);if(!f||!id)return;const u=await f.user();if(!u)return;
@@ -86,5 +90,25 @@ async function deel(team,o){
  const c=get(CK,{});c[id]={bericht:String(o.bericht||''),opst:o.opst||null,door:naamIk(),tijd:new Date().toISOString()};put(CK,c);ververs();
 }
 
-window.vvwSpelers={teamId,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel};
+// ---------- trainer: andere trainer uitnodigen voor het eigen team (uitnodigingen/<code>, tools/firestore.rules) ----------
+// De link (#uitnodiging=<code>) werkt 14 dagen en één keer: wie hem opent en inlogt, koppelt zichzelf aan dit team (account.js).
+let uitL={};
+const nieuweCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',r=new Uint8Array(20);crypto.getRandomValues(r);return Array.from(r,x=>a[x%a.length]).join('');};
+const uitLink=c=>location.origin+location.pathname+'#uitnodiging='+c;
+const uitnodigingen=team=>uitL[teamId(team)]||null;
+async function laadUit(team){
+ const f=F(),id=teamId(team);if(!f||!f.vraag||!id)return [];
+ try{const r=await f.vraag('uitnodigingen','teamid',id,50);uitL[id]={l:r.map(d=>{const x=d.fields||{};return {code:d.name.split('/').pop(),naam:v(x.naam),door:v(x.door),tijd:v(x.tijd)};}).sort((a,b)=>String(b.tijd).localeCompare(String(a.tijd)))};}
+ catch(e){uitL[id]={l:[],fout:e.status===403?'regels':'net'};}
+ ververs();return uitL[id].l;
+}
+async function nodigUit(team,naam){
+ const f=F(),id=teamId(team);if(!f||!id)throw new Error('geen verbinding');const code=nieuweCode(),nu=new Date().toISOString();
+ await f.schrijf('uitnodigingen',code,{team:s(String(team).slice(0,40)),teamid:s(id),naam:s(String(naam||'').slice(0,60)),door:s(naamIk().slice(0,60)),tijd:{timestampValue:nu}});
+ const u={code,naam:String(naam||''),door:naamIk(),tijd:nu};(uitL[id]=uitL[id]||{l:[]}).l.unshift(u);ververs();return u;
+}
+async function trekIn(team,code){const f=F();if(!f)return;await f.wis('uitnodigingen',code);const x=uitL[teamId(team)];if(x)x.l=x.l.filter(u=>u.code!==code);ververs();}
+const uitTekst=(team,u)=>'Hoi'+(u.naam?' '+u.naam:'')+'! Je bent uitgenodigd als trainer van '+team+' in de app van VV Woudenberg. Open deze link en log in met Google of e-mail (de link werkt 14 dagen):\n'+uitLink(u.code);
+
+window.vvwSpelers={teamId,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst};
 })();

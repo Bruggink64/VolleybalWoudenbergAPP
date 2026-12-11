@@ -75,3 +75,27 @@ t('ander leest aanmelding van speler',(await fetch(FS+ROOT+'/teamspeler/ds3_'+sp
 t('beheerder ziet alle aanmeldingen',(await fetch(FS+ROOT+'/teamspeler?pageSize=50',{headers:H(adm2.idToken)})).status,200);
 t('speler trekt aanmelding in',(await fetch(FS+ROOT+'/teamspeler/ds3_'+sp2.localId,{method:'DELETE',headers:H(sp2.idToken)})).status,200);
 t('na intrekken geen spelersinfo meer',(await fetch(FS+ROOT+'/spelersinfo/ds3',{headers:H(sp2.idToken)})).status,403);
+// uitnodigingen voor trainers: trainer nodigt een collega uit voor zijn eigen team; die koppelt zichzelf aan dat team
+const uitn=(tok,code,teamid,extra)=>fetch(FS+ROOT+'/uitnodigingen/'+code,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str('DS 3'),teamid:str(teamid),naam:str('Kim'),door:str('T'),tijd:now()},extra||{})})});
+const C1='Abcdefghijklmnop1234',C2='Abcdefghijklmnop5678';
+t('trainer nodigt uit voor eigen team',(await uitn(tr2.idToken,C1,'ds3')).status,200);
+t('trainer nodigt uit voor ander team',(await uitn(tr2.idToken,C2,'hs1')).status,403);
+t('speler maakt uitnodiging',(await uitn(sp2.idToken,C2,'ds3')).status,403);
+t('beheerder nodigt uit voor hs1',(await uitn(adm2.idToken,C2,'hs1')).status,200);
+const nw=await sign({email:'nieuw@test.nl',password:'geheim123',returnSecureToken:true});
+await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:nw.localId,emailVerified:true})});
+const nw2=await sign({email:'nieuw@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
+t('ingelogde leest uitnodiging met code',(await fetch(FS+ROOT+'/uitnodigingen/'+C1,{headers:H(nw2.idToken)})).status,200);
+t('niet-beheerder lijst alle uitnodigingen',(await fetch(FS+ROOT+'/uitnodigingen?pageSize=10',{headers:H(nw2.idToken)})).status,403);
+const rolZelf=(tok,uid,teams,code,extra)=>fetch(FS+ROOT+'/rollen/'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({officieel:{booleanValue:true},naam:str('Kim'),teams:{arrayValue:{values:teams.map(str)}},teamnamen:str('["DS 3"]'),code:str(code),tijd:now()},extra||{})})});
+t('zonder uitnodiging zelf trainer worden',(await rolZelf(nw2.idToken,nw2.localId,['ds3'],'Zzzzzzzzzzzzzzzz0000')).status,403);
+t('met uitnodiging ds3 een ander team kiezen',(await rolZelf(nw2.idToken,nw2.localId,['hs1'],C1)).status,403);
+t('met uitnodiging twee teams',(await rolZelf(nw2.idToken,nw2.localId,['ds3','hs1'],C1)).status,403);
+t('met uitnodiging andermans rol zetten',(await rolZelf(nw2.idToken,sp2.localId,['ds3'],C1)).status,403);
+t('met uitnodiging zichzelf aan ds3 koppelen',(await rolZelf(nw2.idToken,nw2.localId,['ds3'],C1)).status,200);
+t('nieuwe trainer leest teamdata ds3',(await fetch(FS+ROOT+'/teamdata/ds3',{headers:H(nw2.idToken)})).status,200);
+t('nieuwe trainer haalt gebruikte uitnodiging weg',(await fetch(FS+ROOT+'/uitnodigingen/'+C1,{method:'DELETE',headers:H(nw2.idToken)})).status,200);
+t('gebruikte (weg) uitnodiging nog eens gebruiken',(await rolZelf(sp2.idToken,sp2.localId,['ds3'],C1)).status,403);
+t('met uitnodiging hs1 tweede team toevoegen',(await rolZelf(nw2.idToken,nw2.localId,['ds3','hs1'],C2)).status,200);
+t('met uitnodiging hs1 ds3 weghalen en hs1 + mb1',(await rolZelf(nw2.idToken,nw2.localId,['hs1','mb1'],C2)).status,403);
+t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.localId,{method:'PATCH',headers:H(nw2.idToken),body:JSON.stringify({fields:{naam:str('Kim'),email:str('nieuw@test.nl'),bevestigd:{booleanValue:true},code:str(C1),tijd:now()}})})).status,200);
