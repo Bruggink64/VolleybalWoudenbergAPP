@@ -158,7 +158,7 @@ async function trainers(){
  const [A,R]=await Promise.all([docs('aanmeldingen'),docs('rollen')]);const rol={};
  R.forEach(d=>{const f=d.fields||{};let tn=[];try{tn=JSON.parse(val(f.teamnamen)||'[]');}catch(e){tn=[];}
   rol[d.name.split('/').pop()]={off:!!(f.officieel&&f.officieel.booleanValue),teams:Array.isArray(tn)?tn.filter(x=>typeof x==='string'&&teamId(x)):[]};});
- return A.map(d=>{const f=d.fields||{},id=d.name.split('/').pop(),r=rol[id]||{};return {id,naam:val(f.naam),email:val(f.email),tijd:val(f.tijd),bevestigd:!f.bevestigd||f.bevestigd.booleanValue!==false,officieel:!!r.off,teams:r.teams||[]};})
+ return A.map(d=>{const f=d.fields||{},id=d.name.split('/').pop(),r=rol[id]||{};return {id,naam:val(f.naam),email:val(f.email),tijd:val(f.tijd),bevestigd:!f.bevestigd||f.bevestigd.booleanValue!==false,officieel:!!r.off,teams:r.teams||[],code:val(f.code)};})
   .sort((a,b)=>(b.officieel-a.officieel)||String(a.naam||a.email).localeCompare(String(b.naam||b.email),'nl'));
 }
 // teams van een trainer (team.js): in rollen/<uid> staan de team-id's (teams, voor de Firestore-regels) en de teamnamen (voor de weergave).
@@ -282,6 +282,7 @@ async function admin(stil){
   try{const {auth}=await fb();ikUid=(auth.currentUser&&auth.currentUser.uid)||'';}catch(e){}
   try{CL=await clubLijst();clFout='';}catch(e){CL=[];clFout=e.status===403?'De clubbibliotheek staat nog niet aan (Firestore-regels).':'Gedeelde oefeningen laden lukte niet: '+e.message;}
   try{SPL=await spelerLijst();splFout='';}catch(e){SPL=[];splFout=e.status===403?'Aanmelden van spelers staat nog niet aan (Firestore-regels).':'Aanmeldingen laden lukte niet: '+e.message;}
+  try{UIT=await uitLijst();}catch(e){UIT=[];}
   try{TR=await trainers();trFout='';}catch(e){trFout=e.status===403?'De trainerslijst staat nog niet aan (Firestore-regels).':'Trainerslijst laden lukte niet: '+e.message;}
   try{localStorage.setItem('sgAdmin','1');}catch(e){}
   const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;badge();if(stil===true)msg('Vernieuwd');}
@@ -324,17 +325,42 @@ function trTeams(t){
    +'<input data-tan maxlength="40" placeholder="Bijv. MB 1" hidden style="width:110px"><button type="button" data-tok hidden>Toevoegen</button>':'')
   +'</div>';
 }
+// uitnodigingen voor trainers (december 2026): de beheerder maakt per trainer een link met het team erbij.
+// Wie zonder uitnodiging inlogt, is speler en komt niet in deze lijst (account.js).
+let UIT=[],uitNieuw=null;
+async function uitLijst(){const j=await authed(DB+'/uitnodigingen'+KEY+'&pageSize=300');
+ return (j.documents||[]).map(d=>{const f=d.fields||{};return {code:d.name.split('/').pop(),team:val(f.team),naam:val(f.naam),door:val(f.door),tijd:val(f.tijd)};}).sort((a,b)=>String(b.tijd).localeCompare(String(a.tijd)));}
+const uitCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',r=new Uint8Array(20);crypto.getRandomValues(r);return Array.from(r,x=>a[x%a.length]).join('');};
+const uitLink=c=>location.origin+location.pathname+'#uitnodiging='+c;
+const uitMaak=async(team,naam)=>{const code=uitCode();await authed(DB+'/uitnodigingen/'+code+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{team:str(String(team).slice(0,40)),teamid:str(teamId(team)),naam:str(String(naam||'').slice(0,60)),door:str('Beheerder'),tijd:{timestampValue:new Date().toISOString()}}})});return {code,team,naam,door:'Beheerder',tijd:new Date().toISOString()};};
+const uitWeg=code=>authed(DB+'/uitnodigingen/'+encodeURIComponent(code)+KEY,{method:'DELETE'});
+const uitTekst=u=>'Hoi'+(u.naam?' '+u.naam:'')+'! Je bent uitgenodigd als trainer'+(u.team?' van '+u.team:'')+' in de app van VV Woudenberg. Open deze link en log in met Google of e-mail:\n'+uitLink(u.code);
+function uitHtml(){
+ const ct=clubTeams();
+ let h='<div class="sgi"><h3 style="margin:0 0 4px">Trainer uitnodigen</h3><p class="sgsub" style="margin:0 0 8px">Maak een link voor een nieuwe trainer en stuur die via WhatsApp. Wie de link opent en inlogt, is meteen trainer van dat team (ook trainers kunnen dit zelf bij Mijn team > Spelers). Een link werkt 14 dagen en één keer. Wie zonder uitnodiging inlogt, is speler en komt niet in deze lijst.</p>'
+  +'<div class="sgr" style="flex-wrap:wrap"><input data-un maxlength="60" placeholder="Naam (bijv. Niels)" style="width:150px"><select data-ut><option value="">Kies het team</option>'+ct.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select><button type="button" class="sgo" data-um>Maak link</button></div>';
+ if(uitNieuw)h+='<div class="sgx"><b>Link voor '+esc(uitNieuw.naam||'de trainer')+(uitNieuw.team?' ('+esc(uitNieuw.team)+')':'')+'</b><p style="word-break:break-all"><small>'+esc(uitLink(uitNieuw.code))+'</small></p><div class="sgr"><button type="button" class="sgo" data-uw="'+esc(uitNieuw.code)+'">Delen via WhatsApp</button><button type="button" data-uk="'+esc(uitNieuw.code)+'">Kopieer link</button></div></div>';
+ if(UIT.length)h+='<details style="margin-top:8px"><summary>Openstaande uitnodigingen ('+UIT.length+')</summary>'+UIT.map(u=>'<div class="sgr" style="justify-content:space-between;border-top:1px solid var(--line,#ddd);padding-top:6px;margin-top:6px"><span>'+esc(u.naam||'(geen naam)')+' <small>'+esc(u.team||'geen team')+' · '+esc(when(u.tijd))+(u.door?' · door '+esc(u.door):'')+'</small></span><span class="sgr"><button type="button" data-uw="'+esc(u.code)+'">WhatsApp</button><button type="button" data-uk="'+esc(u.code)+'">Kopieer</button><button type="button" data-ux="'+esc(u.code)+'">Intrekken</button></span></div>').join('')+'</details>';
+ return h+'</div>';
+}
+function trKaart(t){
+ const u=t.code?UIT.find(x=>x.code===t.code):null;
+ const kop='<div class="trkop"><div class="trnm"><b>'+esc(t.naam||'(geen naam)')+'</b><small>'+esc(t.email)
+  +(t.id===ikUid?'':(t.bevestigd?'':' · <b class="trwarn">e-mailadres nog niet bevestigd</b>')+' · laatst ingelogd '+esc(when(t.tijd)))+'</small></div>'
+  +(t.id===ikUid?'':'<button type="button" class="trw" data-trw="'+esc(t.id)+'">Verwijderen</button>')+'</div>';
+ const uitn=u&&!t.officieel?'<div class="sgx" style="margin:6px 0"><b>Uitgenodigd'+(u.team?' voor '+esc(u.team):'')+'</b><div class="sgr"><button type="button" class="sgo" data-tg="'+esc(t.id)+'">Toegang geven'+(u.team?' ('+esc(u.team)+')':'')+'</button></div></div>':'';
+ const rol=t.id===ikUid?'<div class="trsw trvast"><span class="trbox" aria-hidden="true"></span><span>Beheerder <small>altijd toegang</small></span></div>'
+  :'<label class="trsw"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+'><span class="trbox" aria-hidden="true"></span><span>Officiële trainer <small>'+(t.officieel?'ziet Leerlijn en spelervolg':'nog geen toegang')+'</small></span></label>';
+ return '<div class="sgi sgtr">'+kop+uitn+rol+trTeams(t)+'</div>';
+}
 function trHtml(){
- return '<p class="sgsub">Iedereen die in de app heeft ingelogd. Vink aan wie officiële trainer is: alleen zij (en jij) zien de Leerlijn en kunnen spelervolgkaarten bewaren. Komt iemand er pas bij? Vraag hem eerst één keer in te loggen op Home (Mijn account).</p>'
-  +'<p class="sgsub">Kies ook welk team iemand traint. Trainers (en assistenten) van hetzelfde team zien bij <b>Mijn team</b> dezelfde spelers, opstelling, spelervolgkaarten en gedeelde trainingen. Wie een team krijgt, wordt vanzelf officiële trainer.</p>'
+ const uitg=TR.filter(t=>t.code&&!t.officieel&&t.id!==ikUid),vast=TR.filter(t=>t.officieel||t.id===ikUid),rest=TR.filter(t=>!t.officieel&&t.id!==ikUid&&!t.code);
+ return uitHtml()
+  +'<p class="sgsub">Vink aan wie officiële trainer is: alleen zij (en jij) zien de Leerlijn en kunnen spelervolgkaarten bewaren. Kies ook welk team iemand traint: trainers van hetzelfde team zien bij <b>Mijn team</b> dezelfde spelers, opstelling, spelervolgkaarten en gedeelde trainingen. Wie een team krijgt, wordt vanzelf officiële trainer.</p>'
   +(trFout?'<p class="err">'+esc(trFout)+'</p>':'')
-  +(TR.length?TR.map(t=>{const kop='<div class="trkop"><div class="trnm"><b>'+esc(t.naam||'(geen naam)')+'</b><small>'+esc(t.email)
-    +(t.id===ikUid?'':(t.bevestigd?'':' · <b class="trwarn">e-mailadres nog niet bevestigd</b>')+' · laatst ingelogd '+esc(when(t.tijd)))+'</small></div>'
-    +(t.id===ikUid?'':'<button type="button" class="trw" data-trw="'+esc(t.id)+'">Verwijderen</button>')+'</div>';
-   const rol=t.id===ikUid?'<div class="trsw trvast"><span class="trbox" aria-hidden="true"></span><span>Beheerder <small>altijd toegang</small></span></div>'
-    :'<label class="trsw"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+'><span class="trbox" aria-hidden="true"></span><span>Officiële trainer <small>'+(t.officieel?'ziet Leerlijn en spelervolg':'nog geen toegang')+'</small></span></label>';
-   return '<div class="sgi sgtr">'+kop+rol+trTeams(t)+'</div>';}).join('')
-   :(trFout?'':'<p class="sgsub">Nog niemand heeft ingelogd.</p>'));
+  +(uitg.length?'<h3>Uitnodiging niet afgerond ('+uitg.length+')</h3>'+uitg.map(trKaart).join(''):'')
+  +(vast.length?'<h3>Trainers ('+vast.length+')</h3>'+vast.map(trKaart).join(''):(trFout?'':'<p class="sgsub">Nog geen trainers.</p>'))
+  +(rest.length?'<details><summary>Zonder uitnodiging ('+rest.length+'): spelers of oude aanmeldingen</summary><p class="sgsub">Ingelogd voordat er uitnodigingen waren. Meestal spelers: die horen hier niet en kun je verwijderen. Een trainer geef je hier toch toegang met het vinkje.</p>'+rest.map(trKaart).join('')+'</details>':'');
 }
 function draw(){
  const n=s=>items.filter(i=>inTab(i,s)).length;
@@ -379,6 +405,18 @@ function draw(){
   if(sel)sel.onchange=()=>{if(sel.value==='__ander'){inp.hidden=false;ok.hidden=false;inp.focus();return;}if(sel.value)voeg(sel.value);};
   if(ok)ok.onclick=()=>voeg(inp.value);if(inp)inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();voeg(inp.value);}};
   w.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{const n=b.dataset.tx;zetTeams(t,(t.teams||[]).filter(y=>y!==n),n);});});
+ // uitnodigingen
+ const um=d.querySelector('[data-um]');if(um)um.onclick=async()=>{const tm=d.querySelector('[data-ut]').value,nm=d.querySelector('[data-un]').value.trim();if(!tm){d.querySelector('[data-ut]').focus();msg('Kies eerst het team');return;}
+  um.disabled=true;try{uitNieuw=await uitMaak(tm,nm);UIT.unshift(uitNieuw);const sc=d.scrollTop;draw();d.scrollTop=sc;msg('Link gemaakt: stuur hem naar '+(nm||'de trainer'));}catch(e){um.disabled=false;msg(e.status===403?'Uitnodigingen staan nog niet aan (Firestore-regels).':'Maken lukte niet');}};
+ d.querySelectorAll('[data-uw]').forEach(b=>b.onclick=()=>{const u=UIT.find(x=>x.code===b.dataset.uw);if(u)try{window.open('https://wa.me/?text='+encodeURIComponent(uitTekst(u)),'_blank','noopener');}catch(e){}});
+ d.querySelectorAll('[data-uk]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(uitLink(b.dataset.uk));msg('Link gekopieerd');}catch(e){msg('Kopiëren lukte niet');}});
+ d.querySelectorAll('[data-ux]').forEach(b=>b.onclick=async()=>{const c=b.dataset.ux;if(b.dataset.z!=='1'){b.dataset.z='1';b.textContent='Zeker weten?';return;}
+  try{await uitWeg(c);UIT=UIT.filter(x=>x.code!==c);if(uitNieuw&&uitNieuw.code===c)uitNieuw=null;const sc=d.scrollTop;draw();d.scrollTop=sc;msg('Uitnodiging ingetrokken');}catch(e){msg('Intrekken lukte niet');}});
+ d.querySelectorAll('[data-tg]').forEach(b=>b.onclick=async()=>{const t=TR.find(x=>x.id===b.dataset.tg);if(!t)return;const u=UIT.find(x=>x.code===t.code);b.disabled=true;
+  const tm=u&&u.team&&!(t.teams||[]).some(y=>teamId(y)===teamId(u.team))?(t.teams||[]).concat(u.team):(t.teams||[]);
+  if(tm.length)await zetTeams(t,tm);else{try{await setRol(t,true);t.officieel=true;msg((t.naam||t.email)+' is nu officiële trainer');}catch(e){msg('Opslaan lukte niet');}}
+  if(t.officieel&&u){try{await uitWeg(u.code);UIT=UIT.filter(x=>x!==u);}catch(e){}}
+  const sc=d.scrollTop;draw();d.scrollTop=sc;});
  d.querySelectorAll('[data-trw]').forEach(b=>b.onclick=async()=>{if(!(await sure(b)))return;const t=TR.find(x=>x.id===b.dataset.trw);if(!t)return;
   try{await trainerWeg(t);TR=TR.filter(x=>x!==t);msg('Uit de lijst gehaald');draw();}catch(e){msg('Verwijderen lukte niet');}});
  d.querySelectorAll('[data-sa]').forEach(b=>b.onclick=async()=>{const id=b.closest('[data-sp]').dataset.sp,a=b.dataset.sa,x=SPL.find(y=>y.id===id);if(!x)return;

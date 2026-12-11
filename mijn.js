@@ -434,6 +434,15 @@ function splHtml(t){
  h+='<h3>Aanmeldingen'+(N.length?' ('+N.length+')':'')+'</h3>'+(N.length?'<ul class="mj-tg-l mj-spl">'+N.map(a=>rij(a,'<span class="mj-spk"><button type="button" class="mj-klein mj-ok" data-spok="'+esc(a.id)+'">Akkoord</button><button type="button" class="mj-klein" data-spnee="'+esc(a.id)+'">Weigeren</button></span>')).join('')+'</ul>':'<p class="mj-geen">Geen nieuwe aanmeldingen.</p>');
  h+='<h3>Spelers met toegang'+(OK.length?' ('+OK.length+')':'')+'</h3>'+(OK.length?'<ul class="mj-tg-l mj-spl">'+OK.map(a=>rij(a,'<button type="button" class="mj-klein" data-spweg="'+esc(a.id)+'">'+(splZeker===a.id?'Zeker weten?':'Toegang intrekken')+'</button>')).join('')+'</ul>':'<p class="mj-geen">Nog niemand.</p>');
  if(NEE.length)h+='<details class="mj-tg-oud"><summary>Geweigerd ('+NEE.length+')</summary><ul class="mj-tg-l mj-spl">'+NEE.map(a=>rij(a,'<span class="mj-spk"><button type="button" class="mj-klein" data-spok="'+esc(a.id)+'">Toch akkoord</button><button type="button" class="mj-klein" data-spweg="'+esc(a.id)+'">'+(splZeker===a.id?'Zeker weten?':'Verwijderen')+'</button></span>')).join('')+'</ul></details>';
+ // andere trainers van dit team uitnodigen
+ const U=S.uitnodigingen?S.uitnodigingen(t.team):null;
+ if(S.laadUit&&!U&&!splGehaald['u'+t.team]){splGehaald['u'+t.team]=1;S.laadUit(t.team);}
+ const tr=(TM()&&TM().info(t.gid).trainers||[]).filter(Boolean);
+ h+='<h3>Trainers van '+esc(t.team)+'</h3>'+(tr.length?'<p class="note" style="margin-top:0">'+esc(tr.join(', '))+'</p>':'')
+  +'<p class="note" style="margin-top:0">Nodig een (assistent-)trainer uit. Wie de link opent en inlogt, is meteen trainer van '+esc(t.team)+' en ziet dezelfde spelers, kaarten en trainingen. Een link werkt 14 dagen en één keer.</p>'
+  +'<form class="mj-add" id="mjUit" novalidate><input name="n" maxlength="60" placeholder="Naam van de trainer" aria-label="Naam van de trainer" autocomplete="off"><button type="submit">Uitnodigen via WhatsApp</button></form>';
+ if(U&&U.fout)h+='<p class="note" style="color:#c0392b">'+(U.fout==='regels'?'Uitnodigen staat nog niet aan.':'Laden lukte niet (geen internet?).')+'</p>';
+ if(U&&U.l.length)h+='<ul class="mj-tg-l mj-spl" style="margin-top:6px">'+U.l.map(u=>'<li><span><b>'+esc(u.naam||'(geen naam)')+'</b><small>uitgenodigd '+esc(dt(u.tijd))+(u.door?' door '+esc(u.door):'')+' · nog niet gebruikt</small></span><span class="mj-spk"><button type="button" class="mj-klein" data-uitw="'+esc(u.code)+'">Opnieuw delen</button><button type="button" class="mj-klein" data-uitx="'+esc(u.code)+'">'+(splZeker==='u'+u.code?'Zeker weten?':'Intrekken')+'</button></span></li>').join('')+'</ul>';
  h+='<h3>Delen met je spelers</h3><form class="mj-form" id="mjSpDeel" novalidate><label>Bericht voor je spelers<textarea name="b" rows="3" maxlength="1000" placeholder="Bijv. zaterdag 15:45 verzamelen bij de zaal, witte shirts mee.">'+esc(i.bericht||'')+'</textarea></label>'
   +'<label class="mj-chk"><input type="checkbox" name="o"'+(i.opst?' checked':'')+'> Opstelling per set tonen (wordt vanzelf bijgewerkt als je hem aanpast)</label>'
   +'<div class="mj-act" style="margin:0"><button type="submit">Delen</button></div></form>'
@@ -491,9 +500,11 @@ function trnHtml(naam){
 }
 const spTeam=()=>{try{return localStorage.getItem(SPK)||'';}catch(e){return '';}};
 const spClub=()=>{const H=window.HM;return H&&H.teams?H.teams().filter(t=>!(H.extraTeam&&H.extraTeam(t))):[];};
+// trainers krijgen toegang via een uitnodigingslink van de beheerder (account.js). Wie alleen inlogt, is speler.
 function spTrainer(){
- let ingelogd=false;try{ingelogd=!!(window.vvwAcc&&vvwAcc.aan());}catch(e){}
- return '<p class="note mj-sptr">Ben je trainer? '+(ingelogd?'Je bent ingelogd, maar nog niet aangewezen als trainer. De beheerder kan je toegang geven; dan zie je hier ook je spelers, spelervolgkaarten en de Leerlijn.':'Log in op Home bij <b>Mijn account</b> en vraag de beheerder om je als trainer aan te wijzen. Dan zie je hier ook je spelers, spelervolgkaarten en de Leerlijn.')+'</p>';
+ const A=window.vvwAcc;let ingelogd=false,uit=false;try{ingelogd=!!(A&&A.aan());uit=!!(A&&A.uitnodiging&&A.uitnodiging());}catch(e){}
+ if(uit)return '<p class="note mj-sptr">'+(ingelogd?'&#9203; Je uitnodiging als trainer is ontvangen. Zodra de beheerder je toegang geeft, zie je hier ook je spelers, spelervolgkaarten en de Leerlijn.':'Je bent uitgenodigd als trainer. Log in op Home bij <b>Mijn account</b> om de uitnodiging aan te nemen.')+'</p>';
+ return '<p class="note mj-sptr">Ben je trainer? Vraag de beheerder om een uitnodigingslink. Daarmee krijg je hier ook je spelers, spelervolgkaarten en de Leerlijn.</p>';
 }
 function spKiesHtml(naam){
  const C=spClub();
@@ -629,6 +640,10 @@ function koppel(v){
  on('[data-spok]',b=>splDo(()=>SV().beslis(b.dataset.spok,'ok'),'Akkoord: de speler ziet nu wat je deelt'));
  on('[data-spnee]',b=>splDo(()=>SV().beslis(b.dataset.spnee,'nee'),'Aanmelding geweigerd'));
  on('[data-spweg]',b=>{const id=b.dataset.spweg;if(splZeker!==id){splZeker=id;teken();return;}splZeker=null;splDo(()=>SV().weg(id),'Toegang ingetrokken');});
+ const ui=$('mjUit');if(ui&&t)ui.onsubmit=async e=>{e.preventDefault();const n=ui.n.value.trim();if(!n){ui.n.focus();return;}
+  try{const u=await SV().nodigUit(t.team,n);vvwWhatsApp(SV().uitTekst(t.team,u));melding('Uitnodiging voor '+n+' gemaakt');}catch(x){melding(x&&x.status===403?'Uitnodigen mag niet (alleen trainers van dit team)':'Uitnodigen lukte niet, probeer het opnieuw');}teken();};
+ on('[data-uitw]',b=>{const L=SV().uitnodigingen(t.team),u=L&&L.l.find(x=>x.code===b.dataset.uitw);if(u)vvwWhatsApp(SV().uitTekst(t.team,u));});
+ on('[data-uitx]',b=>{const c=b.dataset.uitx;if(splZeker!=='u'+c){splZeker='u'+c;teken();return;}splZeker=null;splDo(()=>SV().trekIn(t.team,c),'Uitnodiging ingetrokken');});
  const spd=$('mjSpDeel');if(spd&&t)spd.onsubmit=e=>{e.preventDefault();splDo(()=>SV().deel(t.team,{bericht:spd.b.value.trim(),opst:spd.o.checked?opstVoorSpelers(t):null}),'Gedeeld met de spelers van '+t.team);};
  on('[data-wp]',b=>{const w=spKomend({team:spTeam()})[+b.dataset.wp];if(w&&window.VVW_WED)VVW_WED.open(w);});
  on('[data-tk]',b=>{keuze=+b.dataset.tk;try{localStorage.setItem(KK,String(keuze));}catch(e){}form=null;teken();});

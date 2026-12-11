@@ -1,7 +1,8 @@
 {
-  "versie": "1.20.0",
+  "versie": "1.21.0",
   "datum": "2026-12",
   "nieuw": [
+    "Trainers alleen nog via een uitnodiging: wie zonder uitnodiging inlogt is speler en komt niet meer in de trainerslijst. Een trainer nodigt bij Mijn team > Spelers zelf een (assistent-)trainer uit voor zijn team; wie de link opent en inlogt, is meteen trainer van dat team. De beheerder kan in Beheer > Trainers ook uitnodigen; oude aanmeldingen zonder uitnodiging staan daar apart.",
     "Spelers melden zich aan bij hun team: een ingelogde speler meldt zich bij Mijn team aan, de trainers van dat team (of de beheerder) geven akkoord bij Mijn team > Spelers. Met akkoord ziet de speler het bericht en, als de trainer dat aanvinkt, de opstelling per set. Spelervolgkaarten, leerdoelen, scouting en trainingen blijven alleen voor trainers.",
     "Beheer > Trainers is netter: per trainer staat de naam met e-mail bovenaan en Verwijderen als rode knop rechts. Officiële trainer is één duidelijke vinkregel (met wat iemand dan ziet), en de regel Traint met de teams staat er strak onder.",
     "Mijn team voor spelers: ben je geen trainer, dan kies je bij Mijn team je eigen team. Je ziet de volgende wedstrijd, de stand en vorm, het programma en de uitslagen met puntenverloop, en alles over de tegenstander. Zonder inloggen; je team staat alleen op je telefoon en er wordt niets over jou bewaard.",
