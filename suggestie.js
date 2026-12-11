@@ -40,6 +40,12 @@ css.textContent='.sug{font-size:12.5px;padding:5px 9px;background:none}.sugg{mar
 +'.sgd .sgtabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.sgd .sgtabs button{font-size:13px;padding:6px 10px}'
 +'.sgd .sgi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}'
 +'.sgd .sgteams{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.sgd .sgchip{display:inline-flex;align-items:center;gap:4px;background:rgba(255,209,0,.18);border:1px solid #ffd100;border-radius:999px;padding:2px 4px 2px 10px;font-weight:600;font-size:.9em}.sgd .sgchip button{border:0;background:none;padding:0 6px;cursor:pointer;font-size:1.1em;line-height:1;color:inherit}.sgd .sgteams select{width:auto}'
++'.sgd .sgtr .trkop{display:flex;align-items:flex-start;gap:10px}.sgd .trnm{flex:1;min-width:0}.sgd .trnm>b{display:block;font-size:15px}.sgd .trnm small{display:block;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}.sgd .trnm .trwarn{color:#f59e0b;font-weight:650}'
++'.sgd .sgtr .trw{flex:0 0 auto;font-size:13px;padding:5px 10px;background:transparent;color:#f87171;border:1px solid rgba(248,113,113,.55);border-radius:8px;box-shadow:none}.sgd .sgtr .trw:hover{background:rgba(248,113,113,.12)}'
++'.sgd label.trsw,.sgd .trsw{position:relative;display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:650;cursor:pointer}.sgd .trsw small{display:block;color:var(--mut);font-weight:400;font-size:12px}.sgd .trvast{cursor:default}'
++'.sgd .trsw input{position:absolute;opacity:0;width:1px;height:1px;margin:0;padding:0}.sgd .trbox{flex:0 0 auto;width:20px;height:20px;border:2px solid var(--mut);border-radius:5px;display:grid;place-items:center}'
++'.sgd .trsw input:checked+.trbox,.sgd .trvast .trbox{background:var(--acc);border-color:var(--acc)}.sgd .trsw input:checked+.trbox::after,.sgd .trvast .trbox::after{content:"";width:5px;height:10px;border:solid #1d1d1b;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}'
++'.sgd .trsw input:focus-visible+.trbox{outline:2px solid var(--acc);outline-offset:2px}.sgd .trsw:has(input:checked){border-color:rgba(255,209,0,.5)}.sgd .sgtr .sgteams{margin-top:10px}.sgd .sgtr .sgteams>small{color:var(--mut);font-weight:650}.sgd .sgtr .sgteams select{font-size:13px;padding:5px 28px 5px 10px;min-height:0;height:auto;border-radius:8px}.sgd .sgtr .sgchip{padding:3px 4px 3px 10px}.sgd .sgtr .sgchip button{border:0!important;background:none!important;box-shadow:none!important;min-height:0;min-width:0;padding:0 6px;outline-offset:1px}'
 +'.sgd .sgi h3{font:700 14.5px var(--disp);margin:0 0 2px}'
 +'.sgd .sgi .m{color:var(--mut);font-size:12.5px;margin:0 0 6px}'
 +'.sgd .sgi p.t{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}'
@@ -303,9 +309,12 @@ function trHtml(){
  return '<p class="sgsub">Iedereen die in de app heeft ingelogd. Vink aan wie officiële trainer is: alleen zij (en jij) zien de Leerlijn en kunnen spelervolgkaarten bewaren. Komt iemand er pas bij? Vraag hem eerst één keer in te loggen op Home (Mijn account).</p>'
   +'<p class="sgsub">Kies ook welk team iemand traint. Trainers (en assistenten) van hetzelfde team zien bij <b>Mijn team</b> dezelfde spelers, opstelling, spelervolgkaarten en gedeelde trainingen. Wie een team krijgt, wordt vanzelf officiële trainer.</p>'
   +(trFout?'<p class="err">'+esc(trFout)+'</p>':'')
-  +(TR.length?TR.map(t=>t.id===ikUid?'<div class="sgi sgtr"><p style="margin:0"><b>'+esc(t.naam||'(geen naam)')+'</b> <small>'+esc(t.email)+'</small></p><div class="sgr"><span class="pill verwerkt">Beheerder (altijd toegang)</span></div>'+trTeams(t)+'</div>':'<div class="sgi sgtr"><label style="display:flex;gap:10px;align-items:center;margin:0;font-weight:600"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+' style="width:20px;height:20px">'
-   +'<span>'+esc(t.naam||'(geen naam)')+'<br><small style="font-weight:400">'+esc(t.email)+(t.bevestigd?'':' · <b style="color:#b45309">e-mailadres nog niet bevestigd</b>')+' · laatst ingelogd '+esc(when(t.tijd))+'</small></span></label>'
-   +'<div class="sgr"><span class="pill '+(t.officieel?'verwerkt':'nieuw')+'">'+(t.officieel?'Officiële trainer':'Geen toegang')+'</span><button type="button" data-trw="'+esc(t.id)+'">Verwijderen</button></div>'+trTeams(t)+'</div>').join('')
+  +(TR.length?TR.map(t=>{const kop='<div class="trkop"><div class="trnm"><b>'+esc(t.naam||'(geen naam)')+'</b><small>'+esc(t.email)
+    +(t.id===ikUid?'':(t.bevestigd?'':' · <b class="trwarn">e-mailadres nog niet bevestigd</b>')+' · laatst ingelogd '+esc(when(t.tijd)))+'</small></div>'
+    +(t.id===ikUid?'':'<button type="button" class="trw" data-trw="'+esc(t.id)+'">Verwijderen</button>')+'</div>';
+   const rol=t.id===ikUid?'<div class="trsw trvast"><span class="trbox" aria-hidden="true"></span><span>Beheerder <small>altijd toegang</small></span></div>'
+    :'<label class="trsw"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+'><span class="trbox" aria-hidden="true"></span><span>Officiële trainer <small>'+(t.officieel?'ziet Leerlijn en spelervolg':'nog geen toegang')+'</small></span></label>';
+   return '<div class="sgi sgtr">'+kop+rol+trTeams(t)+'</div>';}).join('')
    :(trFout?'':'<p class="sgsub">Nog niemand heeft ingelogd.</p>'));
 }
 function draw(){
