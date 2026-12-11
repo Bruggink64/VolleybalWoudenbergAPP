@@ -1,0 +1,63 @@
+/* diepte.css – meer diepte in de uitstraling (versie 1.18, december 2026). Laatste stijlbestand, na rust.css.
+   Keuze Yannick: combinatie van "Kijkhoek" en "Tastbaar" (niet de oefening-animaties):
+   - velden bij Systeem en Opstelling liggen schuin op tafel met een dikke voorkant; spelers op de opstelling staan rechtop
+   - rotatie- en verdedigingstegels staan schuin in een rij, de gekozen tegel komt rechtop omhoog
+   - kaarten, knoppen en tegels als blokjes met een harde rand die indrukken bij tikken; kaarten kantelen licht op de pc
+   - koppen als 3D-letters (harde lagen), de begroeting op Home ook
+   Regels: geen gloed/blur/lichtvlek, geen backdrop-filter, geen JS; alleen CSS. Minder beweging = geen kantel/indruk-beweging. */
+
+:root{--dp-rand:#2c313b;--dp-rand2:#020203;--dp-geel-rand:#a88a00;--dp-geel-rand2:#6e5a00;--dp-veld:#2a303a;--dp-k1:#6b707a;--dp-k2:#4a4f58;--dp-k3:#33373e;--dp-k4:#000}
+:root[data-theme="light"]{--dp-rand:#c3c8d0;--dp-rand2:#9aa1ac;--dp-geel-rand:#b89700;--dp-geel-rand2:#8a7100;--dp-veld:#9aa3b2;--dp-k1:#ffd100;--dp-k2:#e0b800;--dp-k3:#c9a400;--dp-k4:transparent}
+
+/* ---------- kaarten: blokje met dikke rand ---------- */
+:is(.card,.hm-card,.dr,.mj-stats>div,.nl-spot){box-shadow:0 6px 0 var(--dp-rand),0 7px 0 var(--dp-rand2),0 18px 22px -12px rgba(0,0,0,.6)!important;transform-origin:50% 100%}
+:root[data-theme="dark"] :is(.card,.hm-card,.dr,.mj-stats>div,.nl-spot),:root:not([data-theme]) :is(.card,.hm-card,.dr,.mj-stats>div,.nl-spot){border-color:rgba(255,255,255,.09)!important}
+:is(#s_stap .stbk,.nl-k2,.stp2,.hm-sn){box-shadow:0 4px 0 var(--dp-rand),0 5px 0 var(--dp-rand2)!important}
+
+/* ---------- gele knoppen en gekozen keuzes: geel blokje met donkergele zijkant ---------- */
+:is(.go,.go2,.stp1,.nl-k1,.owsw,button.on:not(#rotPlay,#dPlayBtn),[aria-current="page"],#rotBtns button.on,#dBtns button.on){box-shadow:0 5px 0 var(--dp-geel-rand),0 6px 0 var(--dp-rand2)!important}
+header .tabs button.on,header .tabs [aria-current="page"]{box-shadow:0 3px 0 var(--dp-geel-rand)!important}
+/* onderbalk op de telefoon: dik blok */
+@media (max-width:700px),(max-height:520px) and (pointer:coarse){
+ header .tabs{box-shadow:0 6px 0 var(--dp-rand),0 7px 0 var(--dp-rand2),0 20px 30px -14px rgba(0,0,0,.7)!important}
+}
+
+/* ---------- koppen als 3D-letters ---------- */
+:is(header h1,.wrap2>h2,#s_stap .stbt,.dr .dh h3,.bh h2,.hm-h,#v_home h2:not(.nl-groet),#v_mijn h2,#rotTitle,#dTitle){text-shadow:0 1px 0 var(--dp-k1),0 2px 0 var(--dp-k2),0 3px 0 var(--dp-k3),0 4px 0 var(--dp-k4)!important}
+:root[data-theme="light"] :is(header h1,.wrap2>h2,#s_stap .stbt,.dr .dh h3,.bh h2,.hm-h,#v_home h2:not(.nl-groet),#v_mijn h2,#rotTitle,#dTitle){text-shadow:0 2px 0 var(--dp-k1),0 3px 0 var(--dp-k3)!important}
+.nl-held2 .nl-groet,.nl-groet{text-shadow:0 1px 0 var(--dp-geel-rand),0 2px 0 var(--dp-geel-rand),0 3px 0 var(--dp-geel-rand2),0 4px 0 var(--dp-geel-rand2),0 5px 0 var(--dp-geel-rand2),0 6px 0 #000!important}
+.nl-groet>span:not(.bw-w),.nl-groet>span:not(.bw-w) .bw-w{text-shadow:0 1px 0 #9aa0aa,0 2px 0 #6b707a,0 3px 0 #3d4148,0 4px 0 #2b2f36,0 5px 0 #1b1e23,0 6px 0 #000!important}
+
+/* ---------- velden in schuine kijkhoek, met dikke voorkant ---------- */
+#rotSvg,#dSvg{perspective:1300px}
+:is(#rotSvg,#dSvg)>svg{transform:rotateX(24deg);transform-origin:50% 100%;border-radius:14px;
+ box-shadow:0 12px 0 var(--dp-veld),0 13px 0 var(--dp-rand2),0 34px 30px -18px rgba(0,0,0,.7)!important}
+.mj .mj-veld{transform:perspective(1300px) rotateX(20deg);transform-origin:50% 100%;
+ box-shadow:0 12px 0 #222730,0 13px 0 #000,0 34px 30px -18px rgba(0,0,0,.8)!important}
+/* spelers op het opstellingsveld staan rechtop */
+.mj .mj-veld,.mj .mj-veld .mj-court,.mj .mj-veld .mj-rij{transform-style:preserve-3d}
+.mj .mj-veld .mj-court .mj-plek{transform:rotateX(-20deg);transform-origin:50% 90%}
+.mj .mj-shirt{box-shadow:0 4px 0 rgba(0,0,0,.55)!important}
+
+/* ---------- tegels: schuin in een rij, gekozen tegel rechtop ---------- */
+#rotBtns,#dBtns{perspective:700px}
+:is(#rotBtns,#dBtns) button{transform:rotateX(14deg);transform-origin:50% 100%;box-shadow:0 5px 0 var(--dp-rand),0 6px 0 var(--dp-rand2)!important}
+:is(#rotBtns,#dBtns) button.on{transform:rotateX(0) translateY(-4px);box-shadow:0 6px 0 var(--dp-geel-rand),0 7px 0 var(--dp-rand2)!important}
+
+/* ---------- Home: wedstrijdkaart leunt naar achter ---------- */
+.nl-top .nl-spot{transform:perspective(1000px) rotateX(9deg);transform-origin:50% 100%}
+
+/* ---------- beweging: kantelen en indrukken ---------- */
+@media (prefers-reduced-motion:no-preference){
+ :is(.go,.go2,.stp1,.nl-k1,.nl-k2,.owsw,#s_stap .stbk,#rotBtns button,#dBtns button){transition:transform .08s ease,box-shadow .08s ease!important}
+ :is(.card,.hm-card,.dr){transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease!important}
+ :is(.go,.go2,.stp1,.nl-k1,.owsw):active,:is(#rotBtns,#dBtns) button.on:active{transform:translateY(3px)!important;box-shadow:0 1px 0 var(--dp-geel-rand)!important}
+ :is(.nl-k2,#s_stap .stbk):active,:is(#rotBtns,#dBtns) button:not(.on):active{transform:translateY(3px)!important;box-shadow:0 1px 0 var(--dp-rand)!important}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ :is(.card,.hm-card,.dr):hover{transform:perspective(900px) rotateX(4deg) translateY(-4px)!important;box-shadow:0 9px 0 var(--dp-rand),0 10px 0 var(--dp-rand2),0 26px 30px -16px rgba(0,0,0,.7)!important}
+ :is(#rotBtns,#dBtns) button:not(.on):hover{transform:rotateX(0) translateY(-2px)}
+}
+/* kaarten met een open menu ⋯ niet kantelen (anders valt het menu achter de volgende kaart) */
+.dr:has(.owmenu[open]){transform:none!important}
+@media print{:is(#rotSvg,#dSvg)>svg,.mj .mj-veld,.mj .mj-plek,.nl-spot,:is(#rotBtns,#dBtns) button{transform:none!important}}
