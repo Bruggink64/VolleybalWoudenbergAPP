@@ -82,6 +82,8 @@ function css(){
  +'.mj .mj-bars i{display:block;height:10px;border-radius:5px;background:var(--chip);overflow:hidden}.mj .mj-bars em{display:block;height:100%;background:var(--acc)}.mj .mj-bars b{text-align:right;font-size:12.5px}'
  +'.mj .mj-tr .mj-wa{color:#15803d;font-weight:700}'
  +'.mj .mj-tg-kop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:10px 0 4px}.mj .mj-tg-kop h3{margin:2px 0 0;font:800 19px var(--disp)}.mj .mj-tg-kop small{color:var(--mut);font-size:13px}'
+ +'.mj .mj-spa{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--chip);border-left:3px solid var(--acc)}.mj .mj-spa>b{display:block;font-size:13px;color:var(--mut);margin-bottom:2px}.mj .mj-spa p{margin:4px 0}.mj .mj-spb small{color:var(--mut);font-size:12.5px}'
+ +'.mj .mj-spl li{align-items:center}.mj .mj-spk{display:flex;gap:6px;flex-wrap:wrap}.mj .mj-ok{background:var(--acc);color:#111;border-color:var(--acc)}.mj .mj-nieuw{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#111;font-size:11px;line-height:18px;text-align:center}.mj .mj-chk{display:flex;gap:8px;align-items:center;font-weight:500}.mj .mj-chk input{width:auto}'
  +'.mj .mj-tg-vorm{display:flex;align-items:center;gap:4px;margin:0 0 6px}.mj .mj-tg-vorm small{color:var(--mut);font-size:12px;margin-left:6px}.mj .mj-tg-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}'
  +'.mj .mj-tg-l li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--card)}.mj .mj-tg-l li>span{min-width:0;flex:1}.mj .mj-tg-l small{display:block;color:var(--mut);font-size:12.5px}'
  +'.mj .mj-tg-c{flex:none;font-style:normal;font:800 14px var(--disp);border-radius:7px;padding:3px 8px;min-width:40px;text-align:center}.mj .mj-tg-c.w{background:#bbf7d0;color:#14532d}.mj .mj-tg-c.v{background:#fecaca;color:#7f1d1d}.mj .mj-tg-c.g{background:var(--chip)}'
@@ -141,7 +143,7 @@ function spelerHtml(p,i,t){
 // ---------- tabbladen binnen Mijn team ----------
 const TABS=[['over','Overzicht'],['teg','Tegenstander'],['doel','Leerdoelen'],['opst','Opstelling']];
 // gedeeld team (gekoppeld door de beheerder, team.js): ook een tabblad met de trainingen die met het team gedeeld zijn
-const TABS_G=TABS.concat([['trg','Trainingen']]);
+const TABS_G=TABS.concat([['trg','Trainingen'],['spl','Spelers']]);
 const TM=()=>window.vvwTeam||null;
 // regel onder de teamnaam bij een gedeeld team: met wie, en wie het laatst iets wijzigde
 function gedeeldHtml(t){
@@ -333,7 +335,7 @@ function posVan(r){try{if(typeof rotPos==='function'){const p=rotPos(r);if(Objec
 // bij de start van een set staat MID2 op het opstellingsbriefje; de libero valt daarna in op die plek achterin
 function startPos(r){const p=Object.assign({},posVan(r));if('LIB' in p&&!('MID2' in p)){p.MID2=p.LIB;delete p.LIB;}return p;}
 const RKLEUR={SV:'#38bdf8',DIA:'#fb7185',PL1:'#ffd100',PL2:'#fbbf24',MID1:'#c084fc',MID2:'#a78bfa',LIB:'#34d399'};
-function veldHtml(o,r,namen){
+function veldHtml(o,r,namen,ro){
  const p=startPos(r),opPos={};Object.keys(p).forEach(k=>opPos[p[k]]=k);
  const dubbel={};ROLLEN.forEach(([k])=>{if(o[k])dubbel[o[k]]=(dubbel[o[k]]||0)+1;});
  const RN=Object.fromEntries(ROLLEN);
@@ -341,13 +343,13 @@ function veldHtml(o,r,namen){
  const speler=(k,pos,extra)=>{const nm=o[k]||'',srv=pos===1;
   return '<label class="mj-plek'+(nm?' vol':'')+'" style="--rk:'+(RKLEUR[k]||'#94a3b8')+'">'+(pos?'<span class="mj-zn" aria-hidden="true">'+pos+'</span>':'')
   +'<span class="mj-shirt">'+k.replace(/\d$/,'<sub>$&</sub>')+(srv?'<i class="mj-bal" title="Serveert"></i>':'')+'</span>'
-  +'<b class="mj-nm2">'+(nm?esc(nm):'+ Kies')+'</b>'
+  +'<b class="mj-nm2">'+(nm?esc(nm):ro?'&ndash;':'+ Kies')+'</b>'
   +'<span class="mj-rl">'+(srv?'Serveert':esc(RN[k]||''))+(nm&&dubbel[nm]>1?' <em class="mj-dub">2x</em>':'')+'</span>'
   +(extra||'')
-  +'<select data-rol="'+k+'" aria-label="'+esc((pos?'Positie '+pos+', ':'')+(RN[k]||k))+'"><option value="">&mdash; leeg &mdash;</option>'
-  +namen.concat(nm&&!namen.includes(nm)?[nm]:[]).map(x=>'<option'+(nm===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>';};
+  +(ro?'</label>':'<select data-rol="'+k+'" aria-label="'+esc((pos?'Positie '+pos+', ':'')+(RN[k]||k))+'"><option value="">&mdash; leeg &mdash;</option>'
+  +namen.concat(nm&&!namen.includes(nm)?[nm]:[]).map(x=>'<option'+(nm===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>');};
  const libTag=k=>k==='MID2'&&('MID2' in p)&&o.LIB?'<span class="mj-lv">&#8644; '+esc(o.LIB)+' (LIB)</span>':'';
- let h='<div class="mj-rotkies"><button type="button" data-oprot="-1" aria-label="Vorige rotatie">&#8249;</button><span><small>Begint in</small><b>Rotatie '+r+'</b><small>SV op '+SVPOS[r-1]+'</small></span><button type="button" data-oprot="1" aria-label="Volgende rotatie">&#8250;</button></div>';
+ let h='<div class="mj-rotkies">'+(ro?'':'<button type="button" data-oprot="-1" aria-label="Vorige rotatie">&#8249;</button>')+'<span><small>Begint in</small><b>Rotatie '+r+'</b><small>SV op '+SVPOS[r-1]+'</small></span>'+(ro?'':'<button type="button" data-oprot="1" aria-label="Volgende rotatie">&#8250;</button>')+'</div>';
  h+='<div class="mj-veld"><div class="mj-net" aria-hidden="true"><i></i><span></span><i></i></div><div class="mj-court">'
   +'<div class="mj-rij">'+[4,3,2].map(n=>speler(opPos[n],n,libTag(opPos[n]))).join('')+'</div>'
   +'<div class="mj-3m" aria-hidden="true"><span>3 m</span></div>'
@@ -412,13 +414,81 @@ function formHtml(){
   +'<label>Niveau van de Leerlijn<select name="n">'+(N.length?'<option value="">Kies het niveau</option>'+N.map(n=>'<option value="'+esc(n.id)+'"'+(t&&t.niv===n.id?' selected':'')+'>'+esc(n.naam)+'</option>').join(''):'<option value="">(Leerlijn wordt geladen)</option>')+'</select></label>'
   +'<div class="mj-act" style="margin:0"><button type="submit">'+(t?'Bewaren':'Koppelen')+'</button>'+(teamsL().length||form.wijzig!=null?'<button type="button" class="mj-2" data-a="annuleer">Annuleren</button>':'')+'</div></form>';
 }
+// ---------- trainer: spelers van het team (december 2026, spelers.js) ----------
+// Aanmeldingen van spelers goedkeuren of weigeren, toegang intrekken, en kiezen wat de spelers zien: een bericht en
+// eventueel de opstelling per set. Spelers zien nooit spelervolgkaarten, leerdoelen, scouting of trainingen.
+let splGehaald={},splZeker=null,opSpT=null;
+// deelt de trainer de opstelling met de spelers, dan na een wijziging (na 2 s rust) vanzelf bijwerken
+function opSpelers(x){const S=SV();if(!x||!x.gid||!S)return;const i=S.info(x.team);if(!i||!i.opst)return;clearTimeout(opSpT);opSpT=setTimeout(()=>{S.deel(x.team,{bericht:i.bericht||'',opst:opstVoorSpelers(x)}).catch(()=>{});},2000);}
+const opstVoorSpelers=t=>({opst:t.opst||{},opst2:t.opst2||{},opst3:t.opst3||{},opst4:t.opst4||{},opstR:t.opstR||{}});
+function splHtml(t){
+ const S=SV();if(!S)return '<p class="mj-geen">Even laden&hellip;</p>';
+ const L=S.lijst(t.team),i=S.info(t.team)||{};
+ if(L&&Date.now()-L.t>60e3&&!splGehaald['v'+t.team]){splGehaald['v'+t.team]=1;S.laadLijst(t.team).then(()=>{splGehaald['v'+t.team]=0;});}
+ let h='<h3 style="margin-top:4px">Spelers van '+esc(t.team)+'</h3><p class="note">Spelers loggen in op Home (Mijn account), kiezen bij Mijn team hun team en melden zich aan. Na jouw akkoord zien ze hieronder wat je met ze deelt.</p>';
+ if(!L)return h+'<p class="mj-geen">Aanmeldingen laden&hellip;</p>';
+ if(L.fout)h+='<p class="note" style="color:#c0392b">'+(L.fout==='regels'?'Aanmelden van spelers staat nog niet aan.':'Laden lukte niet (geen internet?).')+'</p>';
+ const N=L.l.filter(a=>a.status==='nieuw'),OK=L.l.filter(a=>a.status==='ok'),NEE=L.l.filter(a=>a.status==='nee');
+ const dt=x=>{const d=new Date(x);return isNaN(d)?'':d.toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short'});};
+ const rij=(a,knop)=>'<li><span><b>'+esc(a.naam||'(geen naam)')+'</b><small>'+(a.status==='nieuw'?'aangemeld ':a.status==='ok'?'akkoord ':'geweigerd ')+esc(dt(a.tijd))+(a.door&&a.status!=='nieuw'?' · '+esc(a.door):'')+'</small></span>'+knop+'</li>';
+ h+='<h3>Aanmeldingen'+(N.length?' ('+N.length+')':'')+'</h3>'+(N.length?'<ul class="mj-tg-l mj-spl">'+N.map(a=>rij(a,'<span class="mj-spk"><button type="button" class="mj-klein mj-ok" data-spok="'+esc(a.id)+'">Akkoord</button><button type="button" class="mj-klein" data-spnee="'+esc(a.id)+'">Weigeren</button></span>')).join('')+'</ul>':'<p class="mj-geen">Geen nieuwe aanmeldingen.</p>');
+ h+='<h3>Spelers met toegang'+(OK.length?' ('+OK.length+')':'')+'</h3>'+(OK.length?'<ul class="mj-tg-l mj-spl">'+OK.map(a=>rij(a,'<button type="button" class="mj-klein" data-spweg="'+esc(a.id)+'">'+(splZeker===a.id?'Zeker weten?':'Toegang intrekken')+'</button>')).join('')+'</ul>':'<p class="mj-geen">Nog niemand.</p>');
+ if(NEE.length)h+='<details class="mj-tg-oud"><summary>Geweigerd ('+NEE.length+')</summary><ul class="mj-tg-l mj-spl">'+NEE.map(a=>rij(a,'<span class="mj-spk"><button type="button" class="mj-klein" data-spok="'+esc(a.id)+'">Toch akkoord</button><button type="button" class="mj-klein" data-spweg="'+esc(a.id)+'">'+(splZeker===a.id?'Zeker weten?':'Verwijderen')+'</button></span>')).join('')+'</ul></details>';
+ h+='<h3>Delen met je spelers</h3><form class="mj-form" id="mjSpDeel" novalidate><label>Bericht voor je spelers<textarea name="b" rows="3" maxlength="1000" placeholder="Bijv. zaterdag 15:45 verzamelen bij de zaal, witte shirts mee.">'+esc(i.bericht||'')+'</textarea></label>'
+  +'<label class="mj-chk"><input type="checkbox" name="o"'+(i.opst?' checked':'')+'> Opstelling per set tonen (wordt vanzelf bijgewerkt als je hem aanpast)</label>'
+  +'<div class="mj-act" style="margin:0"><button type="submit">Delen</button></div></form>'
+  +(i.door?'<p class="note">Laatst gedeeld door '+esc(i.door)+(i.tijd?' op '+esc(dt(i.tijd)):'')+'.</p>':'')
+  +'<p class="note">Spelers zien alleen dit bericht en, als je dat aanvinkt, de opstelling. Spelervolgkaarten, leerdoelen, scoutingnotities en trainingen zien ze nooit.</p>';
+ return h;
+}
+
 // ---------- spelersversie (december 2026) ----------
 // Wie geen officiële trainer is (bijv. een speler of ouder), kiest bij Mijn team zelf zijn team. Dat staat alleen op
 // het apparaat (vvw.spelerteam, gaat niet mee in een account) en er wordt niets over de speler bewaard. Hij ziet alleen
 // openbare Nevobo-gegevens: volgende wedstrijd, stand en vorm, programma en uitslagen (met puntenverloop) en de
 // tegenstander zonder scoutingnotities. Spelers, spelervolgkaarten, leerdoelen, opstelling en trainingen blijven voor trainers.
 const SPK='vvw.spelerteam',SPTABS=[['over','Overzicht'],['prog','Programma'],['teg','Tegenstander']];
-let spForm=false;
+let spForm=false,spSet=1,spGehaald={};
+const SV=()=>window.vvwSpelers||null;
+const ingelogdNu=()=>{try{return !!(window.vvwAcc&&vvwAcc.aan());}catch(e){return false;}};
+// stap 2 (december 2026): ingelogde spelers melden zich aan bij hun team; na akkoord van de trainer zien ze wat de
+// trainer met de spelers deelt (spelers.js): een bericht en eventueel de opstelling per set.
+function spStatus(naam){
+ const S=SV();if(!S)return {status:'geen-js'};
+ if(!ingelogdNu())return {status:'uit'};
+ if(!spGehaald[naam]){spGehaald[naam]=1;S.vernieuw(naam);}
+ return S.status(naam);
+}
+function aanmeldHtml(naam,st){
+ const kop='<div class="mj-spa"><b>Van je trainer</b>';
+ if(st.status==='geen-js')return '';
+ if(st.status==='uit')return kop+'<p>Log in op Home bij <b>Mijn account</b> en meld je hier aan bij '+esc(naam)+'. Na akkoord van je trainer zie je ook de opstelling en berichten van je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="home">Naar Home</button></div></div>';
+ if(st.fout==='regels'&&st.status!=='ok'&&st.status!=='nieuw')return kop+'<p class="mj-geen">Aanmelden bij je team is nog niet beschikbaar.</p></div>';
+ if(st.status==='onbekend')return kop+'<p class="mj-geen">Even kijken of je al bent aangemeld&hellip;</p></div>';
+ if(st.status==='nieuw')return kop+'<p>&#9203; Je aanmelding bij '+esc(naam)+(st.naam?' (als '+esc(st.naam)+')':'')+' wacht op akkoord van je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding intrekken</button></div></div>';
+ if(st.status==='nee')return kop+'<p>Je trainer heeft je aanmelding bij '+esc(naam)+' niet goedgekeurd. Klopt dat niet? Vraag het je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding verwijderen</button></div></div>';
+ if(st.status==='ok')return kop+'<p>&#10003; Je bent aangemeld bij '+esc(naam)+'.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-tab="trn">Bekijk wat je trainer deelt</button></div></div>';
+ if(st.bevestigd===false)return kop+'<p>Bevestig eerst je e-mailadres met de link in de mail die je kreeg. Daarna kun je je hier aanmelden bij '+esc(naam)+'.</p></div>';
+ let vn='';try{vn=(localStorage.getItem('vvw.account.naam')||'').trim().split(/\s+/)[0]||'';}catch(e){}
+ return kop+'<p>Meld je aan bij '+esc(naam)+'. Je trainer ziet je voornaam en geeft akkoord. Daarna zie je hier de opstelling en berichten van je trainer.</p>'
+  +'<form class="mj-form" id="mjSpAan" novalidate><label>Je voornaam<input name="n" maxlength="40" autocomplete="given-name" value="'+esc(vn)+'"></label>'
+  +'<div class="mj-act" style="margin:0"><button type="submit">Aanmelden bij '+esc(naam)+'</button></div></form>'
+  +'<p class="note" style="margin:6px 0 0">Bewaard worden alleen je voornaam en je team. Ben je jonger dan 16, laat dan een ouder meekijken.</p></div>';
+}
+function trnHtml(naam){
+ const S=SV(),i=S?S.info(naam):null;
+ let h='<h3 style="margin-top:4px">Van je trainer</h3>';
+ if(!i)return h+'<p class="mj-geen">Je trainer heeft nog niets gedeeld.</p>';
+ h+=i.bericht?'<div class="mj-spa mj-spb"><p>'+esc(i.bericht).replace(/\n/g,'<br>')+'</p>'+(i.door?'<small>'+esc(i.door)+(i.tijd?' · '+esc(new Date(i.tijd).toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'long'})):'')+'</small>':'')+'</div>':'<p class="mj-geen">Geen bericht van je trainer.</p>';
+ const o=i.opst;
+ if(o&&[1,2,3,4].some(n=>opAantal(opVan(o,n)))){
+  if(spSet<1||spSet>SETS)spSet=1;
+  h+='<h3>Opstelling per set</h3><div class="mj-chips mj-sets" role="group" aria-label="Kies de set">'+[1,2,3,4].filter(n=>opAantal(opVan(o,n))).map(n=>'<button type="button" data-spset="'+n+'" aria-pressed="'+(n===spSet)+'">Set '+n+'</button>').join('')+'</div>';
+  if(!opAantal(opVan(o,spSet)))spSet=[1,2,3,4].find(n=>opAantal(opVan(o,n)))||1;
+  h+=veldHtml(opVan(o,spSet),opRot(o,spSet),[],true);
+ }
+ return h;
+}
 const spTeam=()=>{try{return localStorage.getItem(SPK)||'';}catch(e){return '';}};
 const spClub=()=>{const H=window.HM;return H&&H.teams?H.teams().filter(t=>!(H.extraTeam&&H.extraTeam(t))):[];};
 function spTrainer(){
@@ -458,12 +528,14 @@ function progHtml(t){
 function spelerHtml(){
  const naam=spTeam();
  if(!naam||spForm)return spKiesHtml(naam);
- const t={team:naam};
- if(!SPTABS.some(([k])=>k===tab))tab='over';
+ const t={team:naam},st=spStatus(naam),TB=st.status==='ok'?SPTABS.concat([['trn','Van de trainer']]):SPTABS;
+ if(!TB.some(([k])=>k===tab))tab='over';
  let h=heldHtml(t,[],true);
- h+='<div class="mj-tabs" role="tablist">'+SPTABS.map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
+ h+='<div class="mj-tabs" role="tablist">'+TB.map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
  if(tab==='teg')return h+tegHtml(t,true);
  if(tab==='prog')return h+progHtml(t);
+ if(tab==='trn')return h+trnHtml(naam);
+ h+=aanmeldHtml(naam,st);
  h+=wedHtml(t);
  const U=spUitslagen(t).slice(0,2);
  if(U.length)h+='<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>';
@@ -488,12 +560,15 @@ function teamHtml(){
  h+=heldHtml(t,P);
  if(t.gid)h+=gedeeldHtml(t);
  else h+='<p class="note mj-ged">&#128274; Persoonlijk team: alleen jij ziet wat je hier invult. Een gedeeld team met de andere trainers koppelt de beheerder.</p>';
- if((!t.gid&&tab==='trg')||tab==='aanw'||tab==='seiz')tab='over';
- h+='<div class="mj-tabs" role="tablist">'+(t.gid?TABS_G:TABS).map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
+ if((!t.gid&&(tab==='trg'||tab==='spl'))||tab==='aanw'||tab==='seiz')tab='over';
+ const nNieuw=t.gid&&SV()&&SV().lijst(t.team)?SV().lijst(t.team).l.filter(a=>a.status==='nieuw').length:0;
+ if(t.gid&&SV()&&!SV().lijst(t.team)&&!splGehaald[t.team]){splGehaald[t.team]=1;SV().laadLijst(t.team);}
+ h+='<div class="mj-tabs" role="tablist">'+(t.gid?TABS_G:TABS).map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+(k==='spl'&&nNieuw?' <b class="mj-nieuw">'+nNieuw+'</b>':'')+'</button>').join('')+'</div>';
  if(tab==='doel')return h+doelHtml(t,P);
  if(tab==='opst')return h+opstHtml(t,P);
  if(tab==='trg')return h+trgHtml(t);
  if(tab==='teg')return h+tegHtml(t);
+ if(tab==='spl')return h+splHtml(t);
  h+=wedHtml(t);
  h+='<div class="mj-act"><button type="button" data-a="kaart">Nieuwe spelervolgkaart</button>'
   +'<button type="button" class="mj-2" data-a="leerlijn">Leerlijn'+(t.niv?' '+esc(nivNaam(t.niv)):'')+'</button>'
@@ -544,7 +619,17 @@ function koppel(v){
  on('[data-a="spwissel"]',()=>{spForm=true;teken();});
  on('[data-a="spannuleer"]',()=>{spForm=false;teken();});
  const spf=$('mjSpForm');if(spf)spf.onsubmit=e=>{e.preventDefault();const n=spf.t.value;if(!n){spf.t.focus();return;}
-  try{localStorage.setItem(SPK,n);}catch(e){}spForm=false;tab='over';melding(n+' is nu jouw team');try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}teken();scrollTo(0,0);};
+  try{localStorage.setItem(SPK,n);}catch(e){}spForm=false;spGehaald={};tab='over';melding(n+' is nu jouw team');try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}teken();scrollTo(0,0);};
+ on('[data-spset]',b=>{spSet=+b.dataset.spset;teken();});
+ const spa=$('mjSpAan');if(spa)spa.onsubmit=async e=>{e.preventDefault();const n=spa.n.value.trim();if(!n){spa.n.focus();return;}const btn=spa.querySelector('button');btn.disabled=true;
+  try{await SV().aanmelden(spTeam(),n);melding('Aangemeld bij '+spTeam()+'; je trainer krijgt het te zien');}catch(x){btn.disabled=false;melding(x&&x.status===403?'Aanmelden lukt niet (is je e-mailadres bevestigd?)':'Aanmelden lukte niet, probeer het opnieuw');}teken();};
+ on('[data-a="spaf"]',async()=>{try{await SV().afmelden(spTeam());melding('Aanmelding verwijderd');}catch(x){melding('Dat lukte niet, probeer het opnieuw');}teken();});
+ // trainer: aanmeldingen van spelers
+ const splDo=async(f,ok)=>{try{await f();if(ok)melding(ok);}catch(x){melding(x&&x.status===403?'Dat mag niet (alleen trainers van dit team)':'Dat lukte niet, probeer het opnieuw');}teken();};
+ on('[data-spok]',b=>splDo(()=>SV().beslis(b.dataset.spok,'ok'),'Akkoord: de speler ziet nu wat je deelt'));
+ on('[data-spnee]',b=>splDo(()=>SV().beslis(b.dataset.spnee,'nee'),'Aanmelding geweigerd'));
+ on('[data-spweg]',b=>{const id=b.dataset.spweg;if(splZeker!==id){splZeker=id;teken();return;}splZeker=null;splDo(()=>SV().weg(id),'Toegang ingetrokken');});
+ const spd=$('mjSpDeel');if(spd&&t)spd.onsubmit=e=>{e.preventDefault();splDo(()=>SV().deel(t.team,{bericht:spd.b.value.trim(),opst:spd.o.checked?opstVoorSpelers(t):null}),'Gedeeld met de spelers van '+t.team);};
  on('[data-wp]',b=>{const w=spKomend({team:spTeam()})[+b.dataset.wp];if(w&&window.VVW_WED)VVW_WED.open(w);});
  on('[data-tk]',b=>{keuze=+b.dataset.tk;try{localStorage.setItem(KK,String(keuze));}catch(e){}form=null;teken();});
  on('[data-a="extra"]',()=>{form={nieuw:true};teken();});
@@ -592,7 +677,7 @@ function koppel(v){
  const od=v.querySelector('.mj-tg-oud');if(od)od.ontoggle=()=>{scOud=od.open;};
  if(window.HM&&HM.koppelVerloop&&v.querySelector('.mj-tg-uv'))HM.koppelVerloop(v);
  // opstelling per set
- const opZet=f=>{const a=teamsL(),x=a[keuze];if(!x)return;f(x);x.t=Date.now();bewaarTeams(a);teken();};
+ const opZet=f=>{const a=teamsL(),x=a[keuze];if(!x)return;f(x);x.t=Date.now();bewaarTeams(a);opSpelers(x);teken();};
  on('[data-set]',b=>{opSet=+b.dataset.set;opZeker=0;teken();});
  v.querySelectorAll('[data-rol]').forEach(sl=>sl.onchange=()=>opZet(x=>{const k=opKey(opSet);x[k]=Object.assign({},x[k]||{});if(sl.value)x[k][sl.dataset.rol]=sl.value;else delete x[k][sl.dataset.rol];}));
  on('[data-oprot]',b=>opZet(x=>{x.opstR=Object.assign({},x.opstR||{});x.opstR[opSet]=(opRot(x,opSet)-1+ +b.dataset.oprot+6)%6+1;}));

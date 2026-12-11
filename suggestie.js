@@ -219,7 +219,25 @@ function form(oef){
 }
 
 // beheer: inloggen en de lijst
-let filt='nieuw',items=[],AP={},PR={},TR=[],trFout='',ikUid='',CL=[],clFout='';
+let filt='nieuw',items=[],AP={},PR={},TR=[],trFout='',ikUid='',CL=[],clFout='',SPL=[],splFout='';
+// aanmeldingen van spelers bij een team (spelers.js, tools/firestore.rules teamspeler): de beheerder ziet ze allemaal
+async function spelerLijst(){let out=[],pt='';
+ do{const j=await authed(DB+'/teamspeler'+KEY+'&pageSize=300'+(pt?'&pageToken='+encodeURIComponent(pt):''));
+  (j.documents||[]).forEach(d=>{const f=d.fields||{};out.push({id:d.name.split('/').pop(),team:val(f.team),teamnaam:val(f.teamnaam),naam:val(f.naam),status:val(f.status)||'nieuw',door:val(f.door),tijd:val(f.tijd)});});
+  pt=j.nextPageToken||'';}while(pt&&out.length<3000);
+ return out.sort((a,b)=>(a.status==='nieuw'?0:1)-(b.status==='nieuw'?0:1)||String(a.teamnaam).localeCompare(String(b.teamnaam))||String(b.tijd).localeCompare(String(a.tijd)));}
+const spelerZet=(id,st)=>authed(DB+'/teamspeler/'+encodeURIComponent(id)+KEY+'&updateMask.fieldPaths=status&updateMask.fieldPaths=door&updateMask.fieldPaths=tijd',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{status:str(st),door:str('Beheerder'),tijd:{timestampValue:new Date().toISOString()}}})});
+const spelerWeg=id=>authed(DB+'/teamspeler/'+encodeURIComponent(id)+KEY,{method:'DELETE'});
+function splHtml(){
+ const lbl={nieuw:'Wacht op akkoord',ok:'Akkoord',nee:'Geweigerd'},cls={nieuw:'nieuw',ok:'verwerkt',nee:'afgewezen'};
+ return '<p class="sgsub">Spelers die zich bij Mijn team hebben aangemeld bij hun team. De trainers van dat team geven normaal akkoord; jij kunt het hier ook. Met akkoord ziet een speler alleen wat de trainers met de spelers delen (bericht en opstelling), nooit spelervolgkaarten of scouting.</p>'
+  +(splFout?'<p class="err">'+esc(splFout)+'</p>':'')
+  +(SPL.length?SPL.map(a=>'<div class="sgi" data-sp="'+esc(a.id)+'"><h3>'+esc(a.naam||'(geen naam)')+' <small>'+esc(a.teamnaam||a.team)+'</small><span class="pill '+cls[a.status]+'">'+esc(lbl[a.status]||a.status)+'</span></h3>'
+    +'<p class="m">'+esc(when(a.tijd))+(a.door&&a.status!=='nieuw'?' · door '+esc(a.door):'')+'</p><div class="sgr">'
+    +(a.status!=='ok'?'<button type="button" class="sgo" data-sa="ok">Akkoord</button>':'')+(a.status==='nieuw'?'<button type="button" data-sa="nee">Weigeren</button>':'')
+    +'<button type="button" data-sa="weg">'+(a.status==='ok'?'Toegang intrekken':'Verwijderen')+'</button></div></div>').join('')
+   :(splFout?'':'<p class="sgsub">Nog geen aanmeldingen van spelers.</p>'));
+}
 async function clubLijst(){let out=[],pt='';
  do{const j=await authed(DB+'/cluboefeningen'+KEY+'&pageSize=300'+(pt?'&pageToken='+encodeURIComponent(pt):''));
   (j.documents||[]).forEach(d=>{const f=d.fields||{};out.push({id:d.name.split('/').pop(),naam:val(f.naam),soort:val(f.soort),data:val(f.data),door:val(f.door),status:val(f.status)||'nieuw',tijd:val(f.tijd)});});
@@ -263,6 +281,7 @@ async function admin(stil){
   for(const i of items)if((PR[i.id]&&PR[i.id].merged&&BEZIG.includes(i.status))||(AP[i.id]&&i.status==='goedgekeurd')){try{await setStatus(i.id,'verwerkt');i.status='verwerkt';}catch(e){}}
   try{const {auth}=await fb();ikUid=(auth.currentUser&&auth.currentUser.uid)||'';}catch(e){}
   try{CL=await clubLijst();clFout='';}catch(e){CL=[];clFout=e.status===403?'De clubbibliotheek staat nog niet aan (Firestore-regels).':'Gedeelde oefeningen laden lukte niet: '+e.message;}
+  try{SPL=await spelerLijst();splFout='';}catch(e){SPL=[];splFout=e.status===403?'Aanmelden van spelers staat nog niet aan (Firestore-regels).':'Aanmeldingen laden lukte niet: '+e.message;}
   try{TR=await trainers();trFout='';}catch(e){trFout=e.status===403?'De trainerslijst staat nog niet aan (Firestore-regels).':'Trainerslijst laden lukte niet: '+e.message;}
   try{localStorage.setItem('sgAdmin','1');}catch(e){}
   const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;badge();if(stil===true)msg('Vernieuwd');}
@@ -319,7 +338,7 @@ function trHtml(){
 }
 function draw(){
  const n=s=>items.filter(i=>inTab(i,s)).length;
- const tabs=['nieuw','bezig','verwerkt','afgewezen','alles','club','trainers'];
+ const tabs=['nieuw','bezig','verwerkt','afgewezen','alles','club','trainers','spelers'];
  const rows=items.filter(i=>inTab(i,filt));
  const act=i=>{const b=[],p=PR[i.id],vs=BEZIG.includes(i.status)&&p&&p.open;
   if(i.status==='nieuw'||i.status==='afgewezen')b.push('<button type="button" class="sgo" data-a="goedgekeurd" title="Claude werkt de suggestie uit tot een voorstel">Goedkeuren</button>');
@@ -328,8 +347,8 @@ function draw(){
   if(i.status!=='nieuw')b.push('<button type="button" data-a="nieuw">Terug naar nieuw</button>');
   b.push('<button type="button" data-a="weg">Verwijderen</button>');return b.join('');};
  show('<div class="sgb"><h2>Suggesties <span><button type="button" data-rt>Vernieuwen</button> <button type="button" data-x>Sluiten</button></span></h2>'
-  +'<div class="sgtabs">'+tabs.map(t=>'<button type="button" data-f="'+t+'" class="'+(t===filt?'on':'')+'">'+(t==='club'?'Club ('+CL.filter(c=>c.status==='nieuw').length+' nieuw)':t==='trainers'?'Trainers ('+TR.filter(x=>x.officieel&&x.id!==ikUid).length+'/'+TR.filter(x=>x.id!==ikUid).length+')':(ST[t]||'Alles')+' ('+n(t)+')')+'</button>').join('')+'</div>'
-  +(filt==='trainers'?trHtml():filt==='club'?clHtml():rows.length?rows.map(i=>'<div class="sgi" data-id="'+esc(i.id)+'"><h3>'+esc(i.oefening||'Algemeen')+'<span class="pill '+esc(i.status)+'">'+esc(stand(i))+'</span></h3>'
+  +'<div class="sgtabs">'+tabs.map(t=>'<button type="button" data-f="'+t+'" class="'+(t===filt?'on':'')+'">'+(t==='club'?'Club ('+CL.filter(c=>c.status==='nieuw').length+' nieuw)':t==='spelers'?'Spelers ('+SPL.filter(x=>x.status==='nieuw').length+' nieuw)':t==='trainers'?'Trainers ('+TR.filter(x=>x.officieel&&x.id!==ikUid).length+'/'+TR.filter(x=>x.id!==ikUid).length+')':(ST[t]||'Alles')+' ('+n(t)+')')+'</button>').join('')+'</div>'
+  +(filt==='spelers'?splHtml():filt==='trainers'?trHtml():filt==='club'?clHtml():rows.length?rows.map(i=>'<div class="sgi" data-id="'+esc(i.id)+'"><h3>'+esc(i.oefening||'Algemeen')+'<span class="pill '+esc(i.status)+'">'+esc(stand(i))+'</span></h3>'
     +'<p class="m">'+esc(i.soort)+' · '+esc(i.naam||'zonder naam')+' · '+esc(when(i.tijd))+'</p>'
     +'<p class="t">'+esc(i.tekst)+'</p>'+kader(i)
     +'<div class="sgo2" hidden><label>Wat moet er anders?</label><textarea maxlength="1000"></textarea><div class="sgr" style="margin-top:6px"><button type="button" class="sgo" data-a="opmsend">Versturen</button><button type="button" data-a="opmx">Annuleren</button></div></div>'
@@ -362,6 +381,11 @@ function draw(){
   w.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{const n=b.dataset.tx;zetTeams(t,(t.teams||[]).filter(y=>y!==n),n);});});
  d.querySelectorAll('[data-trw]').forEach(b=>b.onclick=async()=>{if(!(await sure(b)))return;const t=TR.find(x=>x.id===b.dataset.trw);if(!t)return;
   try{await trainerWeg(t);TR=TR.filter(x=>x!==t);msg('Uit de lijst gehaald');draw();}catch(e){msg('Verwijderen lukte niet');}});
+ d.querySelectorAll('[data-sa]').forEach(b=>b.onclick=async()=>{const id=b.closest('[data-sp]').dataset.sp,a=b.dataset.sa,x=SPL.find(y=>y.id===id);if(!x)return;
+  if(a==='weg'&&!(await sure(b)))return;b.disabled=true;
+  try{if(a==='weg'){await spelerWeg(id);SPL=SPL.filter(y=>y!==x);}else{await spelerZet(id,a);x.status=a;x.door='Beheerder';}
+   const sc=d.scrollTop;draw();d.scrollTop=sc;msg(a==='ok'?(x.naam||'Speler')+' ziet nu wat de trainers van '+(x.teamnaam||x.team)+' delen':a==='nee'?'Aanmelding geweigerd':'Verwijderd');}
+  catch(e){b.disabled=false;if(e.status===401)login('Log opnieuw in.');else msg(e.status===403?'Dat mag niet (Firestore-regels).':'Opslaan lukte niet');}});
  d.querySelectorAll('[data-ca]').forEach(b=>b.onclick=async()=>{const id=b.closest('[data-cl]').dataset.cl,a=b.dataset.ca,c=CL.find(x=>x.id===id);if(!c)return;
   if(a==='weg'&&!(await sure(b)))return;b.disabled=true;
   try{if(a==='weg'){await clubWeg(id);CL=CL.filter(x=>x!==c);}else{await clubZet(id,a);c.status=a;}
@@ -486,7 +510,11 @@ if(ON)window.vvwFire={
  // mask: alleen deze velden wijzigen (de rest van het document blijft staan), bijv. bij de gedeelde teamgegevens (team.js)
  schrijf:(col,id,fields,mask)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY+(mask||[]).map(k=>'&updateMask.fieldPaths='+k).join(''),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})}),
  wis:(col,id)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY,{method:'DELETE'}),
- lijst:(col,n)=>authed(DB+'/'+col+KEY+'&pageSize='+(n||300))
+ lijst:(col,n)=>authed(DB+'/'+col+KEY+'&pageSize='+(n||300)),
+ // documenten waarvan veld = waarde (bijv. aanmeldingen van spelers voor één team, spelers.js)
+ vraag:async(col,veld,waarde,n)=>{const j=await authed(DB+':runQuery'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:col}],
+  where:{fieldFilter:{field:{fieldPath:veld},op:'EQUAL',value:{stringValue:String(waarde)}}},limit:n||200}})});
+  return (Array.isArray(j)?j:[]).filter(r=>r&&r.document).map(r=>r.document);}
 };
 // clubbibliotheek (eigen.js): een trainer deelt een eigen oefening met de club (status nieuw); de beheerder keurt goed
 // in het tabblad Club. Goedgekeurde oefeningen zijn zonder inloggen te lezen. Regels: tools/firestore.rules (cluboefeningen).
