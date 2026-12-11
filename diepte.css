@@ -1,0 +1,94 @@
+/* diepte.css – voorstel december 2026: meer diepte in de uitstraling (niet de oefening-animaties).
+   Drie varianten om te vergelijken, gekozen via html[data-diepte="a|b|c"]:
+   a = Lagen       : licht van boven, kaarten als lagen boven de vloer (rustig)
+   b = Perspectief : velden in schuine kijkhoek, kaarten kantelen licht bij aanwijzen/tikken
+   c = Tastbaar    : knoppen, tegels en kaarten als blokjes met een dikke rand die indrukken, koppen als 3D-letters
+   Regels: geen gloed/blur/lichtvlek, geen backdrop-filter, geen JS-beweging; alleen CSS. Reduced-motion = geen beweging. */
+
+:root{--dp-rand:#2c313b;--dp-rand2:#020203;--dp-geel-rand:#a88a00;--dp-geel-rand2:#6e5a00}
+:root[data-theme="light"]{--dp-rand:#b9bec7;--dp-geel-rand:#b89700;--dp-geel-rand2:#8a7100}
+
+/* ============ A · LAGEN ============ */
+html[data-diepte="a"] :is(.card,.hm-card,.dr,#s_stap .stbk,.mj-stats>div,#rotBtns button,#dBtns button,.nl-spot){
+ background-image:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 45%)!important;
+ border-color:rgba(255,255,255,.07)!important;border-top-color:rgba(255,255,255,.2)!important;
+ box-shadow:0 1px 0 rgba(0,0,0,.7),0 8px 16px -8px rgba(0,0,0,.85),0 22px 34px -20px rgba(0,0,0,.75)!important}
+html[data-theme="light"][data-diepte="a"] :is(.card,.hm-card,.dr,#s_stap .stbk,.mj-stats>div,#rotBtns button,#dBtns button){
+ background-image:linear-gradient(180deg,#fff,rgba(255,255,255,0) 40%)!important;border-color:rgba(0,0,0,.06)!important;
+ box-shadow:0 1px 0 rgba(0,0,0,.08),0 8px 16px -8px rgba(0,0,0,.18),0 22px 34px -20px rgba(0,0,0,.18)!important}
+/* grote kaarten: twee lagen die eronder uitsteken, als een stapel */
+html[data-diepte="a"] :is(.card,.hm-card,.nl-spot,.mj-stats>div){margin-bottom:12px;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 0 -3px #1d2027,0 6px 0 -2px rgba(255,255,255,.05),0 12px 0 -6px #15171c,0 22px 30px -16px rgba(0,0,0,.9)!important}
+/* geel licht bol: lichte bovenrand, donkere onderrand */
+html[data-diepte="a"] :is(.go,.go2,.stp1,.nl-k1,button.on:not(#rotPlay,#dPlayBtn),[aria-current="page"],.fmode button.on:not(#rotPlay,#dPlayBtn),#rotBtns button.on:not(#rotPlay,#dPlayBtn),#dBtns button.on){
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.18),0 6px 12px -6px rgba(0,0,0,.8)!important}
+/* onderbalk en zijbalk: duidelijk een laag hoger */
+@media (max-width:700px),(max-height:520px) and (pointer:coarse){html[data-diepte="a"] header .tabs{border-top-color:rgba(255,255,255,.16)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 0 rgba(0,0,0,.6),0 24px 40px -12px rgba(0,0,0,.9)!important}}
+/* velden: liggen in een kuil, net iets dieper dan de kaart */
+html[data-diepte="a"] :is(#rotSvg,#dSvg)>svg,html[data-diepte="a"] .mj .mj-veld{
+ box-shadow:inset 0 2px 0 rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.05),0 1px 0 rgba(255,255,255,.06)!important}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ html[data-diepte="a"] :is(.card,.hm-card,.dr,#s_stap .stbk){transition:transform .22s ease,box-shadow .22s ease!important}
+ html[data-diepte="a"] :is(.card,.hm-card,.dr,#s_stap .stbk):hover{transform:translateY(-4px)!important;
+  box-shadow:0 1px 0 rgba(0,0,0,.7),0 14px 22px -10px rgba(0,0,0,.9),0 34px 46px -24px rgba(0,0,0,.8)!important}
+}
+
+/* ============ B · PERSPECTIEF ============ */
+html[data-diepte="b"] :is(.card,.hm-card,.dr,#s_stap .stbk){box-shadow:0 2px 0 rgba(0,0,0,.6),0 14px 24px -14px rgba(0,0,0,.85)!important;transform-origin:50% 100%}
+/* velden in schuine kijkhoek, met een zichtbare dikte aan de voorkant */
+html[data-diepte="b"] #rotSvg,html[data-diepte="b"] #dSvg,html[data-diepte="b"] .mj .mj-opst-w,html[data-diepte="b"] .mj .mj-veld{perspective:1300px}
+html[data-diepte="b"] :is(#rotSvg,#dSvg)>svg{transform:rotateX(24deg);transform-origin:50% 100%;
+ box-shadow:0 12px 0 #2a303a,0 13px 0 #000,0 34px 30px -18px rgba(0,0,0,.9)!important;border-radius:14px}
+html[data-diepte="b"] .mj .mj-veld{transform:perspective(1300px) rotateX(20deg);transform-origin:50% 100%;
+ box-shadow:0 12px 0 #222730,0 13px 0 #000,0 34px 30px -18px rgba(0,0,0,.9)!important}
+/* spelers op het opstellingsveld staan rechtop (tegenkanteling) */
+html[data-diepte="b"] .mj .mj-veld,html[data-diepte="b"] .mj .mj-veld .mj-court,html[data-diepte="b"] .mj .mj-veld .mj-rij{transform-style:preserve-3d}
+html[data-diepte="b"] .mj .mj-veld .mj-court .mj-plek{transform:rotateX(-20deg);transform-origin:50% 90%}
+/* tegels van rotaties en verdediging: staan schuin als kaartjes in een rij */
+html[data-diepte="b"] #rotBtns,html[data-diepte="b"] #dBtns{perspective:700px}
+html[data-diepte="b"] :is(#rotBtns,#dBtns) button{transform:rotateX(14deg);transform-origin:50% 100%;box-shadow:0 5px 0 #2c313b,0 10px 14px -8px rgba(0,0,0,.8)!important}
+html[data-diepte="b"] :is(#rotBtns,#dBtns) button.on{transform:rotateX(0) translateY(-4px);box-shadow:0 6px 0 var(--dp-geel-rand),0 14px 16px -8px rgba(0,0,0,.8)!important}
+/* Home: banner kantelt licht weg, alsof hij aan de muur hangt */
+html[data-diepte="b"] .nl-top{perspective:1600px}
+html[data-diepte="b"] .nl-top .nl-spot{transform:perspective(1000px) rotateX(9deg);transform-origin:50% 100%;
+ box-shadow:0 8px 0 #2a2f38,0 9px 0 #000,0 30px 30px -16px rgba(0,0,0,.95)!important}
+@media (prefers-reduced-motion:no-preference){
+ html[data-diepte="b"] :is(.card,.hm-card,.dr,#s_stap .stbk,#rotBtns button,#dBtns button){transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease!important}
+ html[data-diepte="b"] :is(.card,.hm-card,.dr,#s_stap .stbk):active{transform:perspective(900px) rotateX(-4deg) scale(.985)!important}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ html[data-diepte="b"] :is(.card,.hm-card,.dr,#s_stap .stbk):hover{transform:perspective(900px) rotateX(5deg) translateY(-4px)!important;
+  box-shadow:0 3px 0 rgba(0,0,0,.6),0 26px 30px -16px rgba(0,0,0,.9)!important}
+ html[data-diepte="b"] :is(#rotBtns,#dBtns) button:not(.on):hover{transform:rotateX(0) translateY(-2px)}
+}
+
+
+/* ============ C · TASTBAAR ============ */
+html[data-diepte="c"] :is(.card,.hm-card,.dr,.mj-stats>div,.nl-spot){border-color:rgba(255,255,255,.09)!important;
+ box-shadow:0 6px 0 var(--dp-rand),0 7px 0 var(--dp-rand2),0 18px 22px -12px rgba(0,0,0,.9)!important}
+html[data-diepte="c"] :is(#s_stap .stbk,#rotBtns button,#dBtns button,.nl-k2,.stp2,select,.hm-sn,header:not(.kop-home)~* .tm){
+ box-shadow:0 4px 0 var(--dp-rand),0 5px 0 var(--dp-rand2)!important}
+/* gele knoppen en gekozen keuzes: geel blokje met donkergele zijkant */
+html[data-diepte="c"] :is(.go,.go2,.stp1,.nl-k1,.owsw,button.on:not(#rotPlay,#dPlayBtn),[aria-current="page"],#rotBtns button.on:not(#rotPlay,#dPlayBtn),#dBtns button.on){
+ box-shadow:0 5px 0 var(--dp-geel-rand),0 6px 0 var(--dp-rand2)!important}
+html[data-diepte="c"] header .tabs button.on:not(#rotPlay,#dPlayBtn),html[data-diepte="c"] header .tabs [aria-current="page"]{box-shadow:0 3px 0 var(--dp-geel-rand)!important}
+/* onderbalk: dik blok */
+@media (max-width:700px),(max-height:520px) and (pointer:coarse){html[data-diepte="c"] header .tabs{box-shadow:0 6px 0 var(--dp-rand),0 7px 0 var(--dp-rand2),0 20px 30px -14px rgba(0,0,0,.9)!important}}
+/* koppen als 3D-letters (harde lagen, geen gloed) */
+html[data-diepte="c"] :is(header h1,.wrap2>h2,#s_stap .stbt,.dr .dh h3,.bh h2,.hm-h,#v_home h2:not(.nl-groet),#v_mijn h2,#rotTitle,#dTitle){text-shadow:0 1px 0 #6b707a,0 2px 0 #4a4f58,0 3px 0 #33373e,0 4px 0 #000!important}
+html[data-theme="light"][data-diepte="c"] :is(header h1,.wrap2>h2,#s_stap .stbt,.dr .dh h3,.bh h2){text-shadow:0 2px 0 #ffd100}
+/* velden: liggen als een plaat op tafel */
+html[data-diepte="c"] :is(#rotSvg,#dSvg)>svg,html[data-diepte="c"] .mj .mj-veld{box-shadow:0 8px 0 #20252e,0 9px 0 #000!important}
+html[data-diepte="c"] .mj .mj-shirt{box-shadow:0 4px 0 rgba(0,0,0,.55)!important}
+@media (prefers-reduced-motion:no-preference){
+ html[data-diepte="c"] :is(.go,.go2,.stp1,.nl-k1,.nl-k2,.owsw,#s_stap .stbk,#rotBtns button,#dBtns button,.card,.hm-card,.dr){transition:transform .08s ease,box-shadow .08s ease!important}
+ html[data-diepte="c"] :is(.go,.go2,.stp1,.nl-k1,.owsw,#rotBtns button,#dBtns button,#s_stap .stbk,.nl-k2):active{transform:translateY(3px)!important;box-shadow:0 1px 0 var(--dp-geel-rand)!important}
+ html[data-diepte="c"] :is(.nl-k2,#s_stap .stbk):active,html[data-diepte="c"] :is(#rotBtns,#dBtns) button:not(.on):active{box-shadow:0 1px 0 var(--dp-rand)!important}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ html[data-diepte="c"] :is(.card,.hm-card,.dr):hover{transform:translateY(-3px)!important;box-shadow:0 8px 0 var(--dp-rand)!important}
+}
+/* C: begroeting op Home als dikke 3D-letters (na de algemene kopregel) */
+html[data-diepte="c"] .nl-held2 .nl-groet,html[data-diepte="c"] .nl-groet{text-shadow:0 1px 0 var(--dp-geel-rand),0 2px 0 var(--dp-geel-rand),0 3px 0 var(--dp-geel-rand2),0 4px 0 var(--dp-geel-rand2),0 5px 0 var(--dp-geel-rand2),0 6px 0 #000!important}
+html[data-diepte="c"] .nl-groet>span:not(.bw-w),html[data-diepte="c"] .nl-groet>span:not(.bw-w) .bw-w{text-shadow:0 1px 0 #9aa0aa,0 2px 0 #6b707a,0 3px 0 #3d4148,0 4px 0 #2b2f36,0 5px 0 #1b1e23,0 6px 0 #000!important}
