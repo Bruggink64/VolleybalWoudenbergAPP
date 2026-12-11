@@ -6,8 +6,8 @@
 //   (trainersopslag, veld mijnteam; zie account.js). Daarin alleen de teamnaam, het niveau en de voornamen van je spelers.
 //   Tabbladen binnen Mijn team (december 2026): Overzicht (volgende wedstrijd, spelers), Tegenstander (volgende
 //   tegenstander: plek, vorm, sets, eerdere uitslagen, scoutingnotities), Leerdoelen (per speler wat gehaald is) en
-//   Opstelling (eigen 5-1-basisopstelling, rotaties met namen, delen). De opstelling staat ook in vvw.mijnteam: per team
-//   opst={SV:'Sanne',...}. De tabbladen Aanwezig en Seizoen zijn weggehaald (december 2026, op verzoek). Oude aanwezigheid (veld aanw) blijft ongemoeid in de
+//   Opstelling (eigen 5-1-opstelling per set, set 1 t/m 4, rotaties met namen, delen). De opstelling staat ook in vvw.mijnteam: per team
+//   opst={SV:'Sanne',...} (set 1), opst2..opst4 (set 2-4) en opstR={1:3,...} (beginrotatie per set). De tabbladen Aanwezig en Seizoen zijn weggehaald (december 2026, op verzoek). Oude aanwezigheid (veld aanw) blijft ongemoeid in de
 //   gegevens staan (team.js voegt het nog steeds samen), maar de app toont en wijzigt het niet meer.
 // De kaarten zelf komen uit leerlijn.js (window.vvwLeerlijn); de wedstrijden uit home.js (window.HM).
 (function(){
@@ -75,7 +75,7 @@ function css(){
  +'.mj .mj-dw{overflow-x:auto;margin:6px 0}.mj table.mj-doel{border-collapse:collapse;font-size:13px;width:100%}'
  +'.mj .mj-doel th,.mj .mj-doel td{border:1px solid var(--line);padding:4px 6px;text-align:left}.mj .mj-doel .s{text-align:center;white-space:nowrap;min-width:44px;font-weight:700}'
  +'.mj .mj-doel tr.g td{background:var(--chip);font-weight:700}.mj .mj-nm{background:none;border:0;padding:0;font-weight:700;color:var(--link)}'
- +'.mj .mj-opst{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.mj .mj-opst label{display:grid;gap:4px;font-size:13.5px}'
+ +'.mj .mj-opst{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.mj .mj-opst label{display:grid;gap:4px;font-size:13.5px}.mj .mj-rotkies{display:flex;align-items:center;gap:10px;margin:4px 0 8px;font-size:14px}.mj .mj-rotkies button{border-radius:10px;padding:6px 12px;font-size:13px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}.mj .mj-veld{position:relative;max-width:520px;background:#c2683a;border:3px solid #fff;border-radius:6px;padding:26px 8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.2)}.mj .mj-net{position:absolute;left:-3px;right:-3px;top:-3px;height:20px;background:#1d1d1b;color:#fde047;font:800 11px var(--disp);letter-spacing:.3em;display:flex;align-items:center;justify-content:center;border-radius:4px 4px 0 0}.mj .mj-rij{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mj .mj-3m{border-top:2px dashed rgba(255,255,255,.85);margin:10px -8px}.mj .mj-plek{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:84px;padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.18);border:2px dashed rgba(255,255,255,.7);color:#fff;text-align:center;cursor:pointer}.mj .mj-plek.vol{background:#fff;border:2px solid #fff;color:#1d1d1b}.mj .mj-plek.vol.sv{border-color:#fde047;box-shadow:0 0 0 2px #fde047}.mj .mj-plek.vol.lib{background:#fef3c7}.mj .mj-plek b{font:800 17px var(--disp);line-height:1.1;word-break:break-word}.mj .mj-plek:not(.vol) b{font-size:13px;font-weight:600;opacity:.9}.mj .mj-lv{font-size:10.5px;font-weight:700;background:#fef3c7;color:#92400e;border-radius:6px;padding:1px 6px;margin-top:2px}.mj .mj-pn{font-size:11px;font-weight:700;opacity:.75}.mj .mj-rl{font-size:11px;opacity:.75}.mj .mj-plek select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}.mj .mj-plek:focus-within{outline:3px solid var(--acc);outline-offset:2px}.mj .mj-bank{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0;max-width:520px}.mj .mj-bank .mj-plek{min-width:150px;min-height:64px;background:var(--chip);border-color:var(--line);color:var(--ink)}.mj .mj-bank .mj-plek.vol{background:var(--chip);border:2px solid var(--line)}.mj .mj-sets{margin:4px 0 10px}.mj .mj-sets small{opacity:.7;font-weight:600;margin-left:2px}.mj .mj-dub{font-style:normal;font-size:11px;font-weight:800;color:#b45309;margin-left:4px}'
  +'.mj .mj-kpi{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.mj .mj-kpi div{background:var(--chip);border-radius:12px;padding:8px 12px;min-width:110px}.mj .mj-kpi b{display:block;font:800 22px var(--disp)}.mj .mj-kpi span{font-size:12.5px;color:var(--mut)}'
  +'.mj .mj-bars{display:grid;gap:5px}.mj .mj-bars div{display:grid;grid-template-columns:minmax(110px,160px) 1fr 64px;gap:8px;align-items:center;font-size:13.5px}'
  +'.mj .mj-bars i{display:block;height:10px;border-radius:5px;background:var(--chip);overflow:hidden}.mj .mj-bars em{display:block;height:100%;background:var(--acc)}.mj .mj-bars b{text-align:right;font-size:12.5px}'
@@ -296,22 +296,62 @@ function doelHtml(t,P){
  return h;
 }
 
-// --- basisopstelling 5-1 ---
+// --- opstelling 5-1 per set (december 2026: vier sets) ---
+// Set 1 staat in opst (zo bleef de oude basisopstelling gewoon werken), set 2-4 in opst2, opst3, opst4.
+// De beginrotatie per set staat in opstR={1:3,2:1,...} (1 = SV op positie 1). Elk veld wordt in team.js los
+// samengevoegd, dus twee trainers die verschillende sets invullen zitten elkaar niet in de weg.
 const ROLLEN=[['SV','Spelverdeler'],['DIA','Diagonaal'],['PL1','Passer-loper 1'],['PL2','Passer-loper 2'],['MID1','Midden 1'],['MID2','Midden 2'],['LIB','Libero']];
+const SETS=4,SVPOS=[1,6,5,4,3,2];
+let opSet=1;
+const opKey=n=>n===1?'opst':'opst'+n;
+const opVan=(t,n)=>t[opKey(n)]||{};
+const opRot=(t,n)=>{const r=+((t.opstR||{})[n]);return r>=1&&r<=6?r:1;};
+const opAantal=o=>ROLLEN.filter(([k])=>o[k]).length;
 function opstHtml(t,P){
- const o=t.opst||{},namen=P.map(p=>p.naam);
- let h='<h3 style="margin-top:4px">Basisopstelling 5-1</h3><p class="note">Kies per rol een speler. De rollen blijven dezelfde in alle zes rotaties; op het tabblad 5-1 rotaties zie je daarna de namen in het veld (ook in 3D).</p>'
-  +'<div class="mj-opst">'+ROLLEN.map(([k,n])=>'<label><span><b>'+k+'</b> '+n+'</span><select data-rol="'+k+'"><option value="">&mdash;</option>'
-   +namen.concat(o[k]&&!namen.includes(o[k])?[o[k]]:[]).map(x=>'<option'+(o[k]===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>').join('')+'</div>';
+ if(opSet<1||opSet>SETS)opSet=1;
+ const o=opVan(t,opSet),namen=P.map(p=>p.naam),r=opRot(t,opSet);
+ let h='<h3 style="margin-top:4px">Opstelling 5-1 per set</h3><p class="note">Kies een set, kies met de pijltjes in welke rotatie je begint en tik op een plek in het veld om de speler te kiezen. Zo zie je tijdens de wedstrijd in één oogopslag wie waar start.</p>'
+  +'<div class="mj-chips mj-sets" role="group" aria-label="Kies de set">'+[1,2,3,4].map(n=>{const a=opAantal(opVan(t,n));
+   return '<button type="button" data-set="'+n+'" aria-pressed="'+(n===opSet)+'">Set '+n+(a?' <small>'+a+'/7</small>':'')+'</button>';}).join('')+'</div>';
+ h+=veldHtml(o,r,namen);
  if(!namen.length)h+='<p class="mj-geen">Zet eerst je spelers bij Overzicht.</p>';
- const n=ROLLEN.filter(([k])=>o[k]).length;
- h+='<div class="mj-act"><button type="button" data-a="rotnamen"'+(n?'':' disabled')+'>Bekijk de rotaties met namen</button><button type="button" class="mj-2" data-a="opstdeel"'+(n?'':' disabled')+'>Deel via WhatsApp</button></div>';
+ const n=opAantal(o),vorig=opSet>1?opVan(t,opSet-1):null,alle=[1,2,3,4].filter(i=>opAantal(opVan(t,i))).length;
+ h+='<div class="mj-act"><button type="button" data-a="rotnamen"'+(n?'':' disabled')+'>Bekijk set '+opSet+' in de rotaties</button><button type="button" class="mj-2" data-a="opstdeel"'+(n?'':' disabled')+'>Deel set '+opSet+' via WhatsApp</button>'
+  +(alle>1?'<button type="button" class="mj-2" data-a="opstalle">Deel alle sets</button>':'')+'</div>'
+  +'<div class="mj-act" style="margin-top:0">'+(vorig?'<button type="button" class="mj-2" data-a="opkopie"'+(opAantal(vorig)?'':' disabled')+'>Kopieer van set '+(opSet-1)+'</button>':'')
+  +(n?'<button type="button" class="mj-2" data-a="opleeg">'+(opZeker===opSet?'Zeker weten?':'Set '+opSet+' leegmaken')+'</button>':'')+'</div>';
  return h;
 }
-function opstTekst(t){
- const o=t.opst||{};let s='Basisopstelling '+t.team+' (5-1)\n'+ROLLEN.filter(([k])=>o[k]).map(([k,n])=>n+': '+o[k]).join('\n');
- try{if(typeof rotPos==='function'){const p=rotPos(1),v=Object.keys(p).sort((a,b)=>p[a]-p[b]);s+='\n\nBeginopstelling (rotatie 1):\n'+v.map(k=>'Pos '+p[k]+': '+k+(o[k]?' ('+o[k]+')':'')).join('\n');}}catch(e){}
- return s+'\n\nBekijk de rotaties in de app: '+appLink();
+let opZeker=0;
+// veldje: net bovenaan, voor 4-3-2, achter 5-6-1. Op elke plek ligt een (onzichtbare) keuzelijst over de hele tegel,
+// zodat je op de telefoon gewoon op een plek tikt en de speler kiest. Rollen die niet in het veld staan (meestal MID2,
+// die wisselt met de libero) staan eronder op de bank.
+const ROT1={SV:1,PL1:2,MID1:3,DIA:4,PL2:5,LIB:6};
+function posVan(r){try{if(typeof rotPos==='function'){const p=rotPos(r);if(Object.keys(p).length===6)return p;}}catch(e){}return ROT1;}
+// bij de start van een set staat MID2 op het opstellingsbriefje; de libero valt daarna in op die plek achterin
+function startPos(r){const p=Object.assign({},posVan(r));if('LIB' in p&&!('MID2' in p)){p.MID2=p.LIB;delete p.LIB;}return p;}
+function veldHtml(o,r,namen){
+ const p=startPos(r),opPos={};Object.keys(p).forEach(k=>opPos[p[k]]=k);
+ const dubbel={};ROLLEN.forEach(([k])=>{if(o[k])dubbel[o[k]]=(dubbel[o[k]]||0)+1;});
+ const RN=Object.fromEntries(ROLLEN);
+ const tegel=(k,lbl)=>{const nm=o[k]||'';
+  return '<label class="mj-plek'+(nm?' vol':'')+(k==='SV'?' sv':'')+(k==='LIB'?' lib':'')+'"><span class="mj-pn">'+lbl+'</span><b>'+(nm?esc(nm):'Tik&nbsp;om te kiezen')+'</b><span class="mj-rl">'+k+' &middot; '+esc(RN[k]||'')+(nm&&dubbel[nm]>1?' <em class="mj-dub">2x</em>':'')+'</span>'+(k==='MID2'&&k in p&&o.LIB?'<span class="mj-lv">LIB '+esc(o.LIB)+' valt in</span>':'')
+  +'<select data-rol="'+k+'" aria-label="'+esc(lbl+': '+(RN[k]||k))+'"><option value="">&mdash; leeg &mdash;</option>'
+  +namen.concat(nm&&!namen.includes(nm)?[nm]:[]).map(x=>'<option'+(nm===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>';};
+ let h='<div class="mj-rotkies"><button type="button" class="mj-2" data-oprot="-1" aria-label="Vorige rotatie">&#9664;</button><span>Begint in <b>rotatie '+r+'</b> &middot; SV op '+SVPOS[r-1]+'</span><button type="button" class="mj-2" data-oprot="1" aria-label="Volgende rotatie">&#9654;</button></div>';
+ h+='<div class="mj-veld"><div class="mj-net">NET</div><div class="mj-rij">'+[4,3,2].map(n=>tegel(opPos[n],'Pos '+n)).join('')+'</div><div class="mj-3m"></div><div class="mj-rij">'+[5,6,1].map(n=>tegel(opPos[n],'Pos '+n+(n===1?' &middot; serveert':''))).join('')+'</div></div>';
+ const bank=ROLLEN.map(([k])=>k).filter(k=>!(k in p));
+ if(bank.length)h+='<div class="mj-bank"><span class="note">Bank</span>'+bank.map(k=>tegel(k,k==='LIB'?'Valt achterin in voor MID2':'Bank')).join('')+'</div>';
+ return h;
+}
+function opstSetTekst(t,n){
+ const o=opVan(t,n),r=opRot(t,n);let s='Set '+n+' (begint in rotatie '+r+', SV op '+SVPOS[r-1]+')\n'+ROLLEN.filter(([k])=>o[k]).map(([k,m])=>m+': '+o[k]).join('\n');
+ try{if(typeof rotPos==='function'){const p=startPos(r),v=Object.keys(p).sort((a,b)=>p[a]-p[b]);s+='\nBeginopstelling: '+v.map(k=>'Pos '+p[k]+' '+(o[k]||k)).join(', ')+(o.LIB?'\nLibero '+o.LIB+' valt achterin in voor '+(o.MID2||'MID2'):'');}}catch(e){}
+ return s;
+}
+function opstTekst(t,n){
+ const L=n?[n]:[1,2,3,4].filter(i=>opAantal(opVan(t,i)));
+ return 'Opstelling '+t.team+' (5-1)\n\n'+L.map(i=>opstSetTekst(t,i)).join('\n\n')+'\n\nBekijk de rotaties in de app: '+appLink();
 }
 
 // --- scorebord bovenaan Mijn team (front-end 1.1, december 2026) ---
@@ -478,10 +518,16 @@ function koppel(v){
   on('[data-a="scweg"]',()=>{const sc=scoutVan(t,opp);if(!sc)return;if(scZeker!==sc.k){scZeker=sc.k;teken();return;}scZeker=null;bewaarScout(opp,'');scDraft=null;melding('Notitie gewist');teken();});}
  const od=v.querySelector('.mj-tg-oud');if(od)od.ontoggle=()=>{scOud=od.open;};
  if(tab==='teg'&&window.HM&&HM.koppelVerloop)HM.koppelVerloop(v);
- // opstelling
- v.querySelectorAll('[data-rol]').forEach(sl=>sl.onchange=()=>{const a=teamsL(),x=a[keuze];x.opst=Object.assign({},x.opst||{});if(sl.value)x.opst[sl.dataset.rol]=sl.value;else delete x.opst[sl.dataset.rol];x.t=Date.now();bewaarTeams(a);teken();});
- on('[data-a="rotnamen"]',()=>{window.vvwRotNamen={team:t.team,n:Object.assign({},t.opst||{})};setView('rot');scrollTo(0,0);});
- on('[data-a="opstdeel"]',()=>vvwWhatsApp(opstTekst(t)));
+ // opstelling per set
+ const opZet=f=>{const a=teamsL(),x=a[keuze];if(!x)return;f(x);x.t=Date.now();bewaarTeams(a);teken();};
+ on('[data-set]',b=>{opSet=+b.dataset.set;opZeker=0;teken();});
+ v.querySelectorAll('[data-rol]').forEach(sl=>sl.onchange=()=>opZet(x=>{const k=opKey(opSet);x[k]=Object.assign({},x[k]||{});if(sl.value)x[k][sl.dataset.rol]=sl.value;else delete x[k][sl.dataset.rol];}));
+ on('[data-oprot]',b=>opZet(x=>{x.opstR=Object.assign({},x.opstR||{});x.opstR[opSet]=(opRot(x,opSet)-1+ +b.dataset.oprot+6)%6+1;}));
+ on('[data-a="opkopie"]',()=>{if(opSet<2)return;opZet(x=>{x[opKey(opSet)]=Object.assign({},x[opKey(opSet-1)]||{});x.opstR=Object.assign({},x.opstR||{});x.opstR[opSet]=opRot(x,opSet-1);});melding('Set '+(opSet-1)+' gekopieerd naar set '+opSet);});
+ on('[data-a="opleeg"]',()=>{if(opZeker!==opSet){opZeker=opSet;teken();return;}opZeker=0;opZet(x=>{x[opKey(opSet)]={};if(x.opstR)x.opstR=Object.assign({},x.opstR,{[opSet]:1});});melding('Set '+opSet+' is leeggemaakt');});
+ on('[data-a="rotnamen"]',()=>{window.vvwRotNamen={team:t.team+' · set '+opSet,n:Object.assign({},opVan(t,opSet))};try{rotN=opRot(t,opSet);rotF=0;}catch(e){}setView('rot');scrollTo(0,0);});
+ on('[data-a="opstdeel"]',()=>vvwWhatsApp(opstTekst(t,opSet)));
+ on('[data-a="opstalle"]',()=>vvwWhatsApp(opstTekst(t)));
  // training delen: even openen (dan is de tekst er), WhatsApp starten en terug naar Mijn
  on('[data-deel]',b=>{const s=b.dataset.deel,k=s[0],i=+s.slice(1);if(!window.vvwOpenTraining)return;vvwOpenTraining(k,i);
   let tx='';try{tx=k==='m'?miniText()+'\n\nOpenen in de app: '+miniLink():senText()+'\n\nDe app: '+appLink();}catch(e){}
