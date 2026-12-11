@@ -557,9 +557,11 @@ window.vvwOpenTraining=openTraining;
 window.vvwMijnLijst=mijnLijst;
 function mijnBlok(llOk){
  const L=mijnLijst(),T=mijnTeams(),nE=(()=>{const a=get('vvw.eigen',[]);return Array.isArray(a)?a.filter(x=>x&&x.id).length:0;})();
- if(!L.length&&!T.length&&!llOk&&!nE)return '';
+ const SP=(()=>{try{return localStorage.getItem('vvw.spelerteam')||'';}catch(e){return '';}})(); // spelersversie van Mijn team (mijn.js)
+ if(!L.length&&!T.length&&!llOk&&!nE&&!SP)return '';
  let h='<section class="card hm-mijn noprint"><div class="hm-mijn-k"><h3>Mijn</h3><button type="button" class="hm-mijn-al" data-v="mijn">Mijn team &#8250;</button></div>';
  if(T.length)h+='<div class="hm-mijn-t">'+T.map((t,k)=>'<button type="button" data-mt="'+k+'"><span class="hm-mijn-ic" aria-hidden="true">&#9733;</span><span><b>Mijn team</b><small>'+esc(t.team)+'</small></span><i aria-hidden="true">&#8250;</i></button>').join('')+'</div>';
+ else if(!llOk&&SP)h+='<div class="hm-mijn-t"><button type="button" data-v="mijn"><span class="hm-mijn-ic" aria-hidden="true">&#9733;</span><span><b>Mijn team</b><small>'+esc(SP)+'</small></span><i aria-hidden="true">&#8250;</i></button></div>';
  else if(llOk)h+='<div class="hm-mijn-t"><button type="button" data-v="mijn"><span class="hm-mijn-ic" aria-hidden="true">+</span><span><b>Mijn team</b><small>Koppel je team: spelers, kaarten en Leerlijn bij elkaar</small></span><i aria-hidden="true">&#8250;</i></button></div>';
  h+='<div class="hm-mijn-k"><h4>Mijn trainingen'+(L.length>3?' <span>('+L.length+')</span>':'')+'</h4>'+(L.length?'<button type="button" class="hm-mijn-al" data-v="mijntr">Alle trainingen &#8250;</button>':'')+'</div>';
  h+=L.length?'<ul class="hm-mijn-l">'+L.slice(0,3).map(x=>'<li><button type="button" data-tr="'+x.s+x.i+'"><b>'+esc(x.name)+'</b><small>'+esc(x.soort)+(x.t?' · '+mijnDatum(x.t):'')+'</small></button></li>').join('')+'</ul>'

@@ -1,6 +1,7 @@
 // mijn.js – tabblad "Mijn" (december 2026): Mijn team en Mijn trainingen op één plek.
 // - Mijn trainingen: alle bewaarde trainingen (Mini's en Jeugd & Senioren) samen, nieuwste bovenaan, met één tik open.
-// - Mijn team (alleen officiële trainers en de beheerder, net als de Leerlijn): koppel je team (en het niveau van de
+// - Mijn team voor spelers (december 2026): wie geen trainer is, kiest zijn team en ziet openbare wedstrijdinfo (zie spelersversie).
+// - Mijn team (officiële trainers en de beheerder, net als de Leerlijn): koppel je team (en het niveau van de
 //   Leerlijn). Dan zie je je spelers met hun laatste spelervolgkaart, maak je snel een nieuwe kaart en open je de
 //   Leerlijn van je team. De koppeling staat op het apparaat (vvw.mijnteam) en ingelogd ook in je account
 //   (trainersopslag, veld mijnteam; zie account.js). Daarin alleen de teamnaam, het niveau en de voornamen van je spelers.
@@ -219,7 +220,7 @@ function setProfiel(res){
  if(P.nv>=4&&P.mv/P.nv>=8)z.push(['kans','Als ze een set verliezen, is het vaak ruim (gemiddeld '+Math.round(P.mv/P.nv)+' punten verschil): ze kunnen instorten.']);
  P.zinnen=z;return P;
 }
-function tegHtml(t){
+function tegHtml(t,sp){
  const HM=window.HM,W=window.VVW_WED;
  const w=volgendeW(t),opp=tegVan(w),sc=opp?scoutVan(t,opp):null;
  let h='';
@@ -264,7 +265,8 @@ function tegHtml(t){
     +'<small>'+esc(new Date(u.t).toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',weekday:'short',day:'numeric',month:'short'}))+(sets.length?' · '+esc(sets.join(', ')):'')+'</small>'
     +(HM.uitslagVerloop?'<span class="mj-tg-uv">'+HM.uitslagVerloop(u)+'</span>':'')+'</span></li>';}).join('')+'</ul>';
  }
- // scoutingnotities
+ if(sp)return h+'<p class="note">Stand, vorm en uitslagen: Nevobo (dit seizoen, de poule van de volgende wedstrijd).</p>';
+ // scoutingnotities (alleen trainers)
  h+='<h3>Scoutingnotities'+(opp?' over '+esc(kortNaam(opp)):'')+'</h3>';
  if(opp){
   h+='<p class="note">'+(t.gid?'Alle trainers van '+esc(t.team)+' zien en wijzigen deze notities.':'Alleen jij ziet deze notities'+(window.vvwAcc&&vvwAcc.aan&&vvwAcc.aan()?' (ook op je andere apparaten).':'.'))+' Ze blijven bewaard voor de volgende keer tegen dit team.</p>'
@@ -367,12 +369,12 @@ function opstTekst(t,n){
 // --- scorebord bovenaan Mijn team (front-end 1.1, december 2026) ---
 // Grote cijfers (plek, punten, sets, spelers) en de vorm van de laatste wedstrijden, uit de Nevobo-gegevens van home.js.
 function onsSets(w){const H=window.HM;const wij=H&&(H.isW(w.a)||(H.isX&&H.isX(w.a)));return wij?[w.sa,w.sb]:[w.sb,w.sa];}
-function heldHtml(t,P){
+function heldHtml(t,P,sp){
  const H=window.HM,st=seizoenStart(),j=+st.slice(0,4);
  const nm=String(t.team||''),m=/^(.*?)(\s*\d+)$/.exec(nm);
  let h='<div class="mj-held"><div class="mj-lbl">Mijn team · seizoen '+j+'/'+String(j+1).slice(2)+'</div>'
   +'<div class="mj-hk"><h2 class="mj-hn">'+(m?esc(m[1])+'<em>'+esc(m[2])+'</em>':esc(nm))+'</h2>'
-  +'<div class="mj-hb"><button type="button" class="mj-klein" data-a="wijzig">Wijzigen</button>'+(t.gid?'':' <button type="button" class="mj-klein" data-a="ontkoppel">'+(form===false?'Zeker weten?':'Ontkoppelen')+'</button>')+'</div></div>'
+  +'<div class="mj-hb">'+(sp?'<button type="button" class="mj-klein" data-a="spwissel">Ander team</button>':'<button type="button" class="mj-klein" data-a="wijzig">Wijzigen</button>'+(t.gid?'':' <button type="button" class="mj-klein" data-a="ontkoppel">'+(form===false?'Zeker weten?':'Ontkoppelen')+'</button>'))+'</div></div>'
   +(t.niv?'<span class="mj-niv">Leerlijn '+esc(((niveaus().find(x=>x.id===t.niv)||{}).naam)||nivNaam(t.niv))+'</span>':'');
  if(tab!=='over')return h+'</div>';
  // cijfers
@@ -409,14 +411,67 @@ function formHtml(){
   +'<label>Niveau van de Leerlijn<select name="n">'+(N.length?'<option value="">Kies het niveau</option>'+N.map(n=>'<option value="'+esc(n.id)+'"'+(t&&t.niv===n.id?' selected':'')+'>'+esc(n.naam)+'</option>').join(''):'<option value="">(Leerlijn wordt geladen)</option>')+'</select></label>'
   +'<div class="mj-act" style="margin:0"><button type="submit">'+(t?'Bewaren':'Koppelen')+'</button>'+(teamsL().length||form.wijzig!=null?'<button type="button" class="mj-2" data-a="annuleer">Annuleren</button>':'')+'</div></form>';
 }
+// ---------- spelersversie (december 2026) ----------
+// Wie geen officiële trainer is (bijv. een speler of ouder), kiest bij Mijn team zelf zijn team. Dat staat alleen op
+// het apparaat (vvw.spelerteam, gaat niet mee in een account) en er wordt niets over de speler bewaard. Hij ziet alleen
+// openbare Nevobo-gegevens: volgende wedstrijd, stand en vorm, programma en uitslagen (met puntenverloop) en de
+// tegenstander zonder scoutingnotities. Spelers, spelervolgkaarten, leerdoelen, opstelling en trainingen blijven voor trainers.
+const SPK='vvw.spelerteam',SPTABS=[['over','Overzicht'],['prog','Programma'],['teg','Tegenstander']];
+let spForm=false;
+const spTeam=()=>{try{return localStorage.getItem(SPK)||'';}catch(e){return '';}};
+const spClub=()=>{const H=window.HM;return H&&H.teams?H.teams().filter(t=>!(H.extraTeam&&H.extraTeam(t))):[];};
+function spTrainer(){
+ let ingelogd=false;try{ingelogd=!!(window.vvwAcc&&vvwAcc.aan());}catch(e){}
+ return '<p class="note mj-sptr">Ben je trainer? '+(ingelogd?'Je bent ingelogd, maar nog niet aangewezen als trainer. De beheerder kan je toegang geven; dan zie je hier ook je spelers, spelervolgkaarten en de Leerlijn.':'Log in op Home bij <b>Mijn account</b> en vraag de beheerder om je als trainer aan te wijzen. Dan zie je hier ook je spelers, spelervolgkaarten en de Leerlijn.')+'</p>';
+}
+function spKiesHtml(naam){
+ const C=spClub();
+ if(!C.length)return '<h2>Mijn team</h2><p class="mj-geen">De teams van de club worden geladen&hellip;</p>'+spTrainer();
+ let fav=[];try{fav=JSON.parse(localStorage.getItem('vvw.favteams')||'[]');}catch(e){}
+ const voor=naam||(Array.isArray(fav)?fav:[]).find(x=>C.includes(x))||'';
+ return '<h2>Mijn team</h2><p>Kies je team. Dan zie je hier je volgende wedstrijd, de stand, je uitslagen met het puntenverloop en alles over de tegenstander.</p>'
+  +'<form class="mj-form" id="mjSpForm" novalidate><label>Jouw team<select name="t"><option value="">Kies je team</option>'+C.map(t=>'<option'+(t===voor?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'
+  +'<div class="mj-act" style="margin:0"><button type="submit">Dit is mijn team</button>'+(naam?'<button type="button" class="mj-2" data-a="spannuleer">Annuleren</button>':'')+'</div></form>'
+  +'<p class="note">Je team staat alleen op dit apparaat. Er wordt niets over jou bewaard.</p>'+spTrainer();
+}
+function wedRegel(w,i){
+ const H=window.HM,d=new Date(w.t),thuis=H.isThuis(w),opp=tegVan(w);
+ return '<li><i class="mj-tg-c g">'+(thuis?'thuis':'uit')+'</i><span><b>'+esc(kortNaam(opp))+'</b> '+(H.bekerTag?H.bekerTag(w):'')
+  +'<small>'+esc(H.dag(d))+' · '+esc(H.tijd(d))+([w.zaal,w.plaats].filter(Boolean).length?' · '+esc([w.zaal,w.plaats].filter(Boolean).join(', ')):'')+'</small></span>'
+  +'<button type="button" class="mj-klein" data-wp="'+i+'">Info</button></li>';
+}
+function uitslagRegel(u){
+ const H=window.HM,wij=H.isW(u.a),a=wij?u.sa:u.sb,b=wij?u.sb:u.sa,c=a>b?'w':a<b?'v':'g',sets=String(u.sets||'').split(/,\s*/).filter(Boolean);
+ return '<li><i class="mj-tg-c '+c+'" title="'+(c==='w'?'Gewonnen':c==='v'?'Verloren':'Gelijk')+'">'+a+'-'+b+'</i><span><b>'+esc(kortNaam(u.a))+' – '+esc(kortNaam(u.b))+' '+u.sa+'-'+u.sb+'</b> '+(H.bekerTag?H.bekerTag(u):'')
+  +'<small>'+esc(new Date(u.t).toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',weekday:'short',day:'numeric',month:'short'}))+(sets.length?' · '+esc(sets.join(', ')):'')+'</small>'
+  +(H.uitslagVerloop?'<span class="mj-tg-uv">'+H.uitslagVerloop(u)+'</span>':'')+'</span></li>';
+}
+const spKomend=t=>{const D=window.HM&&HM.D;return D&&Array.isArray(D.p)?D.p.filter(w=>w.team===t.team&&w.t>=Date.now()-2*3600e3).sort((a,b)=>a.t-b.t):[];};
+const spUitslagen=t=>{const D=window.HM&&HM.D;return D&&Array.isArray(D.u)?D.u.filter(u=>u.team===t.team).sort((a,b)=>b.t-a.t):[];};
+function progHtml(t){
+ const P=spKomend(t),U=spUitslagen(t);
+ let h='<h3>Komende wedstrijden</h3>'+(P.length?'<ul class="mj-tg-l">'+P.slice(0,10).map(wedRegel).join('')+'</ul>':'<p class="mj-geen">Geen komende wedstrijden in het programma.</p>');
+ h+='<h3>Uitslagen</h3>'+(U.length?'<ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>':'<p class="mj-geen">Nog geen uitslagen dit seizoen.</p>');
+ return h+'<div class="mj-act"><button type="button" class="mj-2" data-a="wedstrijden">Stand op Home</button></div><p class="note">Programma en uitslagen: Nevobo.</p>';
+}
+function spelerHtml(){
+ const naam=spTeam();
+ if(!naam||spForm)return spKiesHtml(naam);
+ const t={team:naam};
+ if(!SPTABS.some(([k])=>k===tab))tab='over';
+ let h=heldHtml(t,[],true);
+ h+='<div class="mj-tabs" role="tablist">'+SPTABS.map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
+ if(tab==='teg')return h+tegHtml(t,true);
+ if(tab==='prog')return h+progHtml(t);
+ h+=wedHtml(t);
+ const U=spUitslagen(t).slice(0,2);
+ if(U.length)h+='<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>';
+ h+='<div class="mj-act"><button type="button" class="mj-2" data-tab="prog">Programma en uitslagen</button><button type="button" class="mj-2" data-a="wedstrijden">Stand op Home</button></div>';
+ return h+spTrainer();
+}
 function teamHtml(){
  const l=LL();
- if(!l||!l.mag()){
-  let ingelogd=false;try{ingelogd=!!(window.vvwAcc&&vvwAcc.aan());}catch(e){}
-  return '<h2>Mijn team</h2><p>Voor officiële trainers van Volleybalvereniging Woudenberg: je spelers, hun spelervolgkaarten en de Leerlijn van je team op één plek.</p>'
-   +'<p class="note">'+(ingelogd?'Je bent ingelogd, maar nog niet aangewezen als trainer. De beheerder kan je toegang geven; daarna verschijnt Mijn team vanzelf.':'Log in op Home bij <b>Mijn account</b> (met Google of e-mail) en vraag de beheerder om je als trainer aan te wijzen.')+'</p>'
-   +(ingelogd?'':'<div class="mj-act"><button type="button" data-a="home">Naar Home</button></div>');
- }
+ if(!l||!l.mag())return spelerHtml();
  const T=teamsL();
  // alleen de beheerder koppelt zelf teams; trainers krijgen hun team van de beheerder (#beheer > Trainers)
  const zelf=(()=>{try{return localStorage.getItem('vvw.rol')==='beheerder';}catch(e){return false;}})();
@@ -484,12 +539,19 @@ function koppel(v){
  const T=teamsL(),t=T[keuze],l=LL(),P=t?spelers(t):[];
  const on=(sel,fn)=>v.querySelectorAll(sel).forEach(b=>b.onclick=e=>{e.preventDefault();fn(b);});
  on('[data-a="home"]',()=>{setView('home');scrollTo(0,0);});
+ // spelersversie: team kiezen of wisselen, wedstrijdinfo
+ on('[data-a="spwissel"]',()=>{spForm=true;teken();});
+ on('[data-a="spannuleer"]',()=>{spForm=false;teken();});
+ const spf=$('mjSpForm');if(spf)spf.onsubmit=e=>{e.preventDefault();const n=spf.t.value;if(!n){spf.t.focus();return;}
+  try{localStorage.setItem(SPK,n);}catch(e){}spForm=false;tab='over';melding(n+' is nu jouw team');try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}teken();scrollTo(0,0);};
+ on('[data-wp]',b=>{const w=spKomend({team:spTeam()})[+b.dataset.wp];if(w&&window.VVW_WED)VVW_WED.open(w);});
  on('[data-tk]',b=>{keuze=+b.dataset.tk;try{localStorage.setItem(KK,String(keuze));}catch(e){}form=null;teken();});
  on('[data-a="extra"]',()=>{form={nieuw:true};teken();});
  on('[data-a="wijzig"]',()=>{form={wijzig:keuze};teken();});
  on('[data-a="annuleer"]',()=>{form=null;teken();});
  on('[data-a="ontkoppel"]',b=>{if(form!==false){form=false;teken();return;}form=null;const a=teamsL();const x=a.splice(keuze,1)[0];keuze=0;bewaarTeams(a);melding((x?x.team:'Team')+' is ontkoppeld; de kaarten blijven bewaard');teken();});
- const wedOpen=()=>{if(window.HM&&HM.kiesTeam)HM.kiesTeam(t.team);setView('home');scrollTo(0,0);};
+ const spT=()=>t||(spTeam()?{team:spTeam()}:null);
+ const wedOpen=()=>{const x=spT();if(x&&window.HM&&HM.kiesTeam)HM.kiesTeam(x.team);setView('home');scrollTo(0,0);};
  on('[data-a="wedstrijden"]',wedOpen);
  on('[data-a="leerlijn"]',()=>l&&l.open({niv:t.niv,vanTeam:true}));
  on('[data-a="kaart"]',()=>l&&l.open({niv:t.niv,nieuw:{naam:'',team:t.team},vanTeam:true}));
@@ -518,7 +580,7 @@ function koppel(v){
    form=null;bewaarTeams(a);melding(i>=0?'Team bijgewerkt':naam+' is nu jouw team');teken();};
  }
  on('[data-tab]',b=>{tab=b.dataset.tab;teken();});
- on('[data-a="wedpag"]',()=>{const w=volgendeW(t);if(w&&window.VVW_WED)VVW_WED.open(w);});
+ on('[data-a="wedpag"]',()=>{const x=spT();const w=x&&volgendeW(x);if(w&&window.VVW_WED)VVW_WED.open(w);});
  // tegenstander: scoutingnotities en puntenverloop
  const scf=$('mjScout');
  if(scf){const opp=tegVan(volgendeW(t));
@@ -527,7 +589,7 @@ function koppel(v){
   v.querySelectorAll('[data-tip]').forEach(b=>b.onclick=()=>{const x=scf.x,r=x.value.replace(/\s+$/,'');x.value=(r?r+'\n':'')+'• '+b.dataset.tip+': ';scDraft={k:skey(opp),x:x.value};x.focus();try{x.setSelectionRange(x.value.length,x.value.length);}catch(e){}});
   on('[data-a="scweg"]',()=>{const sc=scoutVan(t,opp);if(!sc)return;if(scZeker!==sc.k){scZeker=sc.k;teken();return;}scZeker=null;bewaarScout(opp,'');scDraft=null;melding('Notitie gewist');teken();});}
  const od=v.querySelector('.mj-tg-oud');if(od)od.ontoggle=()=>{scOud=od.open;};
- if(tab==='teg'&&window.HM&&HM.koppelVerloop)HM.koppelVerloop(v);
+ if(window.HM&&HM.koppelVerloop&&v.querySelector('.mj-tg-uv'))HM.koppelVerloop(v);
  // opstelling per set
  const opZet=f=>{const a=teamsL(),x=a[keuze];if(!x)return;f(x);x.t=Date.now();bewaarTeams(a);teken();};
  on('[data-set]',b=>{opSet=+b.dataset.set;opZeker=0;teken();});
