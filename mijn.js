@@ -536,7 +536,7 @@ function progHtml(t){
  h+='<h3>Uitslagen</h3>'+(U.length?'<ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>':'<p class="mj-geen">Nog geen uitslagen dit seizoen.</p>');
  return h+'<div class="mj-act"><button type="button" class="mj-2" data-a="wedstrijden">Stand op Home</button></div><p class="note">Programma en uitslagen: Nevobo.</p>';
 }
-function spelerHtml(){
+function spelerPagina(){
  const naam=spTeam();
  if(!naam||spForm)return spKiesHtml(naam);
  const t={team:naam},st=spStatus(naam),TB=st.status==='ok'?SPTABS.concat([['trn','Van de trainer']]):SPTABS;
@@ -555,7 +555,7 @@ function spelerHtml(){
 }
 function teamHtml(){
  const l=LL();
- if(!l||!l.mag())return spelerHtml();
+ if(!l||!l.mag())return spelerPagina();
  const T=teamsL();
  // alleen de beheerder koppelt zelf teams; trainers krijgen hun team van de beheerder (#beheer > Trainers)
  const zelf=(()=>{try{return localStorage.getItem('vvw.rol')==='beheerder';}catch(e){return false;}})();

@@ -1,7 +1,8 @@
 {
-  "versie": "1.21.0",
+  "versie": "1.21.1",
   "datum": "2026-12",
   "nieuw": [
+    "Opgelost: bij Mijn team zag een trainer met spelers het blok Kies je team / Dit is mijn team meerdere keren onder elkaar (één keer per speler). Nu staat daar weer gewoon de spelerslijst met hun laatste spelervolgkaart.",
     "Trainers alleen nog via een uitnodiging: wie zonder uitnodiging inlogt is speler en komt niet meer in de trainerslijst. Een trainer nodigt bij Mijn team > Spelers zelf een (assistent-)trainer uit voor zijn team; wie de link opent en inlogt, is meteen trainer van dat team. De beheerder kan in Beheer > Trainers ook uitnodigen; oude aanmeldingen zonder uitnodiging staan daar apart.",
     "Spelers melden zich aan bij hun team: een ingelogde speler meldt zich bij Mijn team aan, de trainers van dat team (of de beheerder) geven akkoord bij Mijn team > Spelers. Met akkoord ziet de speler het bericht en, als de trainer dat aanvinkt, de opstelling per set. Spelervolgkaarten, leerdoelen, scouting en trainingen blijven alleen voor trainers.",
     "Beheer > Trainers is netter: per trainer staat de naam met e-mail bovenaan en Verwijderen als rode knop rechts. Officiële trainer is één duidelijke vinkregel (met wat iemand dan ziet), en de regel Traint met de teams staat er strak onder.",
