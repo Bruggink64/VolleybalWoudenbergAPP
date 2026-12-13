@@ -18,7 +18,15 @@ const s=v=>({stringValue:String(v==null?'':v)});
 const v=f=>f?(f.stringValue!=null?f.stringValue:f.timestampValue!=null?f.timestampValue:''):'';
 const naamIk=()=>{try{return localStorage.getItem('vvw.account.naam')||'';}catch(e){return '';}};
 const ververs=()=>{try{if(window.mijnVerversen)mijnVerversen();}catch(e){}};
-const docVan=d=>{const f=(d&&d.fields)||{};return {id:d&&d.name?d.name.split('/').pop():'',team:v(f.team),teamnaam:v(f.teamnaam),naam:v(f.naam),uid:v(f.uid),status:v(f.status)||'nieuw',door:v(f.door),tijd:v(f.tijd)};};
+const docVan=d=>{const f=(d&&d.fields)||{};return {id:d&&d.name?d.name.split('/').pop():'',team:v(f.team),teamnaam:v(f.teamnaam),naam:v(f.naam),uid:v(f.uid),status:v(f.status)||'nieuw',door:v(f.door),tijd:v(f.tijd),rol:v(f.rol)||'speler',kind:v(f.kind)};};
+// ouders en rijden & wassen alleen bij jeugd en mini's (zelfde regel als jeugdTeam in tools/firestore.rules):
+// teamnaam begint met MA-MD, JA-JD, XA-XD (jongens, meiden, gemengd A t/m D), N + cijfer (mini's) of CMV. DS/HS/DR/HR = senioren.
+const jeugd=team=>/^(m[a-d]|j[a-d]|x[a-d]|n[0-9]|cmv)[0-9]{0,3}$/.test(teamId(team));
+// wie gebruikt de spelerskant op dit apparaat: speler of ouder (alleen lokaal, vvw.spelerrol)
+const rolIk=()=>{try{return localStorage.getItem('vvw.spelerrol')==='ouder'?'ouder':'speler';}catch(e){return 'speler';}};
+const zetRol=r=>{try{localStorage.setItem('vvw.spelerrol',r==='ouder'?'ouder':'speler');}catch(e){}};
+// voorbeeld: "Mark (Anna)" voor een ouder, anders gewoon de voornaam
+const toonNaam=a=>a.rol==='ouder'&&a.kind?a.naam+' ('+a.kind+')':a.naam;
 
 // ---------- speler ----------
 // status van mijn aanmelding bij een team: {status:'geen'|'nieuw'|'ok'|'nee', naam, fout}
@@ -29,18 +37,20 @@ async function vernieuw(team){
  const f=F(),id=teamId(team);if(!f||!id||bezig[id])return status(team);bezig[id]=1;
  try{const u=await f.user();if(!u){zetStatus(team,{status:'uit'});return status(team);}
   let d=null;try{d=await f.lees(AK,id+'_'+u.uid);}catch(e){if(e.status!==403)throw e;}
-  const a=d?docVan(d):null;zetStatus(team,a?{status:a.status,naam:a.naam,bevestigd:u.bevestigd}:{status:'geen',bevestigd:u.bevestigd});
+  const a=d?docVan(d):null;zetStatus(team,a?{status:a.status,naam:a.naam,rol:a.rol,kind:a.kind,bevestigd:u.bevestigd}:{status:'geen',bevestigd:u.bevestigd});
+  if(a&&a.rol)zetRol(a.rol);
   if(a&&a.status==='ok')await leesInfo(team);
  }catch(e){const o=status(team);o.fout=e.status===403?'regels':'net';zetStatus(team,o);}
  finally{bezig[id]=0;ververs();}
  return status(team);
 }
-async function aanmelden(team,naam){
+async function aanmelden(team,naam,o){
+ o=o||{};const rol=o.rol==='ouder'&&jeugd(team)?'ouder':'speler',kind=rol==='ouder'?String(o.kind||'').trim().replace(/\s+/g,' ').slice(0,40):'';
  const f=F(),id=teamId(team);if(!f||!id)throw new Error('geen verbinding');
  const u=await f.user();if(!u){const e=new Error('niet ingelogd');e.status=401;throw e;}
  naam=String(naam||'').trim().replace(/\s+/g,' ').slice(0,40);
- await f.schrijf(AK,id+'_'+u.uid,{team:s(id),teamnaam:s(String(team).slice(0,40)),naam:s(naam),uid:s(u.uid),status:s('nieuw'),tijd:{timestampValue:new Date().toISOString()}});
- zetStatus(team,{status:'nieuw',naam,bevestigd:u.bevestigd});
+ await f.schrijf(AK,id+'_'+u.uid,{team:s(id),teamnaam:s(String(team).slice(0,40)),naam:s(naam),uid:s(u.uid),status:s('nieuw'),rol:s(rol),kind:s(kind),tijd:{timestampValue:new Date().toISOString()}});
+ zetStatus(team,{status:'nieuw',naam,rol,kind,bevestigd:u.bevestigd});zetRol(rol);
  ververs();
 }
 async function afmelden(team){
@@ -54,7 +64,8 @@ async function leesInfo(team){
  let d=null;try{d=await f.lees(IK,id);}catch(e){if(e.status===403||e.status===404)d=null;else throw e;}
  const c=get(CK,{});
  if(d){const x=d.fields||{};let opst=null;try{opst=v(x.opst)?JSON.parse(v(x.opst)):null;}catch(e){}
-  c[id]={bericht:v(x.bericht),opst,door:v(x.door),tijd:v(x.tijd)};}
+  let hulp={};try{hulp=v(x.hulp)?JSON.parse(v(x.hulp)):{};}catch(e){}
+  c[id]={bericht:v(x.bericht),opst,hulp,door:v(x.door),tijd:v(x.tijd)};}
  else delete c[id];
  put(CK,c);return c[id]||null;
 }
@@ -65,7 +76,7 @@ const teamgenoten=team=>genoten[teamId(team)]||null;
 async function laadGenoten(team){
  const f=F(),id=teamId(team);if(!f||!f.vraagEn||!id)return [];
  try{const u=await f.user();const r=await f.vraagEn(AK,{team:id,status:'ok'},100);
-  genoten[id]={l:r.map(docVan).filter(a=>a.naam).sort((a,b)=>String(a.naam).localeCompare(String(b.naam),'nl')).map(a=>({naam:a.naam,ik:!!(u&&a.uid===u.uid)}))};}
+  genoten[id]={l:r.map(docVan).filter(a=>a.naam&&a.rol!=='ouder').sort((a,b)=>String(a.naam).localeCompare(String(b.naam),'nl')).map(a=>({naam:a.naam,ik:!!(u&&a.uid===u.uid)}))};}
  catch(e){genoten[id]={l:(teamgenoten(team)||{}).l||[],fout:e.status===403?'regels':'net'};}
  ververs();return genoten[id].l;
 }
@@ -91,12 +102,42 @@ async function weg(docId){
  Object.values(lijsten).forEach(x=>{x.l=(x.l||[]).filter(a=>a.id!==docId);});ververs();
 }
 // delen met de spelers: bericht en/of opstelling (null = opstelling niet delen)
+// o.hulp (instellingen rijden & wassen, bijv. {p:8} plekken nodig) blijft staan als hij niet wordt meegegeven
 async function deel(team,o){
  const f=F(),id=teamId(team);if(!f||!id)return;
+ const oud=info(team)||{},hulp=o.hulp||oud.hulp||{};
  const opst=o.opst?JSON.stringify(o.opst).slice(0,8000):'';
- await f.schrijf(IK,id,{naam:s(String(team).slice(0,40)),bericht:s(String(o.bericht||'').slice(0,1000)),opst:s(opst),door:s(naamIk().slice(0,60)),tijd:{timestampValue:new Date().toISOString()}});
- const c=get(CK,{});c[id]={bericht:String(o.bericht||''),opst:o.opst||null,door:naamIk(),tijd:new Date().toISOString()};put(CK,c);ververs();
+ const velden={naam:s(String(team).slice(0,40)),bericht:s(String(o.bericht||'').slice(0,1000)),opst:s(opst),door:s(naamIk().slice(0,60)),tijd:{timestampValue:new Date().toISOString()}};
+ if(Object.keys(hulp).length)velden.hulp=s(JSON.stringify(hulp).slice(0,2000));
+ await f.schrijf(IK,id,velden);
+ const c=get(CK,{});c[id]={bericht:String(o.bericht||''),opst:o.opst||null,hulp,door:naamIk(),tijd:new Date().toISOString()};put(CK,c);ververs();
 }
+// trainer: aantal plekken dat nodig is bij een uitwedstrijd (bericht en opstelling blijven zoals ze waren)
+async function zetPlekken(team,p){const i=info(team)||{};await deel(team,{bericht:i.bericht||'',opst:i.opst||null,hulp:Object.assign({},i.hulp||{},{p:Math.max(1,Math.min(30,+p||0))})});}
+
+// ---------- rijden & wassen (december 2026, alleen jeugd en mini's) ----------
+// teamhulp/<team-id>_<willekeurig> {team, w (speeldag jjjj-mm-dd), soort rij|was, naam, plek (0-9), uid, tijd}
+// Lezen en inschrijven: trainers van het team en spelers/ouders met akkoord. Weghalen: je eigen inschrijving, of een trainer.
+const HK='teamhulp';let hulpL={};
+// per speeldag (bij mini's zijn er op één toernooidag meerdere wedstrijden; rijden en wassen gaat per dag)
+const wKey=w=>{const d=new Date(w.t);return isNaN(d)?'':d.toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});};
+const hulp=team=>hulpL[teamId(team)]||null;
+const hulpDoc=d=>{const f=(d&&d.fields)||{};return {id:d.name.split('/').pop(),w:v(f.w),soort:v(f.soort),naam:v(f.naam),plek:+((f.plek&&f.plek.integerValue)||0),uid:v(f.uid),tijd:v(f.tijd)};};
+async function laadHulp(team){
+ const f=F(),id=teamId(team);if(!f||!f.vraag||!id)return [];
+ try{const u=await f.user();const r=await f.vraag(HK,'team',id,500);hulpL[id]={l:r.map(hulpDoc).sort((a,b)=>String(a.tijd).localeCompare(String(b.tijd))),uid:u?u.uid:'',t:Date.now()};}
+ catch(e){hulpL[id]={l:(hulp(team)||{}).l||[],uid:(hulp(team)||{}).uid||'',fout:e.status===403?'regels':'net',t:Date.now()};}
+ ververs();return hulpL[id].l;
+}
+async function schrijfIn(team,w,soort,naam,plek){
+ const f=F(),id=teamId(team);if(!f||!id)throw new Error('geen verbinding');
+ const u=await f.user();if(!u){const e=new Error('niet ingelogd');e.status=401;throw e;}
+ const r=new Uint8Array(12);crypto.getRandomValues(r);const code=Array.from(r,x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');
+ const x={team:s(id),w:s(String(w).slice(0,60)),soort:s(soort==='rij'?'rij':'was'),naam:s(String(naam||'').trim().slice(0,60)),plek:{integerValue:String(soort==='rij'?Math.max(0,Math.min(9,+plek||0)):0)},uid:s(u.uid),tijd:{timestampValue:new Date().toISOString()}};
+ await f.schrijf(HK,id+'_'+code,x);
+ const L=hulpL[id]=hulpL[id]||{l:[],uid:u.uid};L.l.push({id:id+'_'+code,w:String(w),soort,naam:String(naam||'').trim(),plek:soort==='rij'?+plek||0:0,uid:u.uid,tijd:new Date().toISOString()});ververs();
+}
+async function hulpWeg(team,docId){const f=F();if(!f)return;await f.wis(HK,docId);const L=hulp(team);if(L)L.l=L.l.filter(a=>a.id!==docId);ververs();}
 
 // ---------- trainer: andere trainer uitnodigen voor het eigen team (uitnodigingen/<code>, tools/firestore.rules) ----------
 // De link (#uitnodiging=<code>) werkt 14 dagen en één keer: wie hem opent en inlogt, koppelt zichzelf aan dit team (account.js).
@@ -118,5 +159,5 @@ async function nodigUit(team,naam){
 async function trekIn(team,code){const f=F();if(!f)return;await f.wis('uitnodigingen',code);const x=uitL[teamId(team)];if(x)x.l=x.l.filter(u=>u.code!==code);ververs();}
 const uitTekst=(team,u)=>'Hoi'+(u.naam?' '+u.naam:'')+'! Je bent uitgenodigd als trainer van '+team+' in de app van VV Woudenberg. Open deze link en log in met Google of e-mail (de link werkt 14 dagen):\n'+uitLink(u.code);
 
-window.vvwSpelers={teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst};
+window.vvwSpelers={jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,zetPlekken,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst};
 })();
