@@ -8,11 +8,14 @@ import webpush from 'web-push';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const ROOT = 'projects/vv-woudenberg-trainersapp/databases/(default)/documents';
 const FS = 'https://firestore.googleapis.com/v1/' + ROOT;
-const PUBLIEK = process.env.PUSH_VAPID_PUBLIC;
+const PUBLIEK = String(process.env.PUSH_VAPID_PUBLIC || '').replace(/^\s*PUSH_[A-Z_]+\s*[:=]\s*/, '').replace(/\s+/g, '');
+const APPSLEUTEL = 'BE8cDM-_8_U_7GdVPNiNZHdyRiXRxMQN7eDxSiXLHmJK-sYoIwpMJvRqJ2OP8N2CgUrAJfQk5hRcMBvddPmhps0'; // zelfde als in push.js
 const EMAIL = 'meldingen@vv-woudenberg-trainersapp.firebaseapp.com';
 const APP = 'https://bruggink64.github.io/VolleybalWoudenbergAPP/';
 const FEED = 'https://api.nevobo.nl/export/vereniging/CKL8Z3K/programma.rss';
-const PRIV = process.env.PUSH_VAPID_PRIVATE, WW = process.env.PUSH_WACHTWOORD, PROEF = process.env.PROEF === '1';
+// sleutels opschonen: spaties, enters en een per ongeluk meegeplakte naam ("PUSH_VAPID_PRIVATE: ...") eraf
+const schoon = v => String(v || '').replace(/^\s*PUSH_[A-Z_]+\s*[:=]\s*/, '').replace(/\s+/g, '');
+const PRIV = schoon(process.env.PUSH_VAPID_PRIVATE), WW = process.env.PUSH_WACHTWOORD, PROEF = process.env.PROEF === '1';
 const TZ = { timeZone: 'Europe/Amsterdam' };
 const teamId = n => String(n || '').toLowerCase().replace(/v\.?v\.?\s|volleybalvereniging|woudenberg/g, '').replace(/[^a-z0-9]/g, '').slice(0, 30);
 const teamVan = s => { const m = /woudenberg\s+(.+)$/i.exec(s); return m ? m[1].trim() : s.trim(); };
@@ -50,6 +53,8 @@ do { const j = await (await fetch(FS + '/pushabo?pageSize=300' + (pt ? '&pageTok
 console.log('Inloggen meldingen-account gelukt. Abonnementen: ' + abo.length);
 
 // 3. versturen
+if (PUBLIEK !== APPSLEUTEL) console.log('LET OP: PUSH_VAPID_PUBLIC is niet gelijk aan de sleutel in push.js; meldingen zullen mislukken.');
+console.log('Lengte private key: ' + PRIV.length + ' (hoort 43 te zijn)');
 webpush.setVapidDetails(APP, PUBLIEK, PRIV);
 const uur = t => new Date(t).toLocaleTimeString('nl-NL', { ...TZ, hour: '2-digit', minute: '2-digit' });
 let ok = 0, weg = 0, fout = 0;
