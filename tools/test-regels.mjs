@@ -120,6 +120,7 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('ouder meldt zich aan bij seniorenteam ds3',(await aanm(ou.idToken,ou.localId,'ds3',ouder)).status,403);
  t('aanmelding met onbekende rol',(await aanm(ou.idToken,ou.localId,'mb1',{rol:str('opa')})).status,403);
  t('ouder meldt zich aan bij mb1',(await aanm(ou.idToken,ou.localId,'mb1',ouder)).status,200);
+ t('ouder meldt zich aan bij mini-team l51',(await aanm(ou.idToken,ou.localId,'l51',ouder)).status,200);
  const hulp=(tok,uid,team,id,extra)=>fetch(FS+ROOT+'/teamhulp/'+team+'_'+id+'?currentDocument.exists=false',{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),w:str('2026-12-19'),soort:str('rij'),naam:str('Mark (Anna)'),plek:iv(3),uid:str(uid),tijd:now()},extra||{})})});
  t('ouder zonder akkoord schrijft rijden',(await hulp(ou.idToken,ou.localId,'mb1','abcdef1')).status,403);
  t('beheerder geeft ouder akkoord',(await fetch(FS+ROOT+'/teamspeler/mb1_'+ou.localId+'?updateMask.fieldPaths=status&updateMask.fieldPaths=door&updateMask.fieldPaths=tijd',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{status:str('ok'),door:str('A'),tijd:now()}})})).status,200);

@@ -20,8 +20,8 @@ const naamIk=()=>{try{return localStorage.getItem('vvw.account.naam')||'';}catch
 const ververs=()=>{try{if(window.mijnVerversen)mijnVerversen();}catch(e){}};
 const docVan=d=>{const f=(d&&d.fields)||{};return {id:d&&d.name?d.name.split('/').pop():'',team:v(f.team),teamnaam:v(f.teamnaam),naam:v(f.naam),uid:v(f.uid),status:v(f.status)||'nieuw',door:v(f.door),tijd:v(f.tijd),rol:v(f.rol)||'speler',kind:v(f.kind)};};
 // ouders en rijden & wassen alleen bij jeugd en mini's (zelfde regel als jeugdTeam in tools/firestore.rules):
-// teamnaam begint met MA-MD, JA-JD, XA-XD (jongens, meiden, gemengd A t/m D), N + cijfer (mini's) of CMV. DS/HS/DR/HR = senioren.
-const jeugd=team=>/^(m[a-d]|j[a-d]|x[a-d]|n[0-9]|cmv)[0-9]{0,3}$/.test(teamId(team));
+// teamnaam begint met MA-MD, JA-JD, XA-XD (jongens, meiden, gemengd A t/m D), N of L + cijfer (mini's, bijv. L5 1) of CMV. DS/HS/DR/HR = senioren.
+const jeugd=team=>/^(m[a-d]|j[a-d]|x[a-d]|n[0-9]|l[0-9]|cmv)[0-9]{0,3}$/.test(teamId(team));
 // wie gebruikt de spelerskant op dit apparaat: speler of ouder (alleen lokaal, vvw.spelerrol)
 const rolIk=()=>{try{return localStorage.getItem('vvw.spelerrol')==='ouder'?'ouder':'speler';}catch(e){return 'speler';}};
 const zetRol=r=>{try{localStorage.setItem('vvw.spelerrol',r==='ouder'?'ouder':'speler');}catch(e){}};

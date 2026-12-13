@@ -272,9 +272,9 @@ service cloud.firestore {
     // {team, w (speeldag jjjj-mm-dd), soort (rij | was), naam (voornaam, evt. 'ouder van ...'), plek (0-9), uid, tijd}.
     // Lezen en inschrijven: trainers van het team en spelers/ouders met akkoord (teamspeler status ok). Inschrijven alleen op
     // je eigen uid (een trainer kan zo ook iemand zonder app erbij zetten). Weghalen: je eigen inschrijving, of een trainer.
-    // ouders en rijden/wassen alleen bij jeugd en mini's (team-id begint met ma-md, ja-jd, xa-xd, n<cijfer> of cmv)
+    // ouders en rijden/wassen alleen bij jeugd en mini's (team-id begint met ma-md, ja-jd, xa-xd, n<cijfer>, l<cijfer> (mini's, bijv. l51) of cmv)
     function jeugdTeam(team) {
-      return team is string && team.matches('^(m[a-d]|j[a-d]|x[a-d]|n[0-9]|cmv)[0-9]{0,3}$');
+      return team is string && team.matches('^(m[a-d]|j[a-d]|x[a-d]|n[0-9]|l[0-9]|cmv)[0-9]{0,3}$');
     }
     function hulpMag(team) {
       return jeugdTeam(team) && (teamlid(team) || spelerOk(team));
