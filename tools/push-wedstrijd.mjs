@@ -8,7 +8,7 @@ import webpush from 'web-push';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const ROOT = 'projects/vv-woudenberg-trainersapp/databases/(default)/documents';
 const FS = 'https://firestore.googleapis.com/v1/' + ROOT;
-const PUBLIEK = 'BE6L-E9arRvN07W5YOWp6TkFvVQ2Obx_ewWYWPJP_oILPq81l60vyzJISxYi9IRoYcRLJ7fcvsXf_3x8pKIXLRw';
+const PUBLIEK = process.env.PUSH_VAPID_PUBLIC;
 const EMAIL = 'meldingen@vv-woudenberg-trainersapp.firebaseapp.com';
 const APP = 'https://bruggink64.github.io/VolleybalWoudenbergAPP/';
 const FEED = 'https://api.nevobo.nl/export/vereniging/CKL8Z3K/programma.rss';
@@ -20,7 +20,7 @@ const kort = s => /woudenberg/i.test(s) ? 'Woudenberg ' + teamVan(s) : s;
 const ent = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
 const tag = (x, n) => { const m = new RegExp('<' + n + '[^>]*>([\\s\\S]*?)</' + n + '>').exec(x); return m ? ent(m[1]) : ''; };
 
-if (!PRIV || !WW) { console.log('Geheimen PUSH_VAPID_PRIVATE en/of PUSH_WACHTWOORD ontbreken: geen meldingen verstuurd.'); process.exit(0); }
+if (!PRIV || !WW || !PUBLIEK) { console.log('Geheimen PUSH_VAPID_PRIVATE en/of PUSH_WACHTWOORD ontbreken: geen meldingen verstuurd.'); process.exit(0); }
 
 // 1. wedstrijden van morgen
 const xml = await (await fetch(FEED)).text();

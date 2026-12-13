@@ -624,7 +624,7 @@ function oefenHtml(){
 let pushBezig=false;
 function meldingHtml(naam){
  const P=window.vvwPush;if(!P)return '';
- const k=P.kan(),aanNu=P.staatAan(naam);
+ const k=P.kan(),aanNu=P.staatAan(naam);if(k==='uit')return '';
  let h='<div class="mj-push"><div><b>&#128276; Melding de dag ervoor</b><small>';
  if(k==='ios-beginscherm')return h+'Op een iPhone kan dit alleen als de app op je beginscherm staat: tik in Safari op Deel en kies Zet op beginscherm. Open de app daarna vanaf je beginscherm.</small></div></div>';
  if(k==='nee')return h+'Deze browser kan geen meldingen ontvangen. Probeer Chrome (Android) of zet de app op je beginscherm (iPhone).</small></div></div>';

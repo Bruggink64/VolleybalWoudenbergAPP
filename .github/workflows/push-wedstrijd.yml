@@ -1,6 +1,6 @@
 # Melding op de telefoon de avond vóór een wedstrijd (push.js in de app, tools/push-wedstrijd.mjs).
 # Elke dag om 17:00 UTC (18:00 in de winter, 19:00 in de zomer); GitHub kan een geplande taak een paar minuten later starten.
-# Geheimen (Settings > Secrets and variables > Actions): PUSH_VAPID_PRIVATE en PUSH_WACHTWOORD. Zonder die doet de taak niets.
+# Geheimen (Settings > Secrets and variables > Actions): PUSH_VAPID_PUBLIC, PUSH_VAPID_PRIVATE en PUSH_WACHTWOORD. Zonder die doet de taak niets.
 name: Melding dag voor wedstrijd
 on:
   schedule:
@@ -26,4 +26,5 @@ jobs:
         env:
           PUSH_VAPID_PRIVATE: ${{ secrets.PUSH_VAPID_PRIVATE }}
           PUSH_WACHTWOORD: ${{ secrets.PUSH_WACHTWOORD }}
+          PUSH_VAPID_PUBLIC: ${{ secrets.PUSH_VAPID_PUBLIC }}
           PROEF: ${{ github.event.inputs.proef || '0' }}

@@ -6,7 +6,7 @@
 // iPhone/iPad: alleen als de app op het beginscherm staat (iOS 16.4 of nieuwer). Android en pc: in de browser.
 (function(){
 'use strict';
-const SLEUTEL='BE6L-E9arRvN07W5YOWp6TkFvVQ2Obx_ewWYWPJP_oILPq81l60vyzJISxYi9IRoYcRLJ7fcvsXf_3x8pKIXLRw';
+const SLEUTEL=''; // openbare VAPID-sleutel; leeg = meldingen nog niet ingesteld (dan geen schakelaar)
 const KEY='AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY',ROOT='projects/vv-woudenberg-trainersapp/databases/(default)/documents';
 const LK='vvw.push';
 const teamId=n=>String(n||'').toLowerCase().replace(/v\.?v\.?\s|volleybalvereniging|woudenberg/g,'').replace(/[^a-z0-9]/g,'').slice(0,30);
@@ -16,6 +16,7 @@ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='
 const losseApp=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 // 'ok' | 'ios-beginscherm' | 'nee' (browser kan het niet) | 'geblokkeerd' (meldingen geweigerd)
 function kan(){
+ if(!SLEUTEL)return 'uit';
  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return ios&&!losseApp()?'ios-beginscherm':'nee';
  if(Notification.permission==='denied')return 'geblokkeerd';
  return 'ok';
