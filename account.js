@@ -289,7 +289,7 @@ function html(home){
     +'<input type="password" name="w" autocomplete="current-password" placeholder="Wachtwoord (minstens 6 tekens)" aria-label="Wachtwoord" maxlength="100" value="'+esc(mailWw)+'">'
     +'<div class="row"><button type="submit" data-m="in">Inloggen</button><button type="button" data-m="nieuw">Account maken</button><button type="button" class="lnk" data-m="reset">Wachtwoord vergeten</button></div>'
     +(mailMsg?'<p class="note">'+esc(mailMsg)+'</p>':'')+'</form>':'')
-   +'<p class="note">'+(home?'Log in om je favoriete teams en bewaarde trainingen op je telefoon, tablet en computer te hebben. Zonder inloggen blijft alles op dit apparaat.':'Zonder inloggen staan je bewaarde trainingen alleen op dit apparaat. Met inloggen heb je ze op je telefoon, tablet en computer.')+'</p>';
+   +'<p class="note">'+(home?(window.VVW&&VVW.speler&&VVW.speler()?'Trainer? Log in om de trainingen en oefeningen te zien. ':'')+'Log in om je favoriete teams en bewaarde trainingen op je telefoon, tablet en computer te hebben. Zonder inloggen blijft alles op dit apparaat.':'Zonder inloggen staan je bewaarde trainingen alleen op dit apparaat. Met inloggen heb je ze op je telefoon, tablet en computer.')+'</p>';
  }
  return h+(fout?'<p class="note acc-warn">'+esc(fout)+'</p>'+(opnieuw&&!user?'<div class="row"><button type="button" data-a="opnieuw">Opnieuw proberen</button></div>':''):'');
 }

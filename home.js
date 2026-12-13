@@ -9,6 +9,9 @@ const WELKOM_TITEL='Welkom';   // met de voornaam erachter als iemand is ingelog
 const WELKOM_TEKST='Fijn dat je er bent! Of je nu speelt, traint, fluit, aanmoedigt of als ouder langs de lijn staat: hier vind je alles van Volleybalvereniging Woudenberg. Zie wie er deze week speelt, hoe onze teams het deden en volg wedstrijden live. Trainers stellen hier in een paar tikken een training samen. Veel volleybalplezier!';
 const WELKOM_KORT_TR='Zie wie er deze week speelt, volg wedstrijden live of stel snel een training samen.'; // op de telefoon
 const WELKOM_KORT_SP='Zie wie er deze week speelt en volg wedstrijden live.'; // alleen speler of ouder: geen trainingen
+// niet ingelogd en geen trainer (VVW.speler): korte link naar Mijn account om als trainer in te loggen (1.30.1)
+const trLog=()=>{let uit=false;try{uit=localStorage.getItem('vvw.account')!=='1';}catch(e){}
+ return uit&&window.VVW&&VVW.speler&&VVW.speler()?'<p class="nl-held-p nl-trlog"><a href="#" onclick="var x=document.getElementById(\'hm_acc\');if(x)x.scrollIntoView({behavior:\'smooth\',block:\'center\'});return false;">Trainer? Log in om de trainingen te zien &#8250;</a></p>':'';};
 const kortTekst=()=>window.VVW&&VVW.speler&&VVW.speler()?WELKOM_KORT_SP:WELKOM_KORT_TR;
 const AANTAL=8;                       // aantal wedstrijden per lijst voordat "Meer tonen" verschijnt
 // teams van andere clubs die we volgen: Nevobo-verenigingscode, team (soort/nummer), naam in de app,
@@ -589,7 +592,7 @@ function heldBlok(naam){
   +'</div>'
   +'<div class="nl-held-t"><img class="nl-logo" alt="" aria-hidden="true" width="360" height="248"><div><span class="nl-datum">'+esc(dag(new Date()))+'</span>'
   +'<h2 class="nl-groet">'+(v?esc(groet())+',<br><span>'+esc(v)+'</span>':'Welkom bij<br><span>Woudenberg</span>')+'</h2>'
-  +'<p class="nl-held-p">'+esc(kortTekst())+'</p></div></div></section>';
+  +'<p class="nl-held-p">'+esc(kortTekst())+'</p>'+trLog()+'</div></div></section>';
 }
 const letters=s=>{const w=String(s).replace(/\s+[A-Z]{1,3}\s*\d+(\s+\d+)?$/,'').replace(/[^\p{L}\s]/gu,' ').trim().split(/\s+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,2)).toUpperCase();};
 function spotBlok(team){
