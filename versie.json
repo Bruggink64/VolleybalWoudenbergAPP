@@ -1,7 +1,10 @@
 {
-  "versie": "1.27.0",
+  "versie": "1.27.1",
   "datum": "2026-12",
   "nieuw": [
+    "Opgelost: na Uitloggen blijven de teams, namen van kinderen en berichten van de trainer niet meer op het apparaat staan. Logt daarna iemand anders in op dezelfde telefoon, dan ziet die alleen zijn eigen teams.",
+    "Opgelost: meldingen de dag vóór een wedstrijd voor meerdere teams. Zet je de melding aan bij een tweede team (bijv. ouders met kinderen in twee teams), dan blijft die van het eerste team aan; uitzetten geldt alleen voor dat team.",
+    "Opgelost: Beheer > Toegang geven bij een trainer-verzoek haalt het verzoek pas weg als het toekennen van de teams gelukt is.",
     "Nieuw: 'Wie ben je?'. Wie voor het eerst inlogt, kiest of hij speler, ouder of trainer is (meerdere tegelijk kan) en bij welke teams: speler in een of meer teams, ouder van een of meer kinderen (alleen jeugd en mini’s) en trainer van een of meer teams. Spelers en ouders gaan naar de trainer voor akkoord, een trainer-verzoek gaat naar de beheerder. Later invullen mag altijd.",
     "Mijn rollen: bij Mijn account op Home en onderaan Mijn zie je al je rollen en teams, wat nog wacht op akkoord, en voeg je een rol of team toe of trek je een aanmelding in.",
     "Meerdere rollen: een trainer die ook speelt of ouder is, wisselt bij Mijn met Als trainer, Als speler en Als ouder. De teamknoppen tonen of je er speler (🏐) of ouder (👪) bent, en ⏳ zolang het akkoord nog niet binnen is.",

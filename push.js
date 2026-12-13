@@ -33,11 +33,16 @@ async function aan(teams){
  const reg=await navigator.serviceWorker.ready;
  let sub=await reg.pushManager.getSubscription();
  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(SLEUTEL)});
- const ids=[...new Set(teams.map(teamId).filter(Boolean))].slice(0,5),s=await vvwAnoniem.sessie();
+ // teams die al aan stonden blijven aan (bijv. een ouder met kinderen in twee teams)
+ const v=lees()||{},alle=(v.namen||v.teams||[]).concat(teams).filter((n,i,a)=>teamId(n)&&a.findIndex(x=>teamId(x)===teamId(n))===i).slice(-5);teams=alle;
+ const ids=alle.map(teamId),s=await vvwAnoniem.sessie();
  await fs('PATCH',s,{fields:{sub:{stringValue:JSON.stringify(sub.toJSON())},teams:{arrayValue:{values:ids.map(x=>({stringValue:x}))}},tijd:{timestampValue:new Date().toISOString()}}});
  bewaar({teams:ids,namen:teams.slice(0,5),t:Date.now()});return true;
 }
-async function uit(){
+// uit(team): alleen dat team uit (de andere blijven aan); uit() of het laatste team: alles uit
+async function uit(team){
+ const v=lees();if(team&&v&&v.teams){const rest=(v.namen||v.teams).filter(n=>teamId(n)!==teamId(team));
+  if(rest.length){bewaar({teams:[],namen:[],t:0});try{await aan(rest);}catch(e){bewaar(v);throw e;}return true;}}
  try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();}catch(e){}
  try{const s=await vvwAnoniem.sessie();await fs('DELETE',s);}catch(e){}
  bewaar(null);return true;

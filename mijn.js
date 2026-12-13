@@ -775,8 +775,10 @@ function spCss(){
  document.head.appendChild(s);
 }
 // mijn teams als speler of ouder (spelers.js laadMijn): na inloggen zelf gevonden, ook als de beheerder je koppelde
+// mijnGehaald: voor welk account de aanmeldingen al zijn opgehaald (false = opnieuw ophalen); bij een ander account opnieuw
 let mijnGehaald=false;
-function spAanm(){const S=SV();if(!S||!S.mijnAanm)return [];if(ingelogdNu()&&!mijnGehaald){mijnGehaald=true;S.laadMijn();}return ingelogdNu()?(S.mijnAanm()||[]):[];}
+const accUid=()=>{try{const u=window.vvwAcc&&vvwAcc.gebruiker();return u?u.uid:'';}catch(e){return '';}};
+function spAanm(){const S=SV();if(!S||!S.mijnAanm)return [];if(ingelogdNu()&&mijnGehaald!==accUid()){mijnGehaald=accUid();S.laadMijn();}return ingelogdNu()?(S.mijnAanm()||[]):[];}
 function spChips(naam){
  const A=spAanm();if(!A.length||(A.length===1&&A[0].team===naam))return '';
  return '<div class="mj-chips" role="group" aria-label="Kies het team">'+A.map(a=>'<button type="button" data-spk="'+esc(a.team)+'" aria-pressed="'+(a.team===naam)+'">'+(a.rol==='ouder'?'&#128106; ':'&#127952; ')+esc(a.team)+(a.rol==='ouder'&&a.kind?' <small>('+esc(a.kind)+')</small>':'')+(a.status==='nieuw'?' <small>&#9203;</small>':'')+'</button>').join('')
@@ -908,7 +910,7 @@ function koppel(v){
  // spelers: agenda, positie, doelen, uitleg
  on('[data-a="agenda"]',()=>{const n=spTeam();if(n)agendaAlles({team:n});});
  const pc=v.querySelector('[data-a="push"]');if(pc)pc.onchange=async()=>{const n=spTeam(),P=window.vvwPush;if(!n||!P)return;pushBezig=true;teken();
-  try{if(pc.checked){await P.aan([n]);melding('Melding staat aan: de avond vóór elke wedstrijd van '+n);}else{await P.uit();melding('Melding staat uit');}}
+  try{if(pc.checked){await P.aan([n]);melding('Melding staat aan: de avond vóór elke wedstrijd van '+n);}else{await P.uit(n);melding('Melding staat uit voor '+n);}}
   catch(e){melding(e&&e.code==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon.':'Aanzetten lukte niet, probeer het opnieuw');}
   pushBezig=false;teken();};
  on('[data-pos]',b=>{const k=b.dataset.pos;put(SPPK,get(SPPK,'')===k?'':k);teken();});

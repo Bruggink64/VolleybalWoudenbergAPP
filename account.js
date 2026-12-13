@@ -149,6 +149,9 @@ async function trainerVerzoek(teams){
 // verwijderd door de beheerder (#beheer > Mensen > Verwijderen, december 2026): de beheerder zet verwijderd/<uid>.
 // De app kijkt bij het openen, bij terugkomen in de app en elke 5 minuten; staat het er, dan wordt je meteen uitgelogd,
 // worden je team-gegevens op dit apparaat gewist en het signaal opgeruimd. Opnieuw inloggen kan: dan begin je zonder rol.
+// bij elk uitloggen: wat bij het account hoort (aanmeldingen met namen van kinderen, berichten van de trainer) van dit apparaat halen,
+// zodat iemand anders die op dit apparaat inlogt het niet ziet (ook het gekozen team en de rol speler/ouder: Mijn zoekt ze na inloggen opnieuw).
+const UITK=['vvw.spelerteam','vvw.spelerrol','vvw.spelerstatus','vvw.spelersinfo','vvw.mijnaanm','vvw.trainerverzoek',AANK];
 const WEGK=['vvw.spelerteam','vvw.spelerrol','vvw.spelerstatus','vvw.spelersinfo','vvw.mijnaanm','vvw.trainerverzoek',AANK];
 async function verwijderdCheck(u){
  const F=window.vvwFire;if(!F||!u)return false;
@@ -232,7 +235,7 @@ async function schrijf(netGelezen){
 }
 async function uitloggen(stil){
  try{await window.vvwFire.logout();}catch(e){}
- user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);localStorage.removeItem(BASISK);localStorage.removeItem(TVK);}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
+ user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);localStorage.removeItem(BASISK);localStorage.removeItem(TVK);UITK.forEach(k=>localStorage.removeItem(k));}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
  if(!stil)melding('Uitgelogd. De trainingen blijven op dit apparaat staan');
 }
 async function wissen(btn){
