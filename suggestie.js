@@ -246,7 +246,7 @@ let sf='nieuw',mRol='alle',mTeam='',trZoek='',filt='overzicht',items=[],AP={},PR
 // aanmeldingen van spelers bij een team (spelers.js, tools/firestore.rules teamspeler): de beheerder ziet ze allemaal
 async function spelerLijst(){let out=[],pt='';
  do{const j=await authed(DB+'/teamspeler'+KEY+'&pageSize=300'+(pt?'&pageToken='+encodeURIComponent(pt):''));
-  (j.documents||[]).forEach(d=>{const f=d.fields||{};out.push({id:d.name.split('/').pop(),team:val(f.team),teamnaam:val(f.teamnaam),naam:val(f.naam),uid:val(f.uid)||String(d.name.split('/').pop()).split('_').pop(),status:val(f.status)||'nieuw',door:val(f.door),tijd:val(f.tijd)});});
+  (j.documents||[]).forEach(d=>{const f=d.fields||{};out.push({id:d.name.split('/').pop(),team:val(f.team),teamnaam:val(f.teamnaam),naam:val(f.naam),uid:val(f.uid)||String(d.name.split('/').pop()).split('_').pop(),status:val(f.status)||'nieuw',door:val(f.door),tijd:val(f.tijd),rol:val(f.rol)||'speler',kind:val(f.kind)});});
   pt=j.nextPageToken||'';}while(pt&&out.length<3000);
  return out.sort((a,b)=>(a.status==='nieuw'?0:1)-(b.status==='nieuw'?0:1)||String(a.teamnaam).localeCompare(String(b.teamnaam))||String(b.tijd).localeCompare(String(a.tijd)));}
 const spelerZet=(id,st)=>authed(DB+'/teamspeler/'+encodeURIComponent(id)+KEY+'&updateMask.fieldPaths=status&updateMask.fieldPaths=door&updateMask.fieldPaths=tijd',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{status:str(st),door:str('Beheerder'),tijd:{timestampValue:new Date().toISOString()}}})});
@@ -255,7 +255,7 @@ function splHtml(){
  const lbl={nieuw:'Wacht op akkoord',ok:'Akkoord',nee:'Geweigerd'},cls={nieuw:'nieuw',ok:'verwerkt',nee:'afgewezen'};
  return '<p class="sgsub">Spelers die zich bij Mijn team hebben aangemeld bij hun team. De trainers van dat team geven normaal akkoord; jij kunt het hier ook. Met akkoord ziet een speler alleen wat de trainers met de spelers delen (bericht en opstelling), nooit spelervolgkaarten of scouting. Traint een speler zelf ook een team? Kies <b>Maak trainer</b>.</p>'
   +(splFout?'<p class="err">'+esc(splFout)+'</p>':'')
-  +(SPL.length?SPL.map(a=>'<div class="sgi" data-sp="'+esc(a.id)+'"><h3>'+esc(a.naam||'(geen naam)')+' <small>'+esc(a.teamnaam||a.team)+'</small><span class="pill '+cls[a.status]+'">'+esc(lbl[a.status]||a.status)+'</span></h3>'
+  +(SPL.length?SPL.map(a=>'<div class="sgi" data-sp="'+esc(a.id)+'"><h3>'+esc(a.naam||'(geen naam)')+' <small>'+(a.rol==='ouder'?'ouder'+(a.kind?' van '+esc(a.kind):'')+' · ':'')+esc(a.teamnaam||a.team)+'</small><span class="pill '+cls[a.status]+'">'+esc(lbl[a.status]||a.status)+'</span></h3>'
     +'<p class="m">'+esc(when(a.tijd))+(a.door&&a.status!=='nieuw'?' · door '+esc(a.door):'')+'</p><div class="sgr">'
     +(a.status!=='ok'?'<button type="button" class="sgo" data-sa="ok">Akkoord</button>':'')+(a.status==='nieuw'?'<button type="button" data-sa="nee">Weigeren</button>':'')
     +'<button type="button" data-sa="weg">'+(a.status==='ok'?'Toegang intrekken':'Verwijderen')+'</button>'
@@ -348,8 +348,9 @@ const ROLLEN=[['alle','Iedereen'],['beheerder','Beheerder'],['trainer','Trainer'
 const ROLKLEUR={beheerder:'#8b5cf6',trainer:'#ca8a04',speler:'#3b82f6',ouder:'#ea580c',geen:'var(--mut)'};
 function rolVan(t){if(t.id===ikUid)return 'beheerder';if(t.officieel)return 'trainer';
  try{if(window.vvwBeheerRol){const r=window.vvwBeheerRol(t,SPL);if(r)return r;}}catch(e){}
- if(t.ouder)return 'ouder';
- return SPL.some(x=>x.uid===t.id&&x.status!=='nee')?'speler':'geen';}
+ const sp=SPL.filter(x=>x.uid===t.id&&x.status!=='nee');
+ if(t.ouder||(sp.length&&sp.every(x=>x.rol==='ouder')))return 'ouder';
+ return sp.length?'speler':'geen';}
 const rolNaam=r=>(ROLLEN.find(x=>x[0]===r)||[r,r])[1];
 const spTeam=x=>x.teamnaam||x.team;
 const teamsVan=t=>(t.teams||[]).concat(SPL.filter(x=>x.uid===t.id&&x.status!=='nee').map(spTeam));
@@ -365,7 +366,7 @@ function ovHtml(){
  const rij=(tekst,sub,knop,extra)=>'<div class="bhrij"'+(extra||'')+'><span><b>'+tekst+'</b><small>'+sub+'</small></span>'+knop+'</div>';
  const ak=[];
  nacc.forEach(t=>ak.push(rij(esc(t.naam||t.email||'(geen naam)')+' heeft een account',esc(when(t.tijd))+' · nog geen rol','<button type="button" class="sgo" data-gm="'+esc(t.id)+'">Bekijken</button>')));
- wacht.forEach(a=>ak.push(rij(esc(a.naam||'(geen naam)')+' wil bij '+esc(spTeam(a)),'speler · '+esc(when(a.tijd)),'<span class="sgr"><button type="button" class="sgo" data-sa="ok">Akkoord</button><button type="button" data-sa="nee">Weigeren</button></span>',' data-sp="'+esc(a.id)+'"')));
+ wacht.forEach(a=>ak.push(rij(esc(a.naam||'(geen naam)')+' wil bij '+esc(spTeam(a)),(a.rol==='ouder'?'ouder'+(a.kind?' van '+esc(a.kind):''):'speler')+' · '+esc(when(a.tijd)),'<span class="sgr"><button type="button" class="sgo" data-sa="ok">Akkoord</button><button type="button" data-sa="nee">Weigeren</button></span>',' data-sp="'+esc(a.id)+'"')));
  vs.forEach(i=>ak.push(rij('Voorstel klaar: '+esc(i.oefening||'Algemeen'),'suggestie van '+esc(i.naam||'zonder naam'),'<button type="button" class="sgo" data-ga="sugg" data-sf="bezig">Bekijken</button>')));
  if(nw.length)ak.push(rij(nw.length+' nieuwe suggestie'+(nw.length===1?'':'s'),'wacht op Goedkeuren of Afwijzen','<button type="button" class="sgo" data-ga="sugg" data-sf="nieuw">Bekijken</button>'));
  if(cn.length)ak.push(rij(cn.length+' oefening'+(cn.length===1?'':'en')+' gedeeld met de club','wacht op goedkeuren','<button type="button" class="sgo" data-ga="club">Bekijken</button>'));
@@ -387,7 +388,7 @@ function tmHtml(){
    sp=SPL.filter(x=>x.team===id||teamId(spTeam(x))===id),ok=sp.filter(x=>x.status==='ok'),nw=sp.filter(x=>x.status==='nieuw'),u=UIT.filter(x=>teamId(x.team)===id);
    return '<div class="sgi"><h3>'+esc(n)+(nw.length?'<span class="pill nieuw">'+nw.length+' wacht</span>':'')+'</h3>'
     +'<p class="m">Trainers: '+(tr.length?esc(tr.map(t=>t.naam||t.email).join(', ')):'<b class="trwarn">nog geen</b>')+'</p>'
-    +'<p class="m">Spelers met akkoord ('+ok.length+'): '+(ok.length?esc(ok.map(x=>x.naam||'?').join(', ')):'nog geen')+'</p>'
+    +'<p class="m">Spelers met akkoord ('+ok.filter(x=>x.rol!=='ouder').length+'): '+(ok.some(x=>x.rol!=='ouder')?esc(ok.filter(x=>x.rol!=='ouder').map(x=>x.naam||'?').join(', ')):'nog geen')+'</p>'+(ok.some(x=>x.rol==='ouder')?'<p class="m">Ouders met akkoord: '+ok.filter(x=>x.rol==='ouder').length+'</p>':'')
     +(u.length?'<p class="m">Open uitnodigingen: '+u.length+'</p>':'')
     +'<div class="sgr"><button type="button" data-uv="'+esc(n)+'">Trainer uitnodigen</button>'+(nw.length?'<button type="button" class="sgo" data-ga="spelers">Aanmeldingen bekijken</button>':'')+'</div></div>';}).join('')+'</div>'
    :'<p class="sgsub">Nog geen teams.</p>');

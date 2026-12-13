@@ -112,6 +112,39 @@ t('met uitnodiging hs1 tweede team toevoegen',(await rolZelf(nw2.idToken,nw2.loc
 t('met uitnodiging hs1 ds3 weghalen en hs1 + mb1',(await rolZelf(nw2.idToken,nw2.localId,['hs1','mb1'],C2)).status,403);
 t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.localId,{method:'PATCH',headers:H(nw2.idToken),body:JSON.stringify({fields:{naam:str('Kim'),email:str('nieuw@test.nl'),bevestigd:{booleanValue:true},code:str(C1),tijd:now()}})})).status,200);
 
+// ouders (alleen jeugd/mini's) en rijden & wassen (teamhulp)
+{const oa=await sign({email:'ouder@test.nl',password:'geheim123',returnSecureToken:true});
+ await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:oa.localId,emailVerified:true})});
+ const ou=await sign({email:'ouder@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
+ const ouder={rol:str('ouder'),kind:str('Anna'),naam:str('Mark')};
+ t('ouder meldt zich aan bij seniorenteam ds3',(await aanm(ou.idToken,ou.localId,'ds3',ouder)).status,403);
+ t('aanmelding met onbekende rol',(await aanm(ou.idToken,ou.localId,'mb1',{rol:str('opa')})).status,403);
+ t('ouder meldt zich aan bij mb1',(await aanm(ou.idToken,ou.localId,'mb1',ouder)).status,200);
+ const hulp=(tok,uid,team,id,extra)=>fetch(FS+ROOT+'/teamhulp/'+team+'_'+id+'?currentDocument.exists=false',{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),w:str('2026-12-19'),soort:str('rij'),naam:str('Mark (Anna)'),plek:iv(3),uid:str(uid),tijd:now()},extra||{})})});
+ t('ouder zonder akkoord schrijft rijden',(await hulp(ou.idToken,ou.localId,'mb1','abcdef1')).status,403);
+ t('beheerder geeft ouder akkoord',(await fetch(FS+ROOT+'/teamspeler/mb1_'+ou.localId+'?updateMask.fieldPaths=status&updateMask.fieldPaths=door&updateMask.fieldPaths=tijd',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{status:str('ok'),door:str('A'),tijd:now()}})})).status,200);
+ t('ouder met akkoord schrijft rijden',(await hulp(ou.idToken,ou.localId,'mb1','abcdef1')).status,200);
+ t('ouder schrijft wassen',(await hulp(ou.idToken,ou.localId,'mb1','abcdef2',{soort:str('was'),plek:iv(0)})).status,200);
+ t('ouder schrijft onbekende soort',(await hulp(ou.idToken,ou.localId,'mb1','abcdef3',{soort:str('koken')})).status,403);
+ t('ouder schrijft 12 plekken',(await hulp(ou.idToken,ou.localId,'mb1','abcdef3',{plek:iv(12)})).status,403);
+ t('ouder schrijft op naam van ander uid',(await hulp(ou.idToken,adm2.localId,'mb1','abcdef3')).status,403);
+ t('ouder schrijft met verkeerd document-id',(await hulp(ou.idToken,ou.localId,'mb2','abcdef3',{team:str('mb1')})).status,403);
+ t('ouder schrijft extra veld',(await hulp(ou.idToken,ou.localId,'mb1','abcdef3',{tel:str('06')})).status,403);
+ t('ouder schrijft voor ander team',(await hulp(ou.idToken,ou.localId,'mc1','abcdef3')).status,403);
+ t('trainer ds3 schrijft rijden bij seniorenteam',(await hulp(tr2.idToken,tr2.localId,'ds3','abcdef4')).status,403);
+ t('beheerder zet iemand zonder app erbij',(await hulp(adm2.idToken,adm2.localId,'mb1','abcdef5',{naam:str('Oma Joke')})).status,200);
+ const hq=(tok,team)=>fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(tok),body:JSON.stringify({structuredQuery:{from:[{collectionId:'teamhulp'}],where:{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str(team)}},limit:200}})});
+ {const r=await hq(ou.idToken,'mb1'),j=await r.json();t('ouder ziet rij- en wasschema mb1',r.status===200&&Array.isArray(j)&&j.filter(x=>x.document).length===3?200:r.status,200);}
+ t('vreemde ziet rij- en wasschema mb1',(await hq(vr.idToken,'mb1')).status,403);
+ t('ouder vraagt schema ander team',(await hq(ou.idToken,'mc1')).status,403);
+ t('ouder leest teamdata mb1',(await fetch(FS+ROOT+'/teamdata/mb1',{headers:H(ou.idToken)})).status,403);
+ t('ouder haalt inschrijving van ander weg',(await fetch(FS+ROOT+'/teamhulp/mb1_abcdef5',{method:'DELETE',headers:H(ou.idToken)})).status,403);
+ t('ouder haalt eigen inschrijving weg',(await fetch(FS+ROOT+'/teamhulp/mb1_abcdef2',{method:'DELETE',headers:H(ou.idToken)})).status,200);
+ t('ouder wijzigt inschrijving',(await fetch(FS+ROOT+'/teamhulp/mb1_abcdef1?updateMask.fieldPaths=plek',{method:'PATCH',headers:H(ou.idToken),body:JSON.stringify({fields:{plek:iv(4)}})})).status,403);
+ t('beheerder haalt inschrijving ouder weg',(await fetch(FS+ROOT+'/teamhulp/mb1_abcdef1',{method:'DELETE',headers:H(adm2.idToken)})).status,200);
+ t('trainer deelt info met plekken (hulp)',(await fetch(FS+ROOT+'/spelersinfo/mb1',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{naam:str('MB 1'),bericht:str(''),opst:str(''),hulp:str('{"p":8}'),door:str('A'),tijd:now()}})})).status,200);
+ t('ouder met akkoord leest spelersinfo mb1',(await fetch(FS+ROOT+'/spelersinfo/mb1',{headers:H(ou.idToken)})).status,200);}
+
 // meldingen de dag voor een wedstrijd: elk apparaat (ook anoniem) zijn eigen abonnement; alleen de meldingen-taak leest alles
 {const ab=(tok,uid,extra)=>fetch(FS+ROOT+'/pushabo/'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({sub:str('{"endpoint":"https://x"}'),teams:{arrayValue:{values:[str('ds3')]}},tijd:now()},extra||{})})});
  const an=await sign({returnSecureToken:true}),an2=await sign({returnSecureToken:true});

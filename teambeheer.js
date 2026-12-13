@@ -36,17 +36,17 @@ function ovHtml(T){
   +tel(wacht.length,'Spelers wachten op akkoord',wacht.length?esc([...new Set(wacht.map(a=>a.tn))].join(', ')):'niemand','spelers',1)
   +tel(ok,'Spelers met akkoord',T.length===1?esc(T[0]):T.length+' teams','spelers')
   +tel(uit,'Open uitnodigingen','voor andere trainers','trainers')+'</div>';
- h+='<section class="bhvak"><h2>Vraagt aandacht</h2>'+(wacht.length?wacht.map(a=>'<div class="bhrij" data-sp="'+esc(a.id)+'"><span><b>'+esc(a.naam||'(geen naam)')+' wil bij '+esc(a.tn)+'</b><small>'+esc(when(a.tijd))+'</small></span><span class="sgr"><button type="button" class="sgo" data-sa="ok">Akkoord</button><button type="button" data-sa="nee">Weigeren</button></span></div>').join('')
+ h+='<section class="bhvak"><h2>Vraagt aandacht</h2>'+(wacht.length?wacht.map(a=>'<div class="bhrij" data-sp="'+esc(a.id)+'"><span><b>'+esc(a.naam||'(geen naam)')+' wil bij '+esc(a.tn)+'</b><small>'+(a.rol==='ouder'?'ouder'+(a.kind?' van '+esc(a.kind):'')+' · ':'')+esc(when(a.tijd))+'</small></span><span class="sgr"><button type="button" class="sgo" data-sa="ok">Akkoord</button><button type="button" data-sa="nee">Weigeren</button></span></div>').join('')
   :'<p class="sgsub">'+(laden?'Laden…':'Niets: geen nieuwe aanmeldingen.')+'</p>')+'</section>'
   +'<p class="sgsub" style="margin-top:14px">Met akkoord ziet een speler alleen wat jij met de spelers deelt (bericht en opstelling) bij Mijn team. Spelervolgkaarten, scouting en trainingen blijven voor trainers.</p>';
  return h;
 }
 function spHtml(T){
  const lbl={nieuw:'Wacht op akkoord',ok:'Akkoord',nee:'Geweigerd'},cls={nieuw:'nieuw',ok:'verwerkt',nee:'afgewezen'};
- return '<h1 class="bhh1">Spelers</h1><p class="sgsub">Spelers die zich bij Mijn team bij jouw team hebben aangemeld.</p>'
+ return '<h1 class="bhh1">Spelers</h1><p class="sgsub">Spelers (en bij jeugd en mini’s ook ouders) die zich bij Mijn team bij jouw team hebben aangemeld.</p>'
   +T.map(t=>{const x=L(t),l=x.l||[];
    return '<h3>'+esc(t)+' ('+l.filter(a=>a.status==='ok').length+' met akkoord)</h3>'+fout(x)
-    +(l.length?'<div class="bhgrid">'+l.map(a=>'<div class="sgi" data-sp="'+esc(a.id)+'"><h3>'+esc(a.naam||'(geen naam)')+'<span class="pill '+cls[a.status]+'">'+esc(lbl[a.status]||a.status)+'</span></h3>'
+    +(l.length?'<div class="bhgrid">'+l.map(a=>'<div class="sgi" data-sp="'+esc(a.id)+'"><h3>'+esc(a.naam||'(geen naam)')+(a.rol==='ouder'?' <small>ouder'+(a.kind?' van '+esc(a.kind):'')+'</small>':'')+'<span class="pill '+cls[a.status]+'">'+esc(lbl[a.status]||a.status)+'</span></h3>'
       +'<p class="m">'+esc(when(a.tijd))+(a.door&&a.status!=='nieuw'?' · door '+esc(a.door):'')+'</p><div class="sgr">'
       +(a.status!=='ok'?'<button type="button" class="sgo" data-sa="ok">Akkoord</button>':'')+(a.status==='nieuw'?'<button type="button" data-sa="nee">Weigeren</button>':'')
       +'<button type="button" data-sa="weg">'+(a.status==='ok'?'Toegang intrekken':'Verwijderen')+'</button></div></div>').join('')+'</div>'
