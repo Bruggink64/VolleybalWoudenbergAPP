@@ -200,7 +200,11 @@ async function teamTrainers(naam){
 }
 // clubteams voor de teamkeuze bij een trainer (uit de homepagina; teams van andere clubs niet)
 const clubTeams=()=>{try{const H=window.HM;return H&&H.teams?H.teams().filter(t=>!(H.extraTeam&&H.extraTeam(t))):[];}catch(e){return [];}};
-async function trainerWeg(t){await authed(DB+'/aanmeldingen/'+encodeURIComponent(t.id)+KEY,{method:'DELETE'});try{await authed(DB+'/rollen/'+encodeURIComponent(t.id)+KEY,{method:'DELETE'});}catch(e){}}
+// verwijderen uit de app: aanmelding, rol én alle team-aanmeldingen/ouderkoppelingen (teamspeler) van dit account.
+// Het inlogaccount zelf (Firebase Authentication) kan de app niet wissen: logt diegene opnieuw in, dan staat hij er weer als Nog geen rol.
+async function trainerWeg(t){await authed(DB+'/aanmeldingen/'+encodeURIComponent(t.id)+KEY,{method:'DELETE'});try{await authed(DB+'/rollen/'+encodeURIComponent(t.id)+KEY,{method:'DELETE'});}catch(e){}
+ for(const x of SPL.filter(x=>x.uid===t.id)){try{await authed(DB+'/teamspeler/'+encodeURIComponent(x.id)+KEY,{method:'DELETE'});}catch(e){}}
+ SPL=SPL.filter(x=>x.uid!==t.id);}
 
 // ---------- venster ----------
 let dlg=null;

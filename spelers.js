@@ -36,8 +36,10 @@ let bezig={};
 async function vernieuw(team){
  const f=F(),id=teamId(team);if(!f||!id||bezig[id])return status(team);bezig[id]=1;
  try{const u=await f.user();if(!u){zetStatus(team,{status:'uit'});return status(team);}
+  // een bestaande eigen aanmelding mag je altijd lezen; 403 of 404 betekent dus: er is (geen) aanmelding (meer), bijv. na verwijderen door de beheerder
   let d=null;try{d=await f.lees(AK,id+'_'+u.uid);}catch(e){if(e.status!==403)throw e;}
   const a=d?docVan(d):null;zetStatus(team,a?{status:a.status,naam:a.naam,rol:a.rol,kind:a.kind,bevestigd:u.bevestigd}:{status:'geen',bevestigd:u.bevestigd});
+  if(!a){const c=get(CK,{});if(c[id]){delete c[id];put(CK,c);}}
   if(a&&a.rol)zetRol(a.rol);
   if(a&&a.status==='ok')await leesInfo(team);
  }catch(e){const o=status(team);o.fout=e.status===403?'regels':'net';zetStatus(team,o);}
