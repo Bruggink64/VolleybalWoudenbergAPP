@@ -1,7 +1,9 @@
 {
-  "versie": "1.24.0",
+  "versie": "1.25.0",
   "datum": "2026-12",
   "nieuw": [
+    "Beheer is nu een grote pagina over het hele scherm met een zijbalk: Overzicht (tellers en wat aandacht vraagt, zoals nieuwe accounts, spelers die wachten, voorstellen en club-oefeningen), Mensen (iedereen met een account, zoeken en filteren op rol en team), Teams (per team de trainers, spelers en uitnodigingen), Aanmeldingen spelers, Suggesties en Club-oefeningen. Op de telefoon staan de onderdelen als een rij bovenaan.",
+    "Trainers hebben nu Teambeheer in het menu rechtsboven: alleen voor hun eigen team(s). Ze zien wie er wacht, geven spelers akkoord of weigeren, en nodigen andere trainers uit met een link.",
     "Ouders bij Mijn team (alleen jeugd en mini’s): de trainer deelt bij Mijn team > Spelers een link in de app-groep van de ouders. Een ouder opent die, logt in, meldt zich aan met zijn voornaam en die van zijn kind, en de trainer geeft akkoord. Ouders zien het programma, de stand, Rijden & wassen en berichten van de trainer; nooit spelervolgkaarten, leerdoelen, scouting of trainingen.",
     "Nieuw tabblad Rijden & wassen (jeugd en mini’s): per speeldag geef je op of je rijdt (met aantal plekken, alleen bij uitwedstrijden) of de shirts wast. Rood = nog niet geregeld. De trainer stelt in hoeveel plekken nodig zijn, haalt iemand weg of zet een ouder zonder app er zelf bij, en deelt het schema via WhatsApp. Nieuwe wedstrijden van Nevobo staan er vanzelf bij.",
     "Mijn team: de tabbladen (Overzicht, Tegenstander, Leerdoelen, Opstelling, Trainingen, Spelers) staan nu direct onder de teamnaam en blijven vast bovenin staan als je naar beneden scrolt. Voor trainers en spelers hetzelfde.",

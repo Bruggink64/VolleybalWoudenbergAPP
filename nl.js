@@ -31,7 +31,7 @@ function bouwMenu(){
   +'<button type="button" class="nl-mi" data-a="acc">'+svg(P.acc)+'Account en favoriete teams<small>op Home</small></button>'
   +'<div class="nl-mh">Hulp</div>'
   +'<button type="button" class="nl-mi" data-a="idee">'+svg(P.idee)+'Idee of suggestie</button>'
-  +'<button type="button" class="nl-mi" data-a="beheer" hidden>'+svg(P.beheer)+'Beheer<small>suggesties, trainers, club</small></button>'
+  +'<button type="button" class="nl-mi" data-a="beheer" hidden>'+svg(P.beheer)+'<span data-bhl>Beheer</span><small data-bhs>suggesties, trainers, club</small></button>'
   +'<button type="button" class="nl-mi" data-a="nieuw">'+svg(P.nieuw)+'Wat is nieuw</button>'
   +'<button type="button" class="nl-mi" data-a="tour">'+svg(P.tour)+'Rondleiding<small>waar staat alles?</small></button></div>';
  document.body.appendChild(menu);
@@ -44,7 +44,7 @@ function bouwMenu(){
   else if(w==='oef'){naar('mijnoef');scrollTo(0,0);}
   else if(w==='leer')naar('leerlijn');
   else if(w==='idee'){const s=document.querySelector('header .sugg');if(s)s.click();}
-  else if(w==='beheer'){if(window.vvwBeheer)window.vvwBeheer();}
+  else if(w==='beheer'){if(isBeheerder()){if(window.vvwBeheer)window.vvwBeheer();}else if(window.vvwTeamBeheer)window.vvwTeamBeheer();}
   else if(w==='tour'){if(window.vvwRondleiding)window.vvwRondleiding();}
   else if(w==='nieuw'){const n=document.querySelector('[data-p="nieuw"]')||$('vvwNieuw');if(n)n.click();else{naar('home');}}
  });
@@ -52,8 +52,10 @@ function bouwMenu(){
  zetThema(thema());
 }
 // Beheer alleen tonen als je op dit apparaat als beheerder bent ingelogd (zelfde kenmerk als het belletje in de kop, suggestie.js/account.js)
+// trainer met een team (account.js): krijgt Teambeheer (teambeheer.js) met alleen zijn eigen team(s)
+function isTrainer(){if(LS.get('vvw.rol')!=='trainer')return false;try{const a=JSON.parse(LS.get('vvw.teams.toegewezen')||'[]');return Array.isArray(a)&&a.length>0;}catch(e){return false;}}
 function isBeheerder(){return LS.get('sgAdmin')==='1'||LS.get('vvw.rol')==='beheerder';}
-function open(){if(!menu)bouwMenu();const tn=menu.querySelector('#nlTrN');if(tn){const n=window.mijnTrAantal?mijnTrAantal():0;tn.textContent=n?n+' bewaard':'Mini’s en Jeugd & Senioren';}const on=menu.querySelector('#nlOeN');if(on){const n=window.mijnOefAantal?mijnOefAantal():0;on.textContent=n?n+' gemaakt':'zelf gemaakt';}const bh=menu.querySelector('[data-a="beheer"]');if(bh)bh.hidden=!isBeheerder();terug=document.activeElement;menu.classList.add('on');menu.querySelectorAll('.nl-tgl button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===thema())));
+function open(){if(!menu)bouwMenu();const tn=menu.querySelector('#nlTrN');if(tn){const n=window.mijnTrAantal?mijnTrAantal():0;tn.textContent=n?n+' bewaard':'Mini’s en Jeugd & Senioren';}const on=menu.querySelector('#nlOeN');if(on){const n=window.mijnOefAantal?mijnOefAantal():0;on.textContent=n?n+' gemaakt':'zelf gemaakt';}const bh=menu.querySelector('[data-a="beheer"]');if(bh){const ba=isBeheerder(),tr=!ba&&isTrainer();bh.hidden=!ba&&!tr;bh.querySelector('[data-bhl]').textContent=ba?'Beheer':'Teambeheer';bh.querySelector('[data-bhs]').textContent=ba?'mensen, teams, suggesties, club':'spelers akkoord, trainers uitnodigen';}terug=document.activeElement;menu.classList.add('on');menu.querySelectorAll('.nl-tgl button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===thema())));
  setTimeout(()=>{const f=menu.querySelector('.nl-tgl [aria-pressed="true"]');if(f)f.focus();},60);}
 function dicht(){if(!menu)return;menu.classList.remove('on');if(terug&&terug.focus)terug.focus();}
 function naar(v){if(typeof window.setView==='function')window.setView(v);}

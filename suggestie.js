@@ -54,6 +54,27 @@ css.textContent='.sug{font-size:12.5px;padding:5px 9px;background:none}.sugg{mar
 +'.sgd .pill.nieuw{background:var(--acc);color:#1d1d1b}.sgd .sgx a{color:var(--link)}.sgd .sgx p+p{margin-top:6px}.sgd .sgo2{margin:0 0 8px}.sgd .sgo2 label{margin-top:0}'
 +'.sgd .sgx{border-left:4px solid var(--blue);background:var(--chip);border-radius:8px;padding:8px 10px;margin:0 0 8px}'
 +'.sgd .sgx b{display:block;font-size:12.5px;margin-bottom:2px}.sgd .sgx p{margin:0;white-space:pre-wrap}.sgd .sgx small{color:var(--mut)}';
+// grote beheerpagina (december 2026): volledig scherm, zijbalk links (op de telefoon een rij bovenaan)
+css.textContent+='dialog.sgd.sgvol{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0!important;border-radius:0!important;outline:0;box-shadow:none!important;overflow:auto;overscroll-behavior:contain}'
++'.sgvol .bhp{padding:0;display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100%}'
++'.sgvol .bhkop{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--line)}.sgvol .bhkop>div{flex:1;min-width:0}.sgvol .bhkop h2{margin:0;font-size:21px}.sgvol .bhkop small{color:var(--mut);font-size:12.5px}.sgvol .bhkop .sgr button{font-size:14px;padding:8px 14px}'
++'.sgvol .bhnav{position:sticky;top:0;z-index:2;align-self:start;display:flex;flex-direction:column;gap:3px;padding:16px 12px}'
++'.sgvol .bhnav button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;box-shadow:none;padding:10px 12px;border-radius:8px;font-weight:550;color:var(--ink)}'
++'.sgvol .bhnav button span{flex:1}.sgvol .bhnav button.on{background:var(--chip);font-weight:750;box-shadow:inset 3px 0 0 var(--acc)}'
++'.sgvol .bhnav b{background:var(--acc);color:#1d1d1b;border-radius:999px;font-size:12px;padding:1px 8px}.sgvol .bhnav .lnk{margin-top:14px;color:var(--mut);font-weight:500}'
++'.sgvol .bhmain{padding:22px 28px 48px;min-width:0;border-left:1px solid var(--line)}'
++'.sgvol .bhkop h2{font-size:24px!important;line-height:1}.sgvol .bhvak h2{font-size:18px!important}.sgvol .sgr select{width:auto}.sgvol .bhrij b{color:var(--ink)}'
++'.sgd .bhh1{font:800 24px var(--disp);margin:0 0 14px}'
++'.sgd .bhtels{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 16px}'
++'.sgd .bhtel{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:none;height:auto}'
++'.sgd .bhtel b{font:800 30px var(--disp);line-height:1.1}.sgd .bhtel small{color:var(--mut);font-size:12.5px;font-weight:500}.sgd .bhtel.bhgeel{border-color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}'
++'.sgd .bhtwee{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;align-items:start}'
++'.sgd .bhvak{border:1px solid var(--line);border-radius:12px;padding:14px 16px}.sgd .bhvak h2{font-size:16px;margin:0 0 10px}'
++'.sgd .bhrij{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;border-radius:8px;background:var(--chip);margin:0 0 8px}.sgd .bhrij>span:first-child{flex:1 1 200px;min-width:0}.sgd .bhrij small{display:block;color:var(--mut);font-size:12.5px}.sgd .bhrij button{font-size:13px;padding:6px 12px}'
++'.sgd .bhgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-items:start;margin:0 0 14px}.sgd .bhgrid .sgi{margin:0}'
++'.sgd .bhfilt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}.sgd .bhfilt button{font-size:13px;padding:6px 12px}.sgd .bhfilt button.on{border-color:var(--acc)!important;background:var(--acc)!important;color:#1d1d1b!important}.sgd .bhfilt select,.sgd .bhfilt input{width:auto}'
++'.sgd .bhrol{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;border:1px solid currentColor;border-radius:999px;padding:0 8px;vertical-align:2px}'
++'@media (max-width:760px){.sgvol .bhp{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}.sgvol .bhkop{padding:10px 14px}.sgvol .bhkop small{display:none}.sgvol .bhkop h2{font-size:20px!important}.sgvol .bhnav{flex-direction:row;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);padding:8px 10px}.sgvol .bhnav button{width:auto;white-space:nowrap;flex:0 0 auto;padding:8px 10px}.sgvol .bhnav button.on{box-shadow:inset 0 -3px 0 var(--acc)}.sgvol .bhnav .lnk{margin:0}.sgvol .bhmain{padding:16px 14px 48px;border-left:0}.sgd .bhgrid,.sgd .bhtwee{grid-template-columns:1fr}.sgd .bhtels{grid-template-columns:1fr 1fr}}';
 document.head.appendChild(css);
 
 const esc=VVW.esc; // util.js
@@ -188,7 +209,7 @@ function box(){
   dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});}
  return dlg;
 }
-function show(html){const d=box();d.innerHTML=html;if(!d.open){d.showModal?d.showModal():d.setAttribute('open','');}return d;}
+function show(html){const d=box();d.classList.remove('sgvol');d.innerHTML=html;if(!d.open){d.showModal?d.showModal():d.setAttribute('open','');}return d;}
 const close=()=>{if(dlg)dlg.close();if(location.hash==='#beheer')history.replaceState(null,'',location.pathname+location.search);};
 
 // formulier voor trainers
@@ -221,7 +242,7 @@ function form(oef){
 }
 
 // beheer: inloggen en de lijst
-let trZoek='',filt='nieuw',items=[],AP={},PR={},TR=[],trFout='',ikUid='',CL=[],clFout='',SPL=[],splFout='';
+let sf='nieuw',mRol='alle',mTeam='',trZoek='',filt='overzicht',items=[],AP={},PR={},TR=[],trFout='',ikUid='',CL=[],clFout='',SPL=[],splFout='';
 // aanmeldingen van spelers bij een team (spelers.js, tools/firestore.rules teamspeler): de beheerder ziet ze allemaal
 async function spelerLijst(){let out=[],pt='';
  do{const j=await authed(DB+'/teamspeler'+KEY+'&pageSize=300'+(pt?'&pageToken='+encodeURIComponent(pt):''));
@@ -320,6 +341,58 @@ function kader(i){const p=PR[i.id],a=AP[i.id];
  else if(i.status==='aanpassen')h+='<p><small>Jouw aanpassing: '+esc(i.opmerking)+'</small></p>';
  return h+'</div>';}
 // teams van een trainer: chips met een kruisje, en een keuzelijst om er een team bij te zetten
+// ---------- grote beheerpagina: rollen, Overzicht en Teams (december 2026) ----------
+// rollen voor het filter bij Mensen. Uitbreidbaar: een andere module (bijv. ouders) kan window.vvwBeheerRol(t,SPL) zetten
+// die 'ouder' (of een nieuwe rol uit ROLLEN) teruggeeft, of t.ouder op true zetten.
+const ROLLEN=[['alle','Iedereen'],['beheerder','Beheerder'],['trainer','Trainer'],['speler','Speler'],['ouder','Ouder'],['geen','Nog geen rol']];
+const ROLKLEUR={beheerder:'#8b5cf6',trainer:'#ca8a04',speler:'#3b82f6',ouder:'#ea580c',geen:'var(--mut)'};
+function rolVan(t){if(t.id===ikUid)return 'beheerder';if(t.officieel)return 'trainer';
+ try{if(window.vvwBeheerRol){const r=window.vvwBeheerRol(t,SPL);if(r)return r;}}catch(e){}
+ const sp=SPL.filter(x=>x.uid===t.id&&x.status!=='nee');
+ if(t.ouder||(sp.length&&sp.every(x=>x.rol==='ouder')))return 'ouder';
+ return sp.length?'speler':'geen';}
+const rolNaam=r=>(ROLLEN.find(x=>x[0]===r)||[r,r])[1];
+const spTeam=x=>x.teamnaam||x.team;
+const teamsVan=t=>(t.teams||[]).concat(SPL.filter(x=>x.uid===t.id&&x.status!=='nee').map(spTeam));
+function alleTeams(){const m=new Map();clubTeams().concat(...TR.map(t=>t.teams||[]),SPL.map(spTeam)).forEach(n=>{const id=teamId(n);if(id&&!m.has(id))m.set(id,n);});
+ return [...m.values()].sort((a,b)=>String(a).localeCompare(String(b),'nl',{numeric:true}));}
+// wie de laatste 14 dagen een account maakte en nog geen rol heeft (geen trainer, niet bij een team aangemeld)
+const nieuwAcc=()=>TR.filter(t=>t.id!==ikUid&&rolVan(t)==='geen'&&t.tijd&&Date.now()-new Date(t.tijd).getTime()<14*864e5);
+function ovHtml(){
+ const wacht=SPL.filter(x=>x.status==='nieuw'),nw=items.filter(i=>i.status==='nieuw'),vs=items.filter(i=>BEZIG.includes(i.status)&&PR[i.id]&&PR[i.id].open),
+  cn=CL.filter(c=>c.status==='nieuw'),nacc=nieuwAcc(),uitg=TR.filter(t=>t.code&&!t.officieel&&t.id!==ikUid);
+ const nAcc=TR.filter(t=>t.id!==ikUid).length,nTr=TR.filter(t=>t.id!==ikUid&&rolVan(t)==='trainer').length;
+ const tel=(n,l,sub,ga,geel)=>'<button type="button" class="bhtel'+(geel&&n?' bhgeel':'')+'" data-ga="'+ga+'"><small>'+l+'</small><b>'+n+'</b><small>'+sub+'</small></button>';
+ const rij=(tekst,sub,knop,extra)=>'<div class="bhrij"'+(extra||'')+'><span><b>'+tekst+'</b><small>'+sub+'</small></span>'+knop+'</div>';
+ const ak=[];
+ nacc.forEach(t=>ak.push(rij(esc(t.naam||t.email||'(geen naam)')+' heeft een account',esc(when(t.tijd))+' · nog geen rol','<button type="button" class="sgo" data-gm="'+esc(t.id)+'">Bekijken</button>')));
+ wacht.forEach(a=>ak.push(rij(esc(a.naam||'(geen naam)')+' wil bij '+esc(spTeam(a)),(a.rol==='ouder'?'ouder'+(a.kind?' van '+esc(a.kind):''):'speler')+' · '+esc(when(a.tijd)),'<span class="sgr"><button type="button" class="sgo" data-sa="ok">Akkoord</button><button type="button" data-sa="nee">Weigeren</button></span>',' data-sp="'+esc(a.id)+'"')));
+ vs.forEach(i=>ak.push(rij('Voorstel klaar: '+esc(i.oefening||'Algemeen'),'suggestie van '+esc(i.naam||'zonder naam'),'<button type="button" class="sgo" data-ga="sugg" data-sf="bezig">Bekijken</button>')));
+ if(nw.length)ak.push(rij(nw.length+' nieuwe suggestie'+(nw.length===1?'':'s'),'wacht op Goedkeuren of Afwijzen','<button type="button" class="sgo" data-ga="sugg" data-sf="nieuw">Bekijken</button>'));
+ if(cn.length)ak.push(rij(cn.length+' oefening'+(cn.length===1?'':'en')+' gedeeld met de club','wacht op goedkeuren','<button type="button" class="sgo" data-ga="club">Bekijken</button>'));
+ if(uitg.length)ak.push(rij(uitg.length+' uitnodiging'+(uitg.length===1?'':'en')+' niet afgerond','ingelogd met de link, maar nog geen toegang','<button type="button" data-ga="mensen">Bekijken</button>'));
+ const zonder=alleTeams().filter(n=>!TR.some(t=>(t.officieel||t.id===ikUid)&&(t.teams||[]).some(y=>teamId(y)===teamId(n))));
+ return '<h1 class="bhh1">Overzicht</h1><div class="bhtels">'
+  +tel(nAcc,'Accounts',nTr+' trainer'+(nTr===1?'':'s')+' · '+(nAcc-nTr)+' andere','mensen')
+  +tel(wacht.length,'Spelers wachten op akkoord',wacht.length?esc([...new Set(wacht.map(spTeam))].join(', ')):'niemand','spelers',1)
+  +tel(nw.length+vs.length,'Suggesties',nw.length+' nieuw · '+vs.length+' voorstel klaar','sugg',1)
+  +tel(cn.length,'Club-oefeningen nieuw',UIT.length+' open uitnodiging'+(UIT.length===1?'':'en'),'club',1)+'</div>'
+  +'<div class="bhtwee"><section class="bhvak"><h2>Vraagt aandacht</h2>'+(ak.length?ak.join(''):'<p class="sgsub">Niets: alles is bijgewerkt.</p>')+'</section>'
+  +'<section class="bhvak"><h2>Teams zonder trainer in de app</h2>'+(zonder.length?'<p class="sgsub">Nog niemand aan gekoppeld. Tik op een team om een trainer uit te nodigen.</p><div class="sgr" style="flex-wrap:wrap">'+zonder.map(n=>'<button type="button" data-uv="'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div>':'<p class="sgsub">Elk team heeft een trainer.</p>')+'</section></div>'
+  +'<p class="sgsub" style="margin-top:14px">Staat iemand met een account nog niet bij Mensen? Accounts verschijnen pas als die persoon de app opent terwijl hij is ingelogd.</p>';
+}
+function tmHtml(){
+ const L=alleTeams();
+ return '<h1 class="bhh1">Teams</h1><p class="sgsub">Per team wie er in de app aan gekoppeld is. Een trainer koppel je bij Mensen (+ Team) of met een uitnodiging.</p>'
+  +(L.length?'<div class="bhgrid">'+L.map(n=>{const id=teamId(n),tr=TR.filter(t=>(t.officieel||t.id===ikUid)&&(t.teams||[]).some(y=>teamId(y)===id)),
+   sp=SPL.filter(x=>x.team===id||teamId(spTeam(x))===id),ok=sp.filter(x=>x.status==='ok'),nw=sp.filter(x=>x.status==='nieuw'),u=UIT.filter(x=>teamId(x.team)===id);
+   return '<div class="sgi"><h3>'+esc(n)+(nw.length?'<span class="pill nieuw">'+nw.length+' wacht</span>':'')+'</h3>'
+    +'<p class="m">Trainers: '+(tr.length?esc(tr.map(t=>t.naam||t.email).join(', ')):'<b class="trwarn">nog geen</b>')+'</p>'
+    +'<p class="m">Spelers met akkoord ('+ok.filter(x=>x.rol!=='ouder').length+'): '+(ok.some(x=>x.rol!=='ouder')?esc(ok.filter(x=>x.rol!=='ouder').map(x=>x.naam||'?').join(', ')):'nog geen')+'</p>'+(ok.some(x=>x.rol==='ouder')?'<p class="m">Ouders met akkoord: '+ok.filter(x=>x.rol==='ouder').length+'</p>':'')
+    +(u.length?'<p class="m">Open uitnodigingen: '+u.length+'</p>':'')
+    +'<div class="sgr"><button type="button" data-uv="'+esc(n)+'">Trainer uitnodigen</button>'+(nw.length?'<button type="button" class="sgo" data-ga="spelers">Aanmeldingen bekijken</button>':'')+'</div></div>';}).join('')+'</div>'
+   :'<p class="sgsub">Nog geen teams.</p>');
+}
 function trTeams(t){
  const ct=clubTeams().filter(x=>!(t.teams||[]).some(y=>teamId(y)===teamId(x)));
  return '<div class="sgteams" data-tt="'+esc(t.id)+'"><small>Traint:</small> '
@@ -349,7 +422,7 @@ function uitHtml(){
 function trKaart(t){
  const u=t.code?UIT.find(x=>x.code===t.code):null;
  const sp=SPL.filter(x=>x.uid===t.id&&x.status!=='nee').map(x=>x.teamnaam||x.team);
- const kop='<div class="trkop"><div class="trnm"><b>'+esc(t.naam||'(geen naam)')+'</b><small>'+esc(t.email||'nog niet opnieuw ingelogd')+(sp.length?' · speler bij '+esc(sp.join(', ')):'')
+ const rv=rolVan(t),kop='<div class="trkop"><div class="trnm"><b>'+esc(t.naam||'(geen naam)')+'<span class="bhrol" style="color:'+ROLKLEUR[rv]+'">'+esc(rolNaam(rv))+'</span></b><small>'+esc(t.email||'nog niet opnieuw ingelogd')+(sp.length?' · speler bij '+esc(sp.join(', ')):'')
   +(t.id===ikUid?'':(t.bevestigd?'':' · <b class="trwarn">e-mailadres nog niet bevestigd</b>')+(t.email?' · laatst ingelogd '+esc(when(t.tijd)):''))+'</small></div>'
   +(t.id===ikUid?'':'<button type="button" class="trw" data-trw="'+esc(t.id)+'">Verwijderen</button>')+'</div>';
  const uitn=u&&!t.officieel?'<div class="sgx" style="margin:6px 0"><b>Uitgenodigd'+(u.team?' voor '+esc(u.team):'')+'</b><div class="sgr"><button type="button" class="sgo" data-tg="'+esc(t.id)+'">Toegang geven'+(u.team?' ('+esc(u.team)+')':'')+'</button></div></div>':'';
@@ -358,39 +431,60 @@ function trKaart(t){
  return '<div class="sgi sgtr" data-trid="'+esc(t.id)+'">'+kop+uitn+rol+trTeams(t)+'</div>';
 }
 function trHtml(){
- const uitg=TR.filter(t=>t.code&&!t.officieel&&t.id!==ikUid),vast=TR.filter(t=>t.officieel||t.id===ikUid),rest=TR.filter(t=>!t.officieel&&t.id!==ikUid&&!t.code);
- return uitHtml()
-  +'<p class="sgsub">Vink aan wie officiële trainer is: alleen zij (en jij) zien de Leerlijn en kunnen spelervolgkaarten bewaren. Kies ook welk team iemand traint: trainers van hetzelfde team zien bij <b>Mijn team</b> dezelfde spelers, opstelling, spelervolgkaarten en gedeelde trainingen. Wie een team krijgt, wordt vanzelf officiële trainer.</p>'
+ const pas=t=>(mRol==='alle'||rolVan(t)===mRol)&&(!mTeam||teamsVan(t).some(n=>teamId(n)===mTeam));
+ const F=TR.filter(pas),uitg=F.filter(t=>t.code&&!t.officieel&&t.id!==ikUid),vast=F.filter(t=>t.officieel||t.id===ikUid),rest=F.filter(t=>!t.officieel&&t.id!==ikUid&&!t.code);
+ const tel=r=>r==='alle'?TR.length:TR.filter(t=>rolVan(t)===r).length;
+ return '<h1 class="bhh1">Mensen</h1>'+uitHtml()
+  +'<p class="sgsub">Iedereen die in de app heeft ingelogd. Vink aan wie officiële trainer is: alleen zij (en jij) zien de Leerlijn en kunnen spelervolgkaarten bewaren. Kies ook welk team iemand traint: trainers van hetzelfde team zien bij <b>Mijn team</b> dezelfde spelers, opstelling, spelervolgkaarten en gedeelde trainingen. Wie een team krijgt, wordt vanzelf officiële trainer.</p>'
   +(trFout?'<p class="err">'+esc(trFout)+'</p>':'')
-  +(TR.length>3?'<input type="search" data-trz placeholder="Zoek op naam, e-mail of team" aria-label="Zoek een trainer of speler" value="'+esc(trZoek)+'" style="width:100%;max-width:340px;margin:0 0 8px">':'')
-  +(uitg.length?'<h3>Uitnodiging niet afgerond ('+uitg.length+')</h3>'+uitg.map(trKaart).join(''):'')
-  +(vast.length?'<h3>Trainers ('+vast.length+')</h3>'+vast.map(trKaart).join(''):(trFout?'':'<p class="sgsub">Nog geen trainers.</p>'))
-  +(rest.length?'<details data-trrest'+(trZoek?' open':'')+'><summary>Spelers en andere accounts ('+rest.length+')</summary><p class="sgsub">Iedereen die zonder uitnodiging inlogt (meestal spelers of ouders). Traint iemand van hen ook een team? Kies bij <b>+ Team</b> het team: dan is hij meteen trainer van dat team. Alleen het vinkje geeft toegang tot Leerlijn en spelervolg zonder team.</p>'+rest.map(trKaart).join('')+'</details>':'');
+  +'<div class="bhfilt"><input type="search" data-trz placeholder="Zoek op naam, e-mail of team" aria-label="Zoek een trainer of speler" value="'+esc(trZoek)+'" style="min-width:240px">'
+  +ROLLEN.map(([r,nm])=>'<button type="button" data-mr="'+r+'" class="'+(r===mRol?'on':'')+'" aria-pressed="'+(r===mRol)+'">'+esc(nm)+' ('+tel(r)+')</button>').join('')
+  +'<select data-mt aria-label="Filter op team"><option value="">Alle teams</option>'+alleTeams().map(n=>'<option value="'+esc(teamId(n))+'"'+(teamId(n)===mTeam?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>'
+  +(uitg.length?'<h3>Uitnodiging niet afgerond ('+uitg.length+')</h3><div class="bhgrid">'+uitg.map(trKaart).join('')+'</div>':'')
+  +(vast.length?'<h3>Trainers ('+vast.length+')</h3><div class="bhgrid">'+vast.map(trKaart).join('')+'</div>':'')
+  +(rest.length?'<h3>Spelers en andere accounts ('+rest.length+')</h3><p class="sgsub">Iedereen die zonder uitnodiging inlogt (meestal spelers of ouders). Traint iemand van hen ook een team? Kies bij <b>+ Team</b> het team: dan is hij meteen trainer van dat team.</p><div class="bhgrid">'+rest.map(trKaart).join('')+'</div>':'')
+  +(!F.length&&!trFout?'<p class="sgsub">Niemand gevonden met dit filter.</p>':'');
 }
 function draw(){
  const n=s=>items.filter(i=>inTab(i,s)).length;
- const tabs=['nieuw','bezig','verwerkt','afgewezen','alles','club','trainers','spelers'];
- const rows=items.filter(i=>inTab(i,filt));
+ const rows=items.filter(i=>inTab(i,sf));
  const act=i=>{const b=[],p=PR[i.id],vs=BEZIG.includes(i.status)&&p&&p.open;
   if(i.status==='nieuw'||i.status==='afgewezen')b.push('<button type="button" class="sgo" data-a="goedgekeurd" title="Claude werkt de suggestie uit tot een voorstel">Goedkeuren</button>');
   if(vs&&i.status!=='live')b.push('<button type="button" class="sgo" data-a="live">Live zetten</button><button type="button" data-a="opm">Aanpassing doorgeven</button>');
   if(i.status!=='afgewezen'&&i.status!=='verwerkt')b.push('<button type="button" data-a="afgewezen">Afwijzen</button>');
   if(i.status!=='nieuw')b.push('<button type="button" data-a="nieuw">Terug naar nieuw</button>');
   b.push('<button type="button" data-a="weg">Verwijderen</button>');return b.join('');};
- show('<div class="sgb"><h2>Suggesties <span><button type="button" data-rt>Vernieuwen</button> <button type="button" data-x>Sluiten</button></span></h2>'
-  +'<div class="sgtabs">'+tabs.map(t=>'<button type="button" data-f="'+t+'" class="'+(t===filt?'on':'')+'">'+(t==='club'?'Club ('+CL.filter(c=>c.status==='nieuw').length+' nieuw)':t==='spelers'?'Spelers ('+SPL.filter(x=>x.status==='nieuw').length+' nieuw)':t==='trainers'?'Trainers ('+TR.filter(x=>x.officieel&&x.id!==ikUid).length+'/'+TR.filter(x=>x.id!==ikUid).length+')':(ST[t]||'Alles')+' ('+n(t)+')')+'</button>').join('')+'</div>'
-  +(filt==='spelers'?splHtml():filt==='trainers'?trHtml():filt==='club'?clHtml():rows.length?rows.map(i=>'<div class="sgi" data-id="'+esc(i.id)+'"><h3>'+esc(i.oefening||'Algemeen')+'<span class="pill '+esc(i.status)+'">'+esc(stand(i))+'</span></h3>'
+ const TABS=[['overzicht','Overzicht',0],['mensen','Mensen',nieuwAcc().length],['teams','Teams',0],['spelers','Aanmeldingen spelers',SPL.filter(x=>x.status==='nieuw').length],
+  ['sugg','Suggesties',items.filter(i=>i.status==='nieuw').length],['club','Club-oefeningen',CL.filter(c=>c.status==='nieuw').length]];
+ if(!TABS.some(t=>t[0]===filt))filt='overzicht';
+ const sug=()=>'<h1 class="bhh1">Suggesties</h1><div class="sgtabs">'+['nieuw','bezig','verwerkt','afgewezen','alles'].map(t=>'<button type="button" data-sf="'+t+'" class="'+(t===sf?'on':'')+'">'+(ST[t]||'Alles')+' ('+n(t)+')</button>').join('')+'</div>'
+  +(rows.length?rows.map(i=>'<div class="sgi" data-id="'+esc(i.id)+'"><h3>'+esc(i.oefening||'Algemeen')+'<span class="pill '+esc(i.status)+'">'+esc(stand(i))+'</span></h3>'
     +'<p class="m">'+esc(i.soort)+' · '+esc(i.naam||'zonder naam')+' · '+esc(when(i.tijd))+'</p>'
     +'<p class="t">'+esc(i.tekst)+'</p>'+kader(i)
     +'<div class="sgo2" hidden><label>Wat moet er anders?</label><textarea maxlength="1000"></textarea><div class="sgr" style="margin-top:6px"><button type="button" class="sgo" data-a="opmsend">Versturen</button><button type="button" data-a="opmx">Annuleren</button></div></div>'
     +'<div class="sgr">'+act(i)+'</div></div>').join('')
-   :'<p class="sgsub">Geen suggesties in deze lijst.</p>')
-  +'<div class="sgf"><button type="button" class="lnk" data-out>Uitloggen</button><button type="button" data-r style="margin-left:auto">Vernieuwen</button></div></div>');
+   :'<p class="sgsub">Geen suggesties in deze lijst.</p>');
+ const body=filt==='overzicht'?ovHtml():filt==='teams'?tmHtml():filt==='spelers'?'<h1 class="bhh1">Aanmeldingen spelers</h1>'+splHtml():filt==='mensen'?trHtml():filt==='club'?'<h1 class="bhh1">Club-oefeningen</h1>'+clHtml():sug();
+ show('<div class="sgb bhp"><div class="bhkop"><div><h2>Beheer</h2><small>VV Woudenberg · alleen voor de beheerder</small></div><span class="sgr"><button type="button" data-rt>Vernieuwen</button><button type="button" data-x>Sluiten</button></span></div>'
+  +'<nav class="bhnav" aria-label="Beheer">'+TABS.map(([id,nm,k])=>'<button type="button" data-f="'+id+'" class="'+(id===filt?'on':'')+'"'+(id===filt?' aria-current="page"':'')+'><span>'+esc(nm)+'</span>'+(k?'<b>'+k+'</b>':'')+'</button>').join('')
+  +'<button type="button" class="lnk" data-out>Uitloggen</button></nav><main class="bhmain">'+body+'</main></div>');
+ dlg.classList.add('sgvol');
  const d=dlg;
  d.querySelector('[data-x]').onclick=close;
  d.querySelector('[data-out]').onclick=async()=>{await AUTH.logout();close();msg('Uitgelogd');};
- d.querySelector('[data-r]').onclick=()=>admin(true);d.querySelector('[data-rt]').onclick=()=>admin(true);
- d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filt=b.dataset.f;draw();});
+ d.querySelector('[data-rt]').onclick=()=>admin(true);
+ const naar=(f,na)=>{filt=f;draw();dlg.scrollTop=0;if(na)na();};
+ d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>naar(b.dataset.f));
+ d.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{if(b.dataset.sf)sf=b.dataset.sf;naar(b.dataset.ga);});
+ d.querySelectorAll('[data-sf]:not([data-ga])').forEach(b=>b.onclick=()=>{sf=b.dataset.sf;draw();});
+ d.querySelectorAll('[data-mr]').forEach(b=>b.onclick=()=>{mRol=b.dataset.mr;const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;});
+ const mt=d.querySelector('[data-mt]');if(mt)mt.onchange=()=>{mTeam=mt.value;const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;};
+ // van Overzicht naar de kaart van iemand bij Mensen
+ d.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{const t=TR.find(x=>x.id===b.dataset.gm);if(!t)return;trZoek=t.naam||t.email||'';mRol='alle';mTeam='';
+  naar('mensen',()=>{const k=dlg.querySelector('[data-trid="'+(window.CSS&&CSS.escape?CSS.escape(t.id):t.id)+'"]');if(k){k.scrollIntoView({block:'center'});const sel=k.querySelector('[data-ta]');if(sel)sel.focus();}});});
+ // trainer uitnodigen voor een team: naar Mensen met het team al gekozen
+ d.querySelectorAll('[data-uv]').forEach(b=>b.onclick=()=>{const tm=b.dataset.uv;naar('mensen',()=>{const sel=dlg.querySelector('[data-ut]');if(sel){if(![...sel.options].some(o=>o.value===tm))sel.add(new Option(tm,tm));sel.value=tm;}
+  const nm=dlg.querySelector('[data-un]');if(nm){nm.scrollIntoView({block:'center'});nm.focus();}msg('Vul de naam in en tik op Maak link');});});
  d.querySelectorAll('[data-tr]').forEach(c=>c.onchange=async()=>{const t=TR.find(x=>x.id===c.dataset.tr);if(!t)return;c.disabled=true;
   try{await setRol(t,c.checked);t.officieel=c.checked;msg(c.checked?(t.naam||t.email)+' is nu officiële trainer':(t.naam||t.email)+' is geen officiële trainer meer');}
   catch(e){c.checked=!c.checked;msg(e.status===403?'Opslaan mag niet (Firestore-regels).':'Opslaan lukte niet');}
@@ -427,7 +521,7 @@ function draw(){
  // speler ook trainer maken: naar Trainers, met zijn kaart (en de teamkeuze) bovenaan het zoekresultaat
  d.querySelectorAll('[data-smt]').forEach(b=>b.onclick=()=>{const x=SPL.find(y=>y.id===b.dataset.smt);if(!x||!x.uid)return;
   if(!TR.some(t=>t.id===x.uid))TR.push({id:x.uid,naam:x.naam,email:'',tijd:x.tijd,bevestigd:true,officieel:false,teams:[],code:''});
-  trZoek=x.naam||'';filt='trainers';draw();msg('Kies bij '+(x.naam||'de speler')+' welk team hij traint');
+  trZoek=x.naam||'';mRol='alle';mTeam='';filt='mensen';draw();msg('Kies bij '+(x.naam||'de speler')+' welk team hij traint');
   const k=dlg.querySelector('[data-trid="'+(window.CSS&&CSS.escape?CSS.escape(x.uid):x.uid)+'"]');if(k){k.scrollIntoView({block:'center'});const sel=k.querySelector('[data-ta]');if(sel)sel.focus();}});
  const trz=d.querySelector('[data-trz]');
  const trFilter=()=>{const q=trZoek.trim().toLowerCase();d.querySelectorAll('[data-trid]').forEach(k=>{k.hidden=!!q&&!k.textContent.toLowerCase().includes(q);});const r=d.querySelector('[data-trrest]');if(r&&q)r.open=true;};
