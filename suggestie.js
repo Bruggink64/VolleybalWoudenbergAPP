@@ -361,6 +361,15 @@ function rolVan(t){if(t.id===ikUid)return 'beheerder';if(t.officieel)return 'tra
  const sp=SPL.filter(x=>x.uid===t.id&&x.status!=='nee');
  if(t.ouder||(sp.length&&sp.every(x=>x.rol==='ouder')))return 'ouder';
  return sp.length?'speler':'geen';}
+// alle rollen van een account (december 2026): iemand kan tegelijk beheerder, trainer, speler en ouder zijn.
+// Het rolfilter bij Mensen telt iemand mee bij elke rol die hij heeft; de kaart toont alle rollen als labels.
+function rollenVan(t){const R=[],sp=SPL.filter(x=>x.uid===t.id&&x.status!=='nee');
+ if(t.id===ikUid)R.push('beheerder');
+ if(t.officieel||(t.id===ikUid&&(t.teams||[]).length))R.push('trainer');
+ if(sp.some(x=>x.rol!=='ouder'))R.push('speler');
+ if(t.ouder||sp.some(x=>x.rol==='ouder'))R.push('ouder');
+ try{if(window.vvwBeheerRol){const x=window.vvwBeheerRol(t,SPL);if(x&&!R.includes(x))R.push(x);}}catch(e){}
+ return R.length?R:['geen'];}
 const rolNaam=r=>(ROLLEN.find(x=>x[0]===r)||[r,r])[1];
 const spTeam=x=>x.teamnaam||x.team;
 const teamsVan=t=>(t.teams||[]).concat(SPL.filter(x=>x.uid===t.id&&x.status!=='nee').map(spTeam));
@@ -422,6 +431,23 @@ async function ouderZet(t,team,kind){
  await authed(DB+'/teamspeler/'+encodeURIComponent(id+'_'+t.id)+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:f})});
  SPL=SPL.filter(x=>x.id!==id+'_'+t.id);SPL.push({id:id+'_'+t.id,team:id,teamnaam:String(team),naam:vn,uid:t.id,status:'ok',door:'Beheerder',tijd:nu,rol:'ouder',kind:String(kind||'').trim()});
 }
+// speler in een team (december 2026): een trainer (of beheerder, ouder) speelt vaak zelf in een ander team. De beheerder
+// koppelt meteen als speler (teamspeler met rol speler en status ok, zelfde regel als bij Ouder van team). Weghalen = koppeling wissen.
+function spelerTeams(t){
+ const S=SPL.filter(x=>x.uid===t.id&&x.rol!=='ouder'&&x.status!=='nee'),bezet=SPL.filter(x=>x.uid===t.id&&x.status!=='nee'),
+  ct=clubTeams().filter(n=>!bezet.some(x=>teamId(spTeam(x))===teamId(n)));
+ return '<div class="sgteams" data-st="'+esc(t.id)+'"><small>Speelt in:</small> '
+  +(S.length?S.map(x=>'<span class="sgchip">'+esc(spTeam(x))+(x.status==='nieuw'?' · wacht':'')+' <button type="button" data-sx="'+esc(x.id)+'" aria-label="Speler-koppeling '+esc(spTeam(x))+' weghalen" title="Weghalen">&times;</button></span>').join(' '):'<small>(geen)</small>')
+  +(ct.length?' <select data-ss aria-label="Speler in team voor '+esc(t.naam||t.email)+'"><option value="">+ Speler in team</option>'+ct.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select>':'')
+  +'</div>';
+}
+async function spelerKoppel(t,team){
+ const id=teamId(team),nm=String(t.naam||'').trim().replace(/\s+/g,' ')||String(t.email||'').split('@')[0]||'Speler',nu=new Date().toISOString();
+ const oud=SPL.find(x=>x.id===id+'_'+t.id);if(oud)await spelerWeg(oud.id); // eigen aanmelding die nog wacht (of geweigerd was) vervangen
+ const f={team:str(id),teamnaam:str(String(team).slice(0,40)),naam:str(nm.slice(0,40)),uid:str(t.id),status:str('ok'),rol:str('speler'),kind:str(''),door:str('Beheerder'),tijd:{timestampValue:nu}};
+ await authed(DB+'/teamspeler/'+encodeURIComponent(id+'_'+t.id)+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:f})});
+ SPL=SPL.filter(x=>x.id!==id+'_'+t.id);SPL.push({id:id+'_'+t.id,team:id,teamnaam:String(team),naam:nm.slice(0,40),uid:t.id,status:'ok',door:'Beheerder',tijd:nu,rol:'speler',kind:''});
+}
 function trTeams(t){
  const ct=clubTeams().filter(x=>!(t.teams||[]).some(y=>teamId(y)===teamId(x)));
  return '<div class="sgteams" data-tt="'+esc(t.id)+'"><small>Traint:</small> '
@@ -450,22 +476,21 @@ function uitHtml(){
 }
 function trKaart(t){
  const u=t.code?UIT.find(x=>x.code===t.code):null;
- const sp=SPL.filter(x=>x.uid===t.id&&x.status!=='nee'&&x.rol!=='ouder').map(x=>x.teamnaam||x.team);
- const rv=rolVan(t),kop='<div class="trkop"><div class="trnm"><b>'+esc(t.naam||'(geen naam)')+'<span class="bhrol" style="color:'+ROLKLEUR[rv]+'">'+esc(rolNaam(rv))+'</span></b><small>'+esc(t.email||'nog niet opnieuw ingelogd')+(sp.length?' · speler bij '+esc(sp.join(', ')):'')
+ const kop='<div class="trkop"><div class="trnm"><b>'+esc(t.naam||'(geen naam)')+rollenVan(t).map(rv=>'<span class="bhrol" style="color:'+(ROLKLEUR[rv]||'var(--mut)')+'">'+esc(rolNaam(rv))+'</span>').join('')+'</b><small>'+esc(t.email||'nog niet opnieuw ingelogd')
   +(t.id===ikUid?'':(t.bevestigd?'':' · <b class="trwarn">e-mailadres nog niet bevestigd</b>')+(t.email?' · laatst ingelogd '+esc(when(t.tijd)):''))+'</small></div>'
   +(t.id===ikUid?'':'<button type="button" class="trw" data-trw="'+esc(t.id)+'">Verwijderen</button>')+'</div>';
  const tvz=(t.verzoek||[]).length&&t.id!==ikUid?'<div class="sgx" style="margin:6px 0"><b>Wil trainer worden van '+esc(t.verzoek.join(', '))+'</b><div class="sgr"><button type="button" class="sgo" data-tvok="'+esc(t.id)+'">Toegang geven</button><button type="button" data-tvnee="'+esc(t.id)+'">Weigeren</button></div></div>':'';
  const uitn=u&&!t.officieel?'<div class="sgx" style="margin:6px 0"><b>Uitgenodigd'+(u.team?' voor '+esc(u.team):'')+'</b><div class="sgr"><button type="button" class="sgo" data-tg="'+esc(t.id)+'">Toegang geven'+(u.team?' ('+esc(u.team)+')':'')+'</button></div></div>':'';
  const rol=t.id===ikUid?'<div class="trsw trvast"><span class="trbox" aria-hidden="true"></span><span>Beheerder <small>altijd toegang</small></span></div>'
   :'<label class="trsw"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+'><span class="trbox" aria-hidden="true"></span><span>Officiële trainer <small>'+(t.officieel?'ziet Leerlijn en spelervolg':'nog geen toegang')+'</small></span></label>';
- return '<div class="sgi sgtr" data-trid="'+esc(t.id)+'">'+kop+tvz+uitn+rol+trTeams(t)+(t.id===ikUid?'':ouderTeams(t))+'</div>';
+ return '<div class="sgi sgtr" data-trid="'+esc(t.id)+'">'+kop+tvz+uitn+rol+trTeams(t)+spelerTeams(t)+(t.id===ikUid?'':ouderTeams(t))+'</div>';
 }
 function trHtml(){
- const pas=t=>(mRol==='alle'||rolVan(t)===mRol)&&(!mTeam||teamsVan(t).some(n=>teamId(n)===mTeam));
+ const pas=t=>(mRol==='alle'||rollenVan(t).includes(mRol))&&(!mTeam||teamsVan(t).some(n=>teamId(n)===mTeam));
  const F=TR.filter(pas),uitg=F.filter(t=>t.code&&!t.officieel&&t.id!==ikUid),vast=F.filter(t=>t.officieel||t.id===ikUid),rest=F.filter(t=>!t.officieel&&t.id!==ikUid&&!t.code);
- const tel=r=>r==='alle'?TR.length:TR.filter(t=>rolVan(t)===r).length;
+ const tel=r=>r==='alle'?TR.length:TR.filter(t=>rollenVan(t).includes(r)).length;
  return '<h1 class="bhh1">Mensen</h1>'+uitHtml()
-  +'<p class="sgsub">Iedereen die in de app heeft ingelogd. Vink aan wie officiële trainer is: alleen zij (en jij) zien de Leerlijn en kunnen spelervolgkaarten bewaren. Kies ook welk team iemand traint: trainers van hetzelfde team zien bij <b>Mijn team</b> dezelfde spelers, opstelling, spelervolgkaarten en gedeelde trainingen. Wie een team krijgt, wordt vanzelf officiële trainer.</p>'
+  +'<p class="sgsub">Iedereen die in de app heeft ingelogd. Vink aan wie officiële trainer is: alleen zij (en jij) zien de Leerlijn en kunnen spelervolgkaarten bewaren. Kies ook welk team iemand traint: trainers van hetzelfde team zien bij <b>Mijn team</b> dezelfde spelers, opstelling, spelervolgkaarten en gedeelde trainingen. Wie een team krijgt, wordt vanzelf officiële trainer. Speelt iemand zelf ook in een team (of is hij ouder)? Kies dat bij <b>+ Speler in team</b> (of <b>+ Ouder van team</b>): akkoord van de trainer is dan niet nodig en bij Mijn wisselt hij met Als trainer / Als speler / Als ouder.</p>'
   +(trFout?'<p class="err">'+esc(trFout)+'</p>':'')
   +'<div class="bhfilt"><input type="search" data-trz placeholder="Zoek op naam, e-mail of team" aria-label="Zoek een trainer of speler" value="'+esc(trZoek)+'" style="min-width:240px">'
   +ROLLEN.map(([r,nm])=>'<button type="button" data-mr="'+r+'" class="'+(r===mRol?'on':'')+'" aria-pressed="'+(r===mRol)+'">'+esc(nm)+' ('+tel(r)+')</button>').join('')
@@ -544,6 +569,13 @@ function draw(){
   if(ok)ok.onclick=koppel;if(inp)inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();koppel();}};
   w.querySelectorAll('[data-ox]').forEach(b=>b.onclick=async()=>{const id=b.dataset.ox;if(b.dataset.z!=='1'){b.dataset.z='1';b.textContent='Zeker?';return;}
    try{await spelerWeg(id);SPL=SPL.filter(x=>x.id!==id);msg('Ouder-koppeling weggehaald');}catch(e){msg('Weghalen lukte niet');}const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;});});
+ d.querySelectorAll('[data-st]').forEach(w=>{const t=TR.find(x=>x.id===w.dataset.st);if(!t)return;
+  const sel=w.querySelector('[data-ss]');
+  if(sel)sel.onchange=async()=>{const n=sel.value;if(!n)return;sel.disabled=true;
+   try{await spelerKoppel(t,n);msg((t.naam||t.email)+' speelt nu in '+n);}catch(e){sel.disabled=false;sel.value='';msg(e.status===403?'Koppelen mag niet (Firestore-regels).':'Koppelen lukte niet');return;}
+   const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;};
+  w.querySelectorAll('[data-sx]').forEach(b=>b.onclick=async()=>{const id=b.dataset.sx;if(b.dataset.z!=='1'){b.dataset.z='1';b.textContent='Zeker?';return;}
+   try{await spelerWeg(id);SPL=SPL.filter(x=>x.id!==id);msg('Speler-koppeling weggehaald');}catch(e){msg('Weghalen lukte niet');}const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;});});
  d.querySelectorAll('[data-tt]').forEach(w=>{const t=TR.find(x=>x.id===w.dataset.tt);if(!t)return;
   const sel=w.querySelector('[data-ta]'),inp=w.querySelector('[data-tan]'),ok=w.querySelector('[data-tok]');
   const voeg=n=>{n=String(n||'').trim().replace(/\s+/g,' ').slice(0,40);if(!teamId(n))return;
