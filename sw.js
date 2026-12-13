@@ -50,3 +50,15 @@ self.addEventListener('fetch',e=>{
  if(/^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|www\.gstatic\.com|cdn\.jsdelivr\.net)$/.test(u.hostname)){e.respondWith(eerstBewaard(req));return;}
  // al het andere (Nevobo, Firebase, kaarten): gewoon het netwerk
 });
+
+// meldingen de dag vóór een wedstrijd (push.js, tools/push-wedstrijd.mjs)
+self.addEventListener('push',e=>{
+ let d={};try{d=e.data?e.data.json():{};}catch(err){d={tekst:e.data?e.data.text():''};}
+ e.waitUntil(self.registration.showNotification(d.titel||'Volleybal Woudenberg',{body:d.tekst||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'wedstrijd',data:{url:d.url||'./'}}));
+});
+self.addEventListener('notificationclick',e=>{
+ e.notification.close();const url=new URL((e.notification.data&&e.notification.data.url)||'./',self.registration.scope).href;
+ e.waitUntil((async()=>{const L=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  for(const c of L){if(c.url.startsWith(self.registration.scope)&&'focus' in c){try{await c.navigate(url);}catch(err){}return c.focus();}}
+  return self.clients.openWindow(url);})());
+});

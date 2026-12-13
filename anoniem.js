@@ -67,5 +67,5 @@ function live(docs){
   try{await stuur('live',docs);}catch(e){}finally{vorige=Date.now();}});
  return rij;
 }
-window.vvwAnoniem={stuur,live};
+window.vvwAnoniem={stuur,live,sessie};
 })();

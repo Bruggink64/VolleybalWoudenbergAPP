@@ -71,6 +71,18 @@ t('speler met akkoord leest teamdata',(await fetch(FS+ROOT+'/teamdata/ds3',{head
 t('speler met akkoord schrijft spelersinfo',(await fetch(FS+ROOT+'/spelersinfo/ds3',{method:'PATCH',headers:H(sp2.idToken),body:JSON.stringify({fields:{naam:str('DS 3'),bericht:str('hack'),opst:str(''),door:str('S'),tijd:now()}})})).status,403);
 t('speler met akkoord leest spelersinfo ander team',(await fetch(FS+ROOT+'/spelersinfo/hs1',{headers:H(sp2.idToken)})).status,403);
 const vr=await sign({email:'vreemd@test.nl',password:'geheim123',returnSecureToken:true});
+// teamgenoten: tweede speler met akkoord; spelers met akkoord zien elkaars aanmelding (status ok), anderen niet
+const sp3a=await sign({email:'speler3@test.nl',password:'geheim123',returnSecureToken:true});
+await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:sp3a.localId,emailVerified:true})});
+const sp3=await sign({email:'speler3@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
+await aanm(sp3.idToken,sp3.localId,'ds3');
+await fetch(FS+ROOT+'/teamspeler/ds3_'+sp3.localId+'?updateMask.fieldPaths=status&updateMask.fieldPaths=door&updateMask.fieldPaths=tijd',{method:'PATCH',headers:H(tr2.idToken),body:JSON.stringify({fields:{status:str('ok'),door:str('T'),tijd:now()}})});
+const tg=(tok,ok,team)=>fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(tok),body:JSON.stringify({structuredQuery:{from:[{collectionId:'teamspeler'}],where:ok?{compositeFilter:{op:'AND',filters:[{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str(team||'ds3')}},{fieldFilter:{field:{fieldPath:'status'},op:'EQUAL',value:str('ok')}}]}}:{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str(team||'ds3')}},limit:50}})});
+{const r=await tg(sp2.idToken,true),j=await r.json();t('speler met akkoord ziet teamgenoten',r.status===200&&Array.isArray(j)&&j.filter(x=>x.document).length===2?200:r.status,200);}
+t('speler met akkoord vraagt alle aanmeldingen (ook nieuw)',(await tg(sp2.idToken,false)).status,403);
+t('speler met akkoord vraagt teamgenoten ander team',(await tg(sp2.idToken,true,'hs1')).status,403);
+t('speler met akkoord leest aanmelding teamgenoot',(await fetch(FS+ROOT+'/teamspeler/ds3_'+sp3.localId,{headers:H(sp2.idToken)})).status,200);
+t('ander vraagt teamgenoten ds3',(await tg(vr.idToken,true)).status,403);
 t('ander leest aanmelding van speler',(await fetch(FS+ROOT+'/teamspeler/ds3_'+sp2.localId,{headers:H(vr.idToken)})).status,403);
 t('beheerder ziet alle aanmeldingen',(await fetch(FS+ROOT+'/teamspeler?pageSize=50',{headers:H(adm2.idToken)})).status,200);
 t('speler trekt aanmelding in',(await fetch(FS+ROOT+'/teamspeler/ds3_'+sp2.localId,{method:'DELETE',headers:H(sp2.idToken)})).status,200);
@@ -99,3 +111,16 @@ t('gebruikte (weg) uitnodiging nog eens gebruiken',(await rolZelf(sp2.idToken,sp
 t('met uitnodiging hs1 tweede team toevoegen',(await rolZelf(nw2.idToken,nw2.localId,['ds3','hs1'],C2)).status,200);
 t('met uitnodiging hs1 ds3 weghalen en hs1 + mb1',(await rolZelf(nw2.idToken,nw2.localId,['hs1','mb1'],C2)).status,403);
 t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.localId,{method:'PATCH',headers:H(nw2.idToken),body:JSON.stringify({fields:{naam:str('Kim'),email:str('nieuw@test.nl'),bevestigd:{booleanValue:true},code:str(C1),tijd:now()}})})).status,200);
+
+// meldingen de dag voor een wedstrijd: elk apparaat (ook anoniem) zijn eigen abonnement; alleen de meldingen-taak leest alles
+{const ab=(tok,uid,extra)=>fetch(FS+ROOT+'/pushabo/'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({sub:str('{"endpoint":"https://x"}'),teams:{arrayValue:{values:[str('ds3')]}},tijd:now()},extra||{})})});
+ const an=await sign({returnSecureToken:true}),an2=await sign({returnSecureToken:true});
+ t('anoniem apparaat zet eigen abonnement',(await ab(an.idToken,an.localId)).status,200);
+ t('abonnement met extra veld',(await ab(an.idToken,an.localId,{naam:str('x')})).status,403);
+ t('abonnement voor ander apparaat',(await ab(an.idToken,an2.localId)).status,403);
+ t('ander apparaat leest abonnement',(await fetch(FS+ROOT+'/pushabo/'+an.localId,{headers:H(an2.idToken)})).status,403);
+ t('ander apparaat vraagt lijst abonnementen',(await fetch(FS+ROOT+'/pushabo?pageSize=10',{headers:H(an2.idToken)})).status,403);
+ const pb=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true});
+ t('meldingen-taak leest lijst abonnementen',(await fetch(FS+ROOT+'/pushabo?pageSize=10',{headers:H(pb.idToken)})).status,200);
+ t('meldingen-taak wist verlopen abonnement',(await fetch(FS+ROOT+'/pushabo/'+an.localId,{method:'DELETE',headers:H(pb.idToken)})).status,200);
+ t('meldingen-taak schrijft abonnement',(await ab(pb.idToken,an2.localId)).status,403);}

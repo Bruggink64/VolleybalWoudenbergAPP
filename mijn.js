@@ -476,7 +476,7 @@ function aanmeldHtml(naam,st){
  if(st.status==='onbekend')return kop+'<p class="mj-geen">Even kijken of je al bent aangemeld&hellip;</p></div>';
  if(st.status==='nieuw')return kop+'<p>&#9203; Je aanmelding bij '+esc(naam)+(st.naam?' (als '+esc(st.naam)+')':'')+' wacht op akkoord van je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding intrekken</button></div></div>';
  if(st.status==='nee')return kop+'<p>Je trainer heeft je aanmelding bij '+esc(naam)+' niet goedgekeurd. Klopt dat niet? Vraag het je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding verwijderen</button></div></div>';
- if(st.status==='ok')return kop+'<p>&#10003; Je bent aangemeld bij '+esc(naam)+'.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-tab="trn">Bekijk wat je trainer deelt</button></div></div>';
+ if(st.status==='ok')return kop+'<p>&#10003; Je bent aangemeld bij '+esc(naam)+'.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-tab="trn">Je trainer en teamgenoten</button></div></div>';
  if(st.bevestigd===false)return kop+'<p>Bevestig eerst je e-mailadres met de link in de mail die je kreeg. Daarna kun je je hier aanmelden bij '+esc(naam)+'.</p></div>';
  let vn='';try{vn=(localStorage.getItem('vvw.account.naam')||'').trim().split(/\s+/)[0]||'';}catch(e){}
  return kop+'<p>Meld je aan bij '+esc(naam)+'. Je trainer ziet je voornaam en geeft akkoord. Daarna zie je hier de opstelling en berichten van je trainer.</p>'
@@ -484,7 +484,8 @@ function aanmeldHtml(naam,st){
   +'<div class="mj-act" style="margin:0"><button type="submit">Aanmelden bij '+esc(naam)+'</button></div></form>'
   +'<p class="note" style="margin:6px 0 0">Bewaard worden alleen je voornaam en je team. Ben je jonger dan 16, laat dan een ouder meekijken.</p></div>';
 }
-function trnHtml(naam){
+function trnHtml(naam){return trnInfo(naam)+genotenHtml(naam);}
+function trnInfo(naam){
  const S=SV(),i=S?S.info(naam):null;
  let h='<h3 style="margin-top:4px">Van je trainer</h3>';
  if(!i)return h+'<p class="mj-geen">Je trainer heeft nog niets gedeeld.</p>';
@@ -497,6 +498,18 @@ function trnHtml(naam){
   h+=veldHtml(opVan(o,spSet),opRot(o,spSet),[],true);
  }
  return h;
+}
+// teamgenoten: voornamen van de spelers met akkoord (spelers.js laadGenoten)
+let genGehaald={};
+function genotenHtml(naam){
+ const S=SV();if(!S||!S.teamgenoten)return '';
+ if(!genGehaald[naam]){genGehaald[naam]=1;S.laadGenoten(naam);}
+ const g=S.teamgenoten(naam);
+ let h='<h3>Teamgenoten'+(g&&g.l.length?' ('+g.l.length+')':'')+'</h3>';
+ if(!g)return h+'<p class="mj-geen">Teamgenoten laden&hellip;</p>';
+ if(g.fout&&!g.l.length)return h+'<p class="mj-geen">'+(g.fout==='regels'?'Teamgenoten zien is nog niet beschikbaar.':'Teamgenoten laden lukt nu niet (geen internet?).')+'</p>';
+ return h+(g.l.length?'<div class="mj-genoten">'+g.l.map(a=>'<span'+(a.ik?' class="ik"':'')+'>'+esc(a.naam)+(a.ik?' <small>(jij)</small>':'')+'</span>').join('')+'</div>':'<p class="mj-geen">Nog niemand.</p>')
+  +'<p class="note">Je ziet alleen de voornamen van spelers die zich hebben aangemeld en akkoord kregen van de trainer.</p>';
 }
 const spTeam=()=>{try{return localStorage.getItem(SPK)||'';}catch(e){return '';}};
 const spClub=()=>{const H=window.HM;return H&&H.teams?H.teams().filter(t=>!(H.extraTeam&&H.extraTeam(t))):[];};
@@ -607,6 +620,18 @@ function oefenHtml(){
   +'<div class="mj-thuis">'+THUIS.map(([n,nodig,tijd,hoe,tip])=>'<details><summary><b>'+esc(n)+'</b><small>'+esc(nodig)+' · '+esc(tijd)+'</small></summary><p>'+esc(hoe)+'</p><p class="mj-tip">&#128161; '+esc(tip)+'</p></details>').join('')+'</div>';
  return h;
 }
+// melding de dag vóór een wedstrijd (push.js)
+let pushBezig=false;
+function meldingHtml(naam){
+ const P=window.vvwPush;if(!P)return '';
+ const k=P.kan(),aanNu=P.staatAan(naam);
+ let h='<div class="mj-push"><div><b>&#128276; Melding de dag ervoor</b><small>';
+ if(k==='ios-beginscherm')return h+'Op een iPhone kan dit alleen als de app op je beginscherm staat: tik in Safari op Deel en kies Zet op beginscherm. Open de app daarna vanaf je beginscherm.</small></div></div>';
+ if(k==='nee')return h+'Deze browser kan geen meldingen ontvangen. Probeer Chrome (Android) of zet de app op je beginscherm (iPhone).</small></div></div>';
+ if(k==='geblokkeerd'&&!aanNu)return h+'Meldingen staan uit voor deze app. Zet ze aan in de instellingen van je telefoon of browser.</small></div></div>';
+ return h+(aanNu?'Aan: de avond vóór elke wedstrijd van '+esc(naam)+' (rond 18:00) krijg je een melding met tijd en zaal.':'Krijg de avond vóór elke wedstrijd van '+esc(naam)+' een melding met tijd en zaal.')+'</small></div>'
+  +'<label class="mj-sw"><input type="checkbox" data-a="push"'+(aanNu?' checked':'')+(pushBezig?' disabled':'')+'><span aria-hidden="true"></span><i class="sr">Melding de dag ervoor</i></label></div>';
+}
 function spCss(){
  if($('mjSpCss'))return;const s=document.createElement('style');s.id='mjSpCss';
  s.textContent='.mj .mj-aftel{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:#1d1d1b;color:#fff}'
@@ -621,13 +646,18 @@ function spCss(){
   +'.mj .mj-tips{margin:0;padding-left:20px}.mj .mj-tips li{margin:4px 0}'
   +'.mj .mj-thuis details{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px}.mj .mj-thuis summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}'
   +'.mj .mj-thuis summary small{color:var(--mut)}.mj .mj-thuis p{margin:8px 0 0}.mj .mj-thuis .mj-tip{color:var(--mut);font-size:14px}'
+  +'.mj .mj-genoten{display:flex;flex-wrap:wrap;gap:6px}.mj .mj-genoten span{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-weight:600}.mj .mj-genoten span.ik{border-color:var(--acc)}.mj .mj-genoten small{color:var(--mut);font-weight:400}'
+  +'.mj .mj-push{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.mj .mj-push b{display:block}.mj .mj-push small{display:block;color:var(--mut);font-size:13px;margin-top:2px}'
+  +'.mj .mj-sw{position:relative;flex:none;width:48px;height:28px;cursor:pointer}.mj .mj-sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.mj .mj-sw span{position:absolute;inset:0;border-radius:999px;background:var(--line);transition:.2s}'
+  +'.mj .mj-sw span::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}.mj .mj-sw input:checked+span{background:var(--acc)}.mj .mj-sw input:checked+span::after{left:23px;background:#1d1d1b}.mj .mj-sw input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}'
+  +'.mj .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}'
   +'.mj .mj-modus{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}';
  document.head.appendChild(s);
 }
 function spelerPagina(){
  const naam=spTeam();
  if(!naam||spForm)return spKiesHtml(naam);
- const t={team:naam},st=spStatus(naam),TB=st.status==='ok'?SPTABS.concat([['trn','Van de trainer']]):SPTABS;
+ const t={team:naam},st=spStatus(naam),TB=st.status==='ok'?SPTABS.concat([['trn','Team']]):SPTABS;
  if(!TB.some(([k])=>k===tab))tab='over';
  let h=heldHtml(t,[],true);
  h+='<div class="mj-tabs" role="tablist">'+TB.map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
@@ -637,7 +667,7 @@ function spelerPagina(){
  if(tab==='stand')return h+standHtml(t);
  if(tab==='oefen')return h+oefenHtml();
  h+=aanmeldHtml(naam,st);
- h+=wedHtml(t)+aftelHtml(t);
+ h+=wedHtml(t)+aftelHtml(t)+meldingHtml(naam);
  const U=spUitslagen(t).slice(0,2);
  if(U.length)h+='<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>';
  h+='<div class="mj-act"><button type="button" class="mj-2" data-tab="prog">Programma en uitslagen</button><button type="button" class="mj-2" data-tab="stand">Stand</button><button type="button" class="mj-2" data-a="agenda">Wedstrijden in je agenda</button></div>';
@@ -728,6 +758,10 @@ function koppel(v){
  on('[data-a="modsp"]',()=>{spModus=true;tab='over';teken();scrollTo(0,0);});
  // spelers: agenda, positie, doelen, uitleg
  on('[data-a="agenda"]',()=>{const n=spTeam();if(n)agendaAlles({team:n});});
+ const pc=v.querySelector('[data-a="push"]');if(pc)pc.onchange=async()=>{const n=spTeam(),P=window.vvwPush;if(!n||!P)return;pushBezig=true;teken();
+  try{if(pc.checked){await P.aan([n]);melding('Melding staat aan: de avond vóór elke wedstrijd van '+n);}else{await P.uit();melding('Melding staat uit');}}
+  catch(e){melding(e&&e.code==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon.':'Aanzetten lukte niet, probeer het opnieuw');}
+  pushBezig=false;teken();};
  on('[data-pos]',b=>{const k=b.dataset.pos;put(SPPK,get(SPPK,'')===k?'':k);teken();});
  v.querySelectorAll('[data-dk]').forEach(c=>c.onchange=()=>{const a=spDoelen(),d=a[+c.dataset.dk];if(!d)return;d.k=c.checked;put(SPDK,a);if(c.checked)melding('Doel gehaald, goed bezig!');teken();});
  on('[data-dw]',b=>{const a=spDoelen();a.splice(+b.dataset.dw,1);put(SPDK,a);teken();});

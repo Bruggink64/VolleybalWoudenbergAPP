@@ -1,0 +1,49 @@
+// push.js – melding op de telefoon de dag vóór een wedstrijd (december 2026).
+// Werkt met gewone webpush (gratis, geen eigen server): de browser maakt een abonnement aan met onze openbare sleutel,
+// dat bewaren we in Firestore (pushabo/<uid van dit apparaat>, met de team-id's). Elke avond om 18:00 kijkt een
+// GitHub-taak (tools/push-wedstrijd.mjs) welke teams morgen spelen en stuurt alleen die apparaten een melding.
+// Er gaat geen naam of e-mail mee: het apparaat gebruikt het anonieme account van anoniem.js.
+// iPhone/iPad: alleen als de app op het beginscherm staat (iOS 16.4 of nieuwer). Android en pc: in de browser.
+(function(){
+'use strict';
+const SLEUTEL='BE6L-E9arRvN07W5YOWp6TkFvVQ2Obx_ewWYWPJP_oILPq81l60vyzJISxYi9IRoYcRLJ7fcvsXf_3x8pKIXLRw';
+const KEY='AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY',ROOT='projects/vv-woudenberg-trainersapp/databases/(default)/documents';
+const LK='vvw.push';
+const teamId=n=>String(n||'').toLowerCase().replace(/v\.?v\.?\s|volleybalvereniging|woudenberg/g,'').replace(/[^a-z0-9]/g,'').slice(0,30);
+const lees=()=>{try{return JSON.parse(localStorage.getItem(LK)||'null');}catch(e){return null;}};
+const bewaar=v=>{try{if(v)localStorage.setItem(LK,JSON.stringify(v));else localStorage.removeItem(LK);}catch(e){}};
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const losseApp=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+// 'ok' | 'ios-beginscherm' | 'nee' (browser kan het niet) | 'geblokkeerd' (meldingen geweigerd)
+function kan(){
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return ios&&!losseApp()?'ios-beginscherm':'nee';
+ if(Notification.permission==='denied')return 'geblokkeerd';
+ return 'ok';
+}
+const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0));};
+async function fs(method,s,body){
+ const r=await fetch('https://firestore.googleapis.com/v1/'+ROOT+'/pushabo/'+s.uid+'?key='+KEY,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.tok},body:body?JSON.stringify(body):undefined});
+ if(!r.ok&&!(method==='DELETE'&&r.status===404)){const e=new Error('HTTP '+r.status);e.status=r.status;throw e;}
+}
+async function aan(teams){
+ const k=kan();if(k!=='ok'){const e=new Error(k);e.code=k;throw e;}
+ if(!window.vvwAnoniem||!vvwAnoniem.sessie)throw new Error('anoniem.js ontbreekt');
+ const p=await Notification.requestPermission();if(p!=='granted'){const e=new Error('geweigerd');e.code='geblokkeerd';throw e;}
+ const reg=await navigator.serviceWorker.ready;
+ let sub=await reg.pushManager.getSubscription();
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(SLEUTEL)});
+ const ids=[...new Set(teams.map(teamId).filter(Boolean))].slice(0,5),s=await vvwAnoniem.sessie();
+ await fs('PATCH',s,{fields:{sub:{stringValue:JSON.stringify(sub.toJSON())},teams:{arrayValue:{values:ids.map(x=>({stringValue:x}))}},tijd:{timestampValue:new Date().toISOString()}}});
+ bewaar({teams:ids,namen:teams.slice(0,5),t:Date.now()});return true;
+}
+async function uit(){
+ try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();}catch(e){}
+ try{const s=await vvwAnoniem.sessie();await fs('DELETE',s);}catch(e){}
+ bewaar(null);return true;
+}
+// staat aan voor dit team?
+const staatAan=team=>{const v=lees();return !!(v&&v.teams&&v.teams.includes(teamId(team)));};
+// eens per week het abonnement opnieuw bewaren (de browser kan het vervangen), alleen als meldingen nog mogen
+setTimeout(async()=>{const v=lees();if(!v||Date.now()-(v.t||0)<7*864e5||kan()!=='ok'||Notification.permission!=='granted')return;try{await aan(v.namen||v.teams);}catch(e){}},8000);
+window.vvwPush={kan,aan,uit,staatAan,ios,losseApp};
+})();

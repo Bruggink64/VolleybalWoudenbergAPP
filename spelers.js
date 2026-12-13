@@ -59,6 +59,17 @@ async function leesInfo(team){
  put(CK,c);return c[id]||null;
 }
 
+// teamgenoten (december 2026): de voornamen van de andere spelers met akkoord in je team (speler met akkoord of trainer)
+let genoten={};
+const teamgenoten=team=>genoten[teamId(team)]||null;
+async function laadGenoten(team){
+ const f=F(),id=teamId(team);if(!f||!f.vraagEn||!id)return [];
+ try{const u=await f.user();const r=await f.vraagEn(AK,{team:id,status:'ok'},100);
+  genoten[id]={l:r.map(docVan).filter(a=>a.naam).sort((a,b)=>String(a.naam).localeCompare(String(b.naam),'nl')).map(a=>({naam:a.naam,ik:!!(u&&a.uid===u.uid)}))};}
+ catch(e){genoten[id]={l:(teamgenoten(team)||{}).l||[],fout:e.status===403?'regels':'net'};}
+ ververs();return genoten[id].l;
+}
+
 // ---------- trainer (of beheerder) ----------
 // aanmeldingen voor een team; lijst per team in het geheugen
 let lijsten={};
@@ -107,5 +118,5 @@ async function nodigUit(team,naam){
 async function trekIn(team,code){const f=F();if(!f)return;await f.wis('uitnodigingen',code);const x=uitL[teamId(team)];if(x)x.l=x.l.filter(u=>u.code!==code);ververs();}
 const uitTekst=(team,u)=>'Hoi'+(u.naam?' '+u.naam:'')+'! Je bent uitgenodigd als trainer van '+team+' in de app van VV Woudenberg. Open deze link en log in met Google of e-mail (de link werkt 14 dagen):\n'+uitLink(u.code);
 
-window.vvwSpelers={teamId,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst};
+window.vvwSpelers={teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst};
 })();
