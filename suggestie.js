@@ -225,7 +225,7 @@ let trZoek='',filt='nieuw',items=[],AP={},PR={},TR=[],trFout='',ikUid='',CL=[],c
 // aanmeldingen van spelers bij een team (spelers.js, tools/firestore.rules teamspeler): de beheerder ziet ze allemaal
 async function spelerLijst(){let out=[],pt='';
  do{const j=await authed(DB+'/teamspeler'+KEY+'&pageSize=300'+(pt?'&pageToken='+encodeURIComponent(pt):''));
-  (j.documents||[]).forEach(d=>{const f=d.fields||{};out.push({id:d.name.split('/').pop(),team:val(f.team),teamnaam:val(f.teamnaam),naam:val(f.naam),uid:val(f.uid)||String(d.name.split('/').pop()).split('_').pop(),status:val(f.status)||'nieuw',door:val(f.door),tijd:val(f.tijd)});});
+  (j.documents||[]).forEach(d=>{const f=d.fields||{};out.push({id:d.name.split('/').pop(),team:val(f.team),teamnaam:val(f.teamnaam),naam:val(f.naam),uid:val(f.uid)||String(d.name.split('/').pop()).split('_').pop(),status:val(f.status)||'nieuw',door:val(f.door),tijd:val(f.tijd),rol:val(f.rol)||'speler',kind:val(f.kind)});});
   pt=j.nextPageToken||'';}while(pt&&out.length<3000);
  return out.sort((a,b)=>(a.status==='nieuw'?0:1)-(b.status==='nieuw'?0:1)||String(a.teamnaam).localeCompare(String(b.teamnaam))||String(b.tijd).localeCompare(String(a.tijd)));}
 const spelerZet=(id,st)=>authed(DB+'/teamspeler/'+encodeURIComponent(id)+KEY+'&updateMask.fieldPaths=status&updateMask.fieldPaths=door&updateMask.fieldPaths=tijd',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{status:str(st),door:str('Beheerder'),tijd:{timestampValue:new Date().toISOString()}}})});
@@ -234,7 +234,7 @@ function splHtml(){
  const lbl={nieuw:'Wacht op akkoord',ok:'Akkoord',nee:'Geweigerd'},cls={nieuw:'nieuw',ok:'verwerkt',nee:'afgewezen'};
  return '<p class="sgsub">Spelers die zich bij Mijn team hebben aangemeld bij hun team. De trainers van dat team geven normaal akkoord; jij kunt het hier ook. Met akkoord ziet een speler alleen wat de trainers met de spelers delen (bericht en opstelling), nooit spelervolgkaarten of scouting. Traint een speler zelf ook een team? Kies <b>Maak trainer</b>.</p>'
   +(splFout?'<p class="err">'+esc(splFout)+'</p>':'')
-  +(SPL.length?SPL.map(a=>'<div class="sgi" data-sp="'+esc(a.id)+'"><h3>'+esc(a.naam||'(geen naam)')+' <small>'+esc(a.teamnaam||a.team)+'</small><span class="pill '+cls[a.status]+'">'+esc(lbl[a.status]||a.status)+'</span></h3>'
+  +(SPL.length?SPL.map(a=>'<div class="sgi" data-sp="'+esc(a.id)+'"><h3>'+esc(a.naam||'(geen naam)')+' <small>'+(a.rol==='ouder'?'ouder'+(a.kind?' van '+esc(a.kind):'')+' · ':'')+esc(a.teamnaam||a.team)+'</small><span class="pill '+cls[a.status]+'">'+esc(lbl[a.status]||a.status)+'</span></h3>'
     +'<p class="m">'+esc(when(a.tijd))+(a.door&&a.status!=='nieuw'?' · door '+esc(a.door):'')+'</p><div class="sgr">'
     +(a.status!=='ok'?'<button type="button" class="sgo" data-sa="ok">Akkoord</button>':'')+(a.status==='nieuw'?'<button type="button" data-sa="nee">Weigeren</button>':'')
     +'<button type="button" data-sa="weg">'+(a.status==='ok'?'Toegang intrekken':'Verwijderen')+'</button>'
