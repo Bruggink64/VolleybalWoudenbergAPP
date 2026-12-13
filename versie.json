@@ -1,7 +1,9 @@
 {
-  "versie": "1.23.2",
+  "versie": "1.24.0",
   "datum": "2026-12",
   "nieuw": [
+    "Beheer is nu een grote pagina over het hele scherm met een zijbalk: Overzicht (tellers en wat aandacht vraagt, zoals nieuwe accounts, spelers die wachten, voorstellen en club-oefeningen), Mensen (iedereen met een account, zoeken en filteren op rol en team), Teams (per team de trainers, spelers en uitnodigingen), Aanmeldingen spelers, Suggesties en Club-oefeningen. Op de telefoon staan de onderdelen als een rij bovenaan.",
+    "Trainers hebben nu Teambeheer in het menu rechtsboven: alleen voor hun eigen team(s). Ze zien wie er wacht, geven spelers akkoord of weigeren, en nodigen andere trainers uit met een link.",
     "Mijn team: de tabbladen (Overzicht, Tegenstander, Leerdoelen, Opstelling, Trainingen, Spelers) staan nu direct onder de teamnaam en blijven vast bovenin staan als je naar beneden scrolt. Voor trainers en spelers hetzelfde.",
     "Melding de dag ervoor: zet bij Mijn team de schakelaar aan en je krijgt de avond vóór elke wedstrijd van je team (rond 18:00) een melding met tijd en zaal. Op een iPhone werkt dit als de app op je beginscherm staat.",
     "Teamgenoten: heb je akkoord van je trainer, dan zie je bij Mijn team > Team de voornamen van je teamgenoten (alleen spelers die ook akkoord hebben).",
