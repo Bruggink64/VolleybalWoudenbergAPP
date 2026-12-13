@@ -127,13 +127,29 @@ async function schrijfAanmelding(u){
  const velden={naam:{stringValue:String(u.naam||voornaam(u)).slice(0,80)},email:{stringValue:String(u.email||'').slice(0,200)},tijd:{timestampValue:new Date().toISOString()}};
  if(code)velden.code={stringValue:code};
  // bevestigd: is het e-mailadres gecontroleerd (Google altijd; e-mail pas na de link in de bevestigingsmail). Kent de regel dit veld nog niet: zonder.
- try{await F.schrijf('aanmeldingen',u.uid,Object.assign({bevestigd:{booleanValue:!!u.bevestigd}},velden));}catch(e){if(e&&(e.status===400||e.status===403))await F.schrijf('aanmeldingen',u.uid,velden);else throw e;}
+ // met updateMask: alleen deze velden; een trainer-verzoek (veld trainer, wieben.js) blijft zo staan. code staat altijd in de mask: geen code = weg.
+ const M=['naam','email','tijd','code'];
+ try{await F.schrijf('aanmeldingen',u.uid,Object.assign({bevestigd:{booleanValue:!!u.bevestigd}},velden),M.concat('bevestigd'));}catch(e){if(e&&(e.status===400||e.status===403))await F.schrijf('aanmeldingen',u.uid,velden,M);else throw e;}
  localStorage.setItem(AANK,JSON.stringify({uid:u.uid,t:Date.now(),ja:1}));
+}
+// trainer-verzoek (december 2026, wieben.js 'Wie ben je?'): wie trainer wil worden van een of meer teams, zet die teams
+// (JSON-lijst met teamnamen) in het veld trainer van zijn eigen aanmeldingen/<uid>. De beheerder ziet het verzoek bij Beheer en
+// geeft toegang (rollen) of weigert (veld weg). Op dit apparaat: vvw.trainerverzoek {uid, teams} voor de weergave.
+const TVK='vvw.trainerverzoek';
+const tvLees=()=>{const o=get(TVK,null);return o&&user&&o.uid===user.uid&&Array.isArray(o.teams)?o.teams:[];};
+async function trainerVerzoek(teams){
+ const F=window.vvwFire;if(!F||!user){const e=new Error('niet ingelogd');e.status=401;throw e;}
+ teams=[...new Set((teams||[]).filter(x=>typeof x==='string'&&x).map(x=>x.slice(0,40)))].slice(0,10);
+ const velden={naam:{stringValue:String(user.naam||voornaam(user)).slice(0,80)},email:{stringValue:String(user.email||'').slice(0,200)},tijd:{timestampValue:new Date().toISOString()}};
+ if(teams.length)velden.trainer={stringValue:JSON.stringify(teams)};
+ await F.schrijf('aanmeldingen',user.uid,velden,['naam','email','tijd','trainer']);
+ put(TVK,{uid:user.uid,teams});
+ return teams;
 }
 // verwijderd door de beheerder (#beheer > Mensen > Verwijderen, december 2026): de beheerder zet verwijderd/<uid>.
 // De app kijkt bij het openen, bij terugkomen in de app en elke 5 minuten; staat het er, dan wordt je meteen uitgelogd,
 // worden je team-gegevens op dit apparaat gewist en het signaal opgeruimd. Opnieuw inloggen kan: dan begin je zonder rol.
-const WEGK=['vvw.spelerteam','vvw.spelerrol','vvw.spelerstatus','vvw.spelersinfo','vvw.mijnaanm',AANK];
+const WEGK=['vvw.spelerteam','vvw.spelerrol','vvw.spelerstatus','vvw.spelersinfo','vvw.mijnaanm','vvw.trainerverzoek',AANK];
 async function verwijderdCheck(u){
  const F=window.vvwFire;if(!F||!u)return false;
  let d=null;try{d=await F.lees('verwijderd',u.uid);}catch(e){return false;}
@@ -172,7 +188,12 @@ async function rol(u,inloggen){
    }else if(tid){try{await F.wis('uitnodigingen',code);}catch(e){}localStorage.removeItem(UK);}
   }
  }
- try{heeft=!!(await F.lees('aanmeldingen',u.uid));}catch(e){}
+ let aDoc=null;try{aDoc=await F.lees('aanmeldingen',u.uid);heeft=!!aDoc;}catch(e){aDoc=undefined;}
+ // trainer-verzoek bijhouden: teams waar je al trainer van bent, zijn afgehandeld en gaan uit het verzoek
+ if(aDoc!==undefined){let tv=[];try{const x=JSON.parse((aDoc&&aDoc.fields&&aDoc.fields.trainer&&aDoc.fields.trainer.stringValue)||'[]');if(Array.isArray(x))tv=x.filter(y=>typeof y==='string');}catch(e){}
+  const nog=tv.filter(n=>!ids.includes(String(n).toLowerCase().replace(/v\.?v\.?\s|volleybalvereniging|woudenberg/g,'').replace(/[^a-z0-9]/g,'').slice(0,30)));
+  put(TVK,{uid:u.uid,teams:nog});
+  if(nog.length!==tv.length){try{await trainerVerzoek(nog);}catch(e){}}}
  try{const st=JSON.parse(localStorage.getItem(AANK)||'{}');
   // iedereen die inlogt staat in de lijst van de beheerder (#beheer > Trainers), spelers onder "Spelers en andere accounts",
   // zodat de beheerder een speler die ook een team traint trainer kan maken (december 2026)
@@ -189,6 +210,7 @@ async function rol(u,inloggen){
  try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}
  try{if(!r&&window.leerlijnWis)window.leerlijnWis();}catch(e){}
  try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
+ try{if(window.vvwWieBen)vvwWieBen.misschien();}catch(e){} // eerste keer ingelogd en nog geen rol: 'Wie ben je?' (wieben.js)
 }
 async function schrijf(netGelezen){
  const F=window.vvwFire;if(!F||!user)return false;
@@ -210,7 +232,7 @@ async function schrijf(netGelezen){
 }
 async function uitloggen(stil){
  try{await window.vvwFire.logout();}catch(e){}
- user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);localStorage.removeItem(BASISK);}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
+ user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);localStorage.removeItem(BASISK);localStorage.removeItem(TVK);}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
  if(!stil)melding('Uitgelogd. De trainingen blijven op dit apparaat staan');
 }
 async function wissen(btn){
@@ -255,7 +277,7 @@ function html(home){
  if(user){
   h+='<p class="note acc-on">&#9729; Ingelogd als '+esc(user.email)+'. Je favoriete teams en bewaarde trainingen staan in je account; je ziet ze op elk apparaat waar je inlogt.</p>'
    +(user.bevestigd?'':'<p class="note acc-bev" style="border-left:4px solid #f59e0b;padding-left:8px">Bevestig nog je e-mailadres: klik op de link in de mail die we naar '+esc(user.email)+' stuurden (kijk ook in je spam). Pas daarna kun je je aanmelden bij je team, of als trainer toegang krijgen.</p><div class="row"><button type="button" data-a="bevok">Ik heb bevestigd</button><button type="button" data-a="bevnog">Stuur de mail opnieuw</button></div>')
-   +'<div class="row"><button type="button" data-a="uit">Uitloggen</button><button type="button" data-a="info">'+(open?'Minder':'Wat wordt er bewaard?')+'</button></div>';
+   +'<div class="row">'+(window.vvwWieBen?'<button type="button" data-a="rollen">Mijn rollen</button>':'')+'<button type="button" data-a="uit">Uitloggen</button><button type="button" data-a="info">'+(open?'Minder':'Wat wordt er bewaard?')+'</button></div>';
   if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams, je opbouw-sjablonen, de koppeling met je eigen team (teamnaam en voornamen van je spelers; bij een team dat de beheerder aan je koppelt ook gedeeld met de andere trainers van dat team) en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
    +'<div class="row"><button type="button" data-a="wis">Mijn online gegevens wissen</button></div></div>';
  }else{
@@ -279,7 +301,7 @@ function ui(){
   if(id==='hm_acc')el.style.display='';
   el.innerHTML=html(id==='hm_acc');
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
-   if(a==='in')start(true);else if(a==='opnieuw')start(false);else if(a==='mail'){mailOpen=!mailOpen;mailMsg='';ui();}else if(a==='uit')uitloggen();else if(a==='info'){open=!open;ui();}else if(a==='wis')wissen(b);
+   if(a==='in')start(true);else if(a==='opnieuw')start(false);else if(a==='mail'){mailOpen=!mailOpen;mailMsg='';ui();}else if(a==='uit')uitloggen();else if(a==='rollen'){if(window.vvwWieBen)vvwWieBen.open();}else if(a==='info'){open=!open;ui();}else if(a==='wis')wissen(b);
    else if(a==='bevnog'){window.vvwFire.bevestig().then(()=>melding('Bevestigingsmail opnieuw verstuurd'),()=>melding('Versturen lukt nu niet, probeer het later opnieuw'));}
    else if(a==='bevok'){window.vvwFire.ververs().then(ok=>{if(ok&&user){user.bevestigd=true;try{localStorage.removeItem(AANK);}catch(e){}rol(user,false);ui();melding('E-mailadres bevestigd');}else melding('Nog niet bevestigd: klik eerst op de link in de mail');},()=>melding('Controleren lukt nu niet, probeer het opnieuw'));}});
   const f=el.querySelector('.acc-mail');
@@ -289,6 +311,11 @@ function ui(){
 window.vvwAcc={
  ui,
  aan:()=>!!user,
+ // ingelogde gebruiker {uid, email, naam, bevestigd} of null (wieben.js)
+ gebruiker:()=>user,
+ trainerVerzoek,trainerGevraagdTeams:tvLees,
+ rolOpnieuw:()=>user?rol(user,false):Promise.resolve(),
+ voornaam:()=>user?voornaam(user):'',
  // uitnodiging als trainer ontvangen (link van de beheerder)? trainerGevraagd: staat er een aanmelding als trainer?
  uitnodiging:()=>!!uitCode(),
  trainerGevraagd:()=>{if(!user)return false;try{const st=JSON.parse(localStorage.getItem(AANK)||'{}');return st.uid===user.uid&&!!st.ja;}catch(e){return false;}},

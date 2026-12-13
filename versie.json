@@ -1,7 +1,11 @@
 {
-  "versie": "1.26.4",
+  "versie": "1.27.0",
   "datum": "2026-12",
   "nieuw": [
+    "Nieuw: 'Wie ben je?'. Wie voor het eerst inlogt, kiest of hij speler, ouder of trainer is (meerdere tegelijk kan) en bij welke teams: speler in een of meer teams, ouder van een of meer kinderen (alleen jeugd en mini’s) en trainer van een of meer teams. Spelers en ouders gaan naar de trainer voor akkoord, een trainer-verzoek gaat naar de beheerder. Later invullen mag altijd.",
+    "Mijn rollen: bij Mijn account op Home en onderaan Mijn zie je al je rollen en teams, wat nog wacht op akkoord, en voeg je een rol of team toe of trek je een aanmelding in.",
+    "Meerdere rollen: een trainer die ook speelt of ouder is, wisselt bij Mijn met Als trainer, Als speler en Als ouder. De teamknoppen tonen of je er speler (🏐) of ouder (👪) bent, en ⏳ zolang het akkoord nog niet binnen is.",
+    "Beheer: trainer-verzoeken staan bij Overzicht en Mensen, met Toegang geven (meteen trainer van die teams) of Weigeren.",
     "De app vernieuwt zichzelf als er een nieuwe versie is en je na een tijdje terugkomt in de app (niet als je net iets aan het typen bent). Bij Beheer > Mensen zie je na Verwijderen of het uitlogsignaal is gelukt.",
     "Verwijder je iemand bij Beheer > Mensen, dan wordt diegene vanzelf uitgelogd in de app: bij het openen van de app of binnen 5 minuten als de app openstaat. Opnieuw inloggen geeft 'Nog geen rol'.",
     "Opgelost: Verwijderen bij Beheer > Mensen haalt nu ook alle team-aanmeldingen en ouderkoppelingen van dat account weg. Eerder bleef iemand bij zijn team aangemeld.",

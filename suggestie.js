@@ -179,7 +179,8 @@ async function trainers(){
  const [A,R]=await Promise.all([docs('aanmeldingen'),docs('rollen')]);const rol={};
  R.forEach(d=>{const f=d.fields||{};let tn=[];try{tn=JSON.parse(val(f.teamnamen)||'[]');}catch(e){tn=[];}
   rol[d.name.split('/').pop()]={off:!!(f.officieel&&f.officieel.booleanValue),teams:Array.isArray(tn)?tn.filter(x=>typeof x==='string'&&teamId(x)):[]};});
- const L=A.map(d=>{const f=d.fields||{},id=d.name.split('/').pop(),r=rol[id]||{};return {id,naam:val(f.naam),email:val(f.email),tijd:val(f.tijd),bevestigd:!f.bevestigd||f.bevestigd.booleanValue!==false,officieel:!!r.off,teams:r.teams||[],code:val(f.code)};});
+ const L=A.map(d=>{const f=d.fields||{},id=d.name.split('/').pop(),r=rol[id]||{};let tv=[];try{tv=JSON.parse(val(f.trainer)||'[]');}catch(e){tv=[];}tv=Array.isArray(tv)?tv.filter(x=>typeof x==='string'&&teamId(x)&&!(r.teams||[]).some(y=>teamId(y)===teamId(x))):[];
+  return {id,naam:val(f.naam),email:val(f.email),tijd:val(f.tijd),bevestigd:!f.bevestigd||f.bevestigd.booleanValue!==false,officieel:!!r.off,teams:r.teams||[],code:val(f.code),verzoek:tv};});
  // wie de beheerder net trainer heeft gemaakt (vanuit Spelers) maar nog niet opnieuw heeft ingelogd: alleen in rollen
  R.forEach(d=>{const id=d.name.split('/').pop(),f=d.fields||{},r=rol[id];if(!L.some(x=>x.id===id)&&(r.off||r.teams.length))L.push({id,naam:val(f.naam),email:'',tijd:val(f.tijd),bevestigd:true,officieel:r.off,teams:r.teams,code:''});});
  return L.sort((a,b)=>(b.officieel-a.officieel)||String(a.naam||a.email).localeCompare(String(b.naam||b.email),'nl'));
@@ -203,6 +204,8 @@ const clubTeams=()=>{try{const H=window.HM;return H&&H.teams?H.teams().filter(t=
 // verwijderen uit de app: aanmelding, rol én alle team-aanmeldingen/ouderkoppelingen (teamspeler) van dit account.
 // Diegene wordt in de app vanzelf uitgelogd (verwijderd/<uid>). Het inlogaccount zelf (Firebase Authentication) kan de app niet wissen:
 // logt diegene opnieuw in, dan staat hij er weer als Nog geen rol.
+// trainer-verzoek (december 2026, wieben.js): veld trainer in aanmeldingen/<uid> weghalen na Toegang geven of Weigeren
+const verzoekWeg=t=>authed(DB+'/aanmeldingen/'+encodeURIComponent(t.id)+KEY+'&updateMask.fieldPaths=trainer',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{}})});
 async function trainerWeg(t){await authed(DB+'/aanmeldingen/'+encodeURIComponent(t.id)+KEY,{method:'DELETE'});try{await authed(DB+'/rollen/'+encodeURIComponent(t.id)+KEY,{method:'DELETE'});}catch(e){}
  for(const x of SPL.filter(x=>x.uid===t.id)){try{await authed(DB+'/teamspeler/'+encodeURIComponent(x.id)+KEY,{method:'DELETE'});}catch(e){}}
  // signaal voor de app van diegene: bij openen (of binnen 5 minuten) vanzelf uitloggen (account.js verwijderdCheck)
@@ -364,7 +367,7 @@ const teamsVan=t=>(t.teams||[]).concat(SPL.filter(x=>x.uid===t.id&&x.status!=='n
 function alleTeams(){const m=new Map();clubTeams().concat(...TR.map(t=>t.teams||[]),SPL.map(spTeam)).forEach(n=>{const id=teamId(n);if(id&&!m.has(id))m.set(id,n);});
  return [...m.values()].sort((a,b)=>String(a).localeCompare(String(b),'nl',{numeric:true}));}
 // wie de laatste 14 dagen een account maakte en nog geen rol heeft (geen trainer, niet bij een team aangemeld)
-const nieuwAcc=()=>TR.filter(t=>t.id!==ikUid&&rolVan(t)==='geen'&&t.tijd&&Date.now()-new Date(t.tijd).getTime()<14*864e5);
+const nieuwAcc=()=>TR.filter(t=>t.id!==ikUid&&rolVan(t)==='geen'&&!(t.verzoek||[]).length&&t.tijd&&Date.now()-new Date(t.tijd).getTime()<14*864e5);
 function ovHtml(){
  const wacht=SPL.filter(x=>x.status==='nieuw'),nw=items.filter(i=>i.status==='nieuw'),vs=items.filter(i=>BEZIG.includes(i.status)&&PR[i.id]&&PR[i.id].open),
   cn=CL.filter(c=>c.status==='nieuw'),nacc=nieuwAcc(),uitg=TR.filter(t=>t.code&&!t.officieel&&t.id!==ikUid);
@@ -372,6 +375,7 @@ function ovHtml(){
  const tel=(n,l,sub,ga,geel)=>'<button type="button" class="bhtel'+(geel&&n?' bhgeel':'')+'" data-ga="'+ga+'"><small>'+l+'</small><b>'+n+'</b><small>'+sub+'</small></button>';
  const rij=(tekst,sub,knop,extra)=>'<div class="bhrij"'+(extra||'')+'><span><b>'+tekst+'</b><small>'+sub+'</small></span>'+knop+'</div>';
  const ak=[];
+ TR.filter(t=>(t.verzoek||[]).length&&t.id!==ikUid).forEach(t=>ak.push(rij(esc(t.naam||t.email||'(geen naam)')+' wil trainer worden van '+esc(t.verzoek.join(', ')),'trainer-verzoek'+(t.bevestigd?'':' · e-mailadres nog niet bevestigd'),'<span class="sgr"><button type="button" class="sgo" data-tvok="'+esc(t.id)+'">Toegang geven</button><button type="button" data-tvnee="'+esc(t.id)+'">Weigeren</button></span>')));
  nacc.forEach(t=>ak.push(rij(esc(t.naam||t.email||'(geen naam)')+' heeft een account',esc(when(t.tijd))+' · nog geen rol','<button type="button" class="sgo" data-gm="'+esc(t.id)+'">Bekijken</button>')));
  wacht.forEach(a=>ak.push(rij(esc(a.naam||'(geen naam)')+' wil bij '+esc(spTeam(a)),(a.rol==='ouder'?'ouder'+(a.kind?' van '+esc(a.kind):''):'speler')+' · '+esc(when(a.tijd)),'<span class="sgr"><button type="button" class="sgo" data-sa="ok">Akkoord</button><button type="button" data-sa="nee">Weigeren</button></span>',' data-sp="'+esc(a.id)+'"')));
  vs.forEach(i=>ak.push(rij('Voorstel klaar: '+esc(i.oefening||'Algemeen'),'suggestie van '+esc(i.naam||'zonder naam'),'<button type="button" class="sgo" data-ga="sugg" data-sf="bezig">Bekijken</button>')));
@@ -450,10 +454,11 @@ function trKaart(t){
  const rv=rolVan(t),kop='<div class="trkop"><div class="trnm"><b>'+esc(t.naam||'(geen naam)')+'<span class="bhrol" style="color:'+ROLKLEUR[rv]+'">'+esc(rolNaam(rv))+'</span></b><small>'+esc(t.email||'nog niet opnieuw ingelogd')+(sp.length?' · speler bij '+esc(sp.join(', ')):'')
   +(t.id===ikUid?'':(t.bevestigd?'':' · <b class="trwarn">e-mailadres nog niet bevestigd</b>')+(t.email?' · laatst ingelogd '+esc(when(t.tijd)):''))+'</small></div>'
   +(t.id===ikUid?'':'<button type="button" class="trw" data-trw="'+esc(t.id)+'">Verwijderen</button>')+'</div>';
+ const tvz=(t.verzoek||[]).length&&t.id!==ikUid?'<div class="sgx" style="margin:6px 0"><b>Wil trainer worden van '+esc(t.verzoek.join(', '))+'</b><div class="sgr"><button type="button" class="sgo" data-tvok="'+esc(t.id)+'">Toegang geven</button><button type="button" data-tvnee="'+esc(t.id)+'">Weigeren</button></div></div>':'';
  const uitn=u&&!t.officieel?'<div class="sgx" style="margin:6px 0"><b>Uitgenodigd'+(u.team?' voor '+esc(u.team):'')+'</b><div class="sgr"><button type="button" class="sgo" data-tg="'+esc(t.id)+'">Toegang geven'+(u.team?' ('+esc(u.team)+')':'')+'</button></div></div>':'';
  const rol=t.id===ikUid?'<div class="trsw trvast"><span class="trbox" aria-hidden="true"></span><span>Beheerder <small>altijd toegang</small></span></div>'
   :'<label class="trsw"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+'><span class="trbox" aria-hidden="true"></span><span>Officiële trainer <small>'+(t.officieel?'ziet Leerlijn en spelervolg':'nog geen toegang')+'</small></span></label>';
- return '<div class="sgi sgtr" data-trid="'+esc(t.id)+'">'+kop+uitn+rol+trTeams(t)+(t.id===ikUid?'':ouderTeams(t))+'</div>';
+ return '<div class="sgi sgtr" data-trid="'+esc(t.id)+'">'+kop+tvz+uitn+rol+trTeams(t)+(t.id===ikUid?'':ouderTeams(t))+'</div>';
 }
 function trHtml(){
  const pas=t=>(mRol==='alle'||rolVan(t)===mRol)&&(!mTeam||teamsVan(t).some(n=>teamId(n)===mTeam));
@@ -522,6 +527,12 @@ function draw(){
    msg(weg?weg+' weggehaald bij '+(t.naam||t.email):(t.naam||t.email)+' traint nu '+teams[teams.length-1]+(oudOff||t.id===ikUid?'':' (en is officiële trainer)'));}
   catch(e){t.teams=oud;t.officieel=oudOff;msg(e.status===403?'Opslaan mag niet (Firestore-regels).':'Opslaan lukte niet');}
   const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;};
+ // trainer-verzoek: toegang geven (teams erbij, officieel) of weigeren; daarna het verzoek weghalen
+ d.querySelectorAll('[data-tvok],[data-tvnee]').forEach(b=>b.onclick=async()=>{const ja=!!b.dataset.tvok,t=TR.find(x=>x.id===(b.dataset.tvok||b.dataset.tvnee));if(!t)return;
+  b.disabled=true;const V=t.verzoek||[];
+  try{await verzoekWeg(t);t.verzoek=[];}catch(e){b.disabled=false;msg(e.status===403?'Opslaan mag niet (Firestore-regels).':'Opslaan lukte niet');return;}
+  if(ja)await zetTeams(t,(t.teams||[]).concat(V.filter(n=>!(t.teams||[]).some(y=>teamId(y)===teamId(n)))));
+  else{msg('Trainer-verzoek van '+(t.naam||t.email)+' geweigerd');const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;}});
  d.querySelectorAll('[data-ot]').forEach(w=>{const t=TR.find(x=>x.id===w.dataset.ot);if(!t)return;
   const sel=w.querySelector('[data-os]'),inp=w.querySelector('[data-ok]'),ok=w.querySelector('[data-oo]');
   const koppel=async()=>{const n=sel.value,k=inp.value.trim();if(!n)return;if(!k){inp.focus();msg('Vul de voornaam van het kind in');return;}ok.disabled=true;
