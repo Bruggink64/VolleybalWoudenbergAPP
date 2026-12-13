@@ -396,9 +396,10 @@ function uitslagen(lijst){
  toon.forEach(w=>{const d=new Date(w.t),k=dagKey(d);
   if(k!==dk){dk=k;h+='<h4 class="hm-dag">'+esc(dag(d))+'</h4>';}
   const res=uitkomst(w);
-  h+='<a class="hm-w" href="'+esc(w.url)+'" target="_blank" rel="noopener"><span class="hm-s '+res+'">'+w.sa+'–'+w.sb+'</span>'
+  h+='<div class="hm-wrij"><a class="hm-w" href="'+esc(w.url)+'" target="_blank" rel="noopener"><span class="hm-s '+res+'">'+w.sa+'–'+w.sb+'</span>'
    +'<span class="hm-m"><span class="hm-ts">'+naam(w.a,w)+' <i>–</i> '+naam(w.b,w)+'</span>'
-   +(w.sets||isBeker(w)?'<span class="hm-z">'+bekerTag(w)+esc(w.sets||'')+'</span>':'')+'</span></a>'+uitslagVerloop(w);});
+   +(w.sets||isBeker(w)?'<span class="hm-z">'+bekerTag(w)+esc(w.sets||'')+'</span>':'')+'</span></a>'
+   +'<button type="button" class="hm-pst noprint" data-upst="'+esc(liveKey(w))+'" aria-label="Deel uitslag-poster van '+esc(w.team)+'" title="Deel uitslag-poster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 4v11M8 8l4-4 4 4"/></svg></button></div>'+uitslagVerloop(w);});
  if(rest.length>toon.length||meerU)h+='<button type="button" class="hm-meer" data-m="u">'+(meerU?'Minder tonen':'Meer tonen ('+(rest.length-toon.length)+' meer)')+'</button>';
  return h;
 }
@@ -606,6 +607,7 @@ function spotBlok(team){
   +'<div class="nl-mid">'+tel+'</div>'
   +'<div><span class="nl-wapen">'+esc(letters(opp))+'</span><b>'+esc(opp)+'</b><span class="nl-sub">'+(p?p[0]+'e van '+p[1]:'&nbsp;')+'</span></div></div>'
   +'<div class="nl-spot-b"><button type="button" class="nl-k1" data-spot="'+esc(liveKey(v))+'">Wedstrijd bekijken</button>'
+  +'<button type="button" class="nl-k2" data-spst="'+esc(liveKey(v))+'" title="Deel Matchday-poster">Poster</button>'
   +(v.adres?'<a class="nl-k2" href="https://www.google.com/maps/dir/?api=1&amp;destination='+encodeURIComponent(v.adres)+'" target="_blank" rel="noopener">Route</a>':'')+'</div></section>';
 }
 function teken(){
@@ -661,6 +663,10 @@ function teken(){
  el.querySelectorAll('.hm-meerstat').forEach(b=>b.onclick=()=>{meerStat=!meerStat;teken();});
  el.querySelectorAll('.hm-stab button').forEach(b=>b.onclick=()=>{statTab=b.dataset.s;teken();});
  el.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>{const w=D&&D.p.find(x=>liveKey(x)===b.dataset.spot);if(w&&window.VVW_WED)window.VVW_WED.open(w);else if(w)window.open(w.url,'_blank','noopener');});
+ el.querySelectorAll('[data-spst]').forEach(b=>b.onclick=()=>{const w=D&&D.p.find(x=>liveKey(x)===b.dataset.spst);if(!w)return;if(!window.vvwPoster){try{toast('Even laden...');}catch(e){}return;}
+  const pa=plek(w.team,w.a),pb=plek(w.team,w.b);vvwPoster.wedstrijd(w,{plekA:pa?'#'+pa[0]+' van '+pa[1]:'',plekB:pb?'#'+pb[0]+' van '+pb[1]:''});});
+ el.querySelectorAll('[data-upst]').forEach(b=>b.onclick=()=>{const w=D&&D.u.find(x=>liveKey(x)===b.dataset.upst);if(!w)return;if(!window.vvwPoster){try{toast('Even laden...');}catch(e){}return;}
+  const pa=plek(w.team,w.a),pb=plek(w.team,w.b);vvwPoster.wedstrijd(w,{soort:'uitslag',plekA:pa?'#'+pa[0]+' van '+pa[1]:'',plekB:pb?'#'+pb[0]+' van '+pb[1]:''});});
  koppelVerloop(el);
  el.querySelectorAll('.hm-seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;teken();});
  el.querySelectorAll('.hm-meer').forEach(b=>b.onclick=()=>{if(b.dataset.m==='p')meerP=!meerP;else meerU=!meerU;teken();});

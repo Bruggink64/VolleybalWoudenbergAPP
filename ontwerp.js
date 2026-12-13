@@ -116,14 +116,14 @@ const COL=['#1d1d1b','#0089fe','#5fb0ff','#ffd100','#8fc3ad','#c084fc'];
 function timebar(outId){
  const out=document.getElementById(outId);if(!out)return;
  const blks=qa(':scope>.blk',out);let tb=out.previousElementSibling;
- if(!tb||!tb.classList.contains('timebar')){tb=document.createElement('div');tb.className='timebar noprint';out.parentNode.insertBefore(tb,out);}
+ if(!tb||!tb.classList.contains('timebar')){tb=document.createElement('div');tb.className='timebar pr-toon';out.parentNode.insertBefore(tb,out);}
  if(!blks.length){tb.innerHTML='';return;}
  let tot=0;const segs=blks.map((b,i)=>{const len=parseInt(b.dataset.len,10)||parseInt((q('.bh span',b)||{}).textContent,10)||10;tot+=len;
   if(!b.id)b.id=outId+'_blk'+i;return {id:b.id,len,name:(q('.bh h2',b)||{}).textContent||''};});
- const h='<div class="tbh"><span>Opbouw van de training</span><span>'+tot+' min'+(wide()?'':' · <button type="button" class="owall">'+(isAllOpen(out)?'Alles inklappen':'Alles uitklappen')+'</button>')+'</span></div><div class="tbs">'
+ const h='<div class="tbh"><span>Opbouw van de training</span><span>'+tot+' min · <button type="button" class="owpr noprint" title="Print of bewaar als 1-A4 PDF">Print / PDF</button>'+(wide()?'':' · <button type="button" class="owall noprint">'+(isAllOpen(out)?'Alles inklappen':'Alles uitklappen')+'</button>')+'</span></div><div class="tbs">'
   +segs.map((s,i)=>'<a href="#'+s.id+'" style="flex:'+s.len+'" title="'+s.name+', '+s.len+' minuten"><i style="background:'+COL[i%COL.length]+'"></i><span>'+s.name.replace(/^\d+\.\s*/,'')+'</span></a>').join('')+'</div>';
  const nieuw=tb._h!==h;
- if(nieuw){tb._h=h;tb.innerHTML=h;const ab=q('.owall',tb);if(ab)ab.onclick=()=>{allOpen=!isAllOpen(out);OPEN.clear();qa('.dr',out).forEach(d=>setOpen(d,allOpen));timebar(outId);};}
+ if(nieuw){tb._h=h;tb.innerHTML=h;const ab=q('.owall',tb);if(ab)ab.onclick=()=>{allOpen=!isAllOpen(out);OPEN.clear();qa('.dr',out).forEach(d=>setOpen(d,allOpen));timebar(outId);};const pb=q('.owpr',tb);if(pb)pb.onclick=()=>window.print();}
  // namen die niet passen worden afgekort of weggelaten (volledige naam staat in de tooltip en boven elk deel)
  const w=tb.clientWidth;if(w&&(nieuw||tb._w!==w)){tb._w=w;qa('.tbs span',tb).forEach((sp,i)=>{const naam=segs[i].name.replace(/^\d+\.\s*/,'');if(sp.textContent!==naam)sp.textContent=naam;
    // past de naam niet: eerst een afkorting (Warm., Insp.), anders niets (de naam staat in de tooltip en boven elk deel)

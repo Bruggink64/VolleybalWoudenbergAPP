@@ -203,6 +203,7 @@ header .sugg{order:19}
 <link rel="stylesheet" href="strak.css">
 <link rel="stylesheet" href="held.css">
 <link rel="stylesheet" href="rust.css">
+<link rel="stylesheet" href="print.css" media="print">
 </head>
 <body>
 <header>
@@ -261,7 +262,7 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
  <input type="range" id="n" min="2" max="18" value="8">
  <label class="t">Beschikbare minivelden</label><div class="row seg" id="cv"></div>
  <button class="go" id="gen">Nieuwe training</button>
- <button class="quiet" onclick="window.print()">Training printen</button>
+ <button class="quiet" onclick="window.print()">Print / PDF (1 A4)</button>
  <p class="note" id="info"></p>
  <hr>
  <label class="t" for="sname">Deze training bewaren</label>
@@ -345,7 +346,7 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
 <script src="anoniem.js"></script>
 <script src="home.js"></script>
 <!-- De rest van de app laadt op de achtergrond, in deze volgorde (de proefversie op de beheerpagina leest deze lijst ook). -->
-<script data-later="wedstrijd.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-klaar.js senioren-app.js stappen.js teken.js hulp.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js mijn-opst.js mijn.js team.js spelers.js teambeheer.js wieben.js push.js terug.js pwa.js rondleiding.js">
+<script data-later="wedstrijd.js poster.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-klaar.js senioren-app.js stappen.js teken.js hulp.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js mijn-opst.js mijn.js team.js spelers.js teambeheer.js wieben.js push.js terug.js pwa.js rondleiding.js">
 (function(){var me=document.currentScript,F=me.getAttribute('data-later').split(' '),T=window.LAAD_TXT,last=null,fout=false;
  F.forEach(function(f){var s=document.createElement('script');
   if(T&&f in T){if(!T[f])return;s.text=T[f];document.body.appendChild(s);return;} // proefversie: tekst staat al klaar

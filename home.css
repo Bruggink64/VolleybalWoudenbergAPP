@@ -74,7 +74,12 @@
 .hm-dag:first-of-type{margin-top:6px}
 .hm-w{display:flex;gap:12px;align-items:flex-start;padding:9px 6px;margin:0 -6px;border-radius:10px;color:inherit;text-decoration:none}
 .hm-w:hover{background:var(--chip)}
-.hm-w+.hm-w{border-top:1px solid var(--line)}
+.hm-w+.hm-w,.hm-wrij+.hm-wrij{border-top:1px solid var(--line)}
+.hm-wrij{display:flex;align-items:center;gap:6px}
+.hm-wrij>.hm-w{flex:1;min-width:0}
+.hm-pst{flex:none;width:34px;height:34px;padding:0;border-radius:9px;border:1px solid var(--line);background:var(--chip);color:var(--mut);display:grid;place-items:center;cursor:pointer}
+.hm-pst:hover{color:var(--ink);border-color:var(--acc)}
+.hm-pst svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;background:none!important;border-radius:0!important;max-height:none!important}
 .hm-t{font:700 14px var(--disp);min-width:44px;font-variant-numeric:tabular-nums;padding-top:1px}
 .hm-s{font:800 14px var(--disp);min-width:44px;text-align:center;border-radius:8px;padding:3px 6px;background:var(--chip);font-variant-numeric:tabular-nums}
 .hm-s.win{background:var(--acc);color:#1d1d1b}

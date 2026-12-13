@@ -110,8 +110,71 @@ window.vvwWissel=function(fn,x,y){
  const r=document.documentElement,cx=x==null?innerWidth-40:x,cy=y==null?40:y;
  r.style.setProperty('--bw-cx',cx+'px');r.style.setProperty('--bw-cy',cy+'px');
  r.style.setProperty('--bw-r',Math.hypot(Math.max(cx,innerWidth-cx),Math.max(cy,innerHeight-cy))+'px');
- try{document.startViewTransition(fn);}catch(e){fn();}
+ r.dataset.vt='thema';
+ try{const vt=document.startViewTransition(fn);vt.finished.finally(()=>delete r.dataset.vt);}catch(e){delete r.dataset.vt;fn();}
 };
+
+// ---------- schermwissel tussen tabbladen (View Transitions API) ----------
+const VOLG=['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef'];
+const nuView=()=>VOLG.find(k=>{const e=$('v_'+k);return e&&e.style.display!=='none';})||'home';
+let vtBezig=false;
+function koppelSetView(){
+ if(typeof window.setView!=='function'||window.setView===window.__tijdelijkView||window.setView._bwVt)return false;
+ const orig=window.setView;
+ const fn=function(v){
+  const was=nuView();
+  if(!mag()||licht||vtBezig||!document.startViewTransition||v===was||!VOLG.includes(v)||document.querySelector('dialog[open]'))return orig.apply(this,arguments);
+  const r=document.documentElement,dir=VOLG.indexOf(v)>=VOLG.indexOf(was)?1:-1;
+  r.style.setProperty('--bw-dir',String(dir));r.dataset.vt='tab';vtBezig=true;
+  try{
+   if(navigator.vibrate)try{navigator.vibrate(6);}catch(e){}
+   const vt=document.startViewTransition(()=>{orig.apply(this,arguments);});
+   vt.finished.finally(()=>{vtBezig=false;delete r.dataset.vt;});
+  }catch(e){vtBezig=false;delete r.dataset.vt;return orig.apply(this,arguments);}
+ };
+ fn._bwVt=true;window.setView=fn;return true;
+}
+
+// ---------- pull-to-refresh op Home (mobiel/touch) ----------
+function pullToRefresh(){
+ let ptr=null,y0=0,x0=0,act=false,klaar=false,laadt=false;
+ const DREM=72,MAX=115;
+ const zorg=()=>{if(ptr)return ptr;ptr=document.createElement('div');ptr.className='bw-ptr noprint';ptr.setAttribute('aria-hidden','true');
+  ptr.innerHTML='<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span>Trek om te vernieuwen</span>';
+  document.body.appendChild(ptr);return ptr;};
+ const homeOpen=()=>{const h=$('v_home');return !!(h&&h.style.display!=='none'&&!document.querySelector('dialog[open],.nl-menu.on'));};
+ addEventListener('touchstart',e=>{
+  if(laadt||e.touches.length!==1||scrollY>2||!homeOpen())return;
+  if(e.target.closest('select,input,textarea,.klaar-r,.hm-stab'))return;
+  y0=e.touches[0].clientY;x0=e.touches[0].clientX;act=true;klaar=false;
+ },{passive:true});
+ addEventListener('touchmove',e=>{
+  if(!act||laadt)return;
+  if(scrollY>2){act=false;if(ptr)ptr.classList.remove('aan','klaar');return;}
+  const dy=e.touches[0].clientY-y0,dx=Math.abs(e.touches[0].clientX-x0);
+  if(dy<=8||dx>dy){if(dy<-5)act=false;return;}
+  const p=zorg(),rek=Math.min(MAX,Math.pow(dy-8,.82)*2.1),ok=rek>=DREM;
+  p.style.transition='none';
+  p.style.transform='translate3d(-50%,'+Math.round(rek-52)+'px,0)';
+  p.querySelector('svg').style.transform='rotate('+Math.round(rek*3.2)+'deg)';
+  p.classList.add('aan');
+  if(ok!==klaar){klaar=ok;p.classList.toggle('klaar',ok);p.querySelector('span').textContent=ok?'Laat los om te vernieuwen':'Trek om te vernieuwen';
+   if(ok&&navigator.vibrate)try{navigator.vibrate(10);}catch(err){}}
+ },{passive:true});
+ const los=()=>{
+  if(!act)return;act=false;if(!ptr)return;
+  ptr.style.transition='';ptr.querySelector('svg').style.transform='';
+  if(klaar&&!laadt){
+   laadt=true;ptr.classList.add('aan','klaar','laadt');ptr.style.transform='translate3d(-50%,8px,0)';
+   ptr.querySelector('span').textContent='Wedstrijden vernieuwen…';
+   const btn=$('hm_ver');if(btn)btn.click();
+   setTimeout(()=>{laadt=false;ptr.classList.remove('aan','klaar','laadt');ptr.style.transform='';},950);
+  }else{ptr.classList.remove('aan','klaar');ptr.style.transform='';}
+  klaar=false;
+ };
+ addEventListener('touchend',los,{passive:true});
+ addEventListener('touchcancel',los,{passive:true});
+}
 
 // ---------- tabbladen volgen ----------
 const zicht=new WeakMap();
@@ -132,11 +195,13 @@ function start(){
   .observe(document.body,{attributes:true,subtree:true,attributeFilter:['aria-current']});
  addEventListener('resize',()=>{clearTimeout(start.r);start.r=setTimeout(marks,150);},{passive:true});
  rustig.addEventListener&&rustig.addEventListener('change',()=>{marks();zaalAltijd();document.querySelectorAll('.bw-rv').forEach(el=>el.classList.remove('bw-rv'));});
- kijk();
+ kijk();pullToRefresh();
+ // koppel View Transitions zodra app.js en terug.js geladen zijn
+ const vtPoll=setInterval(()=>{if(window.__appKlaar){koppelSetView();clearInterval(vtPoll);}},150);
  // Home tekent opnieuw als de wedstrijden binnenkomen; de zaal blijft dan staan (home.js). Komt er toch een nieuwe
  // zaal (andere naam), dan die ene keer laten verschijnen. De kaarten niet opnieuw laten invliegen.
  const h=$('v_home');if(h)new MutationObserver(()=>{if(h.querySelector('.nl-held:not([data-bw])'))held(h);}).observe(h,{childList:true});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(start,30));else setTimeout(start,30);
-window.vvwBeweging={binnen,marks};
+window.vvwBeweging={binnen,marks,koppelSetView};
 })();

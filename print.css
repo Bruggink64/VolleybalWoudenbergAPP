@@ -1,0 +1,64 @@
+/* print.css – Strakke 1-A4 trainingskaart voor in de zaal (Print / PDF, december 2026).
+   Werkt voor zowel Mini's (60 min) als Jeugd & Senioren (90 min op 1 veld):
+   - wit papier, hoog contrast, clubkop met tijdschema/tijdbalk
+   - alle ingeklapte oefeningen gaan automatisch open met het 2D-veldje (72px) links en korte opzet + verloop rechts
+   - 7 oefeningen passen overzichtelijk op één enkel A4-blad */
+@page{size:A4 portrait;margin:9mm 10mm}
+@media print{
+ :root,:root[data-theme="dark"],:root[data-theme="light"]{
+  --bg:#fff!important;--card:#fff!important;--ink:#111!important;--mut:#4b5563!important;
+  --line:#d1d5db!important;--chip:#f3f4f6!important;--acc:#ffd100!important;--rail:#111!important;
+  color-scheme:light!important;padding:0!important;
+ }
+ html,body{background:#fff!important;color:#111!important;padding:0!important;margin:0!important;font-size:10.5px!important;line-height:1.32!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ aside,.noprint,.tabs,#nlMijn,#nlMijnSub,.nl-av,.nl-menu,.owdetail,.owexp,.tools,.stpbar,.stpcap,.leg,.sbadge,.flag,.bw-ptr,#hall,#toast,dialog,main>p.note:last-child{display:none!important}
+
+ /* compacte clubkop bovenaan het A4'tje */
+ header{display:flex!important;align-items:center!important;gap:10px!important;padding:0 0 6px!important;margin:0 0 6px!important;border-bottom:2.5px solid #111!important;background:#fff!important}
+ header .logo{height:28px!important;width:auto!important}
+ header .brand{padding:0!important;display:flex!important;align-items:baseline!important;gap:10px!important;flex:1!important}
+ header h1{font:800 18px/1 "Barlow Condensed",Poppins,sans-serif!important;color:#111!important;margin:0!important}
+ header .brand p{display:inline!important;font-size:10.5px!important;color:#4b5563!important;margin:0!important}
+
+ /* tijdbalk meeprinten als visueel blokkenschema */
+ .timebar.pr-toon{display:block!important;margin:0 0 7px!important}
+ .timebar.pr-toon .tbh button,.timebar.pr-toon .owpr{display:none!important}
+ .timebar.pr-toon .tbh{font-size:9.5px!important;margin-bottom:3px!important;color:#374151!important}
+ .timebar.pr-toon .tbs i{height:6px!important;margin-bottom:2px!important}
+ .timebar.pr-toon .tbs a{font-size:8.5px!important;color:#111!important}
+
+ .wrap{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
+ main{padding:0!important;margin:0!important}
+
+ /* tijdlijn per blok: strak en compact onder elkaar */
+ .blk{display:grid!important;grid-template-columns:32px 1fr!important;gap:0 8px!important;margin:0 0 4px!important;break-inside:avoid;page-break-inside:avoid}
+ .blk::before{left:15px!important;top:24px!important;bottom:0!important;width:1.5px!important;background:#9ca3af!important;opacity:.6!important}
+ .tm{width:32px!important;height:32px!important;font-size:11px!important;background:#ffd100!important;color:#111!important;border:1px solid #111!important;margin-top:1px!important}
+ .tm small{font-size:7.5px!important}
+ .bc{padding-bottom:3px!important}
+ .bh{margin:2px 0 3px!important}
+ .bh h2{font-size:13px!important;line-height:1.1!important;color:#111!important}
+ .bh span{font-size:9.5px!important;color:#374151!important}
+
+ /* oefeningkaart: altijd uitgeklapt, 2D-veld links (76px), uitleg in compact blok rechts */
+ .dr,.dr.closed,.dr.open{display:block!important;background:#fff!important;border:1px solid #d1d5db!important;border-radius:7px!important;padding:5px 8px!important;margin:0 0 4px!important;box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
+ .dr>.thumb{display:none!important}
+ .dr .dh{display:flex!important;align-items:baseline!important;justify-content:space-between!important;gap:6px!important;margin:0 0 2px!important}
+ .dr h3{font-size:11.5px!important;line-height:1.2!important;color:#111!important;margin:0!important}
+ .dr .meta{display:inline-flex!important;margin:0 0 3px!important;gap:4px!important}
+ .dr .chip{font-size:8.5px!important;padding:1px 5px!important;border:1px solid #d1d5db!important;background:#f9fafb!important;color:#374151!important}
+ .dr .body,.dr.closed .body{display:grid!important;grid-template-columns:82px 1fr!important;gap:8px!important;align-items:start!important}
+
+ /* 2D-veldje altijd zichtbaar en scherp op A4 */
+ .a3w>canvas.a3c,.a3w>.a3b{display:none!important}
+ .a3w.a3on>svg,.dr svg,svg.senv,svg.scn{visibility:visible!important;display:block!important;width:82px!important;max-height:96px!important;height:auto!important;border:1.5px solid #111!important;border-radius:5px!important}
+
+ /* tekst rechts compact houden zodat 90 min (6-7 oefeningen) op 1 A4 past */
+ .dr .plan{background:#fffbeb!important;border:1px solid #fde68a!important;color:#111!important;padding:2px 6px!important;margin:0 0 3px!important;font-size:9px!important;border-radius:4px!important}
+ .dr .dt p{margin:0 0 2px!important;font-size:9.5px!important}
+ .dr .dt h4{margin:3px 0 1px!important;font-size:9px!important;text-transform:uppercase;letter-spacing:.03em;color:#374151!important}
+ .dr .dt ul,.dr .dt ol{margin:0!important;padding-left:14px!important;columns:2;column-gap:12px}
+ .dr .dt li{margin:0 0 1px!important;font-size:9px!important;break-inside:avoid}
+ /* extra uitwijdingen (opdracht per positie / variaties) verbergen op het 1-A4 zaaloverzicht */
+ .dr .dt details{display:none!important}
+}

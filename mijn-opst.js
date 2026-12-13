@@ -20,7 +20,7 @@ function opstHtml(t,P,opSet,opZeker){
  h+=veldHtml(o,r,namen);
  if(!namen.length)h+='<p class="mj-geen">Zet eerst je spelers bij Overzicht.</p>';
  const n=opAantal(o),vorig=opSet>1?opVan(t,opSet-1):null,alle=[1,2,3,4].filter(i=>opAantal(opVan(t,i))).length;
- h+='<div class="mj-act"><button type="button" data-a="rotnamen"'+(n?'':' disabled')+'>Bekijk set '+opSet+' in de rotaties</button><button type="button" class="mj-2" data-a="opstdeel"'+(n?'':' disabled')+'>Deel set '+opSet+' via WhatsApp</button>'
+ h+='<div class="mj-act"><button type="button" data-a="rotnamen"'+(n?'':' disabled')+'>Bekijk set '+opSet+' in de rotaties</button><button type="button" class="mj-2" data-a="opstposter"'+(n?'':' disabled')+'>&#128248; Deel als afbeelding</button><button type="button" class="mj-2" data-a="opstdeel"'+(n?'':' disabled')+'>Deel set '+opSet+' (tekst)</button>'
   +(alle>1?'<button type="button" class="mj-2" data-a="opstalle">Deel alle sets</button>':'')+'</div>'
   +'<div class="mj-act" style="margin-top:0">'+(vorig?'<button type="button" class="mj-2" data-a="opkopie"'+(opAantal(vorig)?'':' disabled')+'>Kopieer van set '+(opSet-1)+'</button>':'')
   +(n?'<button type="button" class="mj-2" data-a="opleeg">'+(opZeker===opSet?'Zeker weten?':'Set '+opSet+' leegmaken')+'</button>':'')+'</div>';

@@ -139,7 +139,7 @@ function locatie(c){
  if(afst)s+='<p class="wd-noot">Hemelsbreed '+Math.round(afst)+' km vanaf De Camp.</p>';
  if(h&&h.lat){const d=.006,bb=[h.lon-d*1.6,h.lat-d,h.lon+d*1.6,h.lat+d].map(x=>x.toFixed(5)).join(',');
   s+='<div class="wd-kaart"><iframe title="Kaart van '+esc(a.naam)+'" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox='+bb+'&amp;layer=mapnik&amp;marker='+h.lat+','+h.lon+'"></iframe></div>';}
- s+='<div class="wd-knop"><a class="wd-b1" href="'+esc(routeUrl(c))+'" target="_blank" rel="noopener">Route</a><button type="button" data-wd="agenda">Zet in agenda</button><button type="button" data-wd="deel">Delen</button></div></section>';
+ s+='<div class="wd-knop"><a class="wd-b1" href="'+esc(routeUrl(c))+'" target="_blank" rel="noopener">Route</a><button type="button" data-wd="poster">&#128248; Matchday-poster</button><button type="button" data-wd="agenda">Zet in agenda</button><button type="button" data-wd="deel">Delen</button></div></section>';
  return s;
 }
 function live(c){
@@ -203,7 +203,14 @@ function teken(){
   +(c.klaar&&!c.m?'<p class="wd-noot">Niet alle gegevens van deze wedstrijd konden worden gevonden.</p>':'')
   +'<p class="wd-noot wd-bron">Gegevens: Nevobo. <a href="'+esc(w.url)+'" target="_blank" rel="noopener">Bekijk op volleybal.nl</a></p></div>';
  const ni=dlg.querySelector('.wd-in');if(ni)ni.scrollTop=top;
- dlg.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{const a=b.dataset.wd;if(a==='dicht')dlg.close();else if(a==='agenda')agenda(c);else if(a==='deel')deel(c,b);});
+ dlg.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{const a=b.dataset.wd;
+  if(a==='dicht')dlg.close();else if(a==='agenda')agenda(c);else if(a==='deel')deel(c,b);
+  else if(a==='poster'&&window.vvwPoster){
+   const ad=adresVan(c),wa=H.isW(w.a);
+   const pWij=A&&A.wij?'#'+A.wij.pos+' ('+A.wij.p+' pnt)':'',pZij=A&&A.zij?'#'+A.zij.pos+' ('+A.zij.p+' pnt)':'';
+   const ex=A&&A.prog?'Winstkans '+kort(A.wij.naam)+': '+pct(A.prog.winst)+'  ·  Verwacht: '+A.prog.top.a+'-'+A.prog.top.b:'';
+   vvwPoster.wedstrijd(w,{zaal:[ad.naam,ad.regel].filter(Boolean).join(', '),plekA:wa?pWij:pZij,plekB:wa?pZij:pWij,extra:ex,extraKop:'PROGNOSE'});
+  }});
 }
 
 // ---- agenda en delen ----

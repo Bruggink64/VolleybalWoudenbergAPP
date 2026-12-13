@@ -68,16 +68,19 @@ for(const f of ['manifest.webmanifest','versie.json']){try{const j=JSON.parse(fs
  if(f==='versie.json'&&(!j.versie||!Array.isArray(j.nieuw)))fout('versie.json: versie of nieuw ontbreekt');
  if(f==='manifest.webmanifest')(j.icons||[]).forEach(i=>{if(!fs.existsSync(path.join(ROOT,i.src)))fout('manifest: icoon '+i.src+' bestaat niet');});}
  catch(e){fout(f+': '+e.message);}}
-// 5c. gedeelde hulpfuncties (util.js) en opstelling (mijn-opst.js)
+// 5c. gedeelde hulpfuncties (util.js), opstelling (mijn-opst.js), poster (poster.js) en printstijl (print.css)
+if(!fs.existsSync(path.join(ROOT,'print.css'))||!fs.readFileSync(path.join(ROOT,'print.css'),'utf8').includes('@media print'))fout('print.css ontbreekt of bevat geen @media print');
 try{
- const mctx={location:{href:'https://example.test/'},localStorage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}}};
+ const mctx={location:{href:'https://example.test/'},document:{querySelector:()=>null,head:{appendChild:()=>{}},body:{appendChild:()=>{}},createElement:()=>({getContext:()=>null,style:{},setAttribute:()=>{},addEventListener:()=>{}})},localStorage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}}};
  mctx.window=mctx;vm.createContext(mctx);
  vm.runInContext(fs.readFileSync(path.join(ROOT,'util.js'),'utf8'),mctx,{filename:'util.js'});
  vm.runInContext(fs.readFileSync(path.join(ROOT,'mijn-opst.js'),'utf8'),mctx,{filename:'mijn-opst.js'});
- const V=mctx.window.VVW,O=mctx.window.vvwMijnOpst;
+ vm.runInContext(fs.readFileSync(path.join(ROOT,'poster.js'),'utf8'),mctx,{filename:'poster.js'});
+ const V=mctx.window.VVW,O=mctx.window.vvwMijnOpst,P=mctx.window.vvwPoster;
  if(!V||typeof V.esc!=='function'||typeof V.get!=='function'||typeof V.put!=='function')fout('util.js: VVW-hulpfuncties ontbreken');
  if(!O||typeof O.veldHtml!=='function'||!O.veldHtml({SV:'Anna'},1,['Anna'],false).includes('Anna'))fout('mijn-opst.js: veldHtml werkt niet');
-}catch(e){fout('util.js/mijn-opst.js: '+e.message);}
+ if(!P||typeof P.wedstrijd!=='function'||typeof P.opstelling!=='function')fout('poster.js: vvwPoster ontbreekt');
+}catch(e){fout('util.js/mijn-opst.js/poster.js: '+e.message);}
 
 // 6. de app openen in een browser: geen JavaScript-fouten bij het laden en bij elk scherm
 async function browser(){
@@ -137,7 +140,13 @@ async function handelingen(b,url){
   await p.evaluate(()=>{setView('aanval');});await p.waitForTimeout(200);
   if(!await p.evaluate(()=>document.getElementById('v_aanval').innerHTML.length>100))throw new Error('aanval bleef leeg');
   const op=await p.evaluate(()=>window.vvwMijnOpst&&vvwMijnOpst.veldHtml({SV:'Anna'},1,['Anna'],false));
-  if(!op||!op.includes('mj-veld')||!op.includes('Anna'))throw new Error('opstellingstekening ontbreekt');});
+  if(!op||!op.includes('mj-veld')||!op.includes('Anna'))throw new Error('opstellingstekening ontbreekt');
+  const pst=await p.evaluate(async()=>{
+   const c1=await vvwPoster.maakWedstrijdCanvas({w:{a:'Woudenberg HS 1',b:'Keistad HS 2',team:'HS 1',t:Date.now(),plaats:'Woudenberg'}});
+   const c2=await vvwPoster.maakOpstellingCanvas({team:'HS 1',opst:{SV:'Daan',LIB:'Sem'}},1);
+   return c1.width===1080&&c1.height===1350&&c2.width===1080&&c2.height===1350;
+  });
+  if(!pst)throw new Error('posters tekenen mislukt');});
  await stap('offline: app opent zonder internet na de eerste keer',async()=>{
   await p.evaluate(()=>navigator.serviceWorker&&navigator.serviceWorker.ready);await p.waitForTimeout(2500);
   await ctx.setOffline(true);await p.reload();await klaar();await ctx.setOffline(false);

@@ -941,6 +941,7 @@ function koppel(v){
  on('[data-a="opkopie"]',()=>{if(opSet<2)return;opZet(x=>{x[opKey(opSet)]=Object.assign({},x[opKey(opSet-1)]||{});x.opstR=Object.assign({},x.opstR||{});x.opstR[opSet]=opRot(x,opSet-1);});melding('Set '+(opSet-1)+' gekopieerd naar set '+opSet);});
  on('[data-a="opleeg"]',()=>{if(opZeker!==opSet){opZeker=opSet;teken();return;}opZeker=0;opZet(x=>{x[opKey(opSet)]={};if(x.opstR)x.opstR=Object.assign({},x.opstR,{[opSet]:1});});melding('Set '+opSet+' is leeggemaakt');});
  on('[data-a="rotnamen"]',()=>{window.vvwRotNamen={team:t.team+' · set '+opSet,n:Object.assign({},opVan(t,opSet))};try{rotN=opRot(t,opSet);rotF=0;}catch(e){}setView('rot');scrollTo(0,0);});
+ on('[data-a="opstposter"]',()=>{if(window.vvwPoster)vvwPoster.opstelling(t,opSet);});
  on('[data-a="opstdeel"]',()=>vvwWhatsApp(opstTekst(t,opSet)));
  on('[data-a="opstalle"]',()=>vvwWhatsApp(opstTekst(t)));
  // training delen: even openen (dan is de tekst er), WhatsApp starten en terug naar Mijn
