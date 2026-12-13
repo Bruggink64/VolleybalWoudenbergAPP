@@ -82,6 +82,8 @@ try{
  if(!P||typeof P.wedstrijd!=='function'||typeof P.opstelling!=='function')fout('poster.js: vvwPoster ontbreekt');
 }catch(e){fout('util.js/mijn-opst.js/poster.js: '+e.message);}
 
+// sinds 1.30.1 zien alleen trainers en de beheerder de trainingen (util.js VVW.speler); de controles lopen als trainer
+const alsTrainer=()=>{try{localStorage.setItem('vvw.rol','trainer');}catch(e){}};
 // 6. de app openen in een browser: geen JavaScript-fouten bij het laden en bij elk scherm
 async function browser(){
  let chromium;try{({chromium}=require('playwright'));}catch(e){fout('Playwright niet gevonden (npm i playwright), browsercontrole overgeslagen');return;}
@@ -95,7 +97,7 @@ async function browser(){
  const b=await chromium.launch();
  try{
   for(const [naam,vp] of [['telefoon',{width:390,height:844}],['computer',{width:1366,height:900}]]){
-   const p=await b.newPage({viewport:vp});const err=[];
+   const p=await b.newPage({viewport:vp});const err=[];await p.addInitScript(alsTrainer);
    p.on('pageerror',e=>err.push(e.message));
    await p.goto(url,{waitUntil:'load'});
    await p.waitForFunction(()=>window.SEN&&window.VWX&&typeof window.setView==='function'&&typeof window.leerlijnView==='function',null,{timeout:30000});
@@ -118,6 +120,13 @@ async function handelingen(b,url){
  const ctx=await b.newContext({viewport:{width:390,height:844}});await ctx.route(blok,r=>r.abort());
  const p=await ctx.newPage();const err=[];p.on('pageerror',e=>err.push(e.message));
  const klaar=()=>p.waitForFunction(()=>window.__appKlaar&&window.SEN,null,{timeout:30000});
+ // bezoeker zonder rol en zonder eigen trainingen: geen Mini's en Jeugd & Senioren, en een trainingslink opent Home
+ await stap('bezoeker zonder trainersrol ziet geen trainingen',async()=>{
+  await p.goto(url);await klaar();
+  await p.evaluate(()=>{setView('gen');});await p.waitForTimeout(300);
+  const r=await p.evaluate(()=>({gen:document.getElementById('v_gen').style.display!=='none',knop:!!document.getElementById('t_gen').offsetParent}));
+  if(r.gen||r.knop)throw new Error('Mini’s nog zichtbaar');});
+ await ctx.addInitScript(alsTrainer);
  await p.goto(url);await klaar();
  await stap('venster "Training maken" opent de eerste keer en sluit bij een ander tabblad',async()=>{
   await p.evaluate(()=>setView('sen'));await p.waitForTimeout(400);
