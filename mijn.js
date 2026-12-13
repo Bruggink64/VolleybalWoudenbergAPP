@@ -517,7 +517,25 @@ function ouderAanHtml(naam,st,kop){
 // ---------- rijden & wassen (december 2026, alleen jeugd en mini's; spelers.js teamhulp) ----------
 // Per speeldag (bij mini's is een toernooidag één regel) een kaartje met Rijden (alleen bij uit) en Wassen.
 // Ouders en spelers met akkoord schrijven zich in; de trainer ziet de gaten in rood, haalt weg en zet zelf iemand erbij.
-let rwGehaald={},rwZeker=null,rwNu=null;
+let rwGehaald={},rwZeker=null,rwNu=null,rwReis={};
+// aanwezig: mini's 20 minuten, jeugd 50 minuten voor de eerste wedstrijd van de dag (Yannick, 13-12).
+// Vertrek De Camp: de trainer vult hem in, of een schatting: hemelsbreed x 1,3 met gemiddeld 60 km/u plus 5 minuten, naar boven op 5 min.
+const rwMini=n=>/^(l\d|n\d|cmv)/i.test(String(n||'').trim());
+const hhmm=d=>d.toLocaleTimeString('nl-NL',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit'});
+function rwZaal(w){const V=window.VVW_WED;if(!V||!V.zaal)return null;const k=w.t+'|'+w.team;if(k in rwReis)return rwReis[k];rwReis[k]=null;
+ V.zaal(w).then(z=>{rwReis[k]=z;if(z&&window.mijnVerversen)mijnVerversen();}).catch(()=>{});return null;}
+function rwTijden(team,k,W,hulp){
+ const H=window.HM,eerste=W[0],uit=W.some(w=>!H.isThuis(w)),aanw=new Date(eerste.t-(rwMini(team)?20:50)*60e3),eigen=hulp&&hulp.v&&hulp.v[k];
+ const r={aanw:hhmm(aanw),uit,vertrek:'',ca:false,min:0};
+ if(uit){if(eigen)r.vertrek=eigen;else{const z=rwZaal(eerste);if(z&&z.km!=null){r.min=Math.ceil((z.km*1.3+5)/5)*5;r.vertrek=hhmm(new Date(Math.floor((aanw.getTime()-r.min*60e3)/300e3)*300e3));r.ca=true;}}}
+ return r;
+}
+function rwTijdHtml(team,k,W,hulp,tr){
+ const r=rwTijden(team,k,W,hulp);
+ let s='<p class="mj-rwt">Aanwezig <b>'+r.aanw+'</b>'+(r.vertrek?' · Vertrek De Camp <b>'+(r.ca?'ca. ':'')+r.vertrek+'</b>'+(r.ca?' <small>(ca. '+r.min+' min rijden)</small>':''):'')+'</p>';
+ if(tr&&r.uit)s+='<form class="mj-rwv" data-rwv="'+k+'" novalidate><label>Vertrektijd De Camp <input type="time" name="v" value="'+esc((hulp&&hulp.v&&hulp.v[k])||'')+'"></label><button type="submit" class="mj-klein">Bewaar</button></form>';
+ return s;
+}
 function rwDagen(team){const S=SV(),m=new Map();spKomend({team}).forEach(w=>{const k=S.wKey(w);if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(w);});return Array.from(m.entries()).slice(0,12);}
 function rwStand(team,k,W,L,nodig){const H=window.HM,uit=W.some(w=>!H.isThuis(w)),E=(L?L.l:[]).filter(a=>a.w===k),R=E.filter(a=>a.soort==='rij'),Wa=E.filter(a=>a.soort==='was'),pl=R.reduce((s,a)=>s+(a.plek||0),0);
  return {uit,R,Wa,pl,rijOk:!uit||(nodig?pl>=nodig:R.length>0),wasOk:Wa.length>0};}
@@ -535,7 +553,7 @@ function rwHtml(team,tr){
   const d=new Date(W[0].t),x=rwStand(team,k,W,L,nodig);
   const nm=a=>'<span class="mj-rwn'+(a.uid===ik?' ik':'')+'">'+esc(a.naam)+(a.soort==='rij'&&a.plek?' <small>'+a.plek+' pl.</small>':'')+((a.uid===ik||tr)?'<button type="button" data-rwx="'+esc(a.id)+'" aria-label="Haal '+esc(a.naam)+' weg">'+(rwZeker===a.id?'Zeker?':'&times;')+'</button>':'')+'</span>';
   let c='<div class="mj-rwd"><div class="mj-rwk"><b>'+esc(H.dag(d))+'</b><small>'+W.map(w=>(H.isThuis(w)?'Thuis':'Uit')+' tegen '+esc(kortNaam(tegVan(w)))+' · '+esc(H.tijd(new Date(w.t)))).join('<br>')
-   +([W[0].zaal,W[0].plaats].filter(Boolean).length?'<br>'+esc([W[0].zaal,W[0].plaats].filter(Boolean).join(', ')):'')+'</small></div>';
+   +([W[0].zaal,W[0].plaats].filter(Boolean).length?'<br>'+esc([W[0].zaal,W[0].plaats].filter(Boolean).join(', ')):'')+'</small>'+rwTijdHtml(team,k,W,i.hulp,tr)+'</div>';
   if(x.uit)c+='<div class="mj-rwr'+(x.rijOk?'':' open')+'"><span class="mj-rwl">&#128663; Rijden<small>'+(nodig?x.pl+' van '+nodig+' plekken':x.pl+' plekken')+'</small></span><div class="mj-rwe">'+(x.R.length?x.R.map(nm).join(''):'<i>Nog niemand</i>')+'</div>'
    +(x.R.some(a=>a.uid===ik)?'':'<span class="mj-rwi"><select data-rwp="'+k+'" aria-label="Aantal plekken naast de bestuurder">'+[1,2,3,4,5,6,7,8].map(n=>'<option value="'+n+'"'+(n===3?' selected':'')+'>'+n+' pl.</option>').join('')+'</select><button type="button" class="mj-klein mj-ok" data-rwrij="'+k+'">Ik rijd</button></span>')+'</div>';
   c+='<div class="mj-rwr'+(x.wasOk?'':' open')+'"><span class="mj-rwl">&#128085; Wassen</span><div class="mj-rwe">'+(x.Wa.length?x.Wa.map(nm).join(''):'<i>Nog niemand</i>')+'</div>'
@@ -562,7 +580,8 @@ function rwKort(team){
 function rwTekst(team){
  const S=SV(),L=S.hulp(team),i=S.info(team)||{},nodig=(i.hulp&&+i.hulp.p)||0,H=window.HM;
  return 'Rijden & wassen '+team+'\n'+rwDagen(team).map(([k,W])=>{const x=rwStand(team,k,W,L,nodig);
-  return '\n'+H.dag(new Date(W[0].t))+' ('+(x.uit?'uit':'thuis')+')'+(x.uit?'\nRijden: '+(x.R.length?x.R.map(a=>a.naam+(a.plek?' '+a.plek:'')).join(', ')+(nodig?' ('+x.pl+' van '+nodig+')':''):'nog niemand'):'')+'\nWassen: '+(x.Wa.length?x.Wa.map(a=>a.naam).join(', '):'nog niemand');}).join('\n')
+  const tt=rwTijden(team,k,W,i.hulp);
+  return '\n'+H.dag(new Date(W[0].t))+' ('+(x.uit?'uit':'thuis')+')\nAanwezig '+tt.aanw+(tt.vertrek?', vertrek De Camp '+(tt.ca?'ca. ':'')+tt.vertrek:'')+(x.uit?'\nRijden: '+(x.R.length?x.R.map(a=>a.naam+(a.plek?' '+a.plek:'')).join(', ')+(nodig?' ('+x.pl+' van '+nodig+')':''):'nog niemand'):'')+'\nWassen: '+(x.Wa.length?x.Wa.map(a=>a.naam).join(', '):'nog niemand');}).join('\n')
   +'\n\nInschrijven in de app: '+appLink();
 }
 // naam bij een eigen inschrijving: ouder "Mark (Anna)", speler "Sanne", trainer "Yannick (trainer)"
@@ -726,7 +745,8 @@ function meldingHtml(naam){
 function spCss(){
  if($('mjSpCss'))return;const s=document.createElement('style');s.id='mjSpCss';
  s.textContent='.mj .mj-rw{display:grid;gap:12px;margin:10px 0}.mj .mj-rwd{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--chip)}'
-  +'.mj .mj-rwk b{display:block;font:700 16px var(--disp)}.mj .mj-rwk b::first-letter,.mj .mj-rwkort b::first-letter{text-transform:uppercase}.mj .mj-rwk small{display:block;color:var(--mut);font-size:12.5px;line-height:1.4;margin-top:2px}'
+  +'.mj .mj-rwk>b{display:block;font:700 16px var(--disp)}.mj .mj-rwk>b::first-letter,.mj .mj-rwkort b::first-letter{text-transform:uppercase}.mj .mj-rwk small{display:block;color:var(--mut);font-size:12.5px;line-height:1.4;margin-top:2px}'
+  +'.mj .mj-rwt{margin:6px 0 0;font-size:13.5px}.mj .mj-rwt b{display:inline;font:700 14px var(--body,inherit);color:var(--acc)}.mj .mj-rwt small{color:var(--mut)}.mj .mj-rwv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--mut)}.mj .mj-rwv input{width:auto;padding:3px 6px;font-size:14px;margin-left:4px}'
   +'.mj .mj-rwr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;padding:8px 10px;border-radius:10px;border-left:4px solid #34d399;background:rgba(52,211,153,.08)}'
   +'.mj .mj-rwr.open{border-left-color:#ef4444;background:rgba(239,68,68,.08)}.mj .mj-rwl{flex:0 0 auto;min-width:96px;font-weight:700}.mj .mj-rwl small{display:block;font-weight:500;color:var(--mut);font-size:12px}'
   +'.mj .mj-rwe{flex:1 1 140px;display:flex;flex-wrap:wrap;gap:6px}.mj .mj-rwe i{color:var(--mut);font-size:13.5px}'
@@ -891,6 +911,7 @@ function koppel(v){
  on('[data-rwx]',b=>{if(!rwNu)return;const id=b.dataset.rwx;if(rwZeker!==id){rwZeker=id;teken();return;}rwZeker=null;rwDo(()=>SV().hulpWeg(rwNu.team,id),'Weggehaald');});
  on('[data-a="rwdeel"]',()=>{if(rwNu)vvwWhatsApp(rwTekst(rwNu.team));});
  const rwp=$('mjRwPlus');if(rwp)rwp.onsubmit=e=>{e.preventDefault();const n=rwp.n.value.trim();if(!n){rwp.n.focus();return;}rwDo(()=>SV().schrijfIn(rwNu.team,rwp.d.value,rwp.s.value,n,+rwp.p.value),n+' staat erbij');};
+ v.querySelectorAll('form[data-rwv]').forEach(f=>f.onsubmit=e=>{e.preventDefault();if(!rwNu)return;const t2=f.v.value;rwDo(()=>SV().zetVertrek(rwNu.team,f.dataset.rwv,t2),t2?'Vertrektijd bewaard: '+t2:'Vertrektijd gewist, de schatting staat er weer');});
  const rwi=$('mjRwIn');if(rwi)rwi.onsubmit=e=>{e.preventDefault();const p=+rwi.p.value;if(!(p>=1&&p<=30)){rwi.p.focus();return;}rwDo(()=>SV().zetPlekken(rwNu.team,p),'Bewaard: '+p+' plekken nodig');};
  on('[data-a="ouderlink"]',()=>{if(!t)return;vvwWhatsApp('Hoi ouders van '+t.team+'! In de app van VV Woudenberg geef je voortaan op wanneer je kunt rijden of de shirts kunt wassen. Open deze link, log in met Google of e-mail en meld je aan als ouder; ik geef daarna akkoord:\n'+appLink()+'#ouders='+encodeURIComponent(t.team));});
  on('[data-a="spannuleer"]',()=>{spForm=false;teken();});
