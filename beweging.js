@@ -117,13 +117,17 @@ window.vvwWissel=function(fn,x,y){
 // ---------- schermwissel tussen tabbladen (View Transitions API) ----------
 const VOLG=['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef'];
 const nuView=()=>VOLG.find(k=>{const e=$('v_'+k);return e&&e.style.display!=='none';})||'home';
-let vtBezig=false;
+let vtBezig=false,navKlik=false;
+// Alleen animeren bij een tik op de tabbalk of de keuzebalken. Andere code roept setView aan en gaat er daarna van uit
+// dat het tabblad al open staat (bijv. een bewaarde training openen vanaf Home); met een View Transition gebeurt de
+// wissel pas een beeldje later, dus daar geen animatie.
+addEventListener('click',e=>{const t=e.target;if(t&&t.closest&&t.closest('header .tabs,.nl-sys')){navKlik=true;setTimeout(()=>{navKlik=false;},0);}},true);
 function koppelSetView(){
  if(typeof window.setView!=='function'||window.setView===window.__tijdelijkView||window.setView._bwVt)return false;
  const orig=window.setView;
  const fn=function(v){
   const was=nuView();
-  if(!mag()||licht||vtBezig||!document.startViewTransition||v===was||!VOLG.includes(v)||document.querySelector('dialog[open]'))return orig.apply(this,arguments);
+  if(!navKlik||!mag()||licht||vtBezig||!document.startViewTransition||v===was||!VOLG.includes(v)||document.querySelector('dialog[open]'))return orig.apply(this,arguments);
   const r=document.documentElement,dir=VOLG.indexOf(v)>=VOLG.indexOf(was)?1:-1;
   r.style.setProperty('--bw-dir',String(dir));r.dataset.vt='tab';vtBezig=true;
   try{

@@ -98,8 +98,10 @@ button:active,.go:active,.nl-k1:active,.nl-k2:active,.hm-w:active{transform:scal
 @keyframes bw-cirkel{from{clip-path:circle(0 at var(--bw-cx,90%) var(--bw-cy,6%))}to{clip-path:circle(var(--bw-r,150vmax) at var(--bw-cx,90%) var(--bw-cy,6%))}}
 
 /* ---------- schermwissel (View Transitions API) tussen tabbladen ---------- */
-:root[data-vt="tab"] header,:root[data-vt="tab"] #nlMijn{view-transition-name:vvw-chrome}
-::view-transition-group(vvw-chrome){animation-duration:0s;z-index:50}
+/* elk vast element een eigen naam: twee elementen met dezelfde naam laten de hele overgang mislukken */
+:root[data-vt="tab"] header{view-transition-name:vvw-chrome}
+:root[data-vt="tab"] #nlMijn:not([hidden]){view-transition-name:vvw-mijnbalk}
+::view-transition-group(vvw-chrome),::view-transition-group(vvw-mijnbalk){animation-duration:0s;z-index:50}
 :root[data-vt="tab"]::view-transition-old(root){animation:bw-vt-uit .22s var(--bw-snel) both}
 :root[data-vt="tab"]::view-transition-new(root){animation:bw-vt-in .28s var(--bw-snel) both}
 @keyframes bw-vt-uit{to{opacity:0;transform:translate3d(calc(var(--bw-dir,1) * -22px),0,0)}}
