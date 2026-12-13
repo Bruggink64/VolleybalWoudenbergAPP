@@ -41,9 +41,6 @@ async function aanmelden(team,naam){
  naam=String(naam||'').trim().replace(/\s+/g,' ').slice(0,40);
  await f.schrijf(AK,id+'_'+u.uid,{team:s(id),teamnaam:s(String(team).slice(0,40)),naam:s(naam),uid:s(u.uid),status:s('nieuw'),tijd:{timestampValue:new Date().toISOString()}});
  zetStatus(team,{status:'nieuw',naam,bevestigd:u.bevestigd});
- // een speler hoort niet in de trainerslijst van de beheerder: een oude aanmelding als trainer (van vóór december 2026,
- // toen iedereen die inlogde erin kwam) weghalen, behalve als hij zelf toegang als trainer heeft gevraagd of trainer is
- try{const tr=localStorage.getItem('vvw.rol')||localStorage.getItem('vvw.uitnodiging');if(!tr){await f.wis('aanmeldingen',u.uid);localStorage.removeItem('vvw.aanmelding');}}catch(e){}
  ververs();
 }
 async function afmelden(team){
