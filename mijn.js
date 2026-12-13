@@ -146,7 +146,9 @@ const TABS=[['over','Overzicht'],['teg','Tegenstander'],['doel','Leerdoelen'],['
 const TABS_G=TABS.concat([['trg','Trainingen'],['spl','Spelers']]);
 // jeugd en mini's: ook Rijden & wassen (spelers.js jeugd(); senioren niet)
 const jeugdT=n=>!!(window.vvwSpelers&&vvwSpelers.jeugd(n));
-const tabsVan=t=>t.gid?(jeugdT(t.team)?TABS_G.concat([['rw','Rijden &amp; wassen']]):TABS_G):TABS;
+const isBeheerder=()=>{try{return localStorage.getItem('vvw.rol')==='beheerder';}catch(e){return false;}};
+// de beheerder mag (Firestore-regels) bij elk team: ook bij een persoonlijk jeugdteam het rij- en wasschema
+const tabsVan=t=>{const rw=jeugdT(t.team)?[['rw','Rijden &amp; wassen']]:[];return t.gid?TABS_G.concat(rw):TABS.concat(isBeheerder()?rw:[]);};
 const TM=()=>window.vvwTeam||null;
 // regel onder de teamnaam bij een gedeeld team: met wie, en wie het laatst iets wijzigde
 function gedeeldHtml(t){
