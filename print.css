@@ -10,7 +10,7 @@
   --line:#d1d5db!important;--chip:#f3f4f6!important;--acc:#ffd100!important;--rail:#111!important;
   color-scheme:light!important;padding:0!important;
  }
- html,body{background:#fff!important;color:#111!important;padding:0!important;margin:0!important;font-size:10.5px!important;line-height:1.32!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ html,body,:root[data-theme] body,:root:not([data-theme]) body{background:#fff!important;color:#111!important;padding:0!important;margin:0!important;font-size:10.5px!important;line-height:1.32!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  aside,.noprint,.tabs,#nlMijn,#nlMijnSub,.nl-av,.nl-menu,.owdetail,.owexp,.tools,.stpbar,.stpcap,.leg,.sbadge,.flag,.bw-ptr,#hall,#toast,dialog,main>p.note:last-child{display:none!important}
 
  /* compacte clubkop bovenaan het A4'tje */
@@ -27,7 +27,9 @@
  .timebar.pr-toon .tbs i{height:6px!important;margin-bottom:2px!important}
  .timebar.pr-toon .tbs a{font-size:8.5px!important;color:#111!important}
 
- .wrap{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
+ /* alleen het tabblad dat open staat printen (verborgen tabbladen hebben style="display:none") */
+ .wrap:not([style*="display: none"]):not([style*="display:none"]){display:block!important;max-width:none!important;padding:0!important;margin:0!important}
+ body .dr .owexp,body .dr .owexp *,body .dr button{display:none!important}
  main{padding:0!important;margin:0!important}
 
  /* tijdlijn per blok: strak en compact onder elkaar */
