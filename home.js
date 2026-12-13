@@ -7,7 +7,9 @@
 const CLUB='CKL8Z3K';                 // verenigingscode van VV Woudenberg bij de Nevobo
 const WELKOM_TITEL='Welkom';   // met de voornaam erachter als iemand is ingelogd: "Welkom, Yannick!"
 const WELKOM_TEKST='Fijn dat je er bent! Of je nu speelt, traint, fluit, aanmoedigt of als ouder langs de lijn staat: hier vind je alles van Volleybalvereniging Woudenberg. Zie wie er deze week speelt, hoe onze teams het deden en volg wedstrijden live. Trainers stellen hier in een paar tikken een training samen. Veel volleybalplezier!';
-const WELKOM_KORT='Zie wie er deze week speelt, volg wedstrijden live of stel snel een training samen.'; // op de telefoon
+const WELKOM_KORT_TR='Zie wie er deze week speelt, volg wedstrijden live of stel snel een training samen.'; // op de telefoon
+const WELKOM_KORT_SP='Zie wie er deze week speelt en volg wedstrijden live.'; // alleen speler of ouder: geen trainingen
+const kortTekst=()=>window.VVW&&VVW.speler&&VVW.speler()?WELKOM_KORT_SP:WELKOM_KORT_TR;
 const AANTAL=8;                       // aantal wedstrijden per lijst voordat "Meer tonen" verschijnt
 // teams van andere clubs die we volgen: Nevobo-verenigingscode, team (soort/nummer), naam in de app,
 // en hoe de naam in de Nevobo-gegevens eruitziet. Ze staan apart in de teamkeuze en tellen niet mee bij "Alle teams".
@@ -587,7 +589,7 @@ function heldBlok(naam){
   +'</div>'
   +'<div class="nl-held-t"><img class="nl-logo" alt="" aria-hidden="true" width="360" height="248"><div><span class="nl-datum">'+esc(dag(new Date()))+'</span>'
   +'<h2 class="nl-groet">'+(v?esc(groet())+',<br><span>'+esc(v)+'</span>':'Welkom bij<br><span>Woudenberg</span>')+'</h2>'
-  +'<p class="nl-held-p">'+esc(WELKOM_KORT)+'</p></div></div></section>';
+  +'<p class="nl-held-p">'+esc(kortTekst())+'</p></div></div></section>';
 }
 const letters=s=>{const w=String(s).replace(/\s+[A-Z]{1,3}\s*\d+(\s+\d+)?$/,'').replace(/[^\p{L}\s]/gu,' ').trim().split(/\s+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,2)).toUpperCase();};
 function spotBlok(team){
@@ -622,7 +624,7 @@ function teken(){
  let llOk=false;try{llOk=!!localStorage.getItem('vvw.rol');}catch(e){}
  const bij=D?'Bijgewerkt '+new Date(D.bij).toLocaleString('nl-NL',{...TZ,weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
  const hb=heldBlok(naam),oudH=el.querySelector(':scope>.nl-top>.nl-held');
- const html='<div class="nl-top">'+hb+spotBlok(team)+'</div>'+'<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(WELKOM_KORT)+'</p>'
+ const html='<div class="nl-top">'+hb+spotBlok(team)+'</div>'+'<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
   +'<div class="hm-snel"><button type="button" data-v="gen">Training mini’s</button><button type="button" data-v="sen">Training jeugd &amp; senioren</button>'+(window.VVW&&VVW.speler&&VVW.speler()?'<button type="button" data-v="mijn">Mijn team</button>':'<button type="button" data-v="mijntr">Mijn trainingen</button><button type="button" data-v="mijnoef">Mijn oefeningen</button>')
   +'<button type="button" data-v="rot">5-1 rotaties</button><button type="button" data-v="def">Verdediging</button><button type="button" data-v="aanval">Aanval</button>'+(llOk?'<button type="button" data-v="leerlijn">Leerlijn</button>':'')+'</div>'+(llOk?'<button type="button" class="hm-llk" data-v="leerlijn">Leerlijn per niveau &#8250;</button>':'')+'</section>'
   +mijnBlok(llOk)
