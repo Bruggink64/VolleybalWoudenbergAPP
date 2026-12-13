@@ -1,7 +1,8 @@
 // De app als echte app op de telefoon (december 2026, versie 1.0):
 // - meldt de service worker aan (sw.js): offline werken in de zaal
 // - blokje "Zet de app op je beginscherm" onderaan Home (Android/Chrome: met één tik; iPhone: korte uitleg)
-// - melding "Nieuwe versie beschikbaar" als versie.json online een ander nummer heeft dan toen de app opende
+// - melding "Nieuwe versie beschikbaar" als versie.json online een ander nummer heeft dan toen de app opende;
+//   kom je na meer dan een minuut terug in de app, dan vernieuwt hij bij een nieuwe versie vanzelf
 // - onderaan Home: versienummer met "Wat is nieuw"
 (function(){
 'use strict';
@@ -34,7 +35,16 @@ controleer();
 window.vvwVersie={controleer};
 // terug in de app (telefoon uit de zak, ander tabblad) of elk half uur: even kijken
 let laatst=Date.now();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-laatst>5*60e3){laatst=Date.now();controleer();}});
+// Terug in de app na een tijd weg (telefoon uit de zak): staat er een nieuwe versie klaar, dan vernieuwt de app vanzelf
+// (behalve als je net iets aan het typen bent of een venster open hebt). Zo draait niemand dagen op oude code.
+let weg=0;
+const bezig=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('dialog[open]');};
+async function zelfVernieuwen(){if(!navigator.onLine||!V||bezig())return false;
+ try{const n=await haalVersie();if(n.versie!==V.versie){location.reload();return true;}}catch(e){}return false;}
+document.addEventListener('visibilitychange',async()=>{
+ if(document.hidden){weg=Date.now();return;}
+ if(weg&&Date.now()-weg>60e3&&await zelfVernieuwen())return;
+ if(Date.now()-laatst>5*60e3){laatst=Date.now();controleer();}});
 setInterval(()=>{if(!document.hidden){laatst=Date.now();controleer();}},30*60e3);
 
 // ---------- op het beginscherm zetten ----------

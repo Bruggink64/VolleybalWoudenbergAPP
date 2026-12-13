@@ -206,8 +206,8 @@ const clubTeams=()=>{try{const H=window.HM;return H&&H.teams?H.teams().filter(t=
 async function trainerWeg(t){await authed(DB+'/aanmeldingen/'+encodeURIComponent(t.id)+KEY,{method:'DELETE'});try{await authed(DB+'/rollen/'+encodeURIComponent(t.id)+KEY,{method:'DELETE'});}catch(e){}
  for(const x of SPL.filter(x=>x.uid===t.id)){try{await authed(DB+'/teamspeler/'+encodeURIComponent(x.id)+KEY,{method:'DELETE'});}catch(e){}}
  // signaal voor de app van diegene: bij openen (of binnen 5 minuten) vanzelf uitloggen (account.js verwijderdCheck)
- try{await authed(DB+'/verwijderd/'+encodeURIComponent(t.id)+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{tijd:{timestampValue:new Date().toISOString()}}})});}catch(e){}
- SPL=SPL.filter(x=>x.uid!==t.id);}
+ let uit=true;try{await authed(DB+'/verwijderd/'+encodeURIComponent(t.id)+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{tijd:{timestampValue:new Date().toISOString()}}})});}catch(e){uit=false;}
+ SPL=SPL.filter(x=>x.uid!==t.id);return uit;}
 
 // ---------- venster ----------
 let dlg=null;
@@ -551,7 +551,7 @@ function draw(){
   if(t.officieel&&u){try{await uitWeg(u.code);UIT=UIT.filter(x=>x!==u);}catch(e){}}
   const sc=d.scrollTop;draw();d.scrollTop=sc;});
  d.querySelectorAll('[data-trw]').forEach(b=>b.onclick=async()=>{if(!(await sure(b)))return;const t=TR.find(x=>x.id===b.dataset.trw);if(!t)return;
-  try{await trainerWeg(t);TR=TR.filter(x=>x!==t);msg('Uit de lijst gehaald');draw();}catch(e){msg('Verwijderen lukte niet');}});
+  try{const uit=await trainerWeg(t);TR=TR.filter(x=>x!==t);msg(uit?'Verwijderd. Diegene wordt vanzelf uitgelogd zodra de app opent of binnen 5 minuten.':'Verwijderd, maar het uitlogsignaal lukte niet. Vernieuw deze pagina en probeer het opnieuw.');draw();}catch(e){msg('Verwijderen lukte niet');}});
  // speler ook trainer maken: naar Trainers, met zijn kaart (en de teamkeuze) bovenaan het zoekresultaat
  d.querySelectorAll('[data-smt]').forEach(b=>b.onclick=()=>{const x=SPL.find(y=>y.id===b.dataset.smt);if(!x||!x.uid)return;
   if(!TR.some(t=>t.id===x.uid))TR.push({id:x.uid,naam:x.naam,email:'',tijd:x.tijd,bevestigd:true,officieel:false,teams:[],code:''});
