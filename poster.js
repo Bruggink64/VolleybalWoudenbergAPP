@@ -304,15 +304,13 @@ function toonPoster(cv,bestandsnaam,titelTekst){
  dlg.querySelector('[data-px]').onclick=()=>dlg.close();
  const download=()=>{const a=document.createElement('a');a.href=url;a.download=bestandsnaam;document.body.appendChild(a);a.click();a.remove();try{if(typeof toast==='function')toast('Afbeelding gedownload');}catch(e){}};
  dlg.querySelector('[data-pdown]').onclick=download;
- dlg.querySelector('[data-pdeel]').onclick=()=>{
-  cv.toBlob(async blob=>{
-   if(!blob){download();return;}
-   const file=new File([blob],bestandsnaam,{type:'image/png'});
-   if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:titelTekst||'VV Woudenberg'});return;}catch(e){if(e&&e.name==='AbortError')return;}
-   }
-   download();
-  },'image/png');
+ // het bestand alvast maken: iPhone/Safari staat delen alleen toe direct na de tik, niet na het wachten op toBlob
+ let file=null;cv.toBlob(blob=>{if(blob)try{file=new File([blob],bestandsnaam,{type:'image/png'});}catch(e){}},'image/png');
+ dlg.querySelector('[data-pdeel]').onclick=async()=>{
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file],title:titelTekst||'VV Woudenberg'});return;}catch(e){if(e&&e.name==='AbortError')return;}
+  }
+  download();
  };
  if(!dlg.open){if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');}
 }
