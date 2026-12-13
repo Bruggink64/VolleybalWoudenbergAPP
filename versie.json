@@ -1,7 +1,9 @@
 {
-  "versie": "1.25.1",
+  "versie": "1.26.0",
   "datum": "2026-12",
   "nieuw": [
+    "Ouders met kinderen in meerdere teams: na inloggen vindt Mijn team zelf alle teams waar je bent aangemeld of gekoppeld, en je wisselt met knoppen bovenin. Met + Team meld je je aan bij nog een team. Wie nog geen team heeft, kiest Ik ben ouder van een speler.",
+    "Beheer > Mensen: koppel iemand direct als ouder aan een jeugd- of miniteam (+ Ouder van team, met de voornaam van het kind). Akkoord is dan niet meer nodig; weghalen kan met het kruisje.",
     "De beheerder ziet Rijden & wassen nu bij elk jeugd- en miniteam onder Mijn team, ook bij een persoonlijk team.",
     "Opgelost: bij de mini-teams (L1 t/m L5) ontbraken de ouders-link en Rijden & wassen.",
     "Beheer is nu een grote pagina over het hele scherm met een zijbalk: Overzicht (tellers en wat aandacht vraagt, zoals nieuwe accounts, spelers die wachten, voorstellen en club-oefeningen), Mensen (iedereen met een account, zoeken en filteren op rol en team), Teams (per team de trainers, spelers en uitnodigingen), Aanmeldingen spelers, Suggesties en Club-oefeningen. Op de telefoon staan de onderdelen als een rij bovenaan.",

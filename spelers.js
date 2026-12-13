@@ -57,6 +57,20 @@ async function afmelden(team){
  const f=F(),id=teamId(team);if(!f||!id)return;const u=await f.user();if(!u)return;
  await f.wis(AK,id+'_'+u.uid);zetStatus(team,{status:'geen'});const c=get(CK,{});delete c[id];put(CK,c);ververs();
 }
+// al mijn aanmeldingen (december 2026): bij welke teams ben ik speler of ouder (ook als de beheerder mij koppelde).
+// Zo vindt de app na het inloggen zelf je team(s), ook voor een ouder met kinderen in meerdere teams.
+const MK='vvw.mijnaanm';
+const mijnAanm=()=>get(MK,null);
+let mijnBezig=false;
+async function laadMijn(){
+ const f=F();if(!f||!f.vraag||mijnBezig)return mijnAanm();mijnBezig=true;
+ try{const u=await f.user();if(!u){put(MK,[]);return [];}
+  const r=(await f.vraag(AK,'uid',u.uid,50)).map(docVan).filter(a=>a.status!=='nee'&&a.teamnaam);
+  put(MK,r.map(a=>({team:a.teamnaam,id:a.team,rol:a.rol,status:a.status,kind:a.kind,naam:a.naam})));
+  r.forEach(a=>{const o=status(a.teamnaam);if(o.status!==a.status||o.rol!==a.rol)zetStatus(a.teamnaam,{status:a.status,naam:a.naam,rol:a.rol,kind:a.kind,bevestigd:u.bevestigd});});
+ }catch(e){}finally{mijnBezig=false;ververs();}
+ return mijnAanm();
+}
 // gedeelde info van het team (speler met akkoord, of trainer): {bericht, opst:{...}|null, door, tijd}
 const info=team=>get(CK,{})[teamId(team)]||null;
 async function leesInfo(team){
@@ -159,5 +173,5 @@ async function nodigUit(team,naam){
 async function trekIn(team,code){const f=F();if(!f)return;await f.wis('uitnodigingen',code);const x=uitL[teamId(team)];if(x)x.l=x.l.filter(u=>u.code!==code);ververs();}
 const uitTekst=(team,u)=>'Hoi'+(u.naam?' '+u.naam:'')+'! Je bent uitgenodigd als trainer van '+team+' in de app van VV Woudenberg. Open deze link en log in met Google of e-mail (de link werkt 14 dagen):\n'+uitLink(u.code);
 
-window.vvwSpelers={jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,zetPlekken,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst};
+window.vvwSpelers={mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,zetPlekken,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst};
 })();
