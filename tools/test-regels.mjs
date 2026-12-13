@@ -176,3 +176,18 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('meldingen-taak leest lijst abonnementen',(await fetch(FS+ROOT+'/pushabo?pageSize=10',{headers:H(pb.idToken)})).status,200);
  t('meldingen-taak wist verlopen abonnement',(await fetch(FS+ROOT+'/pushabo/'+an.localId,{method:'DELETE',headers:H(pb.idToken)})).status,200);
  t('meldingen-taak schrijft abonnement',(await ab(pb.idToken,an2.localId)).status,403);}
+
+// trainer-verzoek (wieben.js): veld trainer in je eigen aanmelding; de beheerder mag alleen dat veld weghalen
+{const tv=await sign({email:'tv@test.nl',password:'geheim123',returnSecureToken:true});
+ const am=(tok,uid,extra,mask)=>fetch(FS+ROOT+'/aanmeldingen/'+uid+(mask?'?'+mask.map(k=>'updateMask.fieldPaths='+k).join('&'):''),{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({naam:str('Tess'),email:str('tv@test.nl'),tijd:now()},extra||{})})});
+ t('trainer-verzoek in eigen aanmelding',(await am(tv.idToken,tv.localId,{trainer:str('["DS 3","MB 1"]')})).status,200);
+ t('trainer-verzoek te lang',(await am(tv.idToken,tv.localId,{trainer:str('x'.repeat(401))})).status,403);
+ t('trainer-verzoek geen tekst',(await am(tv.idToken,tv.localId,{trainer:{integerValue:'3'}})).status,403);
+ t('aanmelding bijwerken met mask laat verzoek staan',(await am(tv.idToken,tv.localId,{},['naam','email','tijd','code'])).status,200);
+ const d=await (await fetch(FS+ROOT+'/aanmeldingen/'+tv.localId,{headers:H(tv.idToken)})).json();
+ t('verzoek staat er nog',d.fields&&d.fields.trainer?200:404,200);
+ t('ander zet verzoek in andermans aanmelding',(await fetch(FS+ROOT+'/aanmeldingen/'+tv.localId+'?updateMask.fieldPaths=trainer',{method:'PATCH',headers:H(sp2.idToken),body:JSON.stringify({fields:{trainer:str('["HS 1"]')}})})).status,403);
+ t('beheerder wijzigt naam in aanmelding',(await fetch(FS+ROOT+'/aanmeldingen/'+tv.localId+'?updateMask.fieldPaths=naam',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{naam:str('X')}})})).status,403);
+ t('beheerder haalt verzoek weg',(await fetch(FS+ROOT+'/aanmeldingen/'+tv.localId+'?updateMask.fieldPaths=trainer',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{}})})).status,200);
+ const d2=await (await fetch(FS+ROOT+'/aanmeldingen/'+tv.localId,{headers:H(tv.idToken)})).json();
+ t('verzoek is weg, naam staat er nog',!(d2.fields&&d2.fields.trainer)&&d2.fields&&d2.fields.naam?200:500,200);}

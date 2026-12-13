@@ -779,7 +779,7 @@ let mijnGehaald=false;
 function spAanm(){const S=SV();if(!S||!S.mijnAanm)return [];if(ingelogdNu()&&!mijnGehaald){mijnGehaald=true;S.laadMijn();}return ingelogdNu()?(S.mijnAanm()||[]):[];}
 function spChips(naam){
  const A=spAanm();if(!A.length||(A.length===1&&A[0].team===naam))return '';
- return '<div class="mj-chips" role="group" aria-label="Kies het team">'+A.map(a=>'<button type="button" data-spk="'+esc(a.team)+'" aria-pressed="'+(a.team===naam)+'">'+esc(a.team)+(a.rol==='ouder'&&a.kind?' <small>('+esc(a.kind)+')</small>':'')+'</button>').join('')
+ return '<div class="mj-chips" role="group" aria-label="Kies het team">'+A.map(a=>'<button type="button" data-spk="'+esc(a.team)+'" aria-pressed="'+(a.team===naam)+'">'+(a.rol==='ouder'?'&#128106; ':'&#127952; ')+esc(a.team)+(a.rol==='ouder'&&a.kind?' <small>('+esc(a.kind)+')</small>':'')+(a.status==='nieuw'?' <small>&#9203;</small>':'')+'</button>').join('')
   +'<button type="button" data-a="spwissel">+ Team</button></div>';
 }
 function spelerPagina(){
@@ -810,7 +810,17 @@ function spelerPagina(){
 // trainer die zelf ook speelt: wisselen tussen de trainersweergave en de spelersweergave (alleen op dit apparaat)
 let spModus=false;
 const alsTrainer=()=>{const l=LL();return !!(l&&l.mag());};
-const modusHtml=()=>'<div class="mj-chips mj-modus" role="group" aria-label="Weergave"><button type="button" data-a="modtr" aria-pressed="'+!spModus+'">Als trainer</button><button type="button" data-a="modsp" aria-pressed="'+spModus+'">Als speler'+(spTeam()?': '+esc(spTeam()):'')+'</button></div>';
+// meerdere rollen (december 2026, wieben.js): trainer die ook speelt en/of ouder is wisselt met Als trainer / Als speler / Als ouder
+function heeftRol(r){const A=spAanm();if(A.length)return A.some(a=>(a.rol==='ouder')===(r==='ouder'));const n=spTeam();return !!n&&(isOuder(n)===(r==='ouder'));}
+function modusHtml(){
+ const nu=!spModus?'tr':isOuder(spTeam())?'ou':'sp',sp=heeftRol('speler'),ou=heeftRol('ouder');
+ const k=(a,id,tekst)=>'<button type="button" data-a="'+a+'" aria-pressed="'+(nu===id)+'">'+tekst+'</button>';
+ return '<div class="mj-chips mj-modus" role="group" aria-label="Weergave">'+k('modtr','tr','Als trainer')
+  +(sp?k('modsp','sp','Als speler'+(nu==='sp'&&spTeam()?': '+esc(spTeam()):'')):'')
+  +(ou?k('modou','ou','Als ouder'+(nu==='ou'&&spTeam()?': '+esc(spTeam()):'')):'')
+  +(!sp&&!ou?k('modsp','sp','Als speler'):'')+'</div>';
+}
+const metRollen=()=>spTeam()||spAanm().length;
 function teamHtml(){
  const l=LL();
  if(!l||!l.mag())return spelerPagina();
@@ -819,13 +829,13 @@ function teamHtml(){
  // alleen de beheerder koppelt zelf teams; trainers krijgen hun team van de beheerder (#beheer > Trainers)
  const zelf=(()=>{try{return localStorage.getItem('vvw.rol')==='beheerder';}catch(e){return false;}})();
  if(!zelf&&form&&form.nieuw)form=null;
- if(!T.length&&!zelf)return '<h2>Mijn team</h2><p>Je bent nog niet aan een team gekoppeld.</p><p class="note">De beheerder koppelt je aan het team dat je traint. Daarna verschijnt het hier vanzelf, met dezelfde spelers, kaarten en trainingen als de andere trainers van dat team.</p>';
+ if(!T.length&&!zelf)return (metRollen()?modusHtml():'')+'<h2>Mijn team</h2><p>Je bent nog niet aan een team gekoppeld.</p><p class="note">De beheerder koppelt je aan het team dat je traint. Daarna verschijnt het hier vanzelf, met dezelfde spelers, kaarten en trainingen als de andere trainers van dat team.</p>';
  if(!T.length&&!form)form={nieuw:true};
  if(form)return '<h2>'+(form.wijzig!=null?'Team wijzigen':T.length?'Nog een team koppelen':'Mijn team koppelen')+'</h2>'
   +(T.length?'':'<p class="note">Kies het team dat je traint. Daarna zie je hier je spelers met hun laatste spelervolgkaart, maak je met één tik een nieuwe kaart en open je de Leerlijn van je team.</p>')+formHtml();
  if(keuze>=T.length)keuze=0;
  const t=T[keuze],P=spelers(t),HM=window.HM,club=HM&&HM.teams&&HM.teams().includes(t.team);
- let h=spTeam()?modusHtml():'';
+ let h=metRollen()?modusHtml():'';
  if(T.length>1||(zelf&&T.length<MAXT))h+='<div class="mj-chips">'+T.map((x,i)=>'<button type="button" data-tk="'+i+'" aria-pressed="'+(i===keuze)+'"'+(x.gid?' title="Gedeeld team, gekoppeld door de beheerder"':' title="Persoonlijk team, alleen voor jou"')+'>'+(x.gid?'&#128101; ':'&#9733; ')+esc(x.team)+'</button>').join('')+(zelf&&T.length<MAXT?'<button type="button" data-a="extra">+ Team</button>':'')+'</div>';
  h+=heldHtml(t,P);
  if(!tabsVan(t).some(([k])=>k===tab))tab='over';
@@ -878,7 +888,7 @@ function teken(){
  const v=$('v_mijn');if(!v||!zichtbaar)return;css();spCss();try{if(window.vvwMijnBalk)vvwMijnBalk();}catch(e){}
  const f=document.activeElement&&v.contains(document.activeElement)&&document.activeElement.name==='n'&&document.activeElement.closest('#mjAdd');
  const ae=document.activeElement,sf=ae&&v.contains(ae)&&ae.closest&&ae.closest('#mjScout')&&ae.name==='x'?[ae.selectionStart,ae.selectionEnd]:null;
- v.innerHTML='<div class="mj"><section class="card mj-team">'+teamHtml()+'</section></div>'; // trainingen staan onder het tabblad Trainingen (nl.js)
+ v.innerHTML='<div class="mj"><section class="card mj-team">'+teamHtml()+(ingelogdNu()&&window.vvwWieBen?'<div class="mj-act mj-rollen"><button type="button" class="mj-2" data-a="rollen">Mijn rollen</button></div>':'')+'</section></div>'; // trainingen staan onder het tabblad Trainingen (nl.js)
  koppel(v);if(f&&$('mjAdd'))$('mjAdd').n.focus();
  if(sf&&$('mjScout')){const x=$('mjScout').x;x.focus();try{x.setSelectionRange(sf[0],sf[1]);}catch(e){}}
 }
@@ -888,7 +898,13 @@ function koppel(v){
  on('[data-a="home"]',()=>{setView('home');scrollTo(0,0);});
  // trainer die ook speelt
  on('[data-a="modtr"]',()=>{spModus=false;spForm=false;tab='over';teken();});
- on('[data-a="modsp"]',()=>{spModus=true;tab='over';teken();scrollTo(0,0);});
+ // naar de speler- of ouderweergave: een team met die rol kiezen als het huidige team een andere rol heeft
+ const naarRol=r=>{spModus=true;tab='over';const A=spAanm(),n=spTeam();
+  if(!n||isOuder(n)!==(r==='ouder')){const a=A.find(x=>(x.rol==='ouder')===(r==='ouder'));if(a){try{localStorage.setItem(SPK,a.team);}catch(e){}if(SV())SV().zetRol(a.rol);}else if(SV()&&!A.length)SV().zetRol(r);}
+  teken();scrollTo(0,0);};
+ on('[data-a="modsp"]',()=>naarRol('speler'));
+ on('[data-a="modou"]',()=>naarRol('ouder'));
+ on('[data-a="rollen"]',()=>{if(window.vvwWieBen)vvwWieBen.open();});
  // spelers: agenda, positie, doelen, uitleg
  on('[data-a="agenda"]',()=>{const n=spTeam();if(n)agendaAlles({team:n});});
  const pc=v.querySelector('[data-a="push"]');if(pc)pc.onchange=async()=>{const n=spTeam(),P=window.vvwPush;if(!n||!P)return;pushBezig=true;teken();
