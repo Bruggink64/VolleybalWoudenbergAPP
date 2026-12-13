@@ -115,22 +115,26 @@ window.vvwWissel=function(fn,x,y){
 };
 
 // ---------- schermwissel tussen tabbladen (View Transitions API) ----------
+// Op telefoons (pointer:coarse) kost een volledige paginasnapshot van startViewTransition bij grote lijsten 80-150ms
+// vóórdat de knop oplicht. Daar schakelen we direct (0ms) en doen de kaarten zelf de vloeiende binnenkomst.
 const VOLG=['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef'];
 const nuView=()=>VOLG.find(k=>{const e=$('v_'+k);return e&&e.style.display!=='none';})||'home';
-let vtBezig=false;
+let vtActief=null;
 function koppelSetView(){
  if(typeof window.setView!=='function'||window.setView===window.__tijdelijkView||window.setView._bwVt)return false;
  const orig=window.setView;
  const fn=function(v){
   const was=nuView();
-  if(!mag()||licht||vtBezig||!document.startViewTransition||v===was||!VOLG.includes(v)||document.querySelector('dialog[open]'))return orig.apply(this,arguments);
+  if(v===was)return orig.apply(this,arguments);
+  if(navigator.vibrate)try{navigator.vibrate(5);}catch(e){}
+  if(!mag()||licht||!muis.matches||!document.startViewTransition||!VOLG.includes(v)||document.querySelector('dialog[open]'))return orig.apply(this,arguments);
+  if(vtActief){try{vtActief.skipTransition();}catch(e){}vtActief=null;}
   const r=document.documentElement,dir=VOLG.indexOf(v)>=VOLG.indexOf(was)?1:-1;
-  r.style.setProperty('--bw-dir',String(dir));r.dataset.vt='tab';vtBezig=true;
+  r.style.setProperty('--bw-dir',String(dir));r.dataset.vt='tab';
   try{
-   if(navigator.vibrate)try{navigator.vibrate(6);}catch(e){}
-   const vt=document.startViewTransition(()=>{orig.apply(this,arguments);});
-   vt.finished.finally(()=>{vtBezig=false;delete r.dataset.vt;});
-  }catch(e){vtBezig=false;delete r.dataset.vt;return orig.apply(this,arguments);}
+   const vt=vtActief=document.startViewTransition(()=>{orig.apply(this,arguments);});
+   vt.finished.finally(()=>{if(vtActief===vt){vtActief=null;delete r.dataset.vt;}});
+  }catch(e){vtActief=null;delete r.dataset.vt;return orig.apply(this,arguments);}
  };
  fn._bwVt=true;window.setView=fn;return true;
 }

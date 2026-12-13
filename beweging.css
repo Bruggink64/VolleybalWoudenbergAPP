@@ -65,28 +65,26 @@ dialog[open]::backdrop{animation:bw-in .3s ease}
 
 /* ---------- schuivende markering in dock, zijbalk en keuzebalk ---------- */
 .bw-mark{position:absolute;left:0;top:0;z-index:0;border-radius:13px;pointer-events:none;background:var(--acc);
- width:var(--bw-w,0);height:var(--bw-h,0);transition:transform .45s var(--bw-veer);opacity:0;will-change:transform}
+ width:var(--bw-w,0);height:var(--bw-h,0);transition:transform .26s cubic-bezier(.22,1,.36,1),width .22s ease,height .22s ease;opacity:0;will-change:transform}
 .bw-mark.aan{opacity:1}
-header .tabs button,.nl-sys button{position:relative;z-index:1}
+header .tabs button,.nl-sys button{position:relative;z-index:1;touch-action:manipulation}
 .nl-sys{position:relative}
 header .tabs:has(>.bw-mark.aan) button.on,.nl-sys:has(>.bw-mark.aan) button[aria-current="page"]{background:none!important}
-/* tekst wordt pas donker als de markering eronder is aangekomen */
-header .tabs:has(>.bw-mark.aan) button,.nl-sys:has(>.bw-mark.aan) button{transition:color .15s,transform .18s}
-header .tabs:has(>.bw-mark.aan) button.on,.nl-sys:has(>.bw-mark.aan) button[aria-current="page"]{transition:color .15s ease .3s,transform .18s}
+header .tabs:has(>.bw-mark.aan) button,.nl-sys:has(>.bw-mark.aan) button{transition:color .12s,transform .12s}
 .nl-sys .bw-mark{border-radius:12px;background:var(--acc)!important}
 @media (max-width:1099px),(pointer:coarse){
- header .tabs .bw-mark{background:radial-gradient(closest-side,rgba(255,209,0,.24),rgba(255,209,0,.09) 60%,transparent);border-radius:20px}
+ header .tabs .bw-mark{background:radial-gradient(closest-side,rgba(255,209,0,.24),rgba(255,209,0,.09) 60%,transparent);border-radius:20px;margin:4px 0;height:calc(var(--bw-h,0px) - 8px)}
  :root[data-theme="light"] header .tabs .bw-mark{background:rgba(0,0,0,.06)}
- header .tabs button .ic{transition:transform .4s var(--bw-veer)}
- header .tabs button.on .ic{transform:translate3d(0,-3px,0) scale(1.12)}
- header .tabs button:active .ic{transform:scale(.86)}
+ header .tabs button .ic{transition:transform .22s var(--bw-veer)}
+ header .tabs button.on .ic{transform:translate3d(0,-2px,0) scale(1.1)}
+ header .tabs button:active .ic{transform:scale(.88)}
 }
 @media (min-width:1100px) and (pointer:fine){
- header .tabs:has(>.bw-mark.aan) button.on{color:#111!important}
+ header .tabs:has(>.bw-mark.aan) button.on{color:#111!important;transition:color .12s ease .12s,transform .15s}
 }
 
 /* ---------- tik-feedback ---------- */
-button,.go,.nl-k1,.nl-k2,.hm-w,.chip,[role="tab"]{transition:transform .18s var(--bw-snel),background-color .2s,border-color .2s,color .2s}
+button,.go,.nl-k1,.nl-k2,.hm-w,.chip,[role="tab"]{transition:transform .14s var(--bw-snel),background-color .16s,border-color .16s,color .16s;touch-action:manipulation}
 button:active,.go:active,.nl-k1:active,.nl-k2:active,.hm-w:active{transform:scale(.965)}
 .go,.nl-k1,.nl-k2,.mj-2,.stp1,.hm-snel button{position:relative;overflow:hidden}
 .bw-golf{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.18;transform:scale(0);animation:bw-golf .5s ease-out forwards}
@@ -98,12 +96,13 @@ button:active,.go:active,.nl-k1:active,.nl-k2:active,.hm-w:active{transform:scal
 @keyframes bw-cirkel{from{clip-path:circle(0 at var(--bw-cx,90%) var(--bw-cy,6%))}to{clip-path:circle(var(--bw-r,150vmax) at var(--bw-cx,90%) var(--bw-cy,6%))}}
 
 /* ---------- schermwissel (View Transitions API) tussen tabbladen ---------- */
-:root[data-vt="tab"] header,:root[data-vt="tab"] #nlMijn{view-transition-name:vvw-chrome}
-::view-transition-group(vvw-chrome){animation-duration:0s;z-index:50}
-:root[data-vt="tab"]::view-transition-old(root){animation:bw-vt-uit .22s var(--bw-snel) both}
-:root[data-vt="tab"]::view-transition-new(root){animation:bw-vt-in .28s var(--bw-snel) both}
-@keyframes bw-vt-uit{to{opacity:0;transform:translate3d(calc(var(--bw-dir,1) * -22px),0,0)}}
-@keyframes bw-vt-in{from{opacity:0;transform:translate3d(calc(var(--bw-dir,1) * 22px),0,0)}to{opacity:1;transform:none}}
+/* Let op: header NIET een eigen view-transition-name geven, want header .tabs is position:fixed onderin op mobiel! */
+:root[data-vt="tab"] header .tabs{view-transition-name:vvw-dock}
+::view-transition-group(vvw-dock){animation-duration:0s;z-index:60}
+:root[data-vt="tab"]::view-transition-old(root){animation:bw-vt-uit .15s ease-out both}
+:root[data-vt="tab"]::view-transition-new(root){animation:bw-vt-in .18s var(--bw-snel) both}
+@keyframes bw-vt-uit{to{opacity:0;transform:translate3d(calc(var(--bw-dir,1) * -14px),0,0)}}
+@keyframes bw-vt-in{from{opacity:0;transform:translate3d(calc(var(--bw-dir,1) * 14px),0,0)}to{opacity:1;transform:none}}
 }
 
 /* ---------- pull-to-refresh op Home ---------- */
