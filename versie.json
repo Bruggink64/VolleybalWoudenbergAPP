@@ -1,7 +1,8 @@
 {
-  "versie": "1.26.0",
+  "versie": "1.26.1",
   "datum": "2026-12",
   "nieuw": [
+    "Rijden & wassen: per speeldag staat hoe laat je aanwezig moet zijn (mini’s 20 minuten, jeugd 50 minuten voor de eerste wedstrijd) en bij uitwedstrijden hoe laat je vertrekt vanaf De Camp. Die vertrektijd is een schatting (ca.) op basis van de afstand; de trainer kan hem per speeldag zelf invullen. Ook in het WhatsApp-bericht.",
     "Ouders met kinderen in meerdere teams: na inloggen vindt Mijn team zelf alle teams waar je bent aangemeld of gekoppeld, en je wisselt met knoppen bovenin. Met + Team meld je je aan bij nog een team. Wie nog geen team heeft, kiest Ik ben ouder van een speler.",
     "Beheer > Mensen: koppel iemand direct als ouder aan een jeugd- of miniteam (+ Ouder van team, met de voornaam van het kind). Akkoord is dan niet meer nodig; weghalen kan met het kruisje.",
     "De beheerder ziet Rijden & wassen nu bij elk jeugd- en miniteam onder Mijn team, ook bij een persoonlijk team.",

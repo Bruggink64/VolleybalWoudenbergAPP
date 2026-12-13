@@ -129,6 +129,13 @@ async function deel(team,o){
 // trainer: aantal plekken dat nodig is bij een uitwedstrijd (bericht en opstelling blijven zoals ze waren)
 async function zetPlekken(team,p){const i=info(team)||{};await deel(team,{bericht:i.bericht||'',opst:i.opst||null,hulp:Object.assign({},i.hulp||{},{p:Math.max(1,Math.min(30,+p||0))})});}
 
+// trainer: eigen vertrektijd vanaf De Camp per speeldag (hulp.v = {'jjjj-mm-dd':'08:30'}); leeg = de geschatte tijd tonen
+async function zetVertrek(team,dag,tijd){
+ const i=info(team)||{},h=Object.assign({},i.hulp||{}),v=Object.assign({},h.v||{}),vandaag=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
+ Object.keys(v).forEach(k=>{if(k<vandaag)delete v[k];});
+ if(/^\d{2}:\d{2}$/.test(tijd||''))v[dag]=tijd;else delete v[dag];
+ h.v=v;await deel(team,{bericht:i.bericht||'',opst:i.opst||null,hulp:h});
+}
 // ---------- rijden & wassen (december 2026, alleen jeugd en mini's) ----------
 // teamhulp/<team-id>_<willekeurig> {team, w (speeldag jjjj-mm-dd), soort rij|was, naam, plek (0-9), uid, tijd}
 // Lezen en inschrijven: trainers van het team en spelers/ouders met akkoord. Weghalen: je eigen inschrijving, of een trainer.
@@ -173,5 +180,5 @@ async function nodigUit(team,naam){
 async function trekIn(team,code){const f=F();if(!f)return;await f.wis('uitnodigingen',code);const x=uitL[teamId(team)];if(x)x.l=x.l.filter(u=>u.code!==code);ververs();}
 const uitTekst=(team,u)=>'Hoi'+(u.naam?' '+u.naam:'')+'! Je bent uitgenodigd als trainer van '+team+' in de app van VV Woudenberg. Open deze link en log in met Google of e-mail (de link werkt 14 dagen):\n'+uitLink(u.code);
 
-window.vvwSpelers={mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,zetPlekken,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst};
+window.vvwSpelers={mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,zetPlekken,zetVertrek,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst};
 })();

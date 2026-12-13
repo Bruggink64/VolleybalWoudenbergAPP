@@ -242,5 +242,19 @@ function info(w,na){
  let A=null;if(c.klaar)try{A=analyse(c);}catch(e){}
  return {klaar:!!c.klaar,fout:!!c.pouleFout,A};
 }
-window.VVW_WED={open,info,ververs:()=>{const b=dlg&&dlg.open&&cur&&dlg.querySelector('.wd-livebox');if(b)b.innerHTML=live(cur);},_analyse:analyse,_uitslagKansen:uitslagKansen,_setKans:setKans};
+// reisgegevens voor Rijden & wassen (mijn.js, december 2026): hemelsbreed van De Camp naar de zaal van een wedstrijd.
+// Eén Nevobo-vraag per speeldag (alle clubwedstrijden die dag), bewaard in de browser.
+const ZK='vvw_wedzaal_v1',dagL={};
+async function zaal(w){
+ const k=w.t+'|'+w.team,z=get(ZK,{});if(z[k])return z[k];
+ const dk=H.dagKey(new Date(w.t)),dt='&datum[after]='+dk+'&datum[before]='+dk+'T23:59:59',ex=H.EXTRA.find(e=>e.naam===w.team);
+ const q=ex?'/competitie/wedstrijden?team='+H.teamPad(ex)+dt:'/competitie/wedstrijden?vereniging=/relatiebeheer/verenigingen/'+H.CLUB.toLowerCase()+dt;
+ const l=await (dagL[q]=dagL[q]||H.allePaginas(q));
+ const op=l.filter(m=>Date.parse(m.tijdstip||'')===w.t),S=H.S;
+ const m=op.find(m=>S&&S.eigenId&&(m.teams||[]).some(id=>S.eigenId[id]===w.team))||(op.length===1?op[0]:null);
+ if(!m||!m.sporthal)return null;
+ const [h,c]=await Promise.all([hal(m.sporthal),hal(THUISHAL)]),d=km(c,h);
+ const r={naam:h.naam||'',km:d==null?null:Math.round(d*10)/10};z[k]=r;put(ZK,z);return r;
+}
+window.VVW_WED={open,info,zaal,ververs:()=>{const b=dlg&&dlg.open&&cur&&dlg.querySelector('.wd-livebox');if(b)b.innerHTML=live(cur);},_analyse:analyse,_uitslagKansen:uitslagKansen,_setKans:setKans};
 })();
