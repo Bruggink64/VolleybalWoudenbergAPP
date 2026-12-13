@@ -13,8 +13,32 @@ window.VVW=Object.assign(window.VVW||{},{
  put:(k,v)=>{try{if(v===undefined||v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}},
  // alleen speler (december 2026): wel een team als speler (Mijn team, vvw.spelerteam), geen trainer of beheerder en
  // niets eigens als trainer op dit apparaat (trainingen, oefeningen, eigen team). Dan geen Trainingen en Oefeningen onder Mijn.
- speler:()=>{try{const L=localStorage;if(L.getItem('vvw.rol')||L.getItem('sgAdmin')==='1'||!L.getItem('vvw.spelerteam'))return false;
+ // (1.30.0) ook ingelogde spelers en ouders die Mijn team nog niet geopend hebben: hun aanmeldingen staan in vvw.mijnaanm (spelers.js)
+ speler:()=>{try{const L=localStorage;
   const n=k=>{try{const a=JSON.parse(L.getItem(k)||'[]');return Array.isArray(a)?a.length:0;}catch(e){return 0;}};
+  if(L.getItem('vvw.rol')||L.getItem('sgAdmin')==='1'||!(L.getItem('vvw.spelerteam')||n('vvw.mijnaanm')))return false;
   return !(n('vvw.trainingen')+n('vvw.senioren.bewaard')+n('vvw.eigen')+n('vvw.mijnteam'));}catch(e){return false;}}
 });
+})();
+// Alleen speler of ouder (VVW.speler): geen trainingen (december 2026, 1.30.0). Mini's, Jeugd & Senioren, Leerlijn,
+// Mijn trainingen en Mijn oefeningen zijn weg uit de onderbalk, Home en het menu, en ook een link (#jstr=, #eigen=,
+// mini-training, Terug-knop) opent ze niet: setView (app.js) stuurt door naar Home of Mijn team.
+// Wie ook trainer of beheerder is (vvw.rol/sgAdmin) ziet alles. Systeem (5-1, Verdediging, Aanval) blijft voor iedereen.
+(function(){
+'use strict';
+const WEG={gen:'home',sen:'home',leerlijn:'home',mijntr:'mijn',mijnoef:'mijn'};
+VVW.trainingWeg=v=>Object.prototype.hasOwnProperty.call(WEG,v)&&VVW.speler()?WEG[v]:'';
+const css='html.vvw-sp #t_gen,html.vvw-sp #t_sen,html.vvw-sp #nlMijnSub,html.vvw-sp #nlMijn,'
+ +'html.vvw-sp .hm-snel [data-v="gen"],html.vvw-sp .hm-snel [data-v="sen"],html.vvw-sp .hm-snel [data-v="mijntr"],html.vvw-sp .hm-snel [data-v="mijnoef"],'
+ +'html.vvw-sp [data-v="leerlijn"],html.vvw-sp .hm-llk{display:none!important}';
+const st=document.createElement('style');st.id='vvwSpCss';st.textContent=css;(document.head||document.documentElement).appendChild(st);
+const open=()=>['gen','sen','leerlijn','mijntr','mijnoef'].find(k=>{const e=document.getElementById('v_'+k);return e&&e.style.display!=='none';});
+function check(){const sp=VVW.speler(),r=document.documentElement;
+ if(r.classList.contains('vvw-sp')!==sp){r.classList.toggle('vvw-sp',sp);const h=document.getElementById('v_home');if(h&&h.style.display!=='none'&&window.vvwHomeTeken)try{window.vvwHomeTeken();}catch(e){}}
+ // staat er nog een trainingspagina open (link bij het starten, of net uitgelogd als trainer en verder als speler)
+ if(sp&&typeof window.setView==='function'&&window.setView!==window.__tijdelijkView){const v=open();if(v)window.setView(v);}}
+VVW.rolCheck=check;check();
+addEventListener('storage',check);addEventListener('hashchange',check);addEventListener('focus',check);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+setInterval(check,1500); // rol of team verandert na inloggen, 'Wie ben je?' of afmelden: een paar losse localStorage-lezingen
 })();
