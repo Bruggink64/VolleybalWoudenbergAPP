@@ -9,7 +9,7 @@
 if(window.top!==window)return; // niet in de proefversie op de beheerpagina
 const $=id=>document.getElementById(id);
 const esc=VVW.esc; // util.js
-const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+const LS={get:k=>VVW.lsGet(k,null),set:(k,v)=>VVW.lsSet(k,v)};
 
 // ---------- service worker ----------
 if('serviceWorker' in navigator&&location.protocol!=='file:'){

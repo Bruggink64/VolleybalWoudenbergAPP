@@ -68,6 +68,16 @@ for(const f of ['manifest.webmanifest','versie.json']){try{const j=JSON.parse(fs
  if(f==='versie.json'&&(!j.versie||!Array.isArray(j.nieuw)))fout('versie.json: versie of nieuw ontbreekt');
  if(f==='manifest.webmanifest')(j.icons||[]).forEach(i=>{if(!fs.existsSync(path.join(ROOT,i.src)))fout('manifest: icoon '+i.src+' bestaat niet');});}
  catch(e){fout(f+': '+e.message);}}
+// 5c. gedeelde hulpfuncties (util.js) en opstelling (mijn-opst.js)
+try{
+ const mctx={location:{href:'https://example.test/'},localStorage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}}};
+ mctx.window=mctx;vm.createContext(mctx);
+ vm.runInContext(fs.readFileSync(path.join(ROOT,'util.js'),'utf8'),mctx,{filename:'util.js'});
+ vm.runInContext(fs.readFileSync(path.join(ROOT,'mijn-opst.js'),'utf8'),mctx,{filename:'mijn-opst.js'});
+ const V=mctx.window.VVW,O=mctx.window.vvwMijnOpst;
+ if(!V||typeof V.esc!=='function'||typeof V.get!=='function'||typeof V.put!=='function')fout('util.js: VVW-hulpfuncties ontbreken');
+ if(!O||typeof O.veldHtml!=='function'||!O.veldHtml({SV:'Anna'},1,['Anna'],false).includes('Anna'))fout('mijn-opst.js: veldHtml werkt niet');
+}catch(e){fout('util.js/mijn-opst.js: '+e.message);}
 
 // 6. de app openen in een browser: geen JavaScript-fouten bij het laden en bij elk scherm
 async function browser(){
@@ -121,6 +131,13 @@ async function handelingen(b,url){
   const n=await p.evaluate(()=>document.querySelectorAll('#s_out .dr').length);if(n<3)throw new Error('maar '+n+' oefeningen');
   await p.evaluate(()=>{const i=document.getElementById('s_name');if(i)i.value='Controle J&S';senSave();});
   const m=await p.evaluate(()=>JSON.parse(localStorage.getItem('vvw.senioren.bewaard')||'[]').length);if(m!==1)throw new Error(m+' bewaard');});
+ await stap('rotaties, verdediging, aanval en opstelling werken zonder fouten',async()=>{
+  await p.evaluate(()=>{setView('rot');if(typeof setRot==='function')setRot(3);});await p.waitForTimeout(200);
+  await p.evaluate(()=>{setView('def');if(typeof setDefMode==='function')setDefMode('attack_coverage');});await p.waitForTimeout(200);
+  await p.evaluate(()=>{setView('aanval');});await p.waitForTimeout(200);
+  if(!await p.evaluate(()=>document.getElementById('v_aanval').innerHTML.length>100))throw new Error('aanval bleef leeg');
+  const op=await p.evaluate(()=>window.vvwMijnOpst&&vvwMijnOpst.veldHtml({SV:'Anna'},1,['Anna'],false));
+  if(!op||!op.includes('mj-veld')||!op.includes('Anna'))throw new Error('opstellingstekening ontbreekt');});
  await stap('offline: app opent zonder internet na de eerste keer',async()=>{
   await p.evaluate(()=>navigator.serviceWorker&&navigator.serviceWorker.ready);await p.waitForTimeout(2500);
   await ctx.setOffline(true);await p.reload();await klaar();await ctx.setOffline(false);

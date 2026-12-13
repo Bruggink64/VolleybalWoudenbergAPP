@@ -10,7 +10,7 @@
 'use strict';
 const CACHE='vvw-app-1';
 const EXTERN='vvw-extern-1';
-const VAST=['./','index.html','manifest.webmanifest','versie.json','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png'];
+const VAST=['./','index.html','manifest.webmanifest','versie.json','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png'];
 async function bestandenUitIndex(){
  const r=await fetch('index.html',{cache:'no-cache'});const h=await r.text();const s=new Set(VAST);
  for(const m of h.matchAll(/<script[^>]+src="([^"]+)"/g))s.add(m[1]);
@@ -28,14 +28,22 @@ self.addEventListener('activate',e=>{
  e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE&&k!==EXTERN)await caches.delete(k);await self.clients.claim();})());
 });
 const metTijd=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('te traag')),ms);p.then(v=>{clearTimeout(t);res(v);},err=>{clearTimeout(t);rej(err);});});
-async function eerstNetwerk(req){
+async function eerstNetwerk(req,ms){
  const c=await caches.open(CACHE);
  // index.html en de app zelf: zelfde sleutel zonder ?zoekdeel en #, zodat ./ en index.html allebei werken
  const u=new URL(req.url);const sleutel=u.origin+u.pathname;
  const net=fetch(req,{cache:'no-cache'}).then(r=>{if(r&&r.ok&&r.type==='basic')c.put(sleutel,r.clone());return r;});
- try{return await metTijd(net,4000);}
+ try{return await metTijd(net,ms||2000);}
  catch(err){const b=await c.match(sleutel)||(req.mode==='navigate'?await c.match(new URL('index.html',self.registration.scope).href):null);
   if(b)return b;return net;} // niets bewaard: toch op het netwerk wachten
+}
+async function eerstCacheDanNetwerk(req){
+ const c=await caches.open(CACHE);
+ const u=new URL(req.url);const sleutel=u.origin+u.pathname;
+ const b=await c.match(sleutel);
+ const net=fetch(req).then(r=>{if(r&&r.ok&&r.type==='basic')c.put(sleutel,r.clone());return r;}).catch(()=>null);
+ if(b){net;return b;}
+ return (await net)||Response.error();
 }
 async function eerstBewaard(req){
  const c=await caches.open(EXTERN);const b=await c.match(req);if(b)return b;
@@ -45,8 +53,10 @@ self.addEventListener('fetch',e=>{
  const req=e.request;if(req.method!=='GET')return;
  const u=new URL(req.url);
  if(u.origin===self.location.origin){
-  // versie.json: altijd vers (voor de melding "Nieuwe versie beschikbaar"), zonder internet de bewaarde
-  e.respondWith(eerstNetwerk(req));return;}
+  if(/\.(png|jpe?g|webp|svg|ico|woff2?)$/i.test(u.pathname)){e.respondWith(eerstCacheDanNetwerk(req));return;}
+  // versie.json en index.html: iets ruimer de tijd geven, overige bestanden max 2s zodat traag zaal-internet niet blijft hangen
+  const ms=/\/(index\.html|versie\.json)?$/.test(u.pathname)?3500:2000;
+  e.respondWith(eerstNetwerk(req,ms));return;}
  if(/^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|www\.gstatic\.com|cdn\.jsdelivr\.net)$/.test(u.hostname)){e.respondWith(eerstBewaard(req));return;}
  // al het andere (Nevobo, Firebase, kaarten): gewoon het netwerk
 });

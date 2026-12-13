@@ -1,7 +1,8 @@
 {
-  "versie": "1.27.1",
+  "versie": "1.27.2",
   "datum": "2026-12",
   "nieuw": [
+    "Sneller laden bij traag internet in de zaal: afbeeldingen en iconen komen direct uit de cache en de app wacht minder lang bij slecht bereik. Onder de motorkap opgeschoond.",
     "Opgelost: na Uitloggen blijven de teams, namen van kinderen en berichten van de trainer niet meer op het apparaat staan. Logt daarna iemand anders in op dezelfde telefoon, dan ziet die alleen zijn eigen teams.",
     "Opgelost: meldingen de dag vóór een wedstrijd voor meerdere teams. Zet je de melding aan bij een tweede team (bijv. ouders met kinderen in twee teams), dan blijft die van het eerste team aan; uitzetten geldt alleen voor dat team.",
     "Opgelost: Beheer > Toegang geven bij een trainer-verzoek haalt het verzoek pas weg als het toekennen van de teams gelukt is.",
