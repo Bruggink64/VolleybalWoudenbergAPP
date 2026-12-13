@@ -153,6 +153,17 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
   t('beheerder koppelt met verkeerd document-id',(await fetch(FS+ROOT+'/teamspeler/l52_x',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{team:str('l52'),teamnaam:str('L5 2'),naam:str('M'),uid:str(vr.localId),status:str('ok'),rol:str('ouder'),tijd:now()}})})).status,403);}
  t('ouder met akkoord leest spelersinfo mb1',(await fetch(FS+ROOT+'/spelersinfo/mb1',{headers:H(ou.idToken)})).status,200);}
 
+// verwijderd-signaal: beheerder zet, account zelf leest en wist, anderen niet
+{const zet=(tok,uid)=>fetch(FS+ROOT+'/verwijderd/'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:{tijd:now()}})});
+ t('beheerder zet verwijderd-signaal',(await zet(adm2.idToken,vr.localId)).status,200);
+ t('trainer zet verwijderd-signaal',(await zet(tr2.idToken,sp3.localId)).status,403);
+ t('account zet eigen signaal',(await zet(sp3.idToken,sp3.localId)).status,403);
+ t('ander leest signaal',(await fetch(FS+ROOT+'/verwijderd/'+vr.localId,{headers:H(sp3.idToken)})).status,403);
+ t('account leest eigen signaal',(await fetch(FS+ROOT+'/verwijderd/'+vr.localId,{headers:H(vr.idToken)})).status,200);
+ t('account zonder signaal leest (bestaat niet)',(await fetch(FS+ROOT+'/verwijderd/'+sp3.localId,{headers:H(sp3.idToken)})).status,404);
+ t('account wist eigen signaal',(await fetch(FS+ROOT+'/verwijderd/'+vr.localId,{method:'DELETE',headers:H(vr.idToken)})).status,200);
+ t('signaal met extra veld',(await fetch(FS+ROOT+'/verwijderd/'+vr.localId,{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{tijd:now(),x:str('1')}})})).status,403);}
+
 // meldingen de dag voor een wedstrijd: elk apparaat (ook anoniem) zijn eigen abonnement; alleen de meldingen-taak leest alles
 {const ab=(tok,uid,extra)=>fetch(FS+ROOT+'/pushabo/'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({sub:str('{"endpoint":"https://x"}'),teams:{arrayValue:{values:[str('ds3')]}},tijd:now()},extra||{})})});
  const an=await sign({returnSecureToken:true}),an2=await sign({returnSecureToken:true});
