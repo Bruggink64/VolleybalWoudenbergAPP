@@ -32,8 +32,9 @@ const W = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => {
   const delen = loc ? loc[1].split(',').map(x => x.trim()) : [], pc = delen.length ? /\d{4}\s?[A-Z]{2}\s+(.+)$/.exec(delen[delen.length - 1]) : null;
   const ons = /woudenberg/i.test(a) ? a : b;
   return { t, a, b, team: teamVan(ons), zaal: delen[0] || '', plaats: pc ? pc[1].trim() : '' };
-}).filter(w => w && new Date(w.t).toLocaleDateString('sv-SE', TZ) === morgen);
-console.log('Wedstrijden morgen (' + morgen + '): ' + W.length);
+}).filter(w => w && (PROEF ? w.t > Date.now() && w.t < Date.now() + 8 * 864e5 : new Date(w.t).toLocaleDateString('sv-SE', TZ) === morgen));
+// proefrun: de komende 7 dagen in plaats van alleen morgen, zodat inloggen en abonnementen ook getest worden
+console.log((PROEF ? 'PROEF, wedstrijden komende 7 dagen: ' : 'Wedstrijden morgen (' + morgen + '): ') + W.length);
 if (!W.length) process.exit(0);
 const perTeam = {}; W.forEach(w => (perTeam[teamId(w.team)] = perTeam[teamId(w.team)] || []).push(w));
 
@@ -46,7 +47,7 @@ do { const j = await (await fetch(FS + '/pushabo?pageSize=300' + (pt ? '&pageTok
   if (j.error) { console.log('Abonnementen lezen lukt niet: ' + j.error.message); process.exit(1); }
   (j.documents || []).forEach(d => abo.push({ id: d.name.split('/').pop(), sub: d.fields?.sub?.stringValue || '', teams: (d.fields?.teams?.arrayValue?.values || []).map(v => v.stringValue) }));
   pt = j.nextPageToken || ''; } while (pt);
-console.log('Abonnementen: ' + abo.length);
+console.log('Inloggen meldingen-account gelukt. Abonnementen: ' + abo.length);
 
 // 3. versturen
 webpush.setVapidDetails(APP, PUBLIEK, PRIV);
@@ -56,7 +57,7 @@ for (const a of abo) {
   const L = a.teams.flatMap(id => perTeam[id] || []).sort((x, y) => x.t - y.t); if (!L.length) continue;
   const w = L[0], thuis = /woudenberg/i.test(w.plaats), teg = /woudenberg/i.test(w.a) ? w.b : w.a;
   const data = { titel: 'Morgen: ' + w.team + ' tegen ' + kort(teg), tekst: uur(w.t) + ' · ' + (thuis ? 'thuis' : 'uit') + (w.zaal ? ' · ' + w.zaal + (w.plaats && !thuis ? ', ' + w.plaats : '') : '') + (L.length > 1 ? ' (+' + (L.length - 1) + ' andere wedstrijd)' : ''), url: APP, tag: 'wedstrijd-' + morgen };
-  if (PROEF) { console.log('PROEF', a.id, JSON.stringify(data)); continue; }
+  if (PROEF) { console.log('PROEF zou sturen naar apparaat ' + a.id.slice(0, 6) + ': ' + data.titel); continue; }
   try { await webpush.sendNotification(JSON.parse(a.sub), JSON.stringify(data), { TTL: 6 * 3600 }); ok++; }
   catch (e) {
     if (e.statusCode === 404 || e.statusCode === 410) { await fetch(FS + '/pushabo/' + a.id, { method: 'DELETE', headers: H }); weg++; }
