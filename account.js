@@ -113,7 +113,7 @@ function opTijd(p,ms){let t;return Promise.race([p,new Promise((_,nee)=>{t=setTi
 // aanmelding als trainer (aanmeldingen/<uid>: naam, e-mail, laatste keer) zodat de beheerder je als officiële trainer
 // kan aanwijzen. Sinds december 2026 alleen via een uitnodiging: de beheerder maakt in #beheer > Trainers een link
 // (#uitnodiging=<code>, uitnodigingen/<code> met het team). Wie die link opent en inlogt, komt met de code in de lijst;
-// wie zonder uitnodiging inlogt is gewoon speler (of ouder) en staat niet in de trainerslijst. Wie al een aanmelding
+// wie zonder uitnodiging inlogt is speler (of ouder): staat sinds 13-12 in de lijst onder Spelers en andere accounts. Wie al een aanmelding
 // heeft of officieel is, wordt gewoon bijgewerkt (eens per 12 uur, of direct bij inloggen).
 const UK='vvw.uitnodiging';
 const uitCode=()=>{try{return localStorage.getItem(UK)||'';}catch(e){return '';}};
@@ -156,10 +156,11 @@ async function rol(u,inloggen){
  }
  try{heeft=!!(await F.lees('aanmeldingen',u.uid));}catch(e){}
  try{const st=JSON.parse(localStorage.getItem(AANK)||'{}');
-  if((off||heeft||uitCode())&&(inloggen||st.uid!==u.uid||!st.ja||Date.now()-(st.t||0)>12*3600e3)){
-   try{await schrijfAanmelding(u);}catch(e){if(e&&e.status===403&&uitCode()){localStorage.removeItem(UK);if(off||heeft)await schrijfAanmelding(u);}else throw e;} // ongeldige of ingetrokken uitnodiging
+  // iedereen die inlogt staat in de lijst van de beheerder (#beheer > Trainers), spelers onder "Spelers en andere accounts",
+  // zodat de beheerder een speler die ook een team traint trainer kan maken (december 2026)
+  if(inloggen||st.uid!==u.uid||!st.ja||Date.now()-(st.t||0)>12*3600e3){
+   try{await schrijfAanmelding(u);}catch(e){if(e&&e.status===403&&uitCode()){localStorage.removeItem(UK);await schrijfAanmelding(u);}else throw e;} // ongeldige of ingetrokken uitnodiging
   }
-  else if(!off&&!heeft&&!uitCode())localStorage.removeItem(AANK);
  }catch(e){}
  let r='';if(off)r='trainer';
  try{if(F.lijst){await F.lijst('aanmeldingen',1);r='beheerder';}}catch(e){} // alleen de beheerder mag de lijst lezen

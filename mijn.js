@@ -456,7 +456,7 @@ function splHtml(t){
 // het apparaat (vvw.spelerteam, gaat niet mee in een account) en er wordt niets over de speler bewaard. Hij ziet alleen
 // openbare Nevobo-gegevens: volgende wedstrijd, stand en vorm, programma en uitslagen (met puntenverloop) en de
 // tegenstander zonder scoutingnotities. Spelers, spelervolgkaarten, leerdoelen, opstelling en trainingen blijven voor trainers.
-const SPK='vvw.spelerteam',SPTABS=[['over','Overzicht'],['prog','Programma'],['teg','Tegenstander']];
+const SPK='vvw.spelerteam',SPTABS=[['over','Overzicht'],['prog','Programma'],['stand','Stand'],['teg','Tegenstander'],['oefen','Oefenen']];
 let spForm=false,spSet=1,spGehaald={};
 const SV=()=>window.vvwSpelers||null;
 const ingelogdNu=()=>{try{return !!(window.vvwAcc&&vvwAcc.aan());}catch(e){return false;}};
@@ -514,7 +514,7 @@ function spKiesHtml(naam){
  return '<h2>Mijn team</h2><p>Kies je team. Dan zie je hier je volgende wedstrijd, de stand, je uitslagen met het puntenverloop en alles over de tegenstander.</p>'
   +'<form class="mj-form" id="mjSpForm" novalidate><label>Jouw team<select name="t"><option value="">Kies je team</option>'+C.map(t=>'<option'+(t===voor?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'
   +'<div class="mj-act" style="margin:0"><button type="submit">Dit is mijn team</button>'+(naam?'<button type="button" class="mj-2" data-a="spannuleer">Annuleren</button>':'')+'</div></form>'
-  +'<p class="note">Je team staat alleen op dit apparaat. Er wordt niets over jou bewaard.</p>'+spTrainer();
+  +'<p class="note">Je team staat alleen op dit apparaat. Er wordt niets over jou bewaard.</p>'+(alsTrainer()?'':spTrainer());
 }
 function wedRegel(w,i){
  const H=window.HM,d=new Date(w.t),thuis=H.isThuis(w),opp=tegVan(w);
@@ -534,7 +534,95 @@ function progHtml(t){
  const P=spKomend(t),U=spUitslagen(t);
  let h='<h3>Komende wedstrijden</h3>'+(P.length?'<ul class="mj-tg-l">'+P.slice(0,10).map(wedRegel).join('')+'</ul>':'<p class="mj-geen">Geen komende wedstrijden in het programma.</p>');
  h+='<h3>Uitslagen</h3>'+(U.length?'<ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>':'<p class="mj-geen">Nog geen uitslagen dit seizoen.</p>');
- return h+'<div class="mj-act"><button type="button" class="mj-2" data-a="wedstrijden">Stand op Home</button></div><p class="note">Programma en uitslagen: Nevobo.</p>';
+ return h+'<div class="mj-act">'+(P.length?'<button type="button" data-a="agenda">Alle '+P.length+' wedstrijden in je agenda</button>':'')+'<button type="button" class="mj-2" data-tab="stand">Stand</button></div><p class="note">Programma en uitslagen: Nevobo. Het agendabestand zet de wedstrijden die nu bekend zijn in je agenda; wijzigt er iets, haal het dan opnieuw op.</p>';
+}
+// ---------- extra voor spelers (december 2026): afteller, stand, agenda, mijn positie en doelen, thuis oefenen ----------
+// Alles uit bestaande gegevens (Nevobo via home.js) of alleen op dit apparaat (positie en doelen): niets nieuws online.
+const SPDK='vvw.spdoelen',SPPK='vvw.sppositie';
+const TZA={timeZone:'Europe/Amsterdam'};
+const ymdA=d=>new Date(d).toLocaleDateString('en-CA',TZA);
+function aftel(t){
+ const nu=Date.now(),dagen=Math.round((Date.parse(ymdA(t))-Date.parse(ymdA(nu)))/864e5),uur=new Date(t).toLocaleTimeString('nl-NL',Object.assign({hour:'2-digit',minute:'2-digit'},TZA));
+ if(t<=nu)return {g:'Nu',k:'bezig of net begonnen'};
+ if(dagen<=0){const m=Math.round((t-nu)/60e3);return m<90?{g:m+'<em>min</em>',k:'tot de eerste bal ('+uur+')'}:{g:Math.round(m/60)+'<em>uur</em>',k:'vandaag om '+uur};}
+ if(dagen===1)return {g:'Morgen',k:'om '+uur};
+ return {g:dagen+'<em>'+(dagen===1?'dag':'dagen')+'</em>',k:'nog te gaan · '+new Date(t).toLocaleDateString('nl-NL',Object.assign({weekday:'long'},TZA))+' '+uur};
+}
+function aftelHtml(t){
+ const w=volgendeW(t);if(!w)return '';const a=aftel(w.t),H=window.HM;
+ return '<div class="mj-aftel"><b>'+a.g+'</b><span>'+esc(a.k)+'<small>'+(H&&H.isThuis(w)?'thuis':'uit')+' tegen '+esc(kortNaam(tegVan(w)))+'</small></span></div>';
+}
+// alle komende wedstrijden van het team als één agendabestand (.ics): werkt op iPhone, Android en pc
+function agendaAlles(t){
+ const P=spKomend(t);if(!P.length){melding('Geen komende wedstrijden');return;}
+ const f=x=>new Date(x).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),ie=s=>String(s).replace(/[\;,]/g,x=>'\\'+x).replace(/\n/g,'\\n'),H=window.HM;
+ const r=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//VV Woudenberg//App//NL','X-WR-CALNAME:'+ie('Volleybal '+t.team)];
+ P.forEach(w=>r.push('BEGIN:VEVENT','UID:'+w.t+'-'+(H.sleutel?H.sleutel(w.team):norm(w.team))+'@vvwoudenberg-app','DTSTAMP:'+f(Date.now()),'DTSTART:'+f(w.t),'DTEND:'+f(w.t+120*60e3),
+  'SUMMARY:'+ie('Volleybal: '+kortNaam(w.a)+' – '+kortNaam(w.b)),'LOCATION:'+ie([w.zaal,w.plaats].filter(Boolean).join(', ')),'DESCRIPTION:'+ie((H.isThuis(w)?'Thuiswedstrijd':'Uitwedstrijd')+(w.url?'\nWedstrijd: '+w.url:'')),'END:VEVENT'));
+ r.push('END:VCALENDAR');
+ const u=URL.createObjectURL(new Blob([r.join('\r\n')],{type:'text/calendar'})),l=document.createElement('a');
+ l.href=u;l.download='wedstrijden-'+norm(t.team)+'.ics';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+ melding(P.length+' wedstrijden klaar voor je agenda');
+}
+function standHtml(t){
+ const H=window.HM;let s='';try{s=H&&H.stand?H.stand(t.team):'';}catch(e){}
+ if(!s)return '<h3>Stand</h3><p class="mj-geen">De stand van '+esc(t.team)+' is (nog) niet bekend. Zonder competitie (bijv. alleen beker) is er geen stand.</p>';
+ return '<div class="mj-stand">'+s+'</div><p class="note">Jullie team is gemarkeerd. G = gespeeld, P = punten. Stand: Nevobo.</p>';
+}
+// mijn positie: alleen op dit apparaat; geeft tips en de juiste uitleg
+const POS=[['SV','Spelverdeler'],['PL','Passer-loper'],['MID','Midden'],['DIA','Diagonaal'],['LIB','Libero'],['?','Weet ik nog niet']];
+const POSTIP={
+ SV:['Na elke opslag van ons of de tegenstander loop je zo snel mogelijk naar je plek rechts naast het midden (tussen 2 en 3).','Speel de tweede bal hoog en ver genoeg van het net: liever iets te hoog dan te snel.','Roep op tijd welke aanval je wilt (de codes staan bij Systeem > Aanval).'],
+ PL:['Je passt en je slaat aan: na je pass meteen terug achter de 3-meterlijn voor je aanloop.','Lees de opslag al bij de opgooi: kijk naar de schouder van de serveerder.','Buitenaanval: kies je aanloop schuin van buiten naar binnen.'],
+ MID:['Blokken is je eerste taak: volg de spelverdeler van de tegenstander, niet de bal.','Na het blok snel van het net af voor je aanloop (de 1-bal of snelle midden).','Achterin wissel je meestal met de libero: weet wanneer je eruit gaat.'],
+ DIA:['Jij bent het aanspeelpunt als de pass niet goed is: vraag de bal hoog op rechts.','Bij opslag van de tegenstander sta je vaak niet in de pass: houd je vrij voor de aanval.','Achterin sla je aan via de achteraanval (9 = dia achteraanval).'],
+ LIB:['Jij bent de rots in de pass: neem de ballen tussen twee spelers.','Verdedig laag en blijf voor de bal, liever omhoog dan ver weg.','Je mag niet aanvallen boven de netrand en niet bovenhands opspelen vóór de 3-meterlijn voor een aanval.'],
+ '?':['Probeer bij de training verschillende posities: dat maakt je een betere speler.','Lees bij Systeem hoe de 5-1 rotaties werken: dan snap je waar iedereen staat.','Vraag je trainer welke positie bij je past.']};
+// thuis oefenen: korte oefeningen voor één speler, met een muur of alleen een bal (eigen tekst)
+const THUIS=[
+ ['Muurpassen bovenhands','bal + muur','5 min','Sta een grote stap van de muur. Speel de bal bovenhands tegen de muur en vang hem niet: speel meteen weer. Probeer 50 keer achter elkaar.','Handen als een driehoek boven je voorhoofd, duimen naar je ogen.'],
+ ['Onderhands tegen de muur','bal + muur','5 min','Sta 2 à 3 meter van de muur. Speel onderhands tegen de muur, laat de bal één keer stuiten als het nodig is. Daarna zonder stuit.','Armen gestrekt, beweeg vanuit je benen en niet met je armen.'],
+ ['Hooghouden','bal','5 min','Houd de bal hoog voor jezelf: om en om bovenhands en onderhands. Tel hoe vaak het lukt en probeer je record te breken.','Speel de bal steeds net boven je hoofd, zo blijf je op je plek.'],
+ ['Opgooien voor de opslag','bal','5 min','Gooi 20 keer op alsof je opslaat, maar sla niet: laat de bal vallen. Ligt hij elke keer op dezelfde plek, vlak voor je slagschouder?','Een goede opslag begint bij een goede opgooi: niet te hoog.'],
+ ['Slaan tegen de muur','bal + muur','5 min','Sla de bal naar de grond vlak voor de muur, zodat hij via de muur terugkomt. Vang hem of sla meteen weer.','Hoge elleboog en slaan met een open hand, pols los.'],
+ ['Aanloop zonder bal','ruimte van 4 m','5 min','Oefen 10 keer je aanloop: rechtshandig links-rechts-links (linkshandig andersom), armen naar achter en zwaai omhoog bij de afzet.','De laatste twee passen snel en kort, dan spring je het hoogst.'],
+ ['Snelle voeten','niets','5 min','Verdedigingshouding: laag, voeten breed. 30 tellen zijwaarts heen en weer (3 passen), 30 tellen rust. 4 keer.','Blijf laag, niet op en neer.'],
+ ['Sterk en blessurevrij','niets','8 min','3 keer: 30 tellen plank, 30 tellen op één been staan (ogen dicht als het makkelijk is), 10 sprongen uit hurkzit met zachte landing.','Land op twee voeten met gebogen knieën: dat beschermt je enkels en knieën.']];
+const spDoelen=()=>{const a=get(SPDK,[]);return Array.isArray(a)?a.filter(x=>x&&x.x).slice(0,10):[];};
+function doelenHtml(){
+ const D=spDoelen(),pos=get(SPPK,'');
+ return '<h3>Mijn positie</h3><div class="mj-chips mj-pos" role="group" aria-label="Mijn positie">'+POS.map(([k,n])=>'<button type="button" data-pos="'+k+'" aria-pressed="'+(pos===k)+'">'+n+'</button>').join('')+'</div>'
+  +(pos?'<p class="note" style="margin:-6px 0 0">Tips voor jouw positie staan bij <button type="button" class="mj-lnk" data-tab="oefen">Oefenen</button>.</p>':'')
+  +'<h3>Mijn doelen</h3>'+(D.length?'<ul class="mj-doel">'+D.map((d,i)=>'<li class="'+(d.k?'af':'')+'"><label><input type="checkbox" data-dk="'+i+'"'+(d.k?' checked':'')+'><span>'+esc(d.x)+'</span></label><button type="button" class="mj-x" data-dw="'+i+'" aria-label="Doel weghalen">&times;</button></li>').join('')+'</ul>':'<p class="mj-geen">Zet hier wat je dit seizoen wilt leren, bijvoorbeeld "10 opslagen op rij erin".</p>')
+  +(D.length<10?'<form class="mj-add" id="mjDoel" novalidate><input name="x" maxlength="80" placeholder="Nieuw doel" aria-label="Nieuw doel" autocomplete="off"><button type="submit">Toevoegen</button></form>':'')
+  +'<p class="note">Je positie en doelen staan alleen op dit apparaat.</p>';
+}
+function oefenHtml(){
+ const pos=get(SPPK,''),T=POSTIP[pos];
+ let h='';
+ if(T)h+='<h3 style="margin-top:4px">Tips voor '+esc((POS.find(x=>x[0]===pos)||[])[1]||'')+'</h3><ul class="mj-tips">'+T.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+ else h+='<p class="note" style="margin-top:4px">Kies bij Overzicht je positie, dan zie je hier ook tips voor jouw plek in het veld.</p>';
+ h+='<h3>Snap het spel</h3><div class="mj-act" style="margin-top:4px"><button type="button" class="mj-2" data-nr="rot">5-1 rotaties</button><button type="button" class="mj-2" data-nr="def">Verdediging</button><button type="button" class="mj-2" data-nr="aanval">Aanvalscodes</button></div>';
+ h+='<h3>Thuis oefenen</h3><p class="note" style="margin-top:0">Korte oefeningen voor jezelf, met een bal en een muur. Een paar keer per week 10 minuten maakt al verschil.</p>'
+  +'<div class="mj-thuis">'+THUIS.map(([n,nodig,tijd,hoe,tip])=>'<details><summary><b>'+esc(n)+'</b><small>'+esc(nodig)+' · '+esc(tijd)+'</small></summary><p>'+esc(hoe)+'</p><p class="mj-tip">&#128161; '+esc(tip)+'</p></details>').join('')+'</div>';
+ return h;
+}
+function spCss(){
+ if($('mjSpCss'))return;const s=document.createElement('style');s.id='mjSpCss';
+ s.textContent='.mj .mj-aftel{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:#1d1d1b;color:#fff}'
+  +'.mj .mj-aftel>b{font:800 28px/1 var(--disp);color:var(--acc);white-space:nowrap}.mj .mj-aftel>b em{font-style:normal;font-size:14px;margin-left:4px;color:#fff}'
+  +'.mj .mj-aftel>span{font-size:14px;line-height:1.3}.mj .mj-aftel small{display:block;color:#bbb;font-size:12.5px}'
+  +'.mj .mj-stand .hm-stand{margin:8px 0 0;box-shadow:none;border:0;padding:0;background:none}.mj .mj-stand table{width:100%;border-collapse:collapse;font-size:14px}'
+  +'.mj .mj-stand th,.mj .mj-stand td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}.mj .mj-stand .hm-sn{text-align:left}.mj .mj-stand tr.eigen td{background:var(--chip);font-weight:700}'
+  +'.mj .mj-doel{list-style:none;margin:0 0 8px;padding:0}.mj .mj-doel li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}'
+  +'.mj .mj-doel label{flex:1;display:flex;gap:10px;align-items:center;cursor:pointer}.mj .mj-doel input{width:20px;height:20px;accent-color:var(--acc)}.mj .mj-doel li.af span{text-decoration:line-through;color:var(--mut)}'
+  +'.mj .mj-x{background:none;border:0;font-size:20px;line-height:1;color:var(--mut);padding:4px 8px}'
+  +'.mj .mj-lnk{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}'
+  +'.mj .mj-tips{margin:0;padding-left:20px}.mj .mj-tips li{margin:4px 0}'
+  +'.mj .mj-thuis details{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px}.mj .mj-thuis summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}'
+  +'.mj .mj-thuis summary small{color:var(--mut)}.mj .mj-thuis p{margin:8px 0 0}.mj .mj-thuis .mj-tip{color:var(--mut);font-size:14px}'
+  +'.mj .mj-modus{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}';
+ document.head.appendChild(s);
 }
 function spelerPagina(){
  const naam=spTeam();
@@ -546,16 +634,24 @@ function spelerPagina(){
  if(tab==='teg')return h+tegHtml(t,true);
  if(tab==='prog')return h+progHtml(t);
  if(tab==='trn')return h+trnHtml(naam);
+ if(tab==='stand')return h+standHtml(t);
+ if(tab==='oefen')return h+oefenHtml();
  h+=aanmeldHtml(naam,st);
- h+=wedHtml(t);
+ h+=wedHtml(t)+aftelHtml(t);
  const U=spUitslagen(t).slice(0,2);
  if(U.length)h+='<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>';
- h+='<div class="mj-act"><button type="button" class="mj-2" data-tab="prog">Programma en uitslagen</button><button type="button" class="mj-2" data-a="wedstrijden">Stand op Home</button></div>';
- return h+spTrainer();
+ h+='<div class="mj-act"><button type="button" class="mj-2" data-tab="prog">Programma en uitslagen</button><button type="button" class="mj-2" data-tab="stand">Stand</button><button type="button" class="mj-2" data-a="agenda">Wedstrijden in je agenda</button></div>';
+ h+=doelenHtml();
+ return h+(alsTrainer()?'':spTrainer());
 }
+// trainer die zelf ook speelt: wisselen tussen de trainersweergave en de spelersweergave (alleen op dit apparaat)
+let spModus=false;
+const alsTrainer=()=>{const l=LL();return !!(l&&l.mag());};
+const modusHtml=()=>'<div class="mj-chips mj-modus" role="group" aria-label="Weergave"><button type="button" data-a="modtr" aria-pressed="'+!spModus+'">Als trainer</button><button type="button" data-a="modsp" aria-pressed="'+spModus+'">Als speler'+(spTeam()?': '+esc(spTeam()):'')+'</button></div>';
 function teamHtml(){
  const l=LL();
  if(!l||!l.mag())return spelerPagina();
+ if(spModus)return modusHtml()+spelerPagina();
  const T=teamsL();
  // alleen de beheerder koppelt zelf teams; trainers krijgen hun team van de beheerder (#beheer > Trainers)
  const zelf=(()=>{try{return localStorage.getItem('vvw.rol')==='beheerder';}catch(e){return false;}})();
@@ -566,7 +662,7 @@ function teamHtml(){
   +(T.length?'':'<p class="note">Kies het team dat je traint. Daarna zie je hier je spelers met hun laatste spelervolgkaart, maak je met één tik een nieuwe kaart en open je de Leerlijn van je team.</p>')+formHtml();
  if(keuze>=T.length)keuze=0;
  const t=T[keuze],P=spelers(t),HM=window.HM,club=HM&&HM.teams&&HM.teams().includes(t.team);
- let h='';
+ let h=spTeam()?modusHtml():'';
  if(T.length>1||(zelf&&T.length<MAXT))h+='<div class="mj-chips">'+T.map((x,i)=>'<button type="button" data-tk="'+i+'" aria-pressed="'+(i===keuze)+'"'+(x.gid?' title="Gedeeld team, gekoppeld door de beheerder"':' title="Persoonlijk team, alleen voor jou"')+'>'+(x.gid?'&#128101; ':'&#9733; ')+esc(x.team)+'</button>').join('')+(zelf&&T.length<MAXT?'<button type="button" data-a="extra">+ Team</button>':'')+'</div>';
  h+=heldHtml(t,P);
  if(t.gid)h+=gedeeldHtml(t);
@@ -590,6 +686,7 @@ function teamHtml(){
   :'<p class="mj-geen">Nog geen spelers. Zet hieronder de voornamen van je spelers, of vul meteen een spelervolgkaart in met teamnaam '+esc(t.team)+'.</p>';
  h+='<form class="mj-add" id="mjAdd" novalidate><input name="n" maxlength="40" placeholder="Voornaam van een speler" aria-label="Voornaam van een speler" autocomplete="off"><button type="submit">Toevoegen</button></form>'
   +'<p class="note">Alleen voornamen. Spelers en kaarten horen bij dit team als de teamnaam op de kaart gelijk is ('+esc(t.team)+'). '+(t.gid?'De spelerslijst en de kaarten met deze teamnaam deel je met de andere trainers van dit team.':'Je kaarten en je spelerslijst ziet alleen jij.')+'</p>';
+ if(!spTeam())h+='<p class="note">Speel je zelf ook in een team? <button type="button" class="mj-lnk" data-a="modsp">Kies je team als speler</button>: dan zie je ook je eigen wedstrijden, stand en doelen.</p>';
  return h;
 }
 
@@ -615,7 +712,7 @@ function verwijderTr(s,i){
 
 // ---------- tekenen en knoppen ----------
 function teken(){
- const v=$('v_mijn');if(!v||!zichtbaar)return;css();
+ const v=$('v_mijn');if(!v||!zichtbaar)return;css();spCss();try{if(window.vvwMijnBalk)vvwMijnBalk();}catch(e){}
  const f=document.activeElement&&v.contains(document.activeElement)&&document.activeElement.name==='n'&&document.activeElement.closest('#mjAdd');
  const ae=document.activeElement,sf=ae&&v.contains(ae)&&ae.closest&&ae.closest('#mjScout')&&ae.name==='x'?[ae.selectionStart,ae.selectionEnd]:null;
  v.innerHTML='<div class="mj"><section class="card mj-team">'+teamHtml()+'</section></div>'; // trainingen staan onder het tabblad Trainingen (nl.js)
@@ -626,6 +723,16 @@ function koppel(v){
  const T=teamsL(),t=T[keuze],l=LL(),P=t?spelers(t):[];
  const on=(sel,fn)=>v.querySelectorAll(sel).forEach(b=>b.onclick=e=>{e.preventDefault();fn(b);});
  on('[data-a="home"]',()=>{setView('home');scrollTo(0,0);});
+ // trainer die ook speelt
+ on('[data-a="modtr"]',()=>{spModus=false;spForm=false;tab='over';teken();});
+ on('[data-a="modsp"]',()=>{spModus=true;tab='over';teken();scrollTo(0,0);});
+ // spelers: agenda, positie, doelen, uitleg
+ on('[data-a="agenda"]',()=>{const n=spTeam();if(n)agendaAlles({team:n});});
+ on('[data-pos]',b=>{const k=b.dataset.pos;put(SPPK,get(SPPK,'')===k?'':k);teken();});
+ v.querySelectorAll('[data-dk]').forEach(c=>c.onchange=()=>{const a=spDoelen(),d=a[+c.dataset.dk];if(!d)return;d.k=c.checked;put(SPDK,a);if(c.checked)melding('Doel gehaald, goed bezig!');teken();});
+ on('[data-dw]',b=>{const a=spDoelen();a.splice(+b.dataset.dw,1);put(SPDK,a);teken();});
+ const dl=$('mjDoel');if(dl)dl.onsubmit=e=>{e.preventDefault();const x=dl.x.value.trim().replace(/\s+/g,' ').slice(0,80);if(!x){dl.x.focus();return;}const a=spDoelen();if(a.length>=10)return;a.push({x,k:false,t:Date.now()});put(SPDK,a);teken();const n=$('mjDoel');if(n)n.x.focus();};
+ on('[data-nr]',b=>{setView(b.dataset.nr);scrollTo(0,0);});
  // spelersversie: team kiezen of wisselen, wedstrijdinfo
  on('[data-a="spwissel"]',()=>{spForm=true;teken();});
  on('[data-a="spannuleer"]',()=>{spForm=false;teken();});
@@ -651,7 +758,7 @@ function koppel(v){
  on('[data-a="wijzig"]',()=>{form={wijzig:keuze};teken();});
  on('[data-a="annuleer"]',()=>{form=null;teken();});
  on('[data-a="ontkoppel"]',b=>{if(form!==false){form=false;teken();return;}form=null;const a=teamsL();const x=a.splice(keuze,1)[0];keuze=0;bewaarTeams(a);melding((x?x.team:'Team')+' is ontkoppeld; de kaarten blijven bewaard');teken();});
- const spT=()=>t||(spTeam()?{team:spTeam()}:null);
+ const spT=()=>(spModus||!alsTrainer())&&spTeam()?{team:spTeam()}:t||(spTeam()?{team:spTeam()}:null);
  const wedOpen=()=>{const x=spT();if(x&&window.HM&&HM.kiesTeam)HM.kiesTeam(x.team);setView('home');scrollTo(0,0);};
  on('[data-a="wedstrijden"]',wedOpen);
  on('[data-a="leerlijn"]',()=>l&&l.open({niv:t.niv,vanTeam:true}));

@@ -1,7 +1,10 @@
 {
-  "versie": "1.21.1",
+  "versie": "1.22.0",
   "datum": "2026-12",
   "nieuw": [
+    "Mijn voor spelers uitgebreid: aftellen naar de volgende wedstrijd, een tabblad Stand met de hele ranglijst, alle wedstrijden in één keer in je agenda, je eigen positie en doelen (alleen op je telefoon) en een tabblad Oefenen met tips voor jouw positie, uitleg over 5-1, verdediging en aanvalscodes, en 8 korte oefeningen voor thuis.",
+    "Ben je alleen speler, dan zie je onder Mijn geen Trainingen en Oefeningen meer: alleen je team. Trainers zien alles zoals altijd. Speel je als trainer zelf ook? Kies bij Mijn team je team als speler en wissel met Als trainer / Als speler.",
+    "Beheer > Trainers: iedereen die inlogt staat er weer in, spelers onder Spelers en andere accounts, met een zoekveld. Traint een speler ook een team, kies dan bij + Team het team. Bij Beheer > Spelers staat per speler de knop Maak trainer.",
     "Opgelost: bij Mijn team zag een trainer met spelers het blok Kies je team / Dit is mijn team meerdere keren onder elkaar (één keer per speler). Nu staat daar weer gewoon de spelerslijst met hun laatste spelervolgkaart.",
     "Trainers alleen nog via een uitnodiging: wie zonder uitnodiging inlogt is speler en komt niet meer in de trainerslijst. Een trainer nodigt bij Mijn team > Spelers zelf een (assistent-)trainer uit voor zijn team; wie de link opent en inlogt, is meteen trainer van dat team. De beheerder kan in Beheer > Trainers ook uitnodigen; oude aanmeldingen zonder uitnodiging staan daar apart.",
     "Spelers melden zich aan bij hun team: een ingelogde speler meldt zich bij Mijn team aan, de trainers van dat team (of de beheerder) geven akkoord bij Mijn team > Spelers. Met akkoord ziet de speler het bericht en, als de trainer dat aanvinkt, de opstelling per set. Spelervolgkaarten, leerdoelen, scouting en trainingen blijven alleen voor trainers.",

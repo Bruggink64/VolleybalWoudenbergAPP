@@ -98,7 +98,9 @@
  #nlMijn{display:none!important}
  header .tabs #nlMijnSub{display:flex!important;flex-direction:column;gap:2px;margin:-2px 0 4px 26px;padding-left:12px;border-left:1px solid var(--line)}
  header .tabs #nlMijnSub button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:8px 12px!important;border-radius:10px!important;font:500 14px Inter,system-ui,sans-serif!important;color:var(--mut)!important;background:none!important;min-height:0!important;border:0!important}
+ header .tabs #nlMijnSub button[hidden]{display:none!important}
  header .tabs #nlMijnSub button:hover{color:var(--ink)!important;background:var(--nl-s2)!important}
  header .tabs #nlMijnSub button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
  header .tabs #nlMijnSub button[aria-current="page"]{color:var(--acc)!important;font-weight:700!important;background:rgba(255,209,0,.12)!important}
 }
+.nl-mijn button[hidden]{display:none!important}
