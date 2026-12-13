@@ -6,7 +6,7 @@
 // iPhone/iPad: alleen als de app op het beginscherm staat (iOS 16.4 of nieuwer). Android en pc: in de browser.
 (function(){
 'use strict';
-const SLEUTEL=''; // openbare VAPID-sleutel; leeg = meldingen nog niet ingesteld (dan geen schakelaar)
+const SLEUTEL='BE8cDM-_8_U_7GdVPNiNZHdyRiXRxMQN7eDxSiXLHmJK-sYoIwpMJvRqJ2OP8N2CgUrAJfQk5hRcMBvddPmhps0'; // openbare VAPID-sleutel; leeg = meldingen nog niet ingesteld (dan geen schakelaar)
 const KEY='AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY',ROOT='projects/vv-woudenberg-trainersapp/databases/(default)/documents';
 const LK='vvw.push';
 const teamId=n=>String(n||'').toLowerCase().replace(/v\.?v\.?\s|volleybalvereniging|woudenberg/g,'').replace(/[^a-z0-9]/g,'').slice(0,30);
