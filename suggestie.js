@@ -520,18 +520,20 @@ function draw(){
   catch(e){c.checked=!c.checked;msg(e.status===403?'Opslaan mag niet (Firestore-regels).':'Opslaan lukte niet');}
   c.disabled=false;const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;});
  // team bij een trainer zetten of weghalen; wie een team krijgt wordt ook officiële trainer
- const zetTeams=async(t,teams,weg)=>{const oud=t.teams||[],oudOff=t.officieel;
+ const zetTeams=async(t,teams,weg)=>{const oud=t.teams||[],oudOff=t.officieel;let ok=false;
   t.teams=teams;if(teams.length&&t.id!==ikUid)t.officieel=true;if(t.id===ikUid)t.officieel=true;
   try{await setRol(t,t.officieel);
    for(const n of new Set(oud.concat(teams))){try{await teamTrainers(n);}catch(e){}}
-   msg(weg?weg+' weggehaald bij '+(t.naam||t.email):(t.naam||t.email)+' traint nu '+teams[teams.length-1]+(oudOff||t.id===ikUid?'':' (en is officiële trainer)'));}
+   msg(weg?weg+' weggehaald bij '+(t.naam||t.email):(t.naam||t.email)+' traint nu '+teams[teams.length-1]+(oudOff||t.id===ikUid?'':' (en is officiële trainer)'));ok=true;}
   catch(e){t.teams=oud;t.officieel=oudOff;msg(e.status===403?'Opslaan mag niet (Firestore-regels).':'Opslaan lukte niet');}
-  const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;};
+  const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;return ok;};
  // trainer-verzoek: toegang geven (teams erbij, officieel) of weigeren; daarna het verzoek weghalen
  d.querySelectorAll('[data-tvok],[data-tvnee]').forEach(b=>b.onclick=async()=>{const ja=!!b.dataset.tvok,t=TR.find(x=>x.id===(b.dataset.tvok||b.dataset.tvnee));if(!t)return;
   b.disabled=true;const V=t.verzoek||[];
+  // eerst de teams toekennen; pas als dat gelukt is het verzoek weghalen (anders zou het verzoek verloren gaan)
+  if(ja&&!(await zetTeams(t,(t.teams||[]).concat(V.filter(n=>!(t.teams||[]).some(y=>teamId(y)===teamId(n)))))) ){b.disabled=false;return;}
   try{await verzoekWeg(t);t.verzoek=[];}catch(e){b.disabled=false;msg(e.status===403?'Opslaan mag niet (Firestore-regels).':'Opslaan lukte niet');return;}
-  if(ja)await zetTeams(t,(t.teams||[]).concat(V.filter(n=>!(t.teams||[]).some(y=>teamId(y)===teamId(n)))));
+  if(ja){const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;}
   else{msg('Trainer-verzoek van '+(t.naam||t.email)+' geweigerd');const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;}});
  d.querySelectorAll('[data-ot]').forEach(w=>{const t=TR.find(x=>x.id===w.dataset.ot);if(!t)return;
   const sel=w.querySelector('[data-os]'),inp=w.querySelector('[data-ok]'),ok=w.querySelector('[data-oo]');
