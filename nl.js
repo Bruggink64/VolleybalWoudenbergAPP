@@ -108,10 +108,42 @@ function mijnBalk(){if($('nlMijn'))return;const v=$('v_mijn');if(!v)return;
  n.innerHTML=MIJN.map(([x,l])=>'<button type="button" data-v="'+x+'">'+l+'</button>').join('');
  n.onclick=e=>{const b=e.target.closest('button');if(b){naar(b.dataset.v);scrollTo(0,0);}};v.parentNode.insertBefore(n,v);}
 
-function init(){kop();sysKnop();sysBalk();mijnBalk();mijnKnop();if(!menu)bouwMenu();}
+// ---------- snelle aanraking in het dock en de keuzebalken op telefoon ----------
+// Op touchschermen wacht een gewone 'click' tot je vinger weer loslaat (en valt weg bij 2px schuiven).
+// Met pointerdown op het dock schakelt het tabblad direct op het moment van aanraken.
+function snelleDock(){
+ const tabs=document.querySelector('header .tabs');
+ if(tabs&&!tabs.dataset.nlFast){
+  tabs.dataset.nlFast='1';
+  let laatst=0;
+  tabs.addEventListener('pointerdown',e=>{
+   if(e.pointerType!=='touch'||e.button)return;
+   const b=e.target.closest('button');if(!b||b.disabled)return;
+   laatst=Date.now();
+   b.click();
+  },{passive:true});
+  tabs.addEventListener('click',e=>{
+   if(e.isTrusted&&Date.now()-laatst<450){e.stopImmediatePropagation();e.preventDefault();}
+  },true);
+ }
+ document.querySelectorAll('.nl-sys').forEach(bar=>{
+  if(bar.dataset.nlFast)return;bar.dataset.nlFast='1';
+  let laatst=0;
+  bar.addEventListener('pointerdown',e=>{
+   if(e.pointerType!=='touch'||e.button)return;
+   const b=e.target.closest('button');if(!b||b.disabled)return;
+   laatst=Date.now();b.click();
+  },{passive:true});
+  bar.addEventListener('click',e=>{
+   if(e.isTrusted&&Date.now()-laatst<450){e.stopImmediatePropagation();e.preventDefault();}
+  },true);
+ });
+}
+
+function init(){kop();sysKnop();sysBalk();mijnBalk();mijnKnop();snelleDock();if(!menu)bouwMenu();}
 // ontwerp.js zet de iconen in de knoppen; daarna pas ons werk
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);
 // aanval.js en de rest laden later en kunnen de weergaven opnieuw vullen
-new MutationObserver(()=>{if(!$('t_sys')||!document.querySelector('.nl-av'))init();else{sysBalk();mijnBalk();mijnKnop();}}).observe(document.body,{childList:true});
+new MutationObserver(()=>{if(!$('t_sys')||!document.querySelector('.nl-av'))init();else{sysBalk();mijnBalk();mijnKnop();snelleDock();}}).observe(document.body,{childList:true});
 window.vvwMenu={open,dicht,zetThema};
 })();

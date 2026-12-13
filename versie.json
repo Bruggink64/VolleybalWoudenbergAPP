@@ -1,10 +1,11 @@
 {
-  "versie": "1.28.1",
+  "versie": "1.28.2",
   "datum": "2026-12",
   "nieuw": [
+    "Onderbalk (dock) op de telefoon reageert nu direct bij aanraken: grotere tikvakken over de hele hoogte van de balk en geen vertraging meer bij het wisselen van tabblad.",
     "Nieuw: deelbare Matchday-, Uitslag- en Opstelling-posters! Maak met één tik een strakke geel-zwarte clubafbeelding (met clublogo, aanvang/uitslag, setstanden of het hele 5-1 opstellingsveld met shirtjes) om direct als plaatje te delen in WhatsApp of op Instagram.",
     "Vloeiendere app-ervaring: boterzachte schermwissels tussen tabbladen (View Transitions) en op de telefoon trek je Home naar beneden om de wedstrijden en standen direct te vernieuwen (pull-to-refresh).",
-    "Opgelost: een bewaarde training Jeugd & Senioren openen vanaf Home werkt weer meteen na het starten van de app; de schermwissel tussen tabbladen loopt nu ook vloeiend bij Mijn team.",
+    "Opgelost: een bewaarde training Jeugd & Senioren openen vanaf Home werkt weer meteen na het starten van de app.",
     "Opgelost: printen geeft weer alleen de training die open staat (niet Mini’s en Jeugd & Senioren samen), op wit papier ook als de app donker staat.",
     "Compacte Print / PDF voor in de zaal: tik bovenaan een training (Mini’s of Jeugd & Senioren) op 'Print / PDF' en de training komt met tijdbalk, 2D-veldjes en verloop op een paar A4’tjes uit de printer.",
     "Sneller laden bij traag internet in de zaal: afbeeldingen en iconen komen direct uit de cache en de app wacht minder lang bij slecht bereik. Onder de motorkap opgeschoond.",
