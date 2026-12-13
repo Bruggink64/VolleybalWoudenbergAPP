@@ -144,6 +144,13 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('ouder wijzigt inschrijving',(await fetch(FS+ROOT+'/teamhulp/mb1_abcdef1?updateMask.fieldPaths=plek',{method:'PATCH',headers:H(ou.idToken),body:JSON.stringify({fields:{plek:iv(4)}})})).status,403);
  t('beheerder haalt inschrijving ouder weg',(await fetch(FS+ROOT+'/teamhulp/mb1_abcdef1',{method:'DELETE',headers:H(adm2.idToken)})).status,200);
  t('trainer deelt info met plekken (hulp)',(await fetch(FS+ROOT+'/spelersinfo/mb1',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{naam:str('MB 1'),bericht:str(''),opst:str(''),hulp:str('{"p":8}'),door:str('A'),tijd:now()}})})).status,200);
+ {const zet=(tok,uid,team,extra)=>fetch(FS+ROOT+'/teamspeler/'+team+'_'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),teamnaam:str('L5 2'),naam:str('Martine'),uid:str(uid),status:str('ok'),rol:str('ouder'),kind:str('Fenna'),door:str('Beheerder'),tijd:now()},extra||{})})});
+  t('beheerder koppelt ouder direct aan l52',(await zet(adm2.idToken,vr.localId,'l52')).status,200);
+  t('ouder via beheerder leest spelersinfo l52 (403/404 = geen doc)',[200,404].includes((await fetch(FS+ROOT+'/spelersinfo/l52',{headers:H(vr.idToken)})).status)?200:403,200);
+  t('beheerder koppelt ouder aan seniorenteam',(await zet(adm2.idToken,vr.localId,'hs3')).status,403);
+  t('trainer koppelt iemand direct met status ok',(await zet(tr2.idToken,vr.localId,'ds3',{rol:str('speler')})).status,403);
+  t('ouder koppelt zichzelf direct met status ok',(await zet(ou.idToken,ou.localId,'mc1')).status,403);
+  t('beheerder koppelt met verkeerd document-id',(await fetch(FS+ROOT+'/teamspeler/l52_x',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{team:str('l52'),teamnaam:str('L5 2'),naam:str('M'),uid:str(vr.localId),status:str('ok'),rol:str('ouder'),tijd:now()}})})).status,403);}
  t('ouder met akkoord leest spelersinfo mb1',(await fetch(FS+ROOT+'/spelersinfo/mb1',{headers:H(ou.idToken)})).status,200);}
 
 // meldingen de dag voor een wedstrijd: elk apparaat (ook anoniem) zijn eigen abonnement; alleen de meldingen-taak leest alles

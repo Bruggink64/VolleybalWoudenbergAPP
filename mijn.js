@@ -479,7 +479,7 @@ function spStatus(naam){
  if(!spGehaald[naam]){spGehaald[naam]=1;S.vernieuw(naam);}
  return S.status(naam);
 }
-const isOuder=naam=>!!(SV()&&SV().rolIk()==='ouder'&&SV().jeugd(naam));
+const isOuder=naam=>{const S=SV();if(!S||!S.jeugd(naam))return false;const r=(S.status(naam)||{}).rol;return r?r==='ouder':S.rolIk()==='ouder';};
 function aanmeldHtml(naam,st){
  const kop='<div class="mj-spa"><b>Van je trainer</b>';
  if(isOuder(naam))return ouderAanHtml(naam,st,kop);
@@ -613,7 +613,7 @@ function spKiesHtml(naam){
  const S=SV(),CJ=S?C.filter(S.jeugd):[],ou=!!(S&&S.rolIk()==='ouder'&&CJ.length),L=ou?CJ:C;
  const voor=(naam&&L.includes(naam)?naam:'')||(Array.isArray(fav)?fav:[]).find(x=>L.includes(x))||'';
  return '<h2>Mijn team</h2>'
-  +(CJ.length?'<div class="mj-chips" role="group" aria-label="Wie ben je">'+[['speler','Ik ben speler'],['ouder','Ik ben ouder']].map(([r,n])=>'<button type="button" data-sprol="'+r+'" aria-pressed="'+((r==='ouder')===ou)+'">'+n+'</button>').join('')+'</div>':'')
+  +(CJ.length?'<div class="mj-chips" role="group" aria-label="Wie ben je">'+[['speler','Ik ben speler'],['ouder','Ik ben ouder van een speler']].map(([r,n])=>'<button type="button" data-sprol="'+r+'" aria-pressed="'+((r==='ouder')===ou)+'">'+n+'</button>').join('')+'</div>':'')
   +(ou?'<p>Kies het team van je kind (alleen jeugd en mini’s). Na aanmelden en akkoord van de trainer geef je hier op wanneer je kunt rijden of de shirts kunt wassen.</p>'
    :'<p>Kies je team. Dan zie je hier je volgende wedstrijd, de stand, je uitslagen met het puntenverloop en alles over de tegenstander.</p>')
   +'<form class="mj-form" id="mjSpForm" novalidate><label>'+(ou?'Team van je kind':'Jouw team')+'<select name="t"><option value="">Kies het team</option>'+L.map(t=>'<option'+(t===voor?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'
@@ -754,14 +754,23 @@ function spCss(){
   +'.mj .mj-modus{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}';
  document.head.appendChild(s);
 }
+// mijn teams als speler of ouder (spelers.js laadMijn): na inloggen zelf gevonden, ook als de beheerder je koppelde
+let mijnGehaald=false;
+function spAanm(){const S=SV();if(!S||!S.mijnAanm)return [];if(ingelogdNu()&&!mijnGehaald){mijnGehaald=true;S.laadMijn();}return ingelogdNu()?(S.mijnAanm()||[]):[];}
+function spChips(naam){
+ const A=spAanm();if(!A.length||(A.length===1&&A[0].team===naam))return '';
+ return '<div class="mj-chips" role="group" aria-label="Kies het team">'+A.map(a=>'<button type="button" data-spk="'+esc(a.team)+'" aria-pressed="'+(a.team===naam)+'">'+esc(a.team)+(a.rol==='ouder'&&a.kind?' <small>('+esc(a.kind)+')</small>':'')+'</button>').join('')
+  +'<button type="button" data-a="spwissel">+ Team</button></div>';
+}
 function spelerPagina(){
- const naam=spTeam();
+ let naam=spTeam();
+ if(!naam&&!spForm){const A=spAanm();if(A.length){naam=A[0].team;try{localStorage.setItem(SPK,naam);}catch(e){}if(SV())SV().zetRol(A[0].rol);}}
  if(!naam||spForm)return spKiesHtml(naam);
  const t={team:naam},st=spStatus(naam),ou=isOuder(naam);
  let TB=ou?[['over','Overzicht'],['prog','Programma'],['stand','Stand']]:SPTABS;
  if(st.status==='ok')TB=TB.concat(jeugdT(naam)?[['rw','Rijden &amp; wassen']]:[]).concat([['trn',ou?'Van de trainer':'Team']]);
  if(!TB.some(([k])=>k===tab))tab='over';
- let h=heldHtml(t,[],true);
+ let h=spChips(naam)+heldHtml(t,[],true);
  h+='<div class="mj-tabs" role="tablist">'+TB.map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
  if(tab==='teg')return h+tegHtml(t,true);
  if(tab==='prog')return h+progHtml(t);
@@ -873,6 +882,7 @@ function koppel(v){
  on('[data-nr]',b=>{setView(b.dataset.nr);scrollTo(0,0);});
  // spelersversie: team kiezen of wisselen, wedstrijdinfo
  on('[data-a="spwissel"]',()=>{spForm=true;teken();});
+ on('[data-spk]',b=>{const n=b.dataset.spk,a=(SV()&&SV().mijnAanm()||[]).find(x=>x.team===n);try{localStorage.setItem(SPK,n);}catch(e){}if(a&&SV())SV().zetRol(a.rol);spForm=false;tab='over';teken();});
  on('[data-sprol]',b=>{if(SV())SV().zetRol(b.dataset.sprol);teken();});
  // rijden & wassen
  const rwDo=async(f,ok)=>{try{await f();if(ok)melding(ok);}catch(x){melding(x&&x.status===403?'Dat mag niet (alleen met akkoord van de trainer)':x&&x.status===401?'Log eerst in op Home bij Mijn account':'Dat lukte niet, probeer het opnieuw');}teken();};
@@ -889,8 +899,8 @@ function koppel(v){
   try{localStorage.setItem(SPK,n);}catch(e){}spForm=false;spGehaald={};tab='over';melding(n+' is nu jouw team');try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}teken();scrollTo(0,0);};
  on('[data-spset]',b=>{spSet=+b.dataset.spset;teken();});
  const spa=$('mjSpAan');if(spa)spa.onsubmit=async e=>{e.preventDefault();const n=spa.n.value.trim();if(!n){spa.n.focus();return;}const btn=spa.querySelector('button');btn.disabled=true;
-  if(spa.k&&!spa.k.value.trim()){spa.k.focus();btn.disabled=false;return;}try{await SV().aanmelden(spTeam(),n,isOuder(spTeam())?{rol:'ouder',kind:spa.k?spa.k.value.trim():''}:{rol:'speler'});melding('Aangemeld bij '+spTeam()+'; je trainer krijgt het te zien');}catch(x){btn.disabled=false;melding(x&&x.status===403?'Aanmelden lukt niet (is je e-mailadres bevestigd?)':'Aanmelden lukte niet, probeer het opnieuw');}teken();};
- on('[data-a="spaf"]',async()=>{try{await SV().afmelden(spTeam());melding('Aanmelding verwijderd');}catch(x){melding('Dat lukte niet, probeer het opnieuw');}teken();});
+  if(spa.k&&!spa.k.value.trim()){spa.k.focus();btn.disabled=false;return;}try{await SV().aanmelden(spTeam(),n,isOuder(spTeam())?{rol:'ouder',kind:spa.k?spa.k.value.trim():''}:{rol:'speler'});melding('Aangemeld bij '+spTeam()+'; je trainer krijgt het te zien');mijnGehaald=false;}catch(x){btn.disabled=false;melding(x&&x.status===403?'Aanmelden lukt niet (is je e-mailadres bevestigd?)':'Aanmelden lukte niet, probeer het opnieuw');}teken();};
+ on('[data-a="spaf"]',async()=>{try{await SV().afmelden(spTeam());melding('Aanmelding verwijderd');mijnGehaald=false;try{localStorage.removeItem(SPK);}catch(e){}}catch(x){melding('Dat lukte niet, probeer het opnieuw');}teken();});
  // trainer: aanmeldingen van spelers
  const splDo=async(f,ok)=>{try{await f();if(ok)melding(ok);}catch(x){melding(x&&x.status===403?'Dat mag niet (alleen trainers van dit team)':'Dat lukte niet, probeer het opnieuw');}teken();};
  on('[data-spok]',b=>splDo(()=>SV().beslis(b.dataset.spok,'ok'),'Akkoord: de speler ziet nu wat je deelt'));

@@ -393,6 +393,24 @@ function tmHtml(){
     +'<div class="sgr"><button type="button" data-uv="'+esc(n)+'">Trainer uitnodigen</button>'+(nw.length?'<button type="button" class="sgo" data-ga="spelers">Aanmeldingen bekijken</button>':'')+'</div></div>';}).join('')+'</div>'
    :'<p class="sgsub">Nog geen teams.</p>');
 }
+// ouder van een jeugd- of miniteam (december 2026): de beheerder koppelt een account meteen als ouder (teamspeler met
+// rol ouder en status ok, tools/firestore.rules), met de voornaam van het kind. Weghalen = de koppeling wissen.
+const jeugdNaam=n=>/^(m[a-d]|j[a-d]|x[a-d]|n[0-9]|l[0-9]|cmv)[0-9]{0,3}$/.test(teamId(n));
+function ouderTeams(t){
+ const O=SPL.filter(x=>x.uid===t.id&&x.rol==='ouder'),ct=clubTeams().filter(jeugdNaam).filter(n=>!O.some(x=>teamId(spTeam(x))===teamId(n)));
+ return '<div class="sgteams" data-ot="'+esc(t.id)+'"><small>Ouder van:</small> '
+  +(O.length?O.map(x=>'<span class="sgchip">'+esc(spTeam(x))+(x.kind?' ('+esc(x.kind)+')':'')+(x.status==='nieuw'?' · wacht':'')+' <button type="button" data-ox="'+esc(x.id)+'" aria-label="Ouder-koppeling '+esc(spTeam(x))+' weghalen" title="Weghalen">&times;</button></span>').join(' '):'<small>(geen)</small>')
+  +(ct.length?' <select data-os aria-label="Ouder van team"><option value="">+ Ouder van team</option>'+ct.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select>'
+   +'<input data-ok maxlength="40" placeholder="Voornaam kind" hidden style="width:130px"><button type="button" data-oo hidden>Koppelen</button>':'')
+  +'</div>';
+}
+async function ouderZet(t,team,kind){
+ const id=teamId(team),vn=String(t.naam||'').trim().split(/\s+/)[0]||String(t.email||'').split('@')[0]||'Ouder',nu=new Date().toISOString();
+ const oud=SPL.find(x=>x.id===id+'_'+t.id);if(oud)await spelerWeg(oud.id); // bestaande aanmelding (bijv. als speler of nog zonder akkoord) vervangen
+ const f={team:str(id),teamnaam:str(String(team).slice(0,40)),naam:str(vn.slice(0,40)),uid:str(t.id),status:str('ok'),rol:str('ouder'),kind:str(String(kind||'').trim().slice(0,40)),door:str('Beheerder'),tijd:{timestampValue:nu}};
+ await authed(DB+'/teamspeler/'+encodeURIComponent(id+'_'+t.id)+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:f})});
+ SPL=SPL.filter(x=>x.id!==id+'_'+t.id);SPL.push({id:id+'_'+t.id,team:id,teamnaam:String(team),naam:vn,uid:t.id,status:'ok',door:'Beheerder',tijd:nu,rol:'ouder',kind:String(kind||'').trim()});
+}
 function trTeams(t){
  const ct=clubTeams().filter(x=>!(t.teams||[]).some(y=>teamId(y)===teamId(x)));
  return '<div class="sgteams" data-tt="'+esc(t.id)+'"><small>Traint:</small> '
@@ -421,14 +439,14 @@ function uitHtml(){
 }
 function trKaart(t){
  const u=t.code?UIT.find(x=>x.code===t.code):null;
- const sp=SPL.filter(x=>x.uid===t.id&&x.status!=='nee').map(x=>x.teamnaam||x.team);
+ const sp=SPL.filter(x=>x.uid===t.id&&x.status!=='nee'&&x.rol!=='ouder').map(x=>x.teamnaam||x.team);
  const rv=rolVan(t),kop='<div class="trkop"><div class="trnm"><b>'+esc(t.naam||'(geen naam)')+'<span class="bhrol" style="color:'+ROLKLEUR[rv]+'">'+esc(rolNaam(rv))+'</span></b><small>'+esc(t.email||'nog niet opnieuw ingelogd')+(sp.length?' · speler bij '+esc(sp.join(', ')):'')
   +(t.id===ikUid?'':(t.bevestigd?'':' · <b class="trwarn">e-mailadres nog niet bevestigd</b>')+(t.email?' · laatst ingelogd '+esc(when(t.tijd)):''))+'</small></div>'
   +(t.id===ikUid?'':'<button type="button" class="trw" data-trw="'+esc(t.id)+'">Verwijderen</button>')+'</div>';
  const uitn=u&&!t.officieel?'<div class="sgx" style="margin:6px 0"><b>Uitgenodigd'+(u.team?' voor '+esc(u.team):'')+'</b><div class="sgr"><button type="button" class="sgo" data-tg="'+esc(t.id)+'">Toegang geven'+(u.team?' ('+esc(u.team)+')':'')+'</button></div></div>':'';
  const rol=t.id===ikUid?'<div class="trsw trvast"><span class="trbox" aria-hidden="true"></span><span>Beheerder <small>altijd toegang</small></span></div>'
   :'<label class="trsw"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+'><span class="trbox" aria-hidden="true"></span><span>Officiële trainer <small>'+(t.officieel?'ziet Leerlijn en spelervolg':'nog geen toegang')+'</small></span></label>';
- return '<div class="sgi sgtr" data-trid="'+esc(t.id)+'">'+kop+uitn+rol+trTeams(t)+'</div>';
+ return '<div class="sgi sgtr" data-trid="'+esc(t.id)+'">'+kop+uitn+rol+trTeams(t)+(t.id===ikUid?'':ouderTeams(t))+'</div>';
 }
 function trHtml(){
  const pas=t=>(mRol==='alle'||rolVan(t)===mRol)&&(!mTeam||teamsVan(t).some(n=>teamId(n)===mTeam));
@@ -497,6 +515,15 @@ function draw(){
    msg(weg?weg+' weggehaald bij '+(t.naam||t.email):(t.naam||t.email)+' traint nu '+teams[teams.length-1]+(oudOff||t.id===ikUid?'':' (en is officiële trainer)'));}
   catch(e){t.teams=oud;t.officieel=oudOff;msg(e.status===403?'Opslaan mag niet (Firestore-regels).':'Opslaan lukte niet');}
   const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;};
+ d.querySelectorAll('[data-ot]').forEach(w=>{const t=TR.find(x=>x.id===w.dataset.ot);if(!t)return;
+  const sel=w.querySelector('[data-os]'),inp=w.querySelector('[data-ok]'),ok=w.querySelector('[data-oo]');
+  const koppel=async()=>{const n=sel.value,k=inp.value.trim();if(!n)return;if(!k){inp.focus();msg('Vul de voornaam van het kind in');return;}ok.disabled=true;
+   try{await ouderZet(t,n,k);msg((t.naam||t.email)+' is nu ouder van '+k+' in '+n);}catch(e){ok.disabled=false;msg(e.status===403?'Koppelen mag niet (Firestore-regels).':'Koppelen lukte niet');return;}
+   const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;};
+  if(sel)sel.onchange=()=>{const a=!!sel.value;inp.hidden=!a;ok.hidden=!a;if(a)inp.focus();};
+  if(ok)ok.onclick=koppel;if(inp)inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();koppel();}};
+  w.querySelectorAll('[data-ox]').forEach(b=>b.onclick=async()=>{const id=b.dataset.ox;if(b.dataset.z!=='1'){b.dataset.z='1';b.textContent='Zeker?';return;}
+   try{await spelerWeg(id);SPL=SPL.filter(x=>x.id!==id);msg('Ouder-koppeling weggehaald');}catch(e){msg('Weghalen lukte niet');}const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;});});
  d.querySelectorAll('[data-tt]').forEach(w=>{const t=TR.find(x=>x.id===w.dataset.tt);if(!t)return;
   const sel=w.querySelector('[data-ta]'),inp=w.querySelector('[data-tan]'),ok=w.querySelector('[data-tok]');
   const voeg=n=>{n=String(n||'').trim().replace(/\s+/g,' ').slice(0,40);if(!teamId(n))return;
