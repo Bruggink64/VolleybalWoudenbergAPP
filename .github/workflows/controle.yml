@@ -41,5 +41,5 @@ jobs:
         run: npm install --no-save --no-package-lock firebase-tools@14
       - name: Regels testen
         run: |
-          sed "s/BEHEERDER_EMAIL/admin@test.nl/g" tools/firestore.rules > tools/test.rules
+          sed -e "s/BEHEERDER_EMAIL/admin@test.nl/g" -e "s/PUSH_EMAIL/push@test.nl/g" tools/firestore.rules > tools/test.rules
           npx firebase emulators:exec --config tools/firebase-test.json --only firestore,auth --project vv-woudenberg-trainersapp "node tools/test-regels.mjs"

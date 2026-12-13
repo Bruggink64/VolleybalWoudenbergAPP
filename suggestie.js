@@ -563,6 +563,10 @@ if(ON)window.vvwFire={
  wis:(col,id)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY,{method:'DELETE'}),
  lijst:(col,n)=>authed(DB+'/'+col+KEY+'&pageSize='+(n||300)),
  // documenten waarvan veld = waarde (bijv. aanmeldingen van spelers voor één team, spelers.js)
+ // documenten waarvan alle velden gelijk zijn aan de waarden ({team:'ds3',status:'ok'}), bijv. teamgenoten (spelers.js)
+ vraagEn:async(col,o,n)=>{const j=await authed(DB+':runQuery'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:col}],
+  where:{compositeFilter:{op:'AND',filters:Object.keys(o).map(k=>({fieldFilter:{field:{fieldPath:k},op:'EQUAL',value:{stringValue:String(o[k])}}}))}},limit:n||200}})});
+  return (Array.isArray(j)?j:[]).filter(r=>r&&r.document).map(r=>r.document);},
  vraag:async(col,veld,waarde,n)=>{const j=await authed(DB+':runQuery'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:col}],
   where:{fieldFilter:{field:{fieldPath:veld},op:'EQUAL',value:{stringValue:String(waarde)}}},limit:n||200}})});
   return (Array.isArray(j)?j:[]).filter(r=>r&&r.document).map(r=>r.document);}
