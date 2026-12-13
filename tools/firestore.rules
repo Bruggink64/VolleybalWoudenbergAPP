@@ -307,6 +307,12 @@ service cloud.firestore {
         && request.resource.data.tijd is timestamp;
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team));
     }
+    // verwijderd door de beheerder (december 2026, suggestie.js trainerWeg + account.js verwijderdCheck): signaal zodat de app
+    // van dat account vanzelf uitlogt. Alleen de beheerder zet het; het account zelf leest en wist het (eenmalig).
+    match /verwijderd/{uid} {
+      allow read, delete: if request.auth != null && (request.auth.uid == uid || beheerder());
+      allow create, update: if beheerder() && request.resource.data.keys().hasOnly(['tijd']) && request.resource.data.tijd is timestamp;
+    }
     // meldingen de dag vóór een wedstrijd (december 2026, push.js + tools/push-wedstrijd.mjs): per apparaat één document
     // (document-id = uid van het apparaat, ook een anoniem account) met het push-abonnement van de browser (sub, JSON-tekst)
     // en de teams (team-id's). Alleen het apparaat zelf en de meldingen-taak (vast account PUSH_EMAIL) lezen of wissen het.

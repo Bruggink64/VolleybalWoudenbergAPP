@@ -130,8 +130,26 @@ async function schrijfAanmelding(u){
  try{await F.schrijf('aanmeldingen',u.uid,Object.assign({bevestigd:{booleanValue:!!u.bevestigd}},velden));}catch(e){if(e&&(e.status===400||e.status===403))await F.schrijf('aanmeldingen',u.uid,velden);else throw e;}
  localStorage.setItem(AANK,JSON.stringify({uid:u.uid,t:Date.now(),ja:1}));
 }
+// verwijderd door de beheerder (#beheer > Mensen > Verwijderen, december 2026): de beheerder zet verwijderd/<uid>.
+// De app kijkt bij het openen, bij terugkomen in de app en elke 5 minuten; staat het er, dan wordt je meteen uitgelogd,
+// worden je team-gegevens op dit apparaat gewist en het signaal opgeruimd. Opnieuw inloggen kan: dan begin je zonder rol.
+const WEGK=['vvw.spelerteam','vvw.spelerrol','vvw.spelerstatus','vvw.spelersinfo','vvw.mijnaanm',AANK];
+async function verwijderdCheck(u){
+ const F=window.vvwFire;if(!F||!u)return false;
+ let d=null;try{d=await F.lees('verwijderd',u.uid);}catch(e){return false;}
+ if(!d)return false;
+ try{await F.wis('verwijderd',u.uid);}catch(e){}
+ try{WEGK.forEach(k=>localStorage.removeItem(k));}catch(e){}
+ await uitloggen(true);
+ setTimeout(()=>{try{if(typeof toast==='function')toast('Je bent uitgelogd: de beheerder heeft je uit de app gehaald.');}catch(e){}},300);
+ try{if(window.mijnVerversen)mijnVerversen();if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}
+ return true;
+}
+const wegKijk=()=>{if(user&&!document.hidden)verwijderdCheck(user);};
+setInterval(wegKijk,5*60e3);document.addEventListener('visibilitychange',wegKijk);
 async function rol(u,inloggen){
  const F=window.vvwFire;if(!F)return;
+ if(await verwijderdCheck(u))return;
  // eigen rol en de teams die de beheerder aan je heeft gekoppeld (team.js deelt Mijn team met de andere trainers van dat team)
  let off=false,teams=null,heeft=false,ids=[];
  try{const d=await F.lees('rollen',u.uid),f=(d&&d.fields)||{};off=!!(f.officieel&&f.officieel.booleanValue===true);
@@ -190,10 +208,10 @@ async function schrijf(netGelezen){
   if(e&&(e.status===400||e.status===403)&&LATER.some(k=>fields[k])){LATER.forEach(k=>delete fields[k]);try{await F.schrijf(COL,user.uid,fields);vuil.set(true);return true;}catch(e2){}}
   vuil.set(true);melding('Online bewaren lukt nu niet; de training staat wel op dit apparaat');return false;}
 }
-async function uitloggen(){
+async function uitloggen(stil){
  try{await window.vvwFire.logout();}catch(e){}
  user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);localStorage.removeItem(BASISK);}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
- melding('Uitgelogd. De trainingen blijven op dit apparaat staan');
+ if(!stil)melding('Uitgelogd. De trainingen blijven op dit apparaat staan');
 }
 async function wissen(btn){
  if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Zeker weten? Wis online';return;}
