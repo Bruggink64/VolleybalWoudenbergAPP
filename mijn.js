@@ -66,10 +66,10 @@ function css(){
  +'.mj .mj-tr .mj-open b{display:block;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mj .mj-tr .mj-open small{color:var(--mut);font-size:12.5px}'
  +'.mj .mj-tr .mj-weg{flex:none;background:none;border:1px solid var(--line);border-radius:10px;padding:0 10px;color:var(--mut);font-size:13px}'
  +'.mj .mj-wed{margin:8px 0 0}.mj .mj-wed .hm-next{margin:0}'
- +'.mj .mj-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px -6px 4px;padding:4px 6px 2px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;background:var(--card);box-shadow:0 8px 12px -10px rgba(0,0,0,.45)}'
+ +'.mj .mj-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:-4px -6px 14px;padding:4px 6px 2px;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--card);box-shadow:0 8px 12px -10px rgba(0,0,0,.45)}'
  +'.mj .mj-tabs button{flex:none;border:0;background:none;border-radius:8px 8px 0 0;padding:8px 12px;font:600 14px var(--disp);color:var(--mut);border-bottom:3px solid transparent}'
  +'.mj .mj-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}'
- +'@media(max-width:520px){.mj .mj-tabs{flex-wrap:wrap;overflow:visible;gap:2px}.mj .mj-tabs button{flex:1 1 auto;padding:7px 6px;font-size:13px}}'
+ +'@media(max-width:520px){.mj .mj-tabs{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;gap:2px;margin-left:-12px;margin-right:-12px;padding-left:8px;padding-right:8px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 22px),transparent)}.mj .mj-tabs::-webkit-scrollbar{display:none}.mj .mj-tabs button{flex:none;padding:9px 10px;font-size:13.5px;white-space:nowrap}}'
  +'.mj .mj-wed{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--chip)}.mj .mj-wedk{font-size:13px;color:var(--mut);margin-bottom:4px}.mj .mj-live{color:#dc2626;margin-left:6px}'
  +'.mj .mj-act button:disabled{opacity:.45;cursor:default}'
  +'.mj .mj-dw{overflow-x:auto;margin:6px 0}.mj table.mj-doel{border-collapse:collapse;font-size:13px;width:100%}'
@@ -718,16 +718,16 @@ function spChips(naam){
  return '<div class="mj-chips" role="group" aria-label="Kies het team">'+A.map(a=>'<button type="button" data-spk="'+esc(a.team)+'" aria-pressed="'+(a.team===naam)+'">'+(a.rol==='ouder'?'&#128106; ':'&#127952; ')+esc(a.team)+(a.rol==='ouder'&&a.kind?' <small>('+esc(a.kind)+')</small>':'')+(a.status==='nieuw'?' <small>&#9203;</small>':'')+'</button>').join('')
   +'<button type="button" data-a="spwissel">+ Team</button></div>';
 }
-function spelerPagina(){
+function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als speler)
  let naam=spTeam();
  if(!naam&&!spForm){const A=spAanm();if(A.length){naam=A[0].team;try{localStorage.setItem(SPK,naam);}catch(e){}if(SV())SV().zetRol(A[0].rol);}}
- if(!naam||spForm)return spKiesHtml(naam);
+ if(!naam||spForm)return (pre||'')+spKiesHtml(naam);
  const t={team:naam},st=spStatus(naam),ou=isOuder(naam);
  let TB=ou?[['over','Overzicht'],['prog','Programma'],['stand','Stand']]:SPTABS;
  if(st.status==='ok')TB=TB.concat(jeugdT(naam)?[['rw','Rijden &amp; wassen']]:[]).concat([['trn',ou?'Van de trainer':'Team']]);
  if(!TB.some(([k])=>k===tab))tab='over';
- let h=spChips(naam)+heldHtml(t,[],true);
- h+='<div class="mj-tabs" role="tablist">'+TB.map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
+ let h='<div class="mj-tabs" role="tablist">'+TB.map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
+ h+=(pre||'')+spChips(naam)+heldHtml(t,[],true);
  if(tab==='teg')return h+tegHtml(t,true);
  if(tab==='prog')return h+progHtml(t);
  if(tab==='trn')return h+trnHtml(naam);
@@ -760,7 +760,7 @@ const metRollen=()=>spTeam()||spAanm().length;
 function teamHtml(){
  const l=LL();
  if(!l||!l.mag())return spelerPagina();
- if(spModus)return modusHtml()+spelerPagina();
+ if(spModus)return spelerPagina(modusHtml());
  const T=teamsL();
  // alleen de beheerder koppelt zelf teams; trainers krijgen hun team van de beheerder (#beheer > Trainers)
  const zelf=(()=>{try{return localStorage.getItem('vvw.rol')==='beheerder';}catch(e){return false;}})();
@@ -773,11 +773,12 @@ function teamHtml(){
  const t=T[keuze],P=spelers(t),HM=window.HM,club=HM&&HM.teams&&HM.teams().includes(t.team);
  let h=metRollen()?modusHtml():'';
  if(T.length>1||(zelf&&T.length<MAXT))h+='<div class="mj-chips">'+T.map((x,i)=>'<button type="button" data-tk="'+i+'" aria-pressed="'+(i===keuze)+'"'+(x.gid?' title="Gedeeld team, gekoppeld door de beheerder"':' title="Persoonlijk team, alleen voor jou"')+'>'+(x.gid?'&#128101; ':'&#9733; ')+esc(x.team)+'</button>').join('')+(zelf&&T.length<MAXT?'<button type="button" data-a="extra">+ Team</button>':'')+'</div>';
- h+=heldHtml(t,P);
  if(!tabsVan(t).some(([k])=>k===tab))tab='over';
  const nNieuw=t.gid&&SV()&&SV().lijst(t.team)?SV().lijst(t.team).l.filter(a=>a.status==='nieuw').length:0;
  if(t.gid&&SV()&&!SV().lijst(t.team)&&!splGehaald[t.team]){splGehaald[t.team]=1;SV().laadLijst(t.team);}
- h+='<div class="mj-tabs" role="tablist">'+tabsVan(t).map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+(k==='spl'&&nNieuw?' <b class="mj-nieuw">'+nNieuw+'</b>':'')+'</button>').join('')+'</div>';
+ // tabbalk helemaal bovenaan (Yannick, 13-12): daaronder de rol-/teamknoppen en de teamkop
+ h='<div class="mj-tabs" role="tablist">'+tabsVan(t).map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+(k==='spl'&&nNieuw?' <b class="mj-nieuw">'+nNieuw+'</b>':'')+'</button>').join('')+'</div>'+h;
+ h+=heldHtml(t,P);
  if(tab==='doel')return h+doelHtml(t,P);
  if(tab==='opst')return h+opstHtml(t,P,opSet,opZeker);
  if(tab==='trg')return h+trgHtml(t);
@@ -824,8 +825,12 @@ function teken(){
  const v=$('v_mijn');if(!v||!zichtbaar)return;css();spCss();try{if(window.vvwMijnBalk)vvwMijnBalk();}catch(e){}
  const f=document.activeElement&&v.contains(document.activeElement)&&document.activeElement.name==='n'&&document.activeElement.closest('#mjAdd');
  const ae=document.activeElement,sf=ae&&v.contains(ae)&&ae.closest&&ae.closest('#mjScout')&&ae.name==='x'?[ae.selectionStart,ae.selectionEnd]:null;
+ const otb=v.querySelector('.mj-tabs'),sx=otb?otb.scrollLeft:0;
  v.innerHTML='<div class="mj"><section class="card mj-team">'+teamHtml()+(ingelogdNu()&&window.vvwWieBen?'<div class="mj-act mj-rollen"><button type="button" class="mj-2" data-a="rollen">Mijn rollen</button></div>':'')+'</section></div>'; // trainingen staan onder het tabblad Trainingen (nl.js)
  koppel(v);if(f&&$('mjAdd'))$('mjAdd').n.focus();
+ // telefoon: tabbalk schuift zijwaarts; positie houden en het gekozen tabblad helemaal in beeld
+ const ntb=v.querySelector('.mj-tabs');if(ntb&&ntb.scrollWidth>ntb.clientWidth){ntb.scrollLeft=sx;const a=ntb.querySelector('[aria-selected=true]');
+  if(a){const r=a.getBoundingClientRect(),q=ntb.getBoundingClientRect();if(r.left<q.left+10||r.right>q.right-24)ntb.scrollLeft+=r.left-q.left-(q.width-r.width)/2;}}
  if(sf&&$('mjScout')){const x=$('mjScout').x;x.focus();try{x.setSelectionRange(sf[0],sf[1]);}catch(e){}}
 }
 function koppel(v){
@@ -921,8 +926,10 @@ function koppel(v){
  }
  on('[data-tab]',b=>{tab=b.dataset.tab;
   // tabbalk staat vast bovenin: was je al naar beneden gescrold, begin dan bovenaan het nieuwe tabblad
-  const tb=document.querySelector('.mj .mj-tabs'),vast=tb&&tb.getBoundingClientRect().top<=1&&scrollY>0;teken();
-  if(vast){const n=document.querySelector('.mj .mj-tabs'),v=n&&n.previousElementSibling;if(v)scrollTo(0,Math.max(0,v.getBoundingClientRect().bottom+scrollY));}});
+  const tb=document.querySelector('.mj .mj-tabs'),vast=tb&&tb.getBoundingClientRect().top<=parseFloat(getComputedStyle(tb).top||0)+1&&scrollY>0;teken();
+  const n=document.querySelector('.mj .mj-tabs');if(!n)return;
+  // tabbalk stond vast bovenin: begin bovenaan het nieuwe tabblad (de tabbalk staat bovenaan de kaart)
+  if(vast){const c=n.closest('.mj-team')||n.parentElement;scrollTo(0,Math.max(0,c.getBoundingClientRect().top+scrollY-8));}});
  on('[data-a="wedpag"]',()=>{const x=spT();const w=x&&volgendeW(x);if(w&&window.VVW_WED)VVW_WED.open(w);});
  // tegenstander: scoutingnotities en puntenverloop
  const scf=$('mjScout');
