@@ -1,7 +1,8 @@
 {
-  "versie": "1.31.0",
+  "versie": "1.32.0",
   "datum": "2026-12",
   "nieuw": [
+    "Teamlink voor spelers en ouders: de trainer deelt bij Mijn team > Spelers met één tik één link voor het hele team (bijv. in de teamgroep). Wie hem opent, kiest of hij speler of ouder is (ouder alleen bij jeugd en mini’s), logt in en meldt zich aan; de trainer geeft akkoord. Zonder akkoord ziet niemand iets van het team.",
     "Pushmeldingen: de beheerder krijgt een melding op zijn telefoon bij een nieuwe suggestie, een trainer-verzoek, een nieuw account of een met de club gedeelde oefening (Beheer > Overzicht > Meldingen > Toestaan). Wie een suggestie instuurt kan ook een melding krijgen zodra die live staat, zonder account en zonder dat er een naam wordt bewaard. Op een iPhone werkt dit alleen als de app op het beginscherm staat.",
     "Suggestie ingestuurd? Dan hoor je het nu: de app onthoudt op jouw telefoon welke suggesties je hebt gestuurd en meldt bij het openen dat je suggestie is goedgekeurd, live wordt gezet en daarna live staat. Er wordt geen naam of ander gegeven van jou bewaard.",
     "Opgelost: poster maken (Matchday, Uitslag en Opstelling) werkt nu ook in Chrome op Android. Deel afbeelding stuurt alleen het plaatje mee en Download PNG slaat het echt op, ook als de app op je beginscherm staat. Lukt het toch niet, houd dan de afbeelding ingedrukt om hem op te slaan of te delen.",

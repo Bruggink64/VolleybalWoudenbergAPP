@@ -374,6 +374,8 @@ function splHtml(t){
  const okL=A=>'<ul class="mj-tg-l mj-spl">'+A.map(a=>rij(a,'<button type="button" class="mj-klein" data-spweg="'+esc(a.id)+'">'+(splZeker===a.id?'Zeker weten?':'Toegang intrekken')+'</button>')).join('')+'</ul>';
  const OKS=OK.filter(a=>a.rol!=='ouder'),OKO=OK.filter(a=>a.rol==='ouder'),jg=jeugdT(t.team);
  h+='<h3>Spelers met toegang'+(OKS.length?' ('+OKS.length+')':'')+'</h3>'+(OKS.length?okL(OKS):'<p class="mj-geen">Nog niemand.</p>');
+ h+='<div class="mj-act" style="margin-top:0"><button type="button" data-a="teamlink">Teamlink delen'+(jg?' (spelers en ouders)':' (spelers)')+'</button></div>'
+  +'<p class="note" style="margin-top:0">Eén link voor het hele team: zet hem in de teamgroep. Wie hem opent, inlogt en kiest of hij speler'+(jg?' of ouder':'')+' is, staat hieronder bij Aanmeldingen; jij geeft akkoord. Zonder jouw akkoord ziet niemand iets van het team.</p>';
  if(jg)h+='<h3>Ouders met toegang'+(OKO.length?' ('+OKO.length+')':'')+'</h3>'+(OKO.length?okL(OKO):'<p class="mj-geen">Nog geen ouders.</p>')
   +'<p class="note" style="margin-top:0">Ouders zien het programma, de stand, Rijden &amp; wassen en wat je hieronder deelt. Nooit spelervolgkaarten, leerdoelen, scouting of trainingen.</p>'
   +'<div class="mj-act" style="margin-top:0"><button type="button" data-a="ouderlink">Link voor ouders delen</button></div>'
@@ -870,6 +872,7 @@ function koppel(v){
  const rwp=$('mjRwPlus');if(rwp)rwp.onsubmit=e=>{e.preventDefault();const n=rwp.n.value.trim();if(!n){rwp.n.focus();return;}rwDo(()=>SV().schrijfIn(rwNu.team,rwp.d.value,rwp.s.value,n,+rwp.p.value),n+' staat erbij');};
  v.querySelectorAll('form[data-rwv]').forEach(f=>f.onsubmit=e=>{e.preventDefault();if(!rwNu)return;const t2=f.v.value;rwDo(()=>SV().zetVertrek(rwNu.team,f.dataset.rwv,t2),t2?'Vertrektijd bewaard: '+t2:'Vertrektijd gewist, de schatting staat er weer');});
  const rwi=$('mjRwIn');if(rwi)rwi.onsubmit=e=>{e.preventDefault();const p=+rwi.p.value;if(!(p>=1&&p<=30)){rwi.p.focus();return;}rwDo(()=>SV().zetPlekken(rwNu.team,p),'Bewaard: '+p+' plekken nodig');};
+ on('[data-a="teamlink"]',()=>{if(!t)return;const jg2=jeugdT(t.team);vvwWhatsApp('Hoi '+(jg2?'spelers en ouders':'spelers')+' van '+t.team+'! Open deze link in de app van VV Woudenberg, log in met Google of e-mail en meld je aan als '+(jg2?'speler of ouder':'speler')+'. Ik geef daarna akkoord:\n'+appLink()+'#team='+encodeURIComponent(t.team));});
  on('[data-a="ouderlink"]',()=>{if(!t)return;vvwWhatsApp('Hoi ouders van '+t.team+'! In de app van VV Woudenberg geef je voortaan op wanneer je kunt rijden of de shirts kunt wassen. Open deze link, log in met Google of e-mail en meld je aan als ouder; ik geef daarna akkoord:\n'+appLink()+'#ouders='+encodeURIComponent(t.team));});
  on('[data-a="spannuleer"]',()=>{spForm=false;teken();});
  const spf=$('mjSpForm');if(spf)spf.onsubmit=e=>{e.preventDefault();const n=spf.t.value;if(!n){spf.t.focus();return;}
@@ -1156,7 +1159,18 @@ setInterval(()=>{if(zichtbaar&&!document.hidden&&TM()&&TM().toegewezen().length)
 window.mijnVerversen=()=>{if(zichtbaar)teken();if(trZicht&&!trNaam){trTeken();trFilter();}};
 // link voor ouders (#ouders=<teamnaam>, gedeeld door de trainer bij Mijn team > Spelers): team en rol 'ouder' onthouden
 // op dit apparaat, de link uit de adresbalk halen en Mijn team openen; daar log je in en meld je je aan.
+function teamLink(){
+ const m=/^#team=(.{1,120})$/.exec(location.hash||'');if(!m)return false;let n='';try{n=decodeURIComponent(m[1]).trim().slice(0,40);}catch(e){}
+ try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+ const C=spClub();if(!n||(C.length&&!C.includes(n)))return true;
+ let trainer=false;try{trainer=!!localStorage.getItem('vvw.rol');if(!trainer)localStorage.setItem(SPK,n);}catch(e){}
+ // jeugd: eerst kiezen of je speler of ouder bent (chips); senioren: meteen speler
+ spForm=!trainer&&jeugdT(n);spGehaald={};tab='over';if(!trainer&&!jeugdT(n)&&SV())SV().zetRol('speler');
+ setTimeout(()=>{try{setView('mijn');scrollTo(0,0);melding(trainer?'Dit is de teamlink van '+n+'; als trainer zie je '+n+' al bij Mijn team':spForm?'Welkom bij '+n+'! Kies of je speler of ouder bent, log in bij Mijn account en meld je aan':'Welkom bij '+n+'! Log in bij Mijn account en meld je aan als speler');}catch(e){}},500);
+ return true;
+}
 function ouderLink(){
+ if(teamLink())return;
  const m=/^#ouders=(.{1,120})$/.exec(location.hash||'');if(!m)return;let n='';try{n=decodeURIComponent(m[1]).trim().slice(0,40);}catch(e){}
  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
  if(!n||!jeugdT(n))return;
