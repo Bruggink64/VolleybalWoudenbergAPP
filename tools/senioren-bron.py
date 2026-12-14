@@ -1310,6 +1310,10 @@ N += NIEUW_0212
 exec((pathlib.Path(__file__).resolve().parent / 'extra-0712.py').read_text())
 N += NIEUW_0712
 
+# 14-12-2026: vierde wekelijkse lijst (tools/extra-1412.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-1412.py').read_text())
+N += NIEUW_1412
+
 # Titels en niveaus van de oude oefeningen opschonen
 OUD = {
  's1': ('Vlinder: service, pass en doorlopen', None), 's2': ('Driehoeks-pepper over het net', None),

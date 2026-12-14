@@ -1,4 +1,4 @@
-// minis-extra.js – extra mini-oefeningen (m1-m54), in eigen woorden geschreven met yoursportplanner.com
+// minis-extra.js – extra mini-oefeningen (m1-m57), in eigen woorden geschreven met yoursportplanner.com
 // (niveaus CMV 1-5) als inspiratie. Gecontroleerd tegen de VolleyWijzer-oefeningen in data.js: geen dubbelen.
 // Wordt na data.js en scenes.js geladen; de app voegt elk item uit window.VWX vanzelf toe aan de lijst.
 (function(){
@@ -288,7 +288,22 @@ const E=[
  ['Drie spelers staan in het veld: mini 1 en mini 2 voor, mini 3 in het midden achter. Aan de overkant staat de trainer met de ballen.','De trainer serveert de bal onderhands naar mini 1, die hem onderarms naar mini 3 speelt.','Mini 3 gooit of vangt de bal met een bewegende gooi naar mini 2.','Mini 2 speelt de bal onderarms of bovenhands over het net; daarna schuiven de rollen een plek door.'],
  ['De trainer gooit in plaats van te serveren.','Mini 3 mag de bal vangen.'],
  ['Mini 3 speelt de bal in één keer bovenhands naar mini 2.','Willekeurig serveren: kort en diep.'],
- ['Roep wie de bal neemt en kijk naar je eigen veld.','Pass hoog naar het midden, dan heeft de ander tijd.']]
+ ['Roep wie de bal neemt en kijk naar je eigen veld.','Pass hoog naar het midden, dan heeft de ander tijd.']],
+['m55','serveren',2,10,STAP.serveren[2],'Hoepelservice',[['Hoepels','8-10'],['Volleyballen','1 per serveerder'],['Net','1']],
+ ['Twee teams staan aan weerszijden van het net. Elk kind staat in een eigen hoepel, de hoepels liggen verspreid over het veld.','Een kind gooit onderhands de bal over het net naar een kind in een hoepel aan de andere kant.','Kan het kind in de hoepel de bal vangen zonder uit de hoepel te stappen (ook niet met één voet), dan mag het de hoepel meenemen naar de 3-meterlijn.','Wie al bij de 3-meterlijn stond, gaat in een andere hoepel staan. Zo gaat iedereen door tot alle hoepels bij de lijn liggen.'],
+ ['Kort bij het net beginnen en de hoepels dicht bij elkaar leggen.','Vangen mag met twee handen en een stap in de hoepel.'],
+ ['Tel hoeveel keer je de bal in de hoepel raakt in 2 minuten.','Alleen vangen met één hand, of de hoepels verder uit elkaar.'],
+ ['Kijk naar de hoepel waar je op mikt en zwaai de arm vloeiend door.','Blijf met beide voeten in de hoepel en kijk naar de bal.']],
+['m56','warming',1,10,BMO,'Duikmat-race',[['Dikke mat','1'],['Tape of lijnen','2']],
+ ['Leg een dikke mat in het midden van de zaal. Maak twee teams en laat ze achter hun eigen lijn staan.','De trainer bepaalt een lijn die het doel is (bijvoorbeeld de zijlijn aan de andere kant).','Om en om duikt een kind van elk team over de mat naar voren, daarna rent het terug en sluit weer achter aan.','Het team dat als eerste de afgesproken lijn heeft bereikt met alle vier kinderen, wint de ronde.'],
+ ['De mat dichtbij en laag, en eerst rollen in plaats van duiken.','Eén kind per keer, een team van drie.'],
+ ['Duik daarna met een bal in de hand, of met twee kinderen tegelijk.','Elke ronde een andere lijn als doel.'],
+ ['Laat je zacht vallen: eerst de handen, dan de schouder.','Wacht tot het vorige kind op staat voordat je zelf duikt.']],
+['m57','warming',1,5,SAM,'Tikken met een slachtoffer',[],
+ ['Maak tweetallen die verspreid in de zaal zitten. Eén kind is de tikker, één kind het slachtoffer.','Het slachtoffer rent weg en sluit aan bij een tweetal. De buitenste van dat drietal wordt het nieuwe slachtoffer en rent weg.','De tikker probeert het slachtoffer te tikken. Lukt dat, dan wordt het slachtoffer de nieuwe tikker en de tikker het nieuwe slachtoffer.','Houd ongeveer 2 minuten vol en begin dan opnieuw met nieuwe tweetallen.'],
+ ['Eén tikker en twee slachtoffers, zodat het minder snel afloopt.','Het slachtoffer mag blijven staan als het naast een tweetal staat.'],
+ ['Twee tikkers tegelijk.','Slachtoffers moeten hinkelen of achterwaarts lopen.'],
+ ['Kijk om je heen en ontwijk elkaar.','Roep "ja" of "tik" zodat iedereen weet wie het nu is.']]
 ];
 const V=window.VWX||(window.VWX={});
 E.forEach(e=>{const [id,c,l,min,i,t,b,u,m,h,a]=e;V[id]={c,t,l,min,i,b,u,m,h,a,bron:'yoursportplanner'};});
@@ -349,6 +364,9 @@ Object.assign(O,{
  m51:{trainer:true,form:'scatter',action:'run',net:false,objs:[{t:'pylon',at:[[0.2,0.15],[0.5,0.12],[0.8,0.15],[0.2,0.85],[0.5,0.88],[0.8,0.85]]}]},
  m52:{trainer:true,form:'circle',action:'run',net:false,objs:[]},
  m53:{trainer:false,form:'queue',rows:1,action:'run',net:false,objs:[{t:'pylon',at:[[0.3,0.25],[0.4,0.5],[0.3,0.75]]},{t:'hoepel',at:[[0.55,0.3],[0.6,0.5],[0.55,0.7]]},{t:'bank',at:[[0.75,0.5]]},{t:'dikkemat',at:[[0.9,0.5]]}]},
- m54:{form:'feed',over:true,trainer:true,action:'forearm',recv:3,objs:[]}
+ m54:{form:'feed',over:true,trainer:true,action:'forearm',recv:3,objs:[]},
+ m55:{form:'vs',teams:[4,4],action:'throw',net:true,trainer:false,objs:[{t:'hoepel',at:[[0.25,0.7],[0.5,0.85],[0.75,0.7],[0.35,0.25],[0.65,0.2]]}]},
+ m56:{form:'vs',teams:[4,4],action:'run',net:false,trainer:true,objs:[{t:'mat',at:[[0.5,0.5]]}]},
+ m57:{trainer:false,form:'tag',action:'run',net:false,objs:[]}
 });
 })();
