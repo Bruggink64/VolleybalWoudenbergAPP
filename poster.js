@@ -289,7 +289,7 @@ function toonPoster(cv,bestandsnaam,titelTekst){
    +'#vvwPosterDlg[open]{display:flex;flex-direction:column}#vvwPosterDlg::backdrop{background:rgba(0,0,0,.65);backdrop-filter:blur(6px)}'
    +'.pst-h{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}'
    +'.pst-h b{font:800 22px var(--nl-d,Poppins,sans-serif);text-transform:uppercase}.pst-x{border:0;border-radius:10px;padding:7px 12px;background:var(--chip);color:var(--ink);font-weight:700;cursor:pointer}'
-   +'.pst-b{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px}'
+   +'.pst-b{padding:14px 16px;overflow:auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:12px}'
    +'.pst-b img{width:100%;max-width:360px;height:auto;border-radius:16px;box-shadow:0 12px 34px rgba(0,0,0,.45);border:1px solid rgba(255,209,0,.3);display:block}'
    +'.pst-a{display:flex;gap:8px;width:100%;flex-wrap:wrap}.pst-a button{flex:1 1 150px;min-height:46px;border-radius:14px;font-weight:700;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}'
    +'.pst-a .pst-1{background:var(--acc,#ffd100);color:#111;border:0}';
@@ -300,17 +300,42 @@ function toonPoster(cv,bestandsnaam,titelTekst){
  dlg.innerHTML='<div class="pst-h"><b>'+esc(titelTekst||'Clubposter')+'</b><button type="button" class="pst-x" data-px>Sluiten</button></div>'
   +'<div class="pst-b"><img alt="'+esc(titelTekst||'Clubposter')+'" src="'+url+'">'
   +'<div class="pst-a"><button type="button" class="pst-1" data-pdeel>Deel afbeelding</button><button type="button" data-pdown>Download PNG</button></div>'
-  +'<p class="note" style="margin:0;text-align:center">Klaar voor WhatsApp of Instagram (1080×1350).</p></div>';
+  +'<p class="note" style="margin:0;text-align:center">Klaar voor WhatsApp of Instagram (1080×1350).</p>'
+  +'<p class="note pst-tip" style="margin:0;text-align:center;opacity:.8">Lukt delen of downloaden niet? Houd de afbeelding ingedrukt en kies Afbeelding downloaden of Delen.</p></div>';
  dlg.querySelector('[data-px]').onclick=()=>dlg.close();
- const download=()=>{const a=document.createElement('a');a.href=url;a.download=bestandsnaam;document.body.appendChild(a);a.click();a.remove();try{if(typeof toast==='function')toast('Afbeelding gedownload');}catch(e){}};
- dlg.querySelector('[data-pdown]').onclick=download;
+ const melding=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};
  // het bestand alvast maken: iPhone/Safari staat delen alleen toe direct na de tik, niet na het wachten op toBlob
- let file=null;cv.toBlob(blob=>{if(blob)try{file=new File([blob],bestandsnaam,{type:'image/png'});}catch(e){}},'image/png');
+ let blob=null,file=null;
+ const maakBlob=()=>new Promise(ok=>{try{cv.toBlob(b=>ok(b||null),'image/png');}catch(e){ok(null);}});
+ const klaar=maakBlob().then(b=>{blob=b;if(b)try{file=new File([b],bestandsnaam,{type:'image/png'});}catch(e){}return b;});
+ // Chrome op Android (zeker als app op het beginscherm) downloadt een grote data:-link vaak niet; een blob:-link wel
+ const download=async()=>{
+  const b=blob||await klaar;
+  let href=url,bu=null;
+  if(b&&window.URL&&URL.createObjectURL){try{bu=URL.createObjectURL(b);href=bu;}catch(e){}}
+  try{
+   const a=document.createElement('a');a.href=href;a.download=bestandsnaam;a.rel='noopener';a.style.display='none';
+   document.body.appendChild(a);a.click();a.remove();
+   melding('Afbeelding gedownload. Niets gezien? Houd de afbeelding ingedrukt om hem op te slaan.');
+  }catch(e){melding('Houd de afbeelding ingedrukt om hem op te slaan.');}
+  if(bu)setTimeout(()=>{try{URL.revokeObjectURL(bu);}catch(e){}},60000);
+ };
+ dlg.querySelector('[data-pdown]').onclick=()=>{download();};
  dlg.querySelector('[data-pdeel]').onclick=async()=>{
-  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-   try{await navigator.share({files:[file],title:titelTekst||'VV Woudenberg'});return;}catch(e){if(e&&e.name==='AbortError')return;}
+  // nog niet klaar (alleen als je heel snel tikt): even wachten; Android geeft daar ruim tijd voor
+  if(!file)await klaar;
+  if(file&&navigator.share){
+   let mag=true;try{if(navigator.canShare)mag=navigator.canShare({files:[file]});}catch(e){mag=false;}
+   if(mag){
+    // alleen het bestand: met een titel erbij delen sommige Android-apps (bijv. WhatsApp) alleen de tekst of weigeren ze
+    try{await navigator.share({files:[file]});return;}
+    catch(e){
+     if(e&&e.name==='AbortError')return;
+     try{await navigator.share({files:[file],title:titelTekst||'VV Woudenberg'});return;}catch(e2){if(e2&&e2.name==='AbortError')return;}
+    }
+   }
   }
-  download();
+  await download();
  };
  if(!dlg.open){if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');}
 }
