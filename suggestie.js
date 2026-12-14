@@ -141,9 +141,48 @@ function meld(d){
 const nieuwDocId=()=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',r=new Uint8Array(20);crypto.getRandomValues(r);return Array.from(r,x=>a[x%62]).join('');};
 function send(d){
  if(!window.vvwAnoniem)return Promise.reject(new Error('anoniem.js ontbreekt'));
- return window.vvwAnoniem.stuur('suggestie',[{pad:'suggesties/'+nieuwDocId(),fields:{
-  oefening:str(d.oefening),soort:str(d.soort),tekst:str(d.tekst),naam:str(d.naam),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}}]);
+ const id=nieuwDocId();
+ return window.vvwAnoniem.stuur('suggestie',[{pad:'suggesties/'+id,fields:{
+  oefening:str(d.oefening),soort:str(d.soort),tekst:str(d.tekst),naam:str(d.naam),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}}]).then(()=>id);
 }
+// ---------- melding aan de inzender (december 2026) ----------
+// De app onthoudt (alleen op dit apparaat) welke suggesties hier zijn ingestuurd: id, titel en wat de inzender al te zien kreeg.
+// Bij openen en bij terugkomen in de app vraagt hij de status van die suggesties op (goedgekeurd, aanpassen, live en verwerkt zijn
+// zonder inloggen leesbaar, zie tools/firestore.rules) en toont dan een melding. Er gaat geen naam of ander persoonsgegeven mee.
+const MIJN='vvw.mijnsug';
+const mijnLees=()=>{try{const a=JSON.parse(LS.get(MIJN)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
+const mijnBewaar=a=>LS.set(MIJN,a.length?JSON.stringify(a.slice(-20)):null);
+function mijnToevoegen(id,oef){if(!id)return;const a=mijnLees();a.push({id,t:String(oef||'').slice(0,60),n:Date.now(),z:''});mijnBewaar(a);}
+function mijnBanner(tekst){
+ let b=document.getElementById('vvwSugMelding');
+ if(!b){b=document.createElement('div');b.id='vvwSugMelding';b.className='noprint';b.setAttribute('role','status');
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:9000;width:min(440px,92vw);background:var(--card,#14161a);color:var(--ink,#fff);border:1px solid var(--acc,#ffd100);border-radius:14px;padding:12px 14px;box-shadow:0 12px 34px rgba(0,0,0,.45);display:flex;gap:10px;align-items:flex-start;font-size:14px';
+  document.body.appendChild(b);}
+ b.innerHTML='<span style="flex:1">'+esc(tekst)+'</span><button type="button" style="border:0;border-radius:8px;padding:6px 10px;font-weight:700;background:var(--acc,#ffd100);color:#111;cursor:pointer">Ok</button>';
+ b.querySelector('button').onclick=()=>b.remove();
+}
+let mijnBezig=false;
+async function mijnControle(){
+ if(mijnBezig||!ON)return;const a=mijnLees();if(!a.length)return;mijnBezig=true;
+ try{
+  const nu=Date.now(),meldingen=[];let wijzig=false;const rest=[];
+  for(const it of a){
+   if(nu-(it.n||0)>45*864e5){wijzig=true;continue;} // na ruim een maand niet meer volgen
+   let st='';
+   try{const r=await fetch(DB+'/suggesties/'+encodeURIComponent(it.id)+KEY);if(r.ok){const j=await r.json();st=val((j.fields||{}).status);}}catch(e){rest.push(it);continue;}
+   // 403/404 = nog nieuw (of verwijderd): niets te melden
+   const titel=it.t?' "'+it.t+'"':'';
+   if(st==='verwerkt'){meldingen.push('Je suggestie'+titel+' is live in de app. Bedankt!');wijzig=true;continue;}
+   if(st==='live'&&it.z!=='live'){meldingen.push('Je suggestie'+titel+' wordt nu live gezet.');it.z='live';wijzig=true;}
+   else if(st==='aanpassen'&&it.z!=='aanpassen'&&it.z!=='live'){it.z='aanpassen';wijzig=true;}
+   else if(st==='goedgekeurd'&&!it.z){meldingen.push('Je suggestie'+titel+' is goedgekeurd. Claude werkt hem uit.');it.z='goedgekeurd';wijzig=true;}
+   rest.push(it);
+  }
+  if(wijzig)mijnBewaar(rest);
+  if(meldingen.length)mijnBanner(meldingen.join(' '));
+ }finally{mijnBezig=false;}
+}
+if(ON){setTimeout(mijnControle,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(mijnControle,1500);});}
 async function list(){
  let out=[],pt='';
  do{const j=await authed(DB+'/suggesties'+KEY+'&pageSize=300&orderBy='+encodeURIComponent('tijd desc')+(pt?'&pageToken='+encodeURIComponent(pt):''));
@@ -245,7 +284,7 @@ function form(oef){
   if($('#sg_w').value){close();return;} // ingevuld door een spambot
   if(Date.now()-last<60000){$('#sg_e').textContent='Even wachten, je hebt net al iets verstuurd.';return;}
   const btn=$('.sgo');btn.disabled=true;btn.textContent='Versturen...';
-  try{await send({oefening:oef,soort,tekst,naam});meld({oefening:oef,soort,tekst,naam});last=Date.now();LS.set('sug_naam',naam);close();msg('Bedankt! Je suggestie is verstuurd.');}
+  try{const nid=await send({oefening:oef,soort,tekst,naam});mijnToevoegen(nid,oef);meld({oefening:oef,soort,tekst,naam});last=Date.now();LS.set('sug_naam',naam);close();msg('Bedankt! Je suggestie is verstuurd.');}
   catch(err){btn.disabled=false;btn.textContent='Versturen';$('#sg_e').textContent=err&&err.status===403?'Versturen lukte niet. Wacht een minuutje en probeer het dan opnieuw.':'Versturen lukte niet. Controleer je internet en probeer het opnieuw.';}
  };
  setTimeout(()=>{const x=$('#sg_t');if(x)x.focus();},30);
