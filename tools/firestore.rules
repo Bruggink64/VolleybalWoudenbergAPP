@@ -6,6 +6,10 @@ service cloud.firestore {
     function beheerder() {
       return request.auth != null && request.auth.token.email == 'BEHEERDER_EMAIL' && request.auth.token.email_verified == true;
     }
+    // de meldingen-taak (GitHub, tools/push-beheer.mjs en push-wedstrijd.mjs) logt in met een vast account (e-mail PUSH_EMAIL, alleen in de console invullen)
+    function pushTaak() {
+      return request.auth != null && request.auth.token.get('email', '') == 'PUSH_EMAIL';
+    }
     // officiële trainer: aangewezen door de beheerder in rollen/<uid> (beheerpagina, tabblad Trainers)
     // bevestigd e-mailadres: Google-accounts altijd; e-mail en wachtwoord pas na de link in de bevestigingsmail (december 2026)
     function bevestigd() {
@@ -51,7 +55,7 @@ service cloud.firestore {
       // suggesties in behandeling zijn leesbaar zonder inloggen, zodat Claude ze kan uitwerken:
       // goedgekeurd (voorstel maken), aanpassen (voorstel bijwerken met de opmerking), live (live zetten)
       // verwerkt: zodat de app de inzender kan melden dat zijn suggestie live is (suggestie.js, mijnControle); de naam staat apart
-      allow read: if resource.data.status in ['goedgekeurd', 'aanpassen', 'live', 'verwerkt'];
+      allow read: if resource.data.status in ['goedgekeurd', 'aanpassen', 'live', 'verwerkt'] || pushTaak();
       // lezen, goedkeuren/afwijzen en verwijderen: alleen de beheerder
       allow read, update, delete: if request.auth != null && request.auth.token.email == 'BEHEERDER_EMAIL' && request.auth.token.email_verified == true;
     }
@@ -69,7 +73,7 @@ service cloud.firestore {
         && request.resource.data.tijd is timestamp
         && request.resource.data.tijd > request.time - duration.value(1, 'h')
         && request.resource.data.tijd < request.time + duration.value(1, 'h');
-      allow read: if resource.data.status == 'goedgekeurd';
+      allow read: if resource.data.status == 'goedgekeurd' || pushTaak();
       allow read, update, delete: if beheerder();
     }
     // bewaarde trainingen van een trainer (account.js): elke trainer met een Google-account heeft één eigen
@@ -123,7 +127,7 @@ service cloud.firestore {
     // aanmeldingen (account.js): wie in de app inlogt schrijft zijn eigen document (document-id = uid) met naam, e-mail en tijd,
     // zodat de beheerder hem als officiële trainer kan aanwijzen. Alleen de beheerder mag de lijst lezen.
     match /aanmeldingen/{uid} {
-      allow read: if beheerder() || (request.auth != null && request.auth.uid == uid);
+      allow read: if beheerder() || pushTaak() || (request.auth != null && request.auth.uid == uid);
       allow delete: if beheerder() || (request.auth != null && request.auth.uid == uid);
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['naam','email','bevestigd','code','tijd','trainer'])
@@ -329,6 +333,36 @@ service cloud.firestore {
         && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000
         && request.resource.data.teams is list && request.resource.data.teams.size() <= 5
         && request.resource.data.tijd is timestamp;
+    }
+    // pushmelding voor de beheerder (december 2026, suggestie.js pushBeheerHtml + tools/push-beheer.mjs): per apparaat van de beheerder
+    // één document (document-id = zijn uid) met het push-abonnement (sub). Alleen de beheerder zet het; de meldingen-taak leest het
+    // en ruimt het op als het verlopen is.
+    match /pushbeheer/{uid} {
+      allow read: if pushTaak() || (beheerder() && request.auth.uid == uid);
+      allow delete: if pushTaak() || (beheerder() && request.auth.uid == uid);
+      allow create, update: if beheerder() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['sub','tijd'])
+        && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000
+        && request.resource.data.tijd is timestamp;
+    }
+    // pushmelding voor de inzender van een suggestie (push.js, zonder account: het anonieme account van het apparaat):
+    // sub = push-abonnement, ids = suggesties (max 10) waarvan hij een melding wil als ze live staan. De meldingen-taak haalt een id
+    // weg na het versturen (alleen dat veld) of wist het document.
+    match /pushsug/{uid} {
+      allow read, delete: if request.auth != null && (request.auth.uid == uid || pushTaak());
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['sub','ids','tijd'])
+        && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000
+        && request.resource.data.ids is list && request.resource.data.ids.size() <= 10
+        && request.resource.data.tijd is timestamp;
+      allow update: if pushTaak() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ids'])
+        && request.resource.data.ids is list && request.resource.data.ids.size() <= 10;
+    }
+    // wat de meldingen-taak al gemeld heeft (zodat niets dubbel gaat): één document, alleen de taak zelf
+    match /pushstatus/{id} {
+      allow read, delete: if pushTaak();
+      allow create, update: if pushTaak() && request.resource.data.keys().hasOnly(['gezien','tijd'])
+        && request.resource.data.gezien is string && request.resource.data.gezien.size() <= 60000 && request.resource.data.tijd is timestamp;
     }
     // aanvalscombinaties van de beheerder (tabblad Aanval): alleen de beheerder, alleen zijn eigen document
     // (document-id = zijn Firebase-uid), met alleen de velden lijst (tekst, max 50.000 tekens) en tijd
