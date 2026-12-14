@@ -202,7 +202,7 @@ service cloud.firestore {
     // een trainer zichzelf aan één team (zie hieronder).
     // Een trainer mag alleen zijn eigen rol lezen.
     match /rollen/{uid} {
-      allow read: if beheerder() || (request.auth != null && request.auth.uid == uid);
+      allow read: if beheerder() || pushTaak() || (request.auth != null && request.auth.uid == uid);
       allow delete: if beheerder();
       // met een geldige uitnodiging (uitnodigingen/<code>, hooguit 14 dagen oud) koppelt een trainer zichzelf aan dat ene team
       // en wordt hij officiële trainer; verder mag hij zijn rol niet wijzigen
@@ -257,7 +257,7 @@ service cloud.firestore {
     match /teamspeler/{doc} {
       // teamgenoten (december 2026): een speler met akkoord ziet de andere spelers met akkoord van zijn team (alleen voornaam);
       // in een lijst-vraag moet dan ook op status == 'ok' gefilterd worden
-      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team)
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team) || pushTaak()
         || (resource.data.status == 'ok' && spelerOk(resource.data.team)));
       allow create: if bevestigd()
         && request.resource.data.keys().hasOnly(['team','teamnaam','naam','uid','status','tijd','rol','kind'])
@@ -376,6 +376,16 @@ service cloud.firestore {
       allow read: if pushTaak() || (beheerder() && request.auth.uid == uid);
       allow delete: if pushTaak() || (beheerder() && request.auth.uid == uid);
       allow create, update: if beheerder() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['sub','tijd'])
+        && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000
+        && request.resource.data.tijd is timestamp;
+    }
+    // pushmelding voor een trainer (tools/push-beheer.mjs, teambeheer.js): per apparaat van een officiële trainer één document
+    // (document-id = zijn uid) met alleen het push-abonnement. De taak kijkt zelf in rollen/<uid> voor welke teams hij meldingen krijgt
+    // (nieuwe aanmeldingen van spelers en ouders met status nieuw), dus een trainer krijgt nooit meldingen van een ander team.
+    match /pushtrainer/{uid} {
+      allow read, delete: if request.auth != null && (request.auth.uid == uid || pushTaak());
+      allow create, update: if officieel() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['sub','tijd'])
         && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000
         && request.resource.data.tijd is timestamp;
