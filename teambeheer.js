@@ -27,6 +27,32 @@ async function laad(){
 }
 const fout=x=>x&&x.fout?'<p class="err">'+(x.fout==='regels'?'Dit mag (nog) niet met dit account. Ben je trainer van dit team?':'Laden lukte niet. Geen internet?')+'</p>':'';
 
+// ---------- pushmelding voor trainers (december 2026) ----------
+// Dit apparaat meldt zich aan in pushtrainer/<uid>. De GitHub-taak tools/push-beheer.mjs (elk half uur) stuurt een melding als een speler of
+// ouder zich aanmeldt bij een van jouw teams en jouw akkoord nodig heeft. Je krijgt alleen meldingen van de teams waar je trainer van bent.
+const PTK='vvw.pushtrainer';
+function pushHtml(){
+ const P=window.vvwPush;if(!P)return '';const k=P.kan();if(k==='uit')return '';
+ const aan=LS(PTK)==='1'&&k==='ok'&&typeof Notification!=='undefined'&&Notification.permission==='granted';
+ let t;
+ if(k==='ios-beginscherm')t='Op een iPhone kan dit alleen als de app op je beginscherm staat: tik in Safari op Deel en kies Zet op beginscherm. Open de app daarna vanaf je beginscherm en zet de melding daar aan.';
+ else if(k==='nee')t='Deze browser kan geen meldingen ontvangen. Probeer Chrome (Android) of zet de app op je beginscherm (iPhone).';
+ else if(k==='geblokkeerd'&&!aan)t='Meldingen staan uit voor deze app. Zet ze aan in de instellingen van je telefoon of browser.';
+ else t=aan?'Aan op dit apparaat: je krijgt een melding (binnen een half uur) als een speler of ouder zich aanmeldt bij jouw team en jouw akkoord nodig heeft.':'Krijg een melding op dit apparaat als een speler of ouder zich aanmeldt bij jouw team en jouw akkoord nodig heeft. Alleen van jouw eigen team(s).';
+ const knop=(k==='ok'||(k==='geblokkeerd'&&aan))?'<div class="sgr"><button type="button" class="'+(aan?'':'sgo')+'" data-pt>'+(aan?'Zet uit':'Toestaan')+'</button></div>':'';
+ return '<section class="bhvak" style="margin-top:14px"><h2>&#128276; Meldingen op dit apparaat</h2><p class="sgsub">'+esc(t)+'</p>'+knop+'<p class="sgsub" data-ptm></p></section>';
+}
+function pushKoppel(d){
+ const b=d.querySelector('[data-pt]');if(!b)return;const m=d.querySelector('[data-ptm]');const zeg=x=>{if(m)m.textContent=x;};
+ b.onclick=async()=>{b.disabled=true;const aan=b.textContent==='Zet uit';
+  try{const F=window.vvwFire,u=F&&await F.user();if(!u)throw Object.assign(new Error('niet ingelogd'),{status:401});
+   if(aan){await F.wis('pushtrainer',u.uid);try{const reg=await navigator.serviceWorker.ready,s=await reg.pushManager.getSubscription();if(s)await s.unsubscribe();}catch(e){}try{localStorage.removeItem(PTK);}catch(e){}}
+   else{const sub=await window.vvwPush.abonnement();
+    await F.schrijf('pushtrainer',u.uid,{sub:{stringValue:JSON.stringify(sub.toJSON())},tijd:{timestampValue:new Date().toISOString()}});
+    try{localStorage.setItem(PTK,'1');}catch(e){}}
+   teken();
+  }catch(e){b.disabled=false;zeg(e&&e.code==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon of browser.':e&&e.status===403?'Opslaan mag niet: alleen voor officiële trainers (en de regels voor meldingen moeten aan staan).':'Lukte niet: '+(e&&e.message||'onbekende fout'));}};
+}
 function ovHtml(T){
  const tel=(n,l,sub,ga,geel)=>'<button type="button" class="bhtel'+(geel&&n?' bhgeel':'')+'" data-ga="'+ga+'"><small>'+l+'</small><b>'+n+'</b><small>'+sub+'</small></button>';
  const alle=T.map(t=>({t,l:L(t).l||[],u:U(t).l||[]}));
@@ -38,7 +64,7 @@ function ovHtml(T){
   +tel(uit,'Open uitnodigingen','voor andere trainers','trainers')+'</div>';
  h+='<section class="bhvak"><h2>Vraagt aandacht</h2>'+(wacht.length?wacht.map(a=>'<div class="bhrij" data-sp="'+esc(a.id)+'"><span><b>'+esc(a.naam||'(geen naam)')+' wil bij '+esc(a.tn)+'</b><small>'+(a.rol==='ouder'?'ouder'+(a.kind?' van '+esc(a.kind):'')+' · ':'')+esc(when(a.tijd))+'</small></span><span class="sgr"><button type="button" class="sgo" data-sa="ok">Akkoord</button><button type="button" data-sa="nee">Weigeren</button></span></div>').join('')
   :'<p class="sgsub">'+(laden?'Laden…':'Niets: geen nieuwe aanmeldingen.')+'</p>')+'</section>'
-  +'<p class="sgsub" style="margin-top:14px">Met akkoord ziet een speler alleen wat jij met de spelers deelt (bericht en opstelling) bij Mijn team. Spelervolgkaarten, scouting en trainingen blijven voor trainers.</p>';
+  +pushHtml()+'<p class="sgsub" style="margin-top:14px">Met akkoord ziet een speler alleen wat jij met de spelers deelt (bericht en opstelling) bij Mijn team. Spelervolgkaarten, scouting en trainingen blijven voor trainers.</p>';
  return h;
 }
 function spHtml(T){
@@ -83,6 +109,7 @@ function teken(){
  $('[data-x]').onclick=()=>d.close();
  $('[data-rt]').onclick=()=>laad();
  $$('[data-f]').forEach(b=>b.onclick=()=>{tab=b.dataset.f;teken();d.scrollTop=0;});
+ pushKoppel(d);
  $$('[data-ga]').forEach(b=>b.onclick=()=>{tab=b.dataset.ga;teken();d.scrollTop=0;});
  $$('[data-sa]').forEach(b=>b.onclick=async()=>{const id=b.closest('[data-sp]').dataset.sp,a=b.dataset.sa,x=zoekSp(id);if(!x)return;
   if(a==='weg'&&b.dataset.z!=='1'){b.dataset.z='1';b.textContent='Zeker weten?';return;}
@@ -101,6 +128,9 @@ function teken(){
 }
 // openen vanuit het menu (nl.js): de beheerder krijgt de grote beheerpagina, een trainer deze
 window.vvwTeamBeheer=()=>{const d=box();tab='overzicht';nieuw=null;if(!d.open){d.showModal?d.showModal():d.setAttribute('open','');}teken();laad();};
+// melding aangetikt: #teambeheer opent Teambeheer (alleen voor trainers met een team)
+const hashOpen=()=>{if(location.hash==='#teambeheer'&&teams().length){history.replaceState(null,'',location.pathname+location.search);window.vvwTeamBeheer();}};
+window.addEventListener('hashchange',hashOpen);setTimeout(hashOpen,2500);
 // lijsten van spelers.js veranderen (akkoord, intrekken): opnieuw tekenen als het venster openstaat
 const oud=window.mijnVerversen;
 window.mijnVerversen=function(){try{if(oud)oud.apply(this,arguments);}catch(e){}try{if(dlg&&dlg.open)teken();}catch(e){}};

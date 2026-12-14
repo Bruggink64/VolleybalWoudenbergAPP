@@ -444,7 +444,7 @@ function pushBeheerHtml(){
  if(k==='ios-beginscherm')t='Op een iPhone kan dit alleen als de app op je beginscherm staat: tik in Safari op Deel en kies Zet op beginscherm. Open de app daarna vanaf je beginscherm en zet de melding daar aan.';
  else if(k==='nee')t='Deze browser kan geen meldingen ontvangen. Probeer Chrome (Android) of zet de app op je beginscherm (iPhone).';
  else if(k==='geblokkeerd'&&!aan)t='Meldingen staan uit voor deze app. Zet ze aan in de instellingen van je telefoon of browser.';
- else t=aan?'Aan op dit apparaat: je krijgt een melding bij een nieuwe suggestie, trainer-verzoek, nieuw account of gedeelde oefening (binnen een half uur).':'Krijg een melding op dit apparaat bij een nieuwe suggestie, trainer-verzoek, nieuw account of een met de club gedeelde oefening.';
+ else t=aan?'Aan op dit apparaat: je krijgt een melding bij een nieuwe suggestie, trainer-verzoek, nieuw account, aanmelding van een speler of ouder of gedeelde oefening (binnen een half uur).':'Krijg een melding op dit apparaat bij een nieuwe suggestie, trainer-verzoek, nieuw account, aanmelding van een speler of ouder of een met de club gedeelde oefening.';
  const knop=(k==='ok'||(k==='geblokkeerd'&&aan))?'<button type="button" class="'+(aan?'':'sgo')+'" data-pb>'+(aan?'Zet uit':'Toestaan')+'</button>'+(aan?' <button type="button" data-pbt>Proefmelding</button>':''):'';
  return '<section class="bhvak"><h2>&#128276; Meldingen op dit apparaat</h2><p class="sgsub">'+esc(t)+'</p>'+(knop?'<div class="sgr">'+knop+'</div>':'')+'<p class="sgsub" data-pbm></p></section>';
 }

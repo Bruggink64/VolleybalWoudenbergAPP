@@ -39,12 +39,16 @@ const stuur = async (sub, data, ttl) => { // true = gelukt, 'weg' = abonnement v
 
 // ---------- 1. beheerder ----------
 {
-  const [sug, club, aanm, abo, st] = await Promise.all([
+  const [sug, club, aanm, abo, st, spl, tra] = await Promise.all([
     vraag('suggesties', gelijk('status', 'nieuw')), vraag('cluboefeningen', gelijk('status', 'nieuw')), lijst('aanmeldingen'), lijst('pushbeheer'),
-    fetch(FS + '/pushstatus/beheer', { headers: H }).then(r => r.json())]);
+    fetch(FS + '/pushstatus/beheer', { headers: H }).then(r => r.json()),
+    vraag('teamspeler', gelijk('status', 'nieuw')), lijst('pushtrainer')]);
   const nu = new Map(); // sleutel -> beschrijving
   sug.forEach(d => nu.set('s:' + id(d), { soort: 's', t: v(d.fields?.oefening) || 'Algemeen' }));
   club.forEach(d => nu.set('c:' + id(d), { soort: 'c', t: v(d.fields?.naam) }));
+  // aanmeldingen van spelers en ouders die akkoord van een trainer of de beheerder nodig hebben (status nieuw)
+  spl.forEach(d => { const f = d.fields || {}, ouder = v(f.rol) === 'ouder';
+    nu.set('p:' + id(d), { soort: 'p', ouder, team: v(f.team), teamnaam: v(f.teamnaam) || v(f.team), t: (v(f.naam) || 'iemand') + (ouder && v(f.kind) ? ' (ouder van ' + v(f.kind) + ')' : '') }); });
   aanm.forEach(d => { const u = id(d), f = d.fields || {}, naam = v(f.naam) || v(f.email) || 'iemand';
     nu.set('a:' + u, { soort: 'a', t: naam });
     const tv = v(f.trainer); if (tv) { let teams = tv; try { teams = JSON.parse(tv).join(', '); } catch (e) {} nu.set('t:' + u + ':' + hash(tv), { soort: 't', t: naam + ' (' + teams + ')' }); } });
@@ -55,9 +59,10 @@ const stuur = async (sub, data, ttl) => { // true = gelukt, 'weg' = abonnement v
   let klaar = true;
   if (nieuw.length && abo.length) {
     const per = s => nieuw.filter(([, x]) => x.soort === s).map(([, x]) => x.t);
-    const S = per('s'), T = per('t'), A = per('a'), C = per('c'), delen = [];
+    const S = per('s'), T = per('t'), A = per('a'), C = per('c'), P = per('p'), delen = [];
     if (S.length) delen.push(S.length === 1 ? 'Nieuwe suggestie: ' + S[0] : S.length + ' nieuwe suggesties');
     if (T.length) delen.push(T.length === 1 ? 'Trainer-verzoek van ' + T[0] : T.length + ' trainer-verzoeken');
+    if (P.length) delen.push(P.length === 1 ? 'Aanmelding wacht op akkoord: ' + P[0] + ' bij ' + nieuw.find(([, x]) => x.soort === 'p')[1].teamnaam : P.length + ' aanmeldingen van spelers of ouders wachten op akkoord');
     if (C.length) delen.push(C.length === 1 ? 'Oefening gedeeld met de club: ' + C[0] : C.length + ' oefeningen gedeeld met de club');
     if (A.length) delen.push(A.length === 1 ? 'Nieuw account: ' + A[0] : A.length + ' nieuwe accounts');
     const data = { titel: 'VolleybalApp: er is iets nieuw', tekst: delen.join(' · ').slice(0, 220), url: APP + '#beheer', tag: 'beheer' };
@@ -67,6 +72,26 @@ const stuur = async (sub, data, ttl) => { // true = gelukt, 'weg' = abonnement v
         if (r === true) ok++; else if (r === 'weg') await fetch(FS + '/pushbeheer/' + id(d), { method: 'DELETE', headers: H }); else fout++; }
       console.log('Beheer verstuurd: ' + ok + ', mislukt: ' + fout);
       klaar = ok > 0 || fout === 0; } // alleen opnieuw proberen als alles mislukte
+  }
+  // trainers: een melding voor nieuwe aanmeldingen van spelers en ouders bij hun eigen team(s). De teams komen uit rollen/<uid>
+  // (officiële trainer, door de beheerder of een uitnodiging), niet uit het abonnement zelf. Beheerders met een beheer-abonnement krijgen het al hierboven.
+  const nieuwP = nieuw.filter(([, x]) => x.soort === 'p').map(([, x]) => x);
+  if (nieuwP.length && tra.length) {
+    const beheerUid = new Set(abo.map(id)); let ok = 0, fout = 0;
+    for (const d of tra) {
+      if (beheerUid.has(id(d))) continue;
+      const r = await fetch(FS + '/rollen/' + id(d), { headers: H }), j = await r.json();
+      if (!r.ok) continue;
+      const mijn = new Set((j.fields?.teams?.arrayValue?.values || []).map(x => x.stringValue));
+      if (j.fields?.officieel?.booleanValue !== true) continue;
+      const eigen = nieuwP.filter(x => mijn.has(x.team)); if (!eigen.length) continue;
+      const teams = [...new Set(eigen.map(x => x.teamnaam))].join(', ');
+      const data = { titel: 'Aanmelding voor ' + teams, tekst: (eigen.length === 1 ? eigen[0].t + ' wacht op jouw akkoord' : eigen.length + ' aanmeldingen wachten op jouw akkoord').slice(0, 200), url: APP + '#teambeheer', tag: 'aanmelding' };
+      if (PROEF) { console.log('PROEF zou trainer melden: ' + data.titel + ' - ' + data.tekst); continue; }
+      const res = await stuur(v(d.fields?.sub), data, 12 * 3600);
+      if (res === true) ok++; else if (res === 'weg') await fetch(FS + '/pushtrainer/' + id(d), { method: 'DELETE', headers: H }); else fout++;
+    }
+    console.log('Trainers verstuurd: ' + ok + ', mislukt: ' + fout);
   }
   // wat bekend is bewaren; alleen sleutels van nu (afgehandelde suggesties verdwijnen vanzelf), accounts blijven staan zolang ze bestaan
   if (!PROEF && klaar) { const nieuweLijst = JSON.stringify([...nu.keys()].slice(-1500));
