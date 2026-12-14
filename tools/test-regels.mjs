@@ -222,3 +222,32 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('beheerder haalt verzoek weg',(await fetch(FS+ROOT+'/aanmeldingen/'+tv.localId+'?updateMask.fieldPaths=trainer',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{}})})).status,200);
  const d2=await (await fetch(FS+ROOT+'/aanmeldingen/'+tv.localId,{headers:H(tv.idToken)})).json();
  t('verzoek is weg, naam staat er nog',!(d2.fields&&d2.fields.trainer)&&d2.fields&&d2.fields.naam?200:500,200);}
+// speler-links (december 2026): trainer maakt een link voor zijn eigen team; wie hem heeft wordt meteen speler (status ok)
+{
+ const SL1='Speler1234567890Abc',SL2='Speler1234567890Abd';
+ const sl=(tok,code,teamid)=>fetch(FS+ROOT+'/spelerlinks/'+code,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:{team:str('DS 3'),teamid:str(teamid),door:str('T'),tijd:now()}})});
+ t('trainer maakt speler-link eigen team',(await sl(tr2.idToken,SL1,'ds3')).status,200);
+ t('trainer maakt speler-link ander team',(await sl(tr2.idToken,SL2,'hs1')).status,403);
+ t('speler maakt speler-link',(await sl(sp2.idToken,SL2,'ds3')).status,403);
+ t('beheerder maakt speler-link hs1',(await sl(adm2.idToken,SL2,'hs1')).status,200);
+ const nv=await sign({email:'linkspeler@test.nl',password:'geheim123',returnSecureToken:true});
+ await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:nv.localId,emailVerified:true})});
+ const nv2=await sign({email:'linkspeler@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
+ const via=(tok,uid,team,code,extra)=>fetch(FS+ROOT+'/teamspeler/'+team+'_'+uid+'?currentDocument.exists=false',{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),teamnaam:str('DS 3'),naam:str('Lotte'),uid:str(uid),status:str('ok'),door:str('Speler-link'),code:str(code),rol:str('speler'),tijd:now()},extra||{})})});
+ t('ingelogde leest speler-link met code',(await fetch(FS+ROOT+'/spelerlinks/'+SL1,{headers:H(nv2.idToken)})).status,200);
+ t('niet-beheerder lijst alle speler-links',(await fetch(FS+ROOT+'/spelerlinks?pageSize=10',{headers:H(nv2.idToken)})).status,403);
+ t('status ok zonder code',(await fetch(FS+ROOT+'/teamspeler/ds3_'+nv2.localId+'?currentDocument.exists=false',{method:'PATCH',headers:H(nv2.idToken),body:JSON.stringify({fields:{team:str('ds3'),teamnaam:str('DS 3'),naam:str('Lotte'),uid:str(nv2.localId),status:str('ok'),tijd:now()}})})).status,403);
+ t('met code van ander team',(await via(nv2.idToken,nv2.localId,'ds3',SL2)).status,403);
+ t('met verzonnen code',(await via(nv2.idToken,nv2.localId,'ds3','Verzonnen123456789Z')).status,403);
+ t('met code als ouder',(await via(nv2.idToken,nv2.localId,'ds3',SL1,{rol:str('ouder'),kind:str('Bo')})).status,403);
+ t('met code voor andermans uid',(await via(nv2.idToken,sp2.localId,'ds3',SL1)).status,403);
+ t('met code en eigen uid: meteen speler',(await via(nv2.idToken,nv2.localId,'ds3',SL1)).status,200);
+ t('trainer ziet de speler met status ok',(await fetch(FS+ROOT+'/teamspeler/ds3_'+nv2.localId,{headers:H(tr2.idToken)})).status,200);
+ t('speler leest spelersinfo na link',(await fetch(FS+ROOT+'/spelersinfo/ds3',{headers:H(nv2.idToken)})).status,200);
+ t('speler leest teamdata niet',(await fetch(FS+ROOT+'/teamdata/ds3',{headers:H(nv2.idToken)})).status,403);
+ t('trainer trekt speler-link in',(await fetch(FS+ROOT+'/spelerlinks/'+SL1,{method:'DELETE',headers:H(tr2.idToken)})).status,200);
+ const nv3=await sign({email:'linkspeler2@test.nl',password:'geheim123',returnSecureToken:true});
+ await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:nv3.localId,emailVerified:true})});
+ const nv4=await sign({email:'linkspeler2@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
+ t('na intrekken werkt de link niet meer',(await via(nv4.idToken,nv4.localId,'ds3',SL1)).status,403);
+}
