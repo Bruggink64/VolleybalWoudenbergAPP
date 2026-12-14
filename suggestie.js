@@ -78,7 +78,12 @@ css.textContent+='dialog.sgd.sgvol{width:100vw;max-width:100vw;height:100dvh;max
 document.head.appendChild(css);
 
 const esc=VVW.esc; // util.js
-const msg=t=>{if(typeof window.toast==='function')window.toast(t);};
+// meldingen: de gewone toast ligt achter een open dialoog (beheerpagina); daarom ook een melding in de dialoog zelf
+let msgT=null;
+const msg=t=>{if(typeof window.toast==='function')window.toast(t);
+ try{const d=window.dlg||(typeof dlg!=='undefined'?dlg:null);if(!d||!d.open)return;let e=d.querySelector('.sgmsg');
+  if(!e){e=document.createElement('div');e.className='sgmsg';e.setAttribute('role','status');e.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:90vw;background:#111;color:#fff;border:2px solid #facc15;border-radius:10px;padding:10px 14px;z-index:99;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.4)';d.appendChild(e);}
+  e.textContent=t;e.hidden=false;clearTimeout(msgT);msgT=setTimeout(()=>{e.hidden=true;},4000);}catch(x){}};
 const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){}}};
 
 // ---------- Firestore en inloggen via de REST-API (geen extra bibliotheek nodig) ----------
@@ -486,6 +491,7 @@ function ovHtml(){
   +'<section class="bhvak"><h2>Teams zonder trainer in de app</h2>'+(zonder.length?'<p class="sgsub">Nog niemand aan gekoppeld. Tik op een team om een trainer uit te nodigen.</p><div class="sgr" style="flex-wrap:wrap">'+zonder.map(n=>'<button type="button" data-uv="'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div>':'<p class="sgsub">Elk team heeft een trainer.</p>')+'</section></div>'
   +'<p class="sgsub" style="margin-top:14px">Staat iemand met een account nog niet bij Mensen? Accounts verschijnen pas als die persoon de app opent terwijl hij is ingelogd.</p>';
 }
+let spNieuw=null; // {team, link, fout}: net gemaakte speler-link (of fout) bij Beheer > Teams
 function tmHtml(){
  const L=alleTeams();
  return '<h1 class="bhh1">Teams</h1><p class="sgsub">Per team wie er in de app aan gekoppeld is. Een trainer koppel je bij Mensen (+ Team) of met een uitnodiging.</p>'
@@ -496,6 +502,7 @@ function tmHtml(){
     +'<p class="m">Spelers met akkoord ('+ok.filter(x=>x.rol!=='ouder').length+'): '+(ok.some(x=>x.rol!=='ouder')?esc(ok.filter(x=>x.rol!=='ouder').map(x=>x.naam||'?').join(', ')):'nog geen')+'</p>'+(ok.some(x=>x.rol==='ouder')?'<p class="m">Ouders met akkoord: '+ok.filter(x=>x.rol==='ouder').length+'</p>':'')
     +(u.length?'<p class="m">Open uitnodigingen: '+u.length+'</p>':'')
     +'<div class="sgr" style="flex-wrap:wrap"><button type="button" data-tl="'+esc(n)+'">Teamlink delen</button>'+(jeugdNaam(n)?'<button type="button" data-ol="'+esc(n)+'">Ouderlink delen</button>':'')+'<button type="button" data-sl="'+esc(n)+'">Speler-link maken</button></div>'
+    +(spNieuw&&spNieuw.team===n?(spNieuw.fout?'<p class="err" role="alert">'+esc(spNieuw.fout)+'</p>':'<div class="sgx"><b>Speler-link voor '+esc(n)+'</b><p style="word-break:break-all"><small>'+esc(spNieuw.link)+'</small></p><div class="sgr"><button type="button" class="sgo" data-slw="'+esc(spNieuw.link)+'" data-slt="'+esc(n)+'">Delen via WhatsApp</button><button type="button" data-slk="'+esc(spNieuw.link)+'">Kopieer link</button></div></div>'):'')
     +'<div class="sgr"><button type="button" data-uv="'+esc(n)+'">Trainer uitnodigen</button>'+(nw.length?'<button type="button" class="sgo" data-ga="spelers">Aanmeldingen bekijken</button>':'')+'</div></div>';}).join('')+'</div>'
    :'<p class="sgsub">Nog geen teams.</p>');
 }
@@ -631,8 +638,12 @@ function draw(){
  d.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{const n=b.dataset.ol;wa('Hoi ouders van '+n+'! In de app van VV Woudenberg geef je op wanneer je kunt rijden of de shirts kunt wassen. Open deze link, log in met Google of e-mail en meld je aan als ouder; de trainer geeft daarna akkoord:\n'+appUrl()+'#ouders='+encodeURIComponent(n));});
  d.querySelectorAll('[data-sl]').forEach(b=>b.onclick=async()=>{const n=b.dataset.sl;if(!confirm('Een speler-link maakt iemand meteen speler van '+n+', zonder akkoord van de trainer. Zet hem alleen in een besloten groep. Link maken?'))return;b.disabled=true;
   try{const c=uitCode();await authed(DB+'/spelerlinks/'+c+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{team:str(String(n).slice(0,40)),teamid:str(teamId(n)),door:str('Beheerder'),tijd:{timestampValue:new Date().toISOString()}}})});
-   wa('Hoi! Je bent speler van '+n+'. Open deze link in de app van VV Woudenberg, log in met Google of e-mail en vul je voornaam in; dan sta je meteen in de spelerslijst:\n'+appUrl()+'#speler='+c);msg('Speler-link gemaakt voor '+n+'. Intrekken kan de trainer bij Mijn team > Spelers.');}
-  catch(e){msg(e&&e.status===403?'Dat mag niet (Firestore-regels).':'Link maken lukte niet');}b.disabled=false;});
+   spNieuw={team:n,link:appUrl()+'#speler='+c};}
+  catch(e){spNieuw={team:n,fout:e&&e.status===403?'Link maken mag niet (Firestore-regels). Zijn de regels voor speler-links gepubliceerd?':'Link maken lukte niet'+(e&&e.status?' (fout '+e.status+')':'')+'. Probeer het opnieuw.'};}
+  const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;});
+ // een net gemaakte speler-link delen: eigen tik, dus WhatsApp wordt niet door de browser geblokkeerd
+ d.querySelectorAll('[data-slw]').forEach(b=>b.onclick=()=>{wa('Hoi! Je bent speler van '+b.dataset.slt+'. Open deze link in de app van VV Woudenberg, log in met Google of e-mail en vul je voornaam in; dan sta je meteen in de spelerslijst:\n'+b.dataset.slw);});
+ d.querySelectorAll('[data-slk]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.slk);msg('Link gekopieerd');}catch(e){msg('Kopiëren lukte niet');}});
  // trainer uitnodigen voor een team: naar Mensen met het team al gekozen
  d.querySelectorAll('[data-uv]').forEach(b=>b.onclick=()=>{const tm=b.dataset.uv;naar('mensen',()=>{const sel=dlg.querySelector('[data-ut]');if(sel){if(![...sel.options].some(o=>o.value===tm))sel.add(new Option(tm,tm));sel.value=tm;}
   const nm=dlg.querySelector('[data-un]');if(nm){nm.scrollIntoView({block:'center'});nm.focus();}msg('Vul de naam in en tik op Maak link');});});
