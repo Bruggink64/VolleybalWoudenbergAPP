@@ -2,6 +2,7 @@
   "versie": "1.34.0",
   "datum": "2026-12",
   "nieuw": [
+    "Beheer > Teams: bij elk team staan nu Teamlink delen, Ouderlink delen (alleen jeugd en mini’s) en Speler-link maken, ook voor teams waar je zelf geen trainer van bent. Elke knop opent WhatsApp met de link erin. Een speler-link maakt iemand meteen speler van dat team; de trainer van het team kan hem bij Mijn team > Spelers intrekken.",
     "Meldingen bij aanmeldingen: als een speler of ouder zich aanmeldt bij een team en akkoord nodig heeft, krijgt de beheerder (Beheer > Overzicht > Meldingen) en elke trainer van dat team een pushmelding. Trainers zetten dit aan bij Teambeheer > Overzicht > Meldingen > Toestaan en krijgen alleen meldingen van hun eigen team(s).",
     "Speler-link: bij Mijn team > Spelers maakt de trainer een speler-link voor zijn team (bijv. voor een trainer van een ander team die hier meespeelt). Wie de link opent, inlogt en zijn voornaam invult, is meteen speler van dat team, zonder apart akkoord, en staat vanzelf in de spelerslijst. Een link trek je in met Intrekken. Voor ouders blijft de teamlink met akkoord van de trainer gelden.",
     "Teamlink voor spelers en ouders: de trainer deelt bij Mijn team > Spelers met één tik één link voor het hele team (bijv. in de teamgroep). Wie hem opent, kiest of hij speler of ouder is (ouder alleen bij jeugd en mini’s), logt in en meldt zich aan; de trainer geeft akkoord. Zonder akkoord ziet niemand iets van het team.",
