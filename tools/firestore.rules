@@ -50,7 +50,8 @@ service cloud.firestore {
         && request.resource.data.tijd < request.time + duration.value(1, 'h');
       // suggesties in behandeling zijn leesbaar zonder inloggen, zodat Claude ze kan uitwerken:
       // goedgekeurd (voorstel maken), aanpassen (voorstel bijwerken met de opmerking), live (live zetten)
-      allow read: if resource.data.status in ['goedgekeurd', 'aanpassen', 'live'];
+      // verwerkt: zodat de app de inzender kan melden dat zijn suggestie live is (suggestie.js, mijnControle); de naam staat apart
+      allow read: if resource.data.status in ['goedgekeurd', 'aanpassen', 'live', 'verwerkt'];
       // lezen, goedkeuren/afwijzen en verwijderen: alleen de beheerder
       allow read, update, delete: if request.auth != null && request.auth.token.email == 'BEHEERDER_EMAIL' && request.auth.token.email_verified == true;
     }
