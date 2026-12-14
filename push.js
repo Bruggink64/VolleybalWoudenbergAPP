@@ -21,9 +21,18 @@ function kan(){
  if(Notification.permission==='denied')return 'geblokkeerd';
  return 'ok';
 }
+// (nieuw, december 2026) abonnement van dit apparaat, gebruikt voor de beheerder en voor de inzender van een suggestie
+async function abonnement(){
+ const k=kan();if(k!=='ok'){const e=new Error(k);e.code=k;throw e;}
+ const p=await Notification.requestPermission();if(p!=='granted'){const e=new Error('geweigerd');e.code='geblokkeerd';throw e;}
+ const reg=await navigator.serviceWorker.ready;
+ let sub=await reg.pushManager.getSubscription();
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(SLEUTEL)});
+ return sub;
+}
 const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0));};
-async function fs(method,s,body){
- const r=await fetch('https://firestore.googleapis.com/v1/'+ROOT+'/pushabo/'+s.uid+'?key='+KEY,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.tok},body:body?JSON.stringify(body):undefined});
+async function fs(method,s,body,coll){
+ const r=await fetch('https://firestore.googleapis.com/v1/'+ROOT+'/'+(coll||'pushabo')+'/'+s.uid+'?key='+KEY,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.tok},body:body?JSON.stringify(body):undefined});
  if(!r.ok&&!(method==='DELETE'&&r.status===404)){const e=new Error('HTTP '+r.status);e.status=r.status;throw e;}
 }
 async function aan(teams){
@@ -51,5 +60,21 @@ async function uit(team){
 const staatAan=team=>{const v=lees();return !!(v&&v.teams&&v.teams.includes(teamId(team)));};
 // eens per week het abonnement opnieuw bewaren (de browser kan het vervangen), alleen als meldingen nog mogen
 setTimeout(async()=>{const v=lees();if(!v||Date.now()-(v.t||0)<7*864e5||kan()!=='ok'||Notification.permission!=='granted')return;try{await aan(v.namen||v.teams);}catch(e){}},8000);
-window.vvwPush={kan,aan,uit,staatAan,ios,losseApp};
+
+// ---- melding aan de inzender van een suggestie (pushsug/<uid>: sub, ids van suggesties, tijd) ----
+// Geen naam of account nodig: het anonieme account van dit apparaat (anoniem.js). De GitHub-taak tools/push-beheer.mjs
+// stuurt één melding zodra de suggestie live staat en haalt dan het id weg.
+const SK='vvw.pushsug';
+const sugLees=()=>{try{return JSON.parse(localStorage.getItem(SK)||'null');}catch(e){return null;}};
+const sugStaatAan=()=>{const v=sugLees();return !!(v&&v.aan)&&kan()==='ok'&&Notification.permission==='granted';};
+async function sugAan(id){
+ const sub=await abonnement(),s=await vvwAnoniem.sessie(),v=sugLees()||{};
+ const ids=(v.ids||[]).concat(id?[id]:[]).filter((x,i,a)=>x&&a.indexOf(x)===i).slice(-10);
+ await fs('PATCH',s,{fields:{sub:{stringValue:JSON.stringify(sub.toJSON())},ids:{arrayValue:{values:ids.map(x=>({stringValue:x}))}},tijd:{timestampValue:new Date().toISOString()}}},'pushsug');
+ localStorage.setItem(SK,JSON.stringify({aan:1,ids}));return true;
+}
+// stil bijwerken (al toestemming gegeven): nieuwe suggestie erbij zonder vragen
+async function sugErbij(id){if(!sugStaatAan())return false;try{return await sugAan(id);}catch(e){return false;}}
+async function sugUit(){try{const s=await vvwAnoniem.sessie();await fs('DELETE',s,null,'pushsug');}catch(e){}try{localStorage.removeItem(SK);}catch(e){}return true;}
+window.vvwPush={kan,aan,uit,staatAan,ios,losseApp,abonnement,sugAan,sugErbij,sugUit,sugStaatAan};
 })();

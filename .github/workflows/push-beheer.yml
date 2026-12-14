@@ -1,0 +1,33 @@
+# Pushmelding voor de beheerder (nieuwe suggestie, trainer-verzoek, nieuw account, gedeelde oefening) en voor inzenders van een
+# suggestie die live staat (tools/push-beheer.mjs, zie push.js en suggestie.js). Elk half uur; GitHub kan een geplande taak
+# een paar minuten later starten. Gratis voor openbare repo's. Geheimen: dezelfde als bij 'Melding dag voor wedstrijd'.
+name: Melding beheer en inzenders
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      proef:
+        description: 'Alleen tonen wat er verstuurd zou worden (1 = ja)'
+        default: '1'
+permissions:
+  contents: read
+concurrency:
+  group: push-beheer
+  cancel-in-progress: false
+jobs:
+  melding:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-package-lock web-push@3
+      - run: node tools/push-beheer.mjs
+        env:
+          PUSH_VAPID_PRIVATE: ${{ secrets.PUSH_VAPID_PRIVATE }}
+          PUSH_WACHTWOORD: ${{ secrets.PUSH_WACHTWOORD }}
+          PUSH_VAPID_PUBLIC: ${{ secrets.PUSH_VAPID_PUBLIC }}
+          PROEF: ${{ github.event.inputs.proef || '0' }}

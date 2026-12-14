@@ -1,0 +1,101 @@
+// Pushmeldingen voor de beheerder en de inzenders van suggesties (december 2026). Draait elk half uur via .github/workflows/push-beheer.yml.
+// 1. Beheerder: kijkt wat er nieuw is (suggestie, trainer-verzoek, nieuw account, met de club gedeelde oefening) en stuurt dat naar de
+//    apparaten die in pushbeheer staan (Beheer > Overzicht > Meldingen > Toestaan). Wat al gemeld is, staat in pushstatus/beheer.
+// 2. Inzender: als een suggestie van een apparaat in pushsug op Verwerkt (live) staat, krijgt dat apparaat één melding.
+// Zelfde account en geheimen als tools/push-wedstrijd.mjs. Zonder de geheimen doet de taak niets.
+import webpush from 'web-push';
+import { createHash } from 'node:crypto';
+const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
+const ROOT = 'projects/vv-woudenberg-trainersapp/databases/(default)/documents';
+const FS = 'https://firestore.googleapis.com/v1/' + ROOT;
+const APPSLEUTEL = 'BE8cDM-_8_U_7GdVPNiNZHdyRiXRxMQN7eDxSiXLHmJK-sYoIwpMJvRqJ2OP8N2CgUrAJfQk5hRcMBvddPmhps0'; // zelfde als in push.js
+const EMAIL = 'meldingen@vv-woudenberg-trainersapp.firebaseapp.com';
+const APP = 'https://bruggink64.github.io/VolleybalWoudenbergAPP/';
+const schoon = v => String(v || '').replace(/^\s*PUSH_[A-Z_]+\s*[:=]\s*/, '').replace(/\s+/g, '');
+const PUBLIEK = schoon(process.env.PUSH_VAPID_PUBLIC), PRIV = schoon(process.env.PUSH_VAPID_PRIVATE), WW = process.env.PUSH_WACHTWOORD;
+const PROEF = process.env.PROEF === '1';
+if (!PRIV || !WW || !PUBLIEK) { console.log('Geheimen PUSH_VAPID_PRIVATE, PUSH_VAPID_PUBLIC en/of PUSH_WACHTWOORD ontbreken: niets verstuurd.'); process.exit(0); }
+if (PUBLIEK !== APPSLEUTEL) console.log('LET OP: PUSH_VAPID_PUBLIC is niet gelijk aan de sleutel in push.js; meldingen zullen mislukken.');
+
+const li = await (await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: EMAIL, password: WW, returnSecureToken: true }) })).json();
+if (!li.idToken) { console.log('Inloggen meldingen-account lukt niet: ' + JSON.stringify(li.error || li).slice(0, 200)); process.exit(1); }
+const H = { Authorization: 'Bearer ' + li.idToken, 'Content-Type': 'application/json' };
+webpush.setVapidDetails(APP, PUBLIEK, PRIV);
+
+const v = f => f ? (f.stringValue ?? f.timestampValue ?? '') : '';
+const id = d => d.name.split('/').pop();
+const lijst = async pad => { const uit = []; let pt = ''; do {
+  const r = await fetch(FS + '/' + pad + '?pageSize=300' + (pt ? '&pageToken=' + encodeURIComponent(pt) : ''), { headers: H }), j = await r.json();
+  if (j.error) throw new Error(pad + ': ' + j.error.message); uit.push(...(j.documents || [])); pt = j.nextPageToken || ''; } while (pt); return uit; };
+// query: alleen documenten met een veld-voorwaarde (scheelt leesacties in de gratis database)
+const vraag = async (verz, waar) => { const r = await fetch(FS.replace(/\/documents$/, '') + '/documents:runQuery', { method: 'POST', headers: H,
+  body: JSON.stringify({ structuredQuery: { from: [{ collectionId: verz }], where: waar, limit: 300 } }) }), j = await r.json();
+  if (!Array.isArray(j)) throw new Error(verz + ': ' + JSON.stringify(j).slice(0, 200)); return j.filter(x => x.document).map(x => x.document); };
+const gelijk = (veld, w) => ({ fieldFilter: { field: { fieldPath: veld }, op: 'EQUAL', value: { stringValue: w } } });
+const hash = s => createHash('sha1').update(String(s)).digest('hex').slice(0, 8);
+const stuur = async (sub, data, ttl) => { // true = gelukt, 'weg' = abonnement verlopen, false = mislukt
+  try { await webpush.sendNotification(JSON.parse(sub), JSON.stringify(data), { TTL: ttl }); return true; }
+  catch (e) { if (e.statusCode === 404 || e.statusCode === 410) return 'weg'; console.log('Versturen mislukt: ' + (e.statusCode || e.message)); return false; } };
+
+// ---------- 1. beheerder ----------
+{
+  const [sug, club, aanm, abo, st] = await Promise.all([
+    vraag('suggesties', gelijk('status', 'nieuw')), vraag('cluboefeningen', gelijk('status', 'nieuw')), lijst('aanmeldingen'), lijst('pushbeheer'),
+    fetch(FS + '/pushstatus/beheer', { headers: H }).then(r => r.json())]);
+  const nu = new Map(); // sleutel -> beschrijving
+  sug.forEach(d => nu.set('s:' + id(d), { soort: 's', t: v(d.fields?.oefening) || 'Algemeen' }));
+  club.forEach(d => nu.set('c:' + id(d), { soort: 'c', t: v(d.fields?.naam) }));
+  aanm.forEach(d => { const u = id(d), f = d.fields || {}, naam = v(f.naam) || v(f.email) || 'iemand';
+    nu.set('a:' + u, { soort: 'a', t: naam });
+    const tv = v(f.trainer); if (tv) { let teams = tv; try { teams = JSON.parse(tv).join(', '); } catch (e) {} nu.set('t:' + u + ':' + hash(tv), { soort: 't', t: naam + ' (' + teams + ')' }); } });
+  const eerste = !st.fields?.gezien; // eerste keer: alles wat er al is telt als gezien, anders volgt een lawine
+  let gezien = new Set(); try { gezien = new Set(JSON.parse(v(st.fields?.gezien) || '[]')); } catch (e) {}
+  const nieuw = eerste ? [] : [...nu].filter(([k]) => !gezien.has(k));
+  console.log('Beheer: ' + nu.size + ' openstaand/bekend, nieuw: ' + nieuw.length + (eerste ? ' (eerste run: alles als gezien gemarkeerd)' : '') + ', apparaten: ' + abo.length);
+  let klaar = true;
+  if (nieuw.length && abo.length) {
+    const per = s => nieuw.filter(([, x]) => x.soort === s).map(([, x]) => x.t);
+    const S = per('s'), T = per('t'), A = per('a'), C = per('c'), delen = [];
+    if (S.length) delen.push(S.length === 1 ? 'Nieuwe suggestie: ' + S[0] : S.length + ' nieuwe suggesties');
+    if (T.length) delen.push(T.length === 1 ? 'Trainer-verzoek van ' + T[0] : T.length + ' trainer-verzoeken');
+    if (C.length) delen.push(C.length === 1 ? 'Oefening gedeeld met de club: ' + C[0] : C.length + ' oefeningen gedeeld met de club');
+    if (A.length) delen.push(A.length === 1 ? 'Nieuw account: ' + A[0] : A.length + ' nieuwe accounts');
+    const data = { titel: 'VolleybalApp: er is iets nieuw', tekst: delen.join(' · ').slice(0, 220), url: APP + '#beheer', tag: 'beheer' };
+    if (PROEF) console.log('PROEF zou sturen: ' + data.tekst);
+    else { let ok = 0, fout = 0;
+      for (const d of abo) { const r = await stuur(v(d.fields?.sub), data, 12 * 3600);
+        if (r === true) ok++; else if (r === 'weg') await fetch(FS + '/pushbeheer/' + id(d), { method: 'DELETE', headers: H }); else fout++; }
+      console.log('Beheer verstuurd: ' + ok + ', mislukt: ' + fout);
+      klaar = ok > 0 || fout === 0; } // alleen opnieuw proberen als alles mislukte
+  }
+  // wat bekend is bewaren; alleen sleutels van nu (afgehandelde suggesties verdwijnen vanzelf), accounts blijven staan zolang ze bestaan
+  if (!PROEF && klaar) { const nieuweLijst = JSON.stringify([...nu.keys()].slice(-1500));
+    await fetch(FS + '/pushstatus/beheer', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { gezien: { stringValue: nieuweLijst }, tijd: { timestampValue: new Date().toISOString() } } }) }); }
+}
+
+// ---------- 2. inzenders van suggesties ----------
+{
+  const abo = await lijst('pushsug'); let ok = 0, weg = 0;
+  for (const d of abo) {
+    const sub = v(d.fields?.sub), ids = (d.fields?.ids?.arrayValue?.values || []).map(x => x.stringValue), rest = [], klaar = [];
+    const tijd = Date.parse(v(d.fields?.tijd));
+    if (!isNaN(tijd) && Date.now() - tijd > 120 * 864e5) { if (!PROEF) await fetch(FS + '/pushsug/' + id(d), { method: 'DELETE', headers: H }); weg++; continue; }
+    for (const sid of ids) {
+      const r = await fetch(FS + '/suggesties/' + encodeURIComponent(sid), { headers: H });
+      if (r.status === 404) continue; // verwijderd: niet meer volgen
+      const j = await r.json(), status = v(j.fields?.status);
+      if (status === 'verwerkt') klaar.push({ sid, t: v(j.fields?.oefening) }); else if (status === 'afgewezen') continue; else rest.push(sid);
+    }
+    let gelukt = true, weggehaald = false;
+    for (const k of klaar) {
+      const data = { titel: 'Je suggestie staat live!', tekst: (k.t ? '"' + k.t.slice(0, 60) + '" is nu live in de app. Bedankt!' : 'Je suggestie is nu live in de app. Bedankt!'), url: APP, tag: 'sug-' + k.sid };
+      if (PROEF) { console.log('PROEF zou inzender melden: ' + data.tekst); continue; }
+      const res = await stuur(sub, data, 3 * 864e5);
+      if (res === 'weg') { weggehaald = true; break; } if (res !== true) { gelukt = false; rest.push(k.sid); } else ok++;
+    }
+    if (PROEF) continue;
+    if (weggehaald || !rest.length) { await fetch(FS + '/pushsug/' + id(d), { method: 'DELETE', headers: H }); weg++; }
+    else if (rest.length !== ids.length || !gelukt) await fetch(FS + '/pushsug/' + id(d) + '?updateMask.fieldPaths=ids', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { ids: { arrayValue: { values: rest.map(x => ({ stringValue: x })) } } } }) });
+  }
+  console.log('Inzenders: ' + abo.length + ' apparaten, verstuurd: ' + ok + ', opgeruimd: ' + weg);
+}

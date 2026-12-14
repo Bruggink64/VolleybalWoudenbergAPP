@@ -177,6 +177,37 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('meldingen-taak wist verlopen abonnement',(await fetch(FS+ROOT+'/pushabo/'+an.localId,{method:'DELETE',headers:H(pb.idToken)})).status,200);
  t('meldingen-taak schrijft abonnement',(await ab(pb.idToken,an2.localId)).status,403);}
 
+// pushmelding beheerder en inzender (december 2026): pushbeheer, pushsug, pushstatus + wat de meldingen-taak extra mag lezen
+{const sb=(tok,uid,extra)=>fetch(FS+ROOT+'/pushbeheer/'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({sub:str('{"endpoint":"https://x"}'),tijd:now()},extra||{})})});
+ const si=(tok,uid,ids,extra)=>fetch(FS+ROOT+'/pushsug/'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({sub:str('{"endpoint":"https://x"}'),ids:{arrayValue:{values:ids.map(str)}},tijd:now()},extra||{})})});
+ const an=await sign({returnSecureToken:true}),an2=await sign({returnSecureToken:true});
+ const pb=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
+ t('beheerder zet eigen push-abonnement',(await sb(adm2.idToken,adm2.localId)).status,200);
+ t('anoniem zet beheer-abonnement',(await sb(an.idToken,an.localId)).status,403);
+ t('beheer-abonnement met extra veld',(await sb(adm2.idToken,adm2.localId,{x:str('1')})).status,403);
+ t('taak leest beheer-abonnementen',(await fetch(FS+ROOT+'/pushbeheer?pageSize=10',{headers:H(pb.idToken)})).status,200);
+ t('anoniem leest beheer-abonnementen',(await fetch(FS+ROOT+'/pushbeheer?pageSize=10',{headers:H(an.idToken)})).status,403);
+ t('taak schrijft beheer-abonnement',(await sb(pb.idToken,adm2.localId)).status,403);
+ t('taak wist verlopen beheer-abonnement',(await fetch(FS+ROOT+'/pushbeheer/'+adm2.localId,{method:'DELETE',headers:H(pb.idToken)})).status,200);
+ t('inzender zet eigen abonnement',(await si(an.idToken,an.localId,['s1'])).status,200);
+ t('inzender-abonnement voor ander apparaat',(await si(an.idToken,an2.localId,['s1'])).status,403);
+ t('inzender-abonnement met 11 ids',(await si(an.idToken,an.localId,Array.from({length:11},(_,i)=>'s'+i))).status,403);
+ t('ander apparaat leest inzender-abonnement',(await fetch(FS+ROOT+'/pushsug/'+an.localId,{headers:H(an2.idToken)})).status,403);
+ t('taak leest inzender-abonnementen',(await fetch(FS+ROOT+'/pushsug?pageSize=10',{headers:H(pb.idToken)})).status,200);
+ t('taak haalt een id weg',(await fetch(FS+ROOT+'/pushsug/'+an.localId+'?updateMask.fieldPaths=ids',{method:'PATCH',headers:H(pb.idToken),body:JSON.stringify({fields:{ids:{arrayValue:{values:[]}}}})})).status,200);
+ t('taak wijzigt het abonnement zelf',(await fetch(FS+ROOT+'/pushsug/'+an.localId+'?updateMask.fieldPaths=sub',{method:'PATCH',headers:H(pb.idToken),body:JSON.stringify({fields:{sub:str('x')}})})).status,403);
+ t('taak wist inzender-abonnement',(await fetch(FS+ROOT+'/pushsug/'+an.localId,{method:'DELETE',headers:H(pb.idToken)})).status,200);
+ const stat=(tok,g)=>fetch(FS+ROOT+'/pushstatus/beheer',{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:{gezien:str(g),tijd:now()}})});
+ t('taak schrijft meldingstatus',(await stat(pb.idToken,'[]')).status,200);
+ t('taak leest meldingstatus',(await fetch(FS+ROOT+'/pushstatus/beheer',{headers:H(pb.idToken)})).status,200);
+ t('beheerder schrijft meldingstatus',(await stat(adm2.idToken,'[]')).status,403);
+ t('anoniem leest meldingstatus',(await fetch(FS+ROOT+'/pushstatus/beheer',{headers:H(an.idToken)})).status,403);
+ t('taak leest alle suggesties (ook nieuw)',(await fetch(FS+ROOT+'/suggesties?pageSize=5',{headers:H(pb.idToken)})).status,200);
+ t('taak leest alle club-oefeningen',(await fetch(FS+ROOT+'/cluboefeningen?pageSize=5',{headers:H(pb.idToken)})).status,200);
+ t('taak leest aanmeldingen',(await fetch(FS+ROOT+'/aanmeldingen?pageSize=5',{headers:H(pb.idToken)})).status,200);
+ t('anoniem leest alle suggesties',(await fetch(FS+ROOT+'/suggesties?pageSize=5',{headers:H(an2.idToken)})).status,403);
+ t('anoniem leest aanmeldingen',(await fetch(FS+ROOT+'/aanmeldingen?pageSize=5',{headers:H(an2.idToken)})).status,403);}
+
 // trainer-verzoek (wieben.js): veld trainer in je eigen aanmelding; de beheerder mag alleen dat veld weghalen
 {const tv=await sign({email:'tv@test.nl',password:'geheim123',returnSecureToken:true});
  const am=(tok,uid,extra,mask)=>fetch(FS+ROOT+'/aanmeldingen/'+uid+(mask?'?'+mask.map(k=>'updateMask.fieldPaths='+k).join('&'):''),{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({naam:str('Tess'),email:str('tv@test.nl'),tijd:now()},extra||{})})});
