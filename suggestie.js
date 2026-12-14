@@ -495,6 +495,7 @@ function tmHtml(){
     +'<p class="m">Trainers: '+(tr.length?esc(tr.map(t=>t.naam||t.email).join(', ')):'<b class="trwarn">nog geen</b>')+'</p>'
     +'<p class="m">Spelers met akkoord ('+ok.filter(x=>x.rol!=='ouder').length+'): '+(ok.some(x=>x.rol!=='ouder')?esc(ok.filter(x=>x.rol!=='ouder').map(x=>x.naam||'?').join(', ')):'nog geen')+'</p>'+(ok.some(x=>x.rol==='ouder')?'<p class="m">Ouders met akkoord: '+ok.filter(x=>x.rol==='ouder').length+'</p>':'')
     +(u.length?'<p class="m">Open uitnodigingen: '+u.length+'</p>':'')
+    +'<div class="sgr" style="flex-wrap:wrap"><button type="button" data-tl="'+esc(n)+'">Teamlink delen</button>'+(jeugdNaam(n)?'<button type="button" data-ol="'+esc(n)+'">Ouderlink delen</button>':'')+'<button type="button" data-sl="'+esc(n)+'">Speler-link maken</button></div>'
     +'<div class="sgr"><button type="button" data-uv="'+esc(n)+'">Trainer uitnodigen</button>'+(nw.length?'<button type="button" class="sgo" data-ga="spelers">Aanmeldingen bekijken</button>':'')+'</div></div>';}).join('')+'</div>'
    :'<p class="sgsub">Nog geen teams.</p>');
 }
@@ -623,6 +624,15 @@ function draw(){
  // van Overzicht naar de kaart van iemand bij Mensen
  d.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{const t=TR.find(x=>x.id===b.dataset.gm);if(!t)return;trZoek=t.naam||t.email||'';mRol='alle';mTeam='';
   naar('mensen',()=>{const k=dlg.querySelector('[data-trid="'+(window.CSS&&CSS.escape?CSS.escape(t.id):t.id)+'"]');if(k){k.scrollIntoView({block:'center'});const sel=k.querySelector('[data-ta]');if(sel)sel.focus();}});});
+ // links voor spelers en ouders van elk team (teamlink, ouderlink, speler-link): delen via WhatsApp
+ const appUrl=()=>location.origin+location.pathname;
+ const wa=tx=>{try{window.open('https://wa.me/?text='+encodeURIComponent(tx),'_blank','noopener');}catch(e){}};
+ d.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{const n=b.dataset.tl,j=jeugdNaam(n);wa('Hoi '+(j?'spelers en ouders':'spelers')+' van '+n+'! Open deze link in de app van VV Woudenberg, log in met Google of e-mail en meld je aan als '+(j?'speler of ouder':'speler')+'. De trainer geeft daarna akkoord:\n'+appUrl()+'#team='+encodeURIComponent(n));});
+ d.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{const n=b.dataset.ol;wa('Hoi ouders van '+n+'! In de app van VV Woudenberg geef je op wanneer je kunt rijden of de shirts kunt wassen. Open deze link, log in met Google of e-mail en meld je aan als ouder; de trainer geeft daarna akkoord:\n'+appUrl()+'#ouders='+encodeURIComponent(n));});
+ d.querySelectorAll('[data-sl]').forEach(b=>b.onclick=async()=>{const n=b.dataset.sl;if(!confirm('Een speler-link maakt iemand meteen speler van '+n+', zonder akkoord van de trainer. Zet hem alleen in een besloten groep. Link maken?'))return;b.disabled=true;
+  try{const c=uitCode();await authed(DB+'/spelerlinks/'+c+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{team:str(String(n).slice(0,40)),teamid:str(teamId(n)),door:str('Beheerder'),tijd:{timestampValue:new Date().toISOString()}}})});
+   wa('Hoi! Je bent speler van '+n+'. Open deze link in de app van VV Woudenberg, log in met Google of e-mail en vul je voornaam in; dan sta je meteen in de spelerslijst:\n'+appUrl()+'#speler='+c);msg('Speler-link gemaakt voor '+n+'. Intrekken kan de trainer bij Mijn team > Spelers.');}
+  catch(e){msg(e&&e.status===403?'Dat mag niet (Firestore-regels).':'Link maken lukte niet');}b.disabled=false;});
  // trainer uitnodigen voor een team: naar Mensen met het team al gekozen
  d.querySelectorAll('[data-uv]').forEach(b=>b.onclick=()=>{const tm=b.dataset.uv;naar('mensen',()=>{const sel=dlg.querySelector('[data-ut]');if(sel){if(![...sel.options].some(o=>o.value===tm))sel.add(new Option(tm,tm));sel.value=tm;}
   const nm=dlg.querySelector('[data-un]');if(nm){nm.scrollIntoView({block:'center'});nm.focus();}msg('Vul de naam in en tik op Maak link');});});
