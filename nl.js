@@ -112,32 +112,30 @@ function mijnBalk(){if($('nlMijn'))return;const v=$('v_mijn');if(!v)return;
 // Op touchschermen wacht een gewone 'click' tot je vinger weer loslaat (en valt weg bij 2px schuiven).
 // Met pointerdown op het dock schakelt het tabblad direct op het moment van aanraken.
 function snelleDock(){
- const tabs=document.querySelector('header .tabs');
- if(tabs&&!tabs.dataset.nlFast){
-  tabs.dataset.nlFast='1';
-  let laatst=0;
-  tabs.addEventListener('pointerdown',e=>{
+ // Een tik schakelt direct bij het loslaten (pointerup), niet bij het aanraken: begint je vinger op de balk om te scrollen,
+ // dan stuurt de browser pointercancel en gebeurt er niets. (Eerder: pointerdown, waardoor scrollen vanaf het dock je
+ // ongemerkt naar Systeem of een ander tabblad stuurde.)
+ const snel=el=>{
+  if(!el||el.dataset.nlFast)return;el.dataset.nlFast='1';
+  let laatst=0,x0=0,y0=0,knop=null;
+  el.addEventListener('pointerdown',e=>{
    if(e.pointerType!=='touch'||e.button)return;
-   const b=e.target.closest('button');if(!b||b.disabled)return;
-   laatst=Date.now();
-   b.click();
+   knop=e.target.closest('button');x0=e.clientX;y0=e.clientY;
   },{passive:true});
-  tabs.addEventListener('click',e=>{
-   if(e.isTrusted&&Date.now()-laatst<450){e.stopImmediatePropagation();e.preventDefault();}
-  },true);
- }
- document.querySelectorAll('.nl-sys').forEach(bar=>{
-  if(bar.dataset.nlFast)return;bar.dataset.nlFast='1';
-  let laatst=0;
-  bar.addEventListener('pointerdown',e=>{
-   if(e.pointerType!=='touch'||e.button)return;
-   const b=e.target.closest('button');if(!b||b.disabled)return;
+  el.addEventListener('pointercancel',()=>{knop=null;},{passive:true});
+  el.addEventListener('pointerup',e=>{
+   if(e.pointerType!=='touch'||!knop)return;
+   const b=knop;knop=null;
+   if(b.disabled||Math.hypot(e.clientX-x0,e.clientY-y0)>8)return;
+   const t=e.target.closest('button');if(t!==b)return;
    laatst=Date.now();b.click();
   },{passive:true});
-  bar.addEventListener('click',e=>{
+  el.addEventListener('click',e=>{
    if(e.isTrusted&&Date.now()-laatst<450){e.stopImmediatePropagation();e.preventDefault();}
   },true);
- });
+ };
+ snel(document.querySelector('header .tabs'));
+ document.querySelectorAll('.nl-sys').forEach(snel);
 }
 
 function init(){kop();sysKnop();sysBalk();mijnBalk();mijnKnop();snelleDock();if(!menu)bouwMenu();}
