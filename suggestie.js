@@ -72,6 +72,7 @@ css.textContent+='dialog.sgd.sgvol{width:100vw;max-width:100vw;height:100dvh;max
 +'.sgd .bhvak{border:1px solid var(--line);border-radius:12px;padding:14px 16px}.sgd .bhvak h2{font-size:16px;margin:0 0 10px}'
 +'.sgd .bhrij{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;border-radius:8px;background:var(--chip);margin:0 0 8px}.sgd .bhrij>span:first-child{flex:1 1 200px;min-width:0}.sgd .bhrij small{display:block;color:var(--mut);font-size:12.5px}.sgd .bhrij button{font-size:13px;padding:6px 12px}'
 +'.sgd .sgtr>summary.trsum::before{content:none!important;display:none!important}.sgd .sgtr>summary.trsum{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;margin:-4px 0}.sgd .sgtr>summary.trsum::-webkit-details-marker{display:none}.sgd .trsum .trnm{flex:1;min-width:0}.sgd .trsum .trnm>b{display:inline;font-size:15px}.sgd .trtl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.sgd .trtm{font-size:12px;font-weight:650;border-radius:6px;padding:1px 7px;background:rgba(255,209,0,.14);color:var(--acc)}.sgd .trpijl{flex:0 0 auto;width:9px;height:9px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px;transition:transform .15s}.sgd .sgtr[open]>summary .trpijl{transform:rotate(-135deg);margin-bottom:-4px}.sgd .sgtr .trbody{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}.sgd .sgtr .trbody .trkop{margin-top:2px}'
++'.sgd .trnaam{display:flex;gap:8px;align-items:center;margin:10px 0 0}.sgd .trnaam label{flex:1;display:flex;align-items:center;gap:8px;font-weight:650;font-size:14px;min-width:0}.sgd .trnaam input{flex:1;min-width:0;font-size:15px}.sgd .trnaam button{flex:0 0 auto}'
 +'.sgd .bhgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-items:start;margin:0 0 14px}.sgd .bhgrid .sgi{margin:0}'
 +'.sgd .bhfilt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}.sgd .bhfilt button{font-size:13px;padding:6px 12px}.sgd .bhfilt button.on{border-color:var(--acc)!important;background:var(--acc)!important;color:#1d1d1b!important}.sgd .bhfilt select,.sgd .bhfilt input{width:auto}'
 +'.sgd .bhrol{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;border:1px solid currentColor;border-radius:999px;padding:0 8px;vertical-align:2px}'
@@ -240,9 +241,9 @@ async function trainers(){
  const docs=async c=>{let out=[],pt='';do{const j=await authed(DB+'/'+c+KEY+'&pageSize=300'+(pt?'&pageToken='+encodeURIComponent(pt):''));out=out.concat(j.documents||[]);pt=j.nextPageToken||'';}while(pt&&out.length<3000);return out;};
  const [A,R]=await Promise.all([docs('aanmeldingen'),docs('rollen')]);const rol={};
  R.forEach(d=>{const f=d.fields||{};let tn=[];try{tn=JSON.parse(val(f.teamnamen)||'[]');}catch(e){tn=[];}
-  rol[d.name.split('/').pop()]={off:!!(f.officieel&&f.officieel.booleanValue),teams:Array.isArray(tn)?tn.filter(x=>typeof x==='string'&&teamId(x)):[]};});
+  rol[d.name.split('/').pop()]={nm:val(f.naam),off:!!(f.officieel&&f.officieel.booleanValue),teams:Array.isArray(tn)?tn.filter(x=>typeof x==='string'&&teamId(x)):[]};});
  const L=A.map(d=>{const f=d.fields||{},id=d.name.split('/').pop(),r=rol[id]||{};let tv=[];try{tv=JSON.parse(val(f.trainer)||'[]');}catch(e){tv=[];}tv=Array.isArray(tv)?tv.filter(x=>typeof x==='string'&&teamId(x)&&!(r.teams||[]).some(y=>teamId(y)===teamId(x))):[];
-  return {id,naam:val(f.naam),email:val(f.email),tijd:val(f.tijd),bevestigd:!f.bevestigd||f.bevestigd.booleanValue!==false,officieel:!!r.off,teams:r.teams||[],code:val(f.code),verzoek:tv};});
+  return {id,naam:r.nm||val(f.naam),email:val(f.email),tijd:val(f.tijd),bevestigd:!f.bevestigd||f.bevestigd.booleanValue!==false,officieel:!!r.off,teams:r.teams||[],code:val(f.code),verzoek:tv};});
  // wie de beheerder net trainer heeft gemaakt (vanuit Spelers) maar nog niet opnieuw heeft ingelogd: alleen in rollen
  R.forEach(d=>{const id=d.name.split('/').pop(),f=d.fields||{},r=rol[id];if(!L.some(x=>x.id===id)&&(r.off||r.teams.length))L.push({id,naam:val(f.naam),email:'',tijd:val(f.tijd),bevestigd:true,officieel:r.off,teams:r.teams,code:''});});
  return L.sort((a,b)=>(b.officieel-a.officieel)||String(a.naam||a.email).localeCompare(String(b.naam||b.email),'nl'));
@@ -568,6 +569,9 @@ function uitHtml(){
  if(UIT.length)h+='<details style="margin-top:8px"><summary>Openstaande uitnodigingen ('+UIT.length+')</summary>'+UIT.map(u=>'<div class="sgr" style="justify-content:space-between;border-top:1px solid var(--line,#ddd);padding-top:6px;margin-top:6px"><span>'+esc(u.naam||'(geen naam)')+' <small>'+esc(u.team||'geen team')+' · '+esc(when(u.tijd))+(u.door?' · door '+esc(u.door):'')+'</small></span><span class="sgr"><button type="button" data-uw="'+esc(u.code)+'">WhatsApp</button><button type="button" data-uk="'+esc(u.code)+'">Kopieer</button><button type="button" data-ux="'+esc(u.code)+'">Intrekken</button></span></div>').join('')+'</details>';
  return h+'</div>';
 }
+// naam wijzigen (december 2026): de weergavenaam staat in rollen/<uid>.naam (alleen de beheerder schrijft daar; geen regelwijziging nodig),
+// en wint van de naam uit aanmeldingen/<uid> (die de gebruiker zelf bij elke login herschrijft).
+const naamRij=t=>'<div class="trnaam"><label>Naam <input type="text" data-nn="'+esc(t.id)+'" maxlength="60" value="'+esc(t.naam||'')+'" placeholder="Voor- en achternaam"></label><button type="button" class="sgo" data-nnok="'+esc(t.id)+'">Opslaan</button></div>';
 function trKaart(t){
  const u=t.code?UIT.find(x=>x.code===t.code):null;
  const sm='<summary class="trsum"><span class="trnm"><b>'+esc(t.naam||'(geen naam)')+rollenVan(t).map(rv=>'<span class="bhrol" style="color:'+(ROLKLEUR[rv]||'var(--mut)')+'">'+esc(rolNaam(rv))+'</span>').join('')+'</b>'
@@ -579,7 +583,7 @@ function trKaart(t){
  const uitn=u&&!t.officieel?'<div class="sgx" style="margin:6px 0"><b>Uitgenodigd'+(u.team?' voor '+esc(u.team):'')+'</b><div class="sgr"><button type="button" class="sgo" data-tg="'+esc(t.id)+'">Toegang geven'+(u.team?' ('+esc(u.team)+')':'')+'</button></div></div>':'';
  const rol=t.id===ikUid?'<div class="trsw trvast"><span class="trbox" aria-hidden="true"></span><span>Beheerder <small>altijd toegang</small></span></div>'
   :'<label class="trsw"><input type="checkbox" data-tr="'+esc(t.id)+'"'+(t.officieel?' checked':'')+'><span class="trbox" aria-hidden="true"></span><span>Officiële trainer <small>'+(t.officieel?'ziet Leerlijn en spelervolg':'nog geen toegang')+'</small></span></label>';
- return '<details class="sgi sgtr" data-trid="'+esc(t.id)+'"'+(trOpen===t.id?' open':'')+'>'+sm+'<div class="trbody">'+kop+tvz+uitn+rol+trTeams(t)+spelerTeams(t)+(t.id===ikUid?'':ouderTeams(t))+'</div></details>';
+ return '<details class="sgi sgtr" data-trid="'+esc(t.id)+'"'+(trOpen===t.id?' open':'')+'>'+sm+'<div class="trbody">'+kop+naamRij(t)+tvz+uitn+rol+trTeams(t)+spelerTeams(t)+(t.id===ikUid?'':ouderTeams(t))+'</div></details>';
 }
 function trHtml(){
  const pas=t=>(mRol==='alle'||rollenVan(t).includes(mRol))&&(!mTeam||teamsVan(t).some(n=>teamId(n)===mTeam));
@@ -707,6 +711,12 @@ function draw(){
   if(tm.length)await zetTeams(t,tm);else{try{await setRol(t,true);t.officieel=true;msg((t.naam||t.email)+' is nu officiële trainer');}catch(e){msg('Opslaan lukte niet');}}
   if(t.officieel&&u){try{await uitWeg(u.code);UIT=UIT.filter(x=>x!==u);}catch(e){}}
   const sc=d.scrollTop;draw();d.scrollTop=sc;});
+ d.querySelectorAll('[data-nnok]').forEach(b=>b.onclick=async()=>{const t=TR.find(x=>x.id===b.dataset.nnok);if(!t)return;const inp=b.parentNode.querySelector('[data-nn]'),nm=inp.value.trim().replace(/\s+/g,' ').slice(0,60);
+  if(!nm){msg('Vul een naam in');return;}if(nm===t.naam){msg('Naam is al zo');return;}
+  const oud=t.naam;b.disabled=true;t.naam=nm;
+  try{await setRol(t,!!t.officieel);if(t.officieel||t.id===ikUid)for(const n of (t.teams||[])){try{await teamTrainers(n);}catch(e){}}
+   msg('Naam gewijzigd naar '+nm);trOpen=t.id;const sc=d.scrollTop;draw();d.scrollTop=sc;}
+  catch(e){t.naam=oud;b.disabled=false;msg('Naam wijzigen lukte niet');}});
  d.querySelectorAll('[data-trw]').forEach(b=>b.onclick=async()=>{if(!(await sure(b)))return;const t=TR.find(x=>x.id===b.dataset.trw);if(!t)return;
   try{const uit=await trainerWeg(t);TR=TR.filter(x=>x!==t);msg(uit?'Verwijderd. Diegene wordt vanzelf uitgelogd zodra de app opent of binnen 5 minuten.':'Verwijderd, maar het uitlogsignaal lukte niet. Vernieuw deze pagina en probeer het opnieuw.');draw();}catch(e){msg('Verwijderen lukte niet');}});
  // speler ook trainer maken: naar Trainers, met zijn kaart (en de teamkeuze) bovenaan het zoekresultaat
