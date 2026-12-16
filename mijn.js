@@ -143,7 +143,7 @@ function spelerHtml(p,i,t){
 // ---------- tabbladen binnen Mijn team ----------
 const TABS=[['over','Overzicht'],['teg','Tegenstander'],['doel','Leerdoelen'],['opst','Opstelling']];
 // gedeeld team (gekoppeld door de beheerder, team.js): ook een tabblad met de trainingen die met het team gedeeld zijn
-const TABS_G=TABS.concat([['trg','Trainingen'],['spl','Spelers']]);
+const TABS_G=TABS.concat([['trg','Trainingen'],['spl','Spelers'],['spel','Spel']]);
 // jeugd en mini's: ook Rijden & wassen (spelers.js jeugd(); senioren niet)
 const jeugdT=n=>!!(window.vvwSpelers&&vvwSpelers.jeugd(n));
 const isBeheerder=()=>{try{return localStorage.getItem('vvw.rol')==='beheerder';}catch(e){return false;}};
@@ -778,7 +778,7 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  if(!naam||spForm)return (pre||'')+spKiesHtml(naam);
  const t={team:naam},st=spStatus(naam),ou=isOuder(naam);
  let TB=ou?[['over','Overzicht'],['prog','Programma'],['stand','Stand']]:SPTABS;
- if(st.status==='ok')TB=TB.concat(jeugdT(naam)?[['rw','Rijden &amp; wassen']]:[]).concat([['trn',ou?'Van de trainer':'Team']]);
+ if(st.status==='ok')TB=TB.concat(jeugdT(naam)?[['rw','Rijden &amp; wassen']]:[]).concat(!ou&&window.vvwSpel?[['spel','Spel']]:[]).concat([['trn',ou?'Van de trainer':'Team']]);
  if(!TB.some(([k])=>k===tab))tab='over';
  let h='<div class="mj-tabs" role="tablist">'+TB.map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
  h+=(pre||'')+spChips(naam)+heldHtml(t,[],true);
@@ -787,9 +787,10 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  if(tab==='trn')return h+trnHtml(naam);
  if(tab==='stand')return h+standHtml(t);
  if(tab==='oefen')return h+oefenHtml();
+ if(tab==='spel'&&!ou&&window.vvwSpel)return h+vvwSpel.paneel(naam,{});
  if(tab==='rw')return h+rwHtml(naam,false);
  h+=aanmeldHtml(naam,st);
- h+=wedHtml(t)+(st.status==='ok'?rwKort(naam):'')+aftelHtml(t)+meldingHtml(naam);
+ h+=wedHtml(t)+(st.status==='ok'?rwKort(naam):'')+aftelHtml(t)+(st.status==='ok'&&!ou&&window.vvwSpel?vvwSpel.kaart(naam):'')+meldingHtml(naam);
  const U=spUitslagen(t).slice(0,2);
  if(U.length)h+='<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>';
  h+='<div class="mj-act"><button type="button" class="mj-2" data-tab="prog">Programma en uitslagen</button><button type="button" class="mj-2" data-tab="stand">Stand</button><button type="button" class="mj-2" data-a="agenda">Wedstrijden in je agenda</button></div>';
@@ -838,6 +839,7 @@ function teamHtml(){
  if(tab==='trg')return h+trgHtml(t);
  if(tab==='teg')return h+tegHtml(t);
  if(tab==='spl')return h+splHtml(t);
+ if(tab==='spel'&&window.vvwSpel)return h+vvwSpel.paneel(t.team,{trainer:true,beheerder:isBeheerder()});
  if(tab==='rw')return h+rwHtml(t.team,true);
  h+=t.gid?gedeeldHtml(t):'<p class="note mj-ged">&#128274; Persoonlijk team: alleen jij ziet wat je hier invult. Een gedeeld team met de andere trainers koppelt de beheerder.</p>';
  h+=wedHtml(t);
@@ -1219,7 +1221,7 @@ window.mijnView=function(aan){
 // zolang Mijn open staat: elke minuut kijken of een andere trainer van je team iets heeft gewijzigd
 setInterval(()=>{if(zichtbaar&&!document.hidden&&TM()&&TM().toegewezen().length)TM().vers();},60e3);
 // na nieuwe kaarten, het laden van de Leerlijn of je account: opnieuw tekenen als Mijn open staat
-window.mijnVerversen=()=>{if(zichtbaar)teken();if(trZicht&&!trNaam){trTeken();trFilter();}};
+window.mijnVerversen=()=>{if(window.vvwSpelBezig&&vvwSpelBezig())return;if(zichtbaar)teken();if(trZicht&&!trNaam){trTeken();trFilter();}};
 // link voor ouders (#ouders=<teamnaam>, gedeeld door de trainer bij Mijn team > Spelers): team en rol 'ouder' onthouden
 // op dit apparaat, de link uit de adresbalk halen en Mijn team openen; daar log je in en meld je je aan.
 function teamLink(){

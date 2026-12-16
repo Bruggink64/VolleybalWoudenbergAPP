@@ -1,7 +1,8 @@
 {
-  "versie": "1.37.0",
+  "versie": "1.38.0",
   "datum": "2026-12",
   "nieuw": [
+    "Nieuw minispel: Bal omhoog houden! Bij Mijn team (spelers en trainers) staat een tabblad Spel. Tik de bal telkens omhoog voor hij de grond raakt: hoe hoger je score, hoe sneller de bal. Je beste score komt op de teamranglijst, die alle spelers van je team zien (alleen voornaam, geen e-mail). Bij Mijn staat je beste score en je plek in het team. De beheerder kan een naam op de ranglijst aanpassen. Ouders spelen niet mee.",
     "Rugnummer: een speler vult bij het aanmelden (Wie ben je? > Ik speel in) zijn rugnummer in, per team en helemaal optioneel (1 of 2 cijfers). Aanpassen kan later bij Mijn rollen. De trainer ziet het nummer bij Mijn team > Spelers, kan het daar zelf aanpassen en krijgt een waarschuwing als twee spelers hetzelfde nummer hebben (dat blokkeert niets). Teamgenoten zien elkaars nummer bij Mijn team. Ouders hebben geen rugnummer.",
     "Beheer > Mensen: de beheerder kan de naam van iedereen wijzigen (speler, ouder, trainer). Klap de kaart open, pas Naam aan en tik op Opslaan. Handig als iemand een vreemd e-mailadres of een rare naam heeft. De nieuwe naam staat daarna in de lijsten van Beheer en bij de trainers van een team.",
     "Beheer > Mensen is overzichtelijker: Spelers en Ouders staan nu los van elkaar (plus Overige accounts zonder rol). Elke persoon is een compacte regel met naam, rol en teamlabels; tik erop en de rest klapt open (Officiële trainer, Traint, Speelt in, Ouder van, e-mail, laatst ingelogd en Verwijderen). Er staat steeds één kaart open.",
