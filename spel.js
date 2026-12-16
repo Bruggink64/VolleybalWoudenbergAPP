@@ -62,7 +62,7 @@ async function laad(team,opt){
  try{
   const u=await f.user();
   const docs=await f.vraag(col,'team',id,100);
-  r.l=docs.map(d=>{const x=d.fields||{};return {id:d.name.split('/').pop(),uid:(x.uid||{}).stringValue||'',naam:(x.naam||{}).stringValue||'Speler',score:+((x.score||{}).integerValue||0),wk:+((x.wk||{}).integerValue||-1),ws:+((x.wscore||{}).integerValue||0)};})
+  r.l=docs.map(d=>{const x=d.fields||{};return {id:d.name.split('/').pop(),uid:(x.uid||{}).stringValue||'',naam:(x.naam||{}).stringValue||'Speler',score:+((x.score||{}).integerValue||0),wk:+((x.wk||{}).integerValue||-1),ws:+((x.wscore||{}).integerValue||0),rol:(x.rol||{}).stringValue||''};})
    .filter(a=>a.score>0).sort((a,b)=>b.score-a.score||a.naam.localeCompare(b.naam,'nl'));
   r.ik=u&&u.uid||'';r.fout='';
  }catch(e){r.fout=e&&e.status===403?'regels':'net';}
@@ -86,7 +86,7 @@ let cl={l:null,t:0,laden:false};
 async function laadClub(){
  const f=F();if(!f||!f.lijst||cl.laden||Date.now()-cl.t<60000)return;cl.laden=true;
  try{const j=await f.lijst('spelclub',100),d=Array.isArray(j)?j:(j&&j.documents)||[];
-  cl.l=d.map(x=>{const q=x.fields||{};return {n:(q.naam||{}).stringValue||'',t:(q.tnaam||{}).stringValue||'',s:+((q.score||{}).integerValue||0)};}).filter(x=>x.n&&x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);}
+  cl.l=d.map(x=>{const q=x.fields||{};return {n:(q.naam||{}).stringValue||'',t:(q.tnaam||{}).stringValue||'',r:(q.rol||{}).stringValue||'',s:+((q.score||{}).integerValue||0)};}).filter(x=>x.n&&x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);}
  catch(e){}
  cl.laden=false;cl.t=Date.now();
  const el=document.getElementById('sp-club');if(el)el.innerHTML=clubHtml();
@@ -94,7 +94,7 @@ async function laadClub(){
 function clubHtml(){
  if(!cl.l)return '<p class="note">Laden&hellip;</p>';
  if(!cl.l.length)return '<p class="note">Nog geen scores. Wie haalt de eerste?</p>';
- return '<ol class="sp-rang">'+cl.l.map((x,i)=>'<li><span aria-hidden="true">'+['&#129351;','&#129352;','&#129353;'][i]+'</span><span>'+esc(x.n)+' <small style="color:var(--mut,#9aa4b2)">'+esc(x.t)+'</small></span><b>'+x.s+'</b></li>').join('')+'</ol>';
+ return '<ol class="sp-rang">'+cl.l.map((x,i)=>'<li><span aria-hidden="true">'+['&#129351;','&#129352;','&#129353;'][i]+'</span><span>'+esc(x.n)+' <small style="color:var(--mut,#9aa4b2)">'+esc(x.t)+(x.r?' &middot; '+esc(x.r):'')+'</small></span><b>'+x.s+'</b></li>').join('')+'</ol>';
 }
 function teamsHtml(team){
  const id=tid(team);
@@ -122,7 +122,7 @@ function rangHtml(team,beheerder,col){
  if(r.fout)return '<p class="note">De ranglijst kon niet geladen worden (geen verbinding?).</p>';
  const wk=modus==='week',L=(wk?r.l.filter(a=>wsc(a)>0).sort((a,b)=>wsc(b)-wsc(a)||a.naam.localeCompare(b.naam,'nl')):r.l);
  if(!L.length)return '<p class="note">'+(wk?'Deze week heeft nog niemand gescoord. Wees de eerste!':'Nog niemand op de ranglijst. Wees de eerste!')+'</p>';
- return '<ol class="sp-rang">'+L.slice(0,15).map((a,i)=>'<li class="'+(a.uid&&a.uid===r.ik?'ik':'')+'"><i>'+(i<3?['&#129351;','&#129352;','&#129353;'][i]:i+1)+'</i><span>'+esc(a.naam)+(a.uid&&a.uid===r.ik?' (jij)':'')+'</span><b>'+(wk?wsc(a):a.score)+'</b>'
+ return '<ol class="sp-rang">'+L.slice(0,15).map((a,i)=>'<li class="'+(a.uid&&a.uid===r.ik?'ik':'')+'"><i>'+(i<3?['&#129351;','&#129352;','&#129353;'][i]:i+1)+'</i><span>'+esc(a.naam)+(a.uid&&a.uid===r.ik?' (jij)':'')+(a.rol==='trainer'?' <small style="color:var(--mut,#9aa4b2)">trainer</small>':'')+'</span><b>'+(wk?wsc(a):a.score)+'</b>'
   +(beheerder?'<button type="button" data-spel="naam" data-col="'+col+'" data-id="'+esc(a.id)+'" data-n="'+esc(a.naam)+'">naam</button>':'')+'</li>').join('')+'</ol>';
 }
 
@@ -322,19 +322,25 @@ async function bewaar(team,score,dur,col,wsc,stil){col=col||COL;wsc=wsc||score;
   const ofl=oud&&oud.fields||{},os=+((ofl.score||{}).integerValue||0),ow=+((ofl.wk||{}).integerValue||-1),ows=+((ofl.wscore||{}).integerValue||0);
   if(score<=os&&ow===wk&&wsc<=ows)return true; // niets beter
   const naam=(ofl.naam&&ofl.naam.stringValue)||voornaam();
-  await f.schrijf(col,doc,{team:{stringValue:id},uid:{stringValue:u.uid},naam:{stringValue:naam},score:{integerValue:String(Math.max(os,score))},wk:{integerValue:String(wk)},wscore:{integerValue:String(wsc)},dur:{integerValue:String(dur)},tijd:{timestampValue:new Date().toISOString()}});
-  clubZet(id,Math.max(os,score));if(!stil)laad(team,{nu:true,col});return true;
+  await f.schrijf(col,doc,{team:{stringValue:id},uid:{stringValue:u.uid},naam:{stringValue:naam},rol:{stringValue:rolVan(id,col)},score:{integerValue:String(Math.max(os,score))},wk:{integerValue:String(wk)},wscore:{integerValue:String(wsc)},dur:{integerValue:String(dur)},tijd:{timestampValue:new Date().toISOString()}});
+  clubZet(id,Math.max(os,score),col);if(!stil)laad(team,{nu:true,col});return true;
  }catch(e){return false;}
 }
 
 // top 3 van de club (Home): per persoon één document spelclub/<uid> met de hoogste score; de regels controleren die score tegen je teamscore
-async function clubZet(teamId,score){
+async function clubZet(teamId,score,col){
  const f=F();if(!f||!f.schrijf||!f.user||!(score>0))return;
  try{const u=await f.user();if(!u||!u.bevestigd)return;
-  const o=await f.lees('spelclub',u.uid),ofl=o&&o.fields||{};if(+((ofl.score||{}).integerValue||0)>=score)return;
+  const o=await f.lees('spelclub',u.uid),ofl=o&&o.fields||{};if(+((ofl.score||{}).integerValue||0)>=score&&ofl.rol)return;
   const nm=(ofl.naam&&ofl.naam.stringValue)||voornaam(),tn=(rv[sl(COL,teamId)]&&rv[sl(COL,teamId)].tn)||teamNaam(teamId);
-  await f.schrijf('spelclub',u.uid,{uid:{stringValue:u.uid},naam:{stringValue:nm},team:{stringValue:teamId},tnaam:{stringValue:tn},score:{integerValue:String(score)},tijd:{timestampValue:new Date().toISOString()}});
+  await f.schrijf('spelclub',u.uid,{uid:{stringValue:u.uid},naam:{stringValue:nm},team:{stringValue:teamId},tnaam:{stringValue:tn},rol:{stringValue:rolVan(teamId,col)},score:{integerValue:String(score)},tijd:{timestampValue:new Date().toISOString()}});
  }catch(e){}
+}
+// wat ben je in dit team: ouder (ouderlijst), speler (met akkoord) of trainer
+function rolVan(teamId,col){
+ if(col===OCOL)return 'ouder';
+ const S=SV(),st=S&&S.status?S.status(teamId)||{}:{};
+ return st.status==='ok'&&(st.rol||'speler')==='speler'?'speler':'trainer';
 }
 function teamNaam(id){const D=doelen().find(d=>tid(d.team)===id);return String(D?D.team:id.toUpperCase()).slice(0,40);}
 // alle ranglijsten waar ik in meedoe: speler of ouder met akkoord, en gedeelde teams als trainer
@@ -360,7 +366,7 @@ async function inhaal(team,col){
   const u=await f.user();if(!u||!u.bevestigd)return;
   const d=await f.lees(col,tid(team)+'_'+u.uid),fl=d&&d.fields;if(!fl)return;
   const g=n=>+((fl[n]||{}).integerValue||0),sc=g('score'),dur=g('dur'),ws=g('wk')===week()?Math.max(1,g('wscore')):1;
-  clubZet(tid(team),sc);if(sc>0&&dur>=sc*300)await spreid(sc,Math.min(ws,sc),dur,team,col);
+  clubZet(tid(team),sc,col);if(sc>0&&dur>=sc*300)await spreid(sc,Math.min(ws,sc),dur,team,col);
  }catch(e){}
 }
 
