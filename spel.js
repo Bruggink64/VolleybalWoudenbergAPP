@@ -81,6 +81,21 @@ async function laadTeams(nu){
  rt.laden=false;rt.t=Date.now();
  const el=document.getElementById('sp-teams');if(el)el.innerHTML=teamsHtml(el.dataset.team);else if(!bezig)ververs();
 }
+// top 3 van de hele vereniging (spelers, trainers en ouders): spelclub/<uid>, voornaam + team
+let cl={l:null,t:0,laden:false};
+async function laadClub(){
+ const f=F();if(!f||!f.lijst||cl.laden||Date.now()-cl.t<60000)return;cl.laden=true;
+ try{const j=await f.lijst('spelclub',100),d=Array.isArray(j)?j:(j&&j.documents)||[];
+  cl.l=d.map(x=>{const q=x.fields||{};return {n:(q.naam||{}).stringValue||'',t:(q.tnaam||{}).stringValue||'',s:+((q.score||{}).integerValue||0)};}).filter(x=>x.n&&x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);}
+ catch(e){}
+ cl.laden=false;cl.t=Date.now();
+ const el=document.getElementById('sp-club');if(el)el.innerHTML=clubHtml();
+}
+function clubHtml(){
+ if(!cl.l)return '<p class="note">Laden&hellip;</p>';
+ if(!cl.l.length)return '<p class="note">Nog geen scores. Wie haalt de eerste?</p>';
+ return '<ol class="sp-rang">'+cl.l.map((x,i)=>'<li><span aria-hidden="true">'+['&#129351;','&#129352;','&#129353;'][i]+'</span><span>'+esc(x.n)+' <small style="color:var(--mut,#9aa4b2)">'+esc(x.t)+'</small></span><b>'+x.s+'</b></li>').join('')+'</ol>';
+}
 function teamsHtml(team){
  const id=tid(team);
  if(!rt.t&&rt.laden)return '<p class="note">Teamscores laden&hellip;</p>';
@@ -97,8 +112,7 @@ function lijstenNieuw(){ // in het paneel de lijsten opnieuw tekenen (na wissele
  const w=document.querySelector('.sp-wrap');if(!w)return;const team=w.dataset.team,id=tid(team);
  const m=document.getElementById('sp-mw');if(m)m.innerHTML=modusIn();
  [['sp-rang',COL],['sp-rang-o',OCOL]].forEach(([e,c])=>{const el=document.getElementById(e);if(el)el.innerHTML=rangHtml(team,(rv[sl(c,id)]||{}).beh,c);});
- const t=document.getElementById('sp-teams');if(t)t.innerHTML=teamsHtml(team);
-}
+ }
 
 // ---------- weergave ----------
 function rangHtml(team,beheerder,col){
@@ -128,7 +142,7 @@ function paneel(team,opt){
  laad(team,{col});inhaal(team,col);(rv[k]||(rv[k]={l:[],t:0})).beh=!!opt.beheerder;
  if(col===OCOL&&!opt.trainer){laad(team,{col:COL});}
  if(opt.trainer){laad(team,{col:OCOL});(rv[sl(OCOL,id)]||(rv[sl(OCOL,id)]={l:[],t:0})).beh=!!opt.beheerder;}
- balPlaat();laadTeams();
+ balPlaat();laadClub();
  const b=Math.max(best(k),ikScore(k));
  return '<h3 style="margin-top:4px">Net-duik</h3>'
   +'<p class="note">Vlieg met de Woudenberg-bal door de volleybalnetten: tik om omhoog te vliegen. Elk net is 1 punt, een gouden bal is 3 punten. Raak je een net of de vloer, dan is het klaar. Het geluid zet je uit met het luidsprekertje rechtsboven in het veld.</p>'
@@ -140,7 +154,7 @@ function paneel(team,opt){
   +(col===OCOL?'<p class="note">Dit is de ranglijst van de ouders van je team, los van de spelers. Daaronder zie je de spelers.</p>':'')
   +(col===OCOL&&!opt.trainer?'<h3>Ranglijst spelers</h3><div id="sp-rang">'+rangHtml(team,false,COL)+'</div>':'')
   +(opt.trainer?'<h3>Ranglijst ouders</h3><div id="sp-rang-o">'+rangHtml(team,opt.beheerder,OCOL)+'</div>':'')
-  +'<h3>Teamscore tegen andere teams</h3><div id="sp-teams" data-team="'+esc(team)+'">'+teamsHtml(team)+'</div>'
+  +'<h3>Top 3 van de club</h3><div id="sp-club">'+clubHtml()+'</div>'
   +meldHtml(team);
 }
 
