@@ -359,7 +359,10 @@ service cloud.firestore {
         && request.resource.data.tijd < request.time + duration.value(1, 'h');
     }
     match /spelscores/{doc} {
-      allow read: if request.auth != null && (spelerLid(resource.data.team) || ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
+      // een bestaand document lezen mag voor leden van het team; een nog niet bestaand document (eerste score) mag je wel opvragen
+      // (anders faalt de eerste keer opslaan), een lijst alleen als je lid bent
+      allow get: if request.auth != null && (resource == null || spelerLid(resource.data.team) || ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
+      allow list: if request.auth != null && (spelerLid(resource.data.team) || ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
       allow create: if scoreGeldig(doc, false) && request.resource.data.score == request.resource.data.wscore
         && request.resource.data.dur >= request.resource.data.score * 300;
       allow update: if scoreGeldig(doc, false) && resource.data.uid == request.auth.uid
@@ -374,7 +377,8 @@ service cloud.firestore {
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || beheerder());
     }
     match /ouderscores/{doc} {
-      allow read: if request.auth != null && (ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
+      allow get: if request.auth != null && (resource == null || ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
+      allow list: if request.auth != null && (ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
       allow create: if scoreGeldig(doc, true) && request.resource.data.score == request.resource.data.wscore
         && request.resource.data.dur >= request.resource.data.score * 300;
       allow update: if scoreGeldig(doc, true) && resource.data.uid == request.auth.uid
