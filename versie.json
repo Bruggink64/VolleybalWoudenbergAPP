@@ -1,7 +1,8 @@
 {
-  "versie": "1.34.1",
+  "versie": "1.35.0",
   "datum": "2026-12",
   "nieuw": [
+    "Beheer > Mensen is overzichtelijker: Spelers en Ouders staan nu los van elkaar (plus Overige accounts zonder rol). Elke persoon is een compacte regel met naam, rol en teamlabels; tik erop en de rest klapt open (Officiële trainer, Traint, Speelt in, Ouder van, e-mail, laatst ingelogd en Verwijderen). Er staat steeds één kaart open.",
     "Opgelost: scrollen met je vinger vanaf de onderbalk (bijvoorbeeld op Home) sprong ongemerkt naar Systeem of een ander tabblad. Een tabblad opent nu bij het loslaten van een tik, niet meer bij het aanraken.",
     "Opgelost: Beheer > Teams > Speler-link maken deed na OK niets. De link verschijnt nu meteen bij het team, met Delen via WhatsApp en Kopieer link, en bij een fout staat er een zichtbare melding.",
     "Beheer > Teams: bij elk team staan nu Teamlink delen, Ouderlink delen (alleen jeugd en mini’s) en Speler-link maken, ook voor teams waar je zelf geen trainer van bent. Elke knop opent WhatsApp met de link erin. Een speler-link maakt iemand meteen speler van dat team; de trainer van het team kan hem bij Mijn team > Spelers intrekken.",
