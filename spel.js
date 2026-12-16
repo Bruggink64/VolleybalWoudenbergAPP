@@ -320,7 +320,9 @@ async function bewaar(team,score,dur,col,wsc,stil){col=col||COL;wsc=wsc||score;
   const u=await f.user();if(!u||!u.bevestigd)return null;
   const doc=id+'_'+u.uid,oud=await f.lees(col,doc).catch(()=>null),wk=week();
   const ofl=oud&&oud.fields||{},os=+((ofl.score||{}).integerValue||0),ow=+((ofl.wk||{}).integerValue||-1),ows=+((ofl.wscore||{}).integerValue||0);
-  if(score<=os&&ow===wk&&wsc<=ows)return true; // niets beter
+  if(score<=os&&ow===wk&&wsc<=ows){ // niets beter: alleen de rol aanvullen als die nog ontbreekt
+   if(!ofl.rol)await f.schrijf(col,doc,{rol:{stringValue:rolVan(id,col)},tijd:{timestampValue:new Date().toISOString()}},['rol','tijd']);
+   return true;}
   const naam=(ofl.naam&&ofl.naam.stringValue)||voornaam();
   await f.schrijf(col,doc,{team:{stringValue:id},uid:{stringValue:u.uid},naam:{stringValue:naam},rol:{stringValue:rolVan(id,col)},score:{integerValue:String(Math.max(os,score))},wk:{integerValue:String(wk)},wscore:{integerValue:String(wsc)},dur:{integerValue:String(dur)},tijd:{timestampValue:new Date().toISOString()}});
   clubZet(id,Math.max(os,score),col);if(!stil)laad(team,{nu:true,col});return true;
@@ -366,7 +368,7 @@ async function inhaal(team,col){
   const u=await f.user();if(!u||!u.bevestigd)return;
   const d=await f.lees(col,tid(team)+'_'+u.uid),fl=d&&d.fields;if(!fl)return;
   const g=n=>+((fl[n]||{}).integerValue||0),sc=g('score'),dur=g('dur'),ws=g('wk')===week()?Math.max(1,g('wscore')):1;
-  clubZet(tid(team),sc,col);if(sc>0&&dur>=sc*300)await spreid(sc,Math.min(ws,sc),dur,team,col);
+  clubZet(tid(team),sc,col);if(sc>0&&dur>=sc*300){await bewaar(team,sc,dur,col,Math.min(ws,sc),true);await spreid(sc,Math.min(ws,sc),dur,team,col);}
  }catch(e){}
 }
 

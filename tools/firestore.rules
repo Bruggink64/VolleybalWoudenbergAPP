@@ -372,6 +372,9 @@ service cloud.firestore {
         && (request.resource.data.score == resource.data.score || request.resource.data.dur >= request.resource.data.score * 300)
         && (request.resource.data.wk != resource.data.get('wk', -1) || request.resource.data.wscore >= resource.data.get('wscore', 0))
         && (request.resource.data.score > resource.data.score || request.resource.data.wk != resource.data.get('wk', -1) || request.resource.data.wscore > resource.data.get('wscore', 0));
+      allow update: if resource != null && resource.data.uid == request.auth.uid && request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol','tijd'])
+        && request.resource.data.rol in ['speler','trainer','ouder'] && request.resource.data.tijd is timestamp;
       allow update: if beheerder()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
@@ -388,6 +391,9 @@ service cloud.firestore {
         && (request.resource.data.score == resource.data.score || request.resource.data.dur >= request.resource.data.score * 300)
         && (request.resource.data.wk != resource.data.get('wk', -1) || request.resource.data.wscore >= resource.data.get('wscore', 0))
         && (request.resource.data.score > resource.data.score || request.resource.data.wk != resource.data.get('wk', -1) || request.resource.data.wscore > resource.data.get('wscore', 0));
+      allow update: if resource != null && resource.data.uid == request.auth.uid && request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol','tijd'])
+        && request.resource.data.rol in ['speler','trainer','ouder'] && request.resource.data.tijd is timestamp;
       allow update: if beheerder()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
