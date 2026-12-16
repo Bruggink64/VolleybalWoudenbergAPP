@@ -260,7 +260,9 @@ service cloud.firestore {
       allow read: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team) || pushTaak()
         || (resource.data.status == 'ok' && spelerOk(resource.data.team)));
       allow create: if bevestigd()
-        && request.resource.data.keys().hasOnly(['team','teamnaam','naam','uid','status','tijd','rol','kind'])
+        && request.resource.data.keys().hasOnly(['team','teamnaam','naam','uid','status','tijd','rol','kind','nr'])
+        && request.resource.data.get('nr', '') is string && request.resource.data.get('nr', '').matches('^[0-9]{0,2}$')
+        && (request.resource.data.get('nr', '') == '' || request.resource.data.get('rol', 'speler') == 'speler')
         && request.resource.data.get('rol', 'speler') in ['speler','ouder']
         && (request.resource.data.get('rol', 'speler') == 'speler' || jeugdTeam(request.resource.data.team))
         && request.resource.data.get('kind', '') is string && request.resource.data.get('kind', '').size() <= 40
@@ -275,7 +277,8 @@ service cloud.firestore {
         && request.resource.data.tijd < request.time + duration.value(1, 'h');
       // met een speler-link (spelerlinks/<code>) wordt iemand meteen speler van dat ene team: status ok, rol speler, eigen uid
       allow create: if bevestigd()
-        && request.resource.data.keys().hasOnly(['team','teamnaam','naam','uid','status','tijd','rol','kind','door','code'])
+        && request.resource.data.keys().hasOnly(['team','teamnaam','naam','uid','status','tijd','rol','kind','door','code','nr'])
+        && request.resource.data.get('nr', '') is string && request.resource.data.get('nr', '').matches('^[0-9]{0,2}$')
         && request.resource.data.code is string && request.resource.data.code.matches('^[A-Za-z0-9]{16,32}$')
         && exists(/databases/$(database)/documents/spelerlinks/$(request.resource.data.code))
         && get(/databases/$(database)/documents/spelerlinks/$(request.resource.data.code)).data.teamid == request.resource.data.team
@@ -305,6 +308,11 @@ service cloud.firestore {
         && request.resource.data.teamnaam is string && request.resource.data.teamnaam.size() <= 40
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 40
         && request.resource.data.tijd is timestamp;
+      // rugnummer (december 2026): de speler zelf of een trainer van het team past alleen het veld nr aan (hooguit 2 cijfers, alleen bij spelers)
+      allow update: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team))
+        && resource.data.get('rol', 'speler') == 'speler'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nr'])
+        && request.resource.data.get('nr', '') is string && request.resource.data.get('nr', '').matches('^[0-9]{0,2}$');
       allow update: if teamlid(resource.data.team)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','door','tijd'])
         && request.resource.data.status in ['ok','nee']

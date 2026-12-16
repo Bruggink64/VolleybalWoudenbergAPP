@@ -18,7 +18,7 @@ const s=v=>({stringValue:String(v==null?'':v)});
 const v=f=>f?(f.stringValue!=null?f.stringValue:f.timestampValue!=null?f.timestampValue:''):'';
 const naamIk=()=>{try{return localStorage.getItem('vvw.account.naam')||'';}catch(e){return '';}};
 const ververs=()=>{try{if(window.mijnVerversen)mijnVerversen();}catch(e){}};
-const docVan=d=>{const f=(d&&d.fields)||{};return {id:d&&d.name?d.name.split('/').pop():'',team:v(f.team),teamnaam:v(f.teamnaam),naam:v(f.naam),uid:v(f.uid),status:v(f.status)||'nieuw',door:v(f.door),tijd:v(f.tijd),rol:v(f.rol)||'speler',kind:v(f.kind)};};
+const docVan=d=>{const f=(d&&d.fields)||{};return {id:d&&d.name?d.name.split('/').pop():'',team:v(f.team),teamnaam:v(f.teamnaam),naam:v(f.naam),uid:v(f.uid),status:v(f.status)||'nieuw',door:v(f.door),tijd:v(f.tijd),rol:v(f.rol)||'speler',kind:v(f.kind),nr:v(f.nr)};};
 // ouders en rijden & wassen alleen bij jeugd en mini's (zelfde regel als jeugdTeam in tools/firestore.rules):
 // teamnaam begint met MA-MD, JA-JD, XA-XD (jongens, meiden, gemengd A t/m D), N of L + cijfer (mini's, bijv. L5 1) of CMV. DS/HS/DR/HR = senioren.
 const jeugd=team=>/^(m[a-d]|j[a-d]|x[a-d]|n[0-9]|l[0-9]|cmv)[0-9]{0,3}$/.test(teamId(team));
@@ -26,6 +26,8 @@ const jeugd=team=>/^(m[a-d]|j[a-d]|x[a-d]|n[0-9]|l[0-9]|cmv)[0-9]{0,3}$/.test(te
 const rolIk=()=>{try{return localStorage.getItem('vvw.spelerrol')==='ouder'?'ouder':'speler';}catch(e){return 'speler';}};
 const zetRol=r=>{try{localStorage.setItem('vvw.spelerrol',r==='ouder'?'ouder':'speler');}catch(e){}};
 // voorbeeld: "Mark (Anna)" voor een ouder, anders gewoon de voornaam
+// rugnummer (december 2026): optioneel, 1 of 2 cijfers, alleen bij spelers
+const nrSchoon=x=>{const t=String(x==null?'':x).replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,2);return t;};
 const toonNaam=a=>a.rol==='ouder'&&a.kind?a.naam+' ('+a.kind+')':a.naam;
 
 // ---------- speler ----------
@@ -54,7 +56,10 @@ async function aanmelden(team,naam,o){
  const code=o.code&&rol==='speler'?String(o.code):'';
  const doc={team:s(id),teamnaam:s(String(team).slice(0,40)),naam:s(naam),uid:s(u.uid),status:s(code?'ok':'nieuw'),rol:s(rol),kind:s(kind),tijd:{timestampValue:new Date().toISOString()}};
  if(code){doc.code=s(code);doc.door=s('Speler-link');}
- await f.schrijf(AK,id+'_'+u.uid,doc);
+ const nr=rol==='speler'?nrSchoon(o.nr):'';
+ // met rugnummer; weigert Firestore dat nog (regels nog niet bijgewerkt), dan zonder: de aanmelding gaat altijd door
+ if(nr){try{await f.schrijf(AK,id+'_'+u.uid,Object.assign({nr:s(nr)},doc));}catch(e){await f.schrijf(AK,id+'_'+u.uid,doc);}}
+ else await f.schrijf(AK,id+'_'+u.uid,doc);
  zetStatus(team,{status:code?'ok':'nieuw',naam,rol,kind,bevestigd:u.bevestigd});zetRol(rol);
  if(code){try{await leesInfo(team);}catch(e){}}
  ververs();
@@ -72,7 +77,7 @@ async function laadMijn(){
  const f=F();if(!f||!f.vraag||mijnBezig)return mijnAanm();mijnBezig=true;
  try{const u=await f.user();if(!u){put(MK,[]);return [];}
   const r=(await f.vraag(AK,'uid',u.uid,50)).map(docVan).filter(a=>a.status!=='nee'&&a.teamnaam);
-  put(MK,r.map(a=>({team:a.teamnaam,id:a.team,rol:a.rol,status:a.status,kind:a.kind,naam:a.naam})));
+  put(MK,r.map(a=>({team:a.teamnaam,id:a.team,rol:a.rol,status:a.status,kind:a.kind,naam:a.naam,nr:a.nr,docId:a.team+'_'+u.uid})));
   r.forEach(a=>{const o=status(a.teamnaam);if(o.status!==a.status||o.rol!==a.rol)zetStatus(a.teamnaam,{status:a.status,naam:a.naam,rol:a.rol,kind:a.kind,bevestigd:u.bevestigd});});
  }catch(e){}finally{mijnBezig=false;ververs();}
  return mijnAanm();
@@ -96,10 +101,22 @@ const teamgenoten=team=>genoten[teamId(team)]||null;
 async function laadGenoten(team){
  const f=F(),id=teamId(team);if(!f||!f.vraagEn||!id)return [];
  try{const u=await f.user();const r=await f.vraagEn(AK,{team:id,status:'ok'},100);
-  genoten[id]={l:r.map(docVan).filter(a=>a.naam&&a.rol!=='ouder').sort((a,b)=>String(a.naam).localeCompare(String(b.naam),'nl')).map(a=>({naam:a.naam,ik:!!(u&&a.uid===u.uid)}))};}
+  genoten[id]={l:r.map(docVan).filter(a=>a.naam&&a.rol!=='ouder').sort((a,b)=>String(a.naam).localeCompare(String(b.naam),'nl')).map(a=>({naam:a.naam,nr:a.nr,ik:!!(u&&a.uid===u.uid)}))};}
  catch(e){genoten[id]={l:(teamgenoten(team)||{}).l||[],fout:e.status===403?'regels':'net'};}
  ververs();return genoten[id].l;
 }
+
+// rugnummer wijzigen: de speler zelf (eigen aanmelding) of een trainer van het team (docId uit de lijst)
+async function zetNr(docId,nr){
+ const f=F();if(!f)throw new Error('geen verbinding');nr=nrSchoon(nr);
+ await f.schrijf(AK,docId,{nr:s(nr)},['nr']);
+ Object.values(lijsten).forEach(x=>(x.l||[]).forEach(a=>{if(a.id===docId)a.nr=nr;}));
+ const m=mijnAanm();if(m){m.forEach(a=>{if(a.docId===docId)a.nr=nr;});put(MK,m);}
+ const g=genoten[docId.slice(0,docId.lastIndexOf('_'))];if(g)(g.l||[]).forEach(a=>{if(a.ik)a.nr=nr;});
+ ververs();return nr;
+}
+// dubbele nummers in een lijst met aanmeldingen: Set met nummers die vaker voorkomen
+const dubbelNr=l=>{const c={};(l||[]).forEach(a=>{if(a.nr)c[a.nr]=(c[a.nr]||0)+1;});return new Set(Object.keys(c).filter(k=>c[k]>1));};
 
 // ---------- trainer (of beheerder) ----------
 // aanmeldingen voor een team; lijst per team in het geheugen
@@ -207,5 +224,5 @@ async function leesSpelerLink(code){
  const f=F();if(!f||!f.lees)return null;
  try{const d=await f.lees('spelerlinks',code);const x=d&&d.fields;if(!x)return null;return {team:v(x.team),teamid:v(x.teamid)};}catch(e){return null;}
 }
-window.vvwSpelers={mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,zetPlekken,zetVertrek,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink};
+window.vvwSpelers={nrSchoon,zetNr,dubbelNr,mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,zetPlekken,zetVertrek,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink};
 })();
