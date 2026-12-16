@@ -278,7 +278,7 @@ function start(wrap){
   setTimeout(async()=>{
    if(!cv.isConnected)return;
    if(ov){ov.style.display='flex';ov.innerHTML='<b>Netfout! '+sc+(sc===1?' punt':' punten')+'</b><p>'+medaille(sc)+'</p><p class="sp-rec">'+(nieuw?'Nieuw persoonlijk record!':nwk?'Nieuw weekrecord!':'Je beste: '+oud)+(doel?' &middot; '+esc(doel):'')+'</p><button type="button" data-spel="start">Nog een keer</button>';}
-   if((nieuw||nwk)&&deel){const ok=await bewaar(team,sc,dur,col);const p=ov&&ov.querySelector('.sp-rec');if(p&&ok!=null)p.textContent+=ok?' · op de teamranglijst':' · delen met je team lukte niet';if(ok)spreid(sc,sc,dur,team,col);}
+   if(sc>0&&(sc>ikScore(id)||sc>wOud)&&deel){const ok=await bewaar(team,sc,dur,col);const p=ov&&ov.querySelector('.sp-rec');if(p&&ok!=null)p.textContent+=ok?' · op de teamranglijst':' · delen met je team lukte niet';if(ok)spreid(sc,sc,dur,team,col);}
   },260);
   loop();
  };
@@ -309,7 +309,7 @@ async function bewaar(team,score,dur,col,wsc,stil){col=col||COL;wsc=wsc||score;
   if(score<=os&&ow===wk&&wsc<=ows)return true; // niets beter
   const naam=(ofl.naam&&ofl.naam.stringValue)||voornaam();
   await f.schrijf(col,doc,{team:{stringValue:id},uid:{stringValue:u.uid},naam:{stringValue:naam},score:{integerValue:String(Math.max(os,score))},wk:{integerValue:String(wk)},wscore:{integerValue:String(wsc)},dur:{integerValue:String(dur)},tijd:{timestampValue:new Date().toISOString()}});
-  if(col===COL)clubZet(id,Math.max(os,score));if(!stil)laad(team,{nu:true,col});return true;
+  clubZet(id,Math.max(os,score));if(!stil)laad(team,{nu:true,col});return true;
  }catch(e){return false;}
 }
 
@@ -346,7 +346,7 @@ async function inhaal(team,col){
   const u=await f.user();if(!u||!u.bevestigd)return;
   const d=await f.lees(col,tid(team)+'_'+u.uid),fl=d&&d.fields;if(!fl)return;
   const g=n=>+((fl[n]||{}).integerValue||0),sc=g('score'),dur=g('dur'),ws=g('wk')===week()?Math.max(1,g('wscore')):1;
-  if(col===COL)clubZet(tid(team),sc);if(sc>0&&dur>=sc*300)await spreid(sc,Math.min(ws,sc),dur,team,col);
+  clubZet(tid(team),sc);if(sc>0&&dur>=sc*300)await spreid(sc,Math.min(ws,sc),dur,team,col);
  }catch(e){}
 }
 

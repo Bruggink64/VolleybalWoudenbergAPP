@@ -398,7 +398,7 @@ service cloud.firestore {
       allow delete: if pushTaak();
     }
     // top 3 van de club (Home): per persoon één document, document-id = uid. Alleen voornaam, teamnaam en score; de score moet gelijk zijn aan
-    // je eigen (gecontroleerde) score in spelscores van dat team, en kan alleen omhoog. Ouders staan niet in spelscores en doen dus niet mee.
+    // je eigen (gecontroleerde) score in spelscores van dat team, en kan alleen omhoog. Ouders doen mee via hun eigen ouderscores.
     match /spelclub/{uid} {
       allow read: if request.auth != null && (bevestigd() || pushTaak());
       allow create, update: if request.auth != null && bevestigd() && request.auth.uid == uid
@@ -408,8 +408,10 @@ service cloud.firestore {
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30
         && request.resource.data.tnaam is string && request.resource.data.tnaam.size() > 0 && request.resource.data.tnaam.size() <= 40
         && request.resource.data.score is int && request.resource.data.score >= 1 && request.resource.data.score <= 1000
-        && exists(/databases/$(database)/documents/spelscores/$(request.resource.data.team + '_' + uid))
-        && get(/databases/$(database)/documents/spelscores/$(request.resource.data.team + '_' + uid)).data.score == request.resource.data.score
+        && ((exists(/databases/$(database)/documents/spelscores/$(request.resource.data.team + '_' + uid))
+             && get(/databases/$(database)/documents/spelscores/$(request.resource.data.team + '_' + uid)).data.score == request.resource.data.score)
+          || (exists(/databases/$(database)/documents/ouderscores/$(request.resource.data.team + '_' + uid))
+             && get(/databases/$(database)/documents/ouderscores/$(request.resource.data.team + '_' + uid)).data.score == request.resource.data.score))
         && (resource == null || request.resource.data.score >= resource.data.score)
         && request.resource.data.tijd is timestamp
         && request.resource.data.tijd > request.time - duration.value(1, 'h') && request.resource.data.tijd < request.time + duration.value(1, 'h');
