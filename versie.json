@@ -1,7 +1,8 @@
 {
-  "versie": "1.43.1",
+  "versie": "1.43.2",
   "datum": "2026-12",
   "nieuw": [
+    "Reparatie Net-duik: je eerste score werd bij spelers en ouders geweigerd (\"delen met je team lukte niet\"). Nu wordt je eerste score gewoon opgeslagen.",
     "Net-duik: een score wordt nu opgeslagen zodra hij hoger is dan wat het team van je weet, ook als je op dit apparaat al een hoger record had. Ouders doen nu ook mee in de top 3 van de club.",
     "Net-duik: ouders zien nu ook de ranglijst van de spelers van het team van hun kind, onder hun eigen ouderlijst. Ouders blijven zelf alleen in de ouderlijst staan.",
     "De top 3 van de club op Home is nu live: hij wordt bijgewerkt zodra iemand een nieuw record haalt, zonder uur wachten. Ook is een lege regel in de teamscore-lijst verwijderd.",

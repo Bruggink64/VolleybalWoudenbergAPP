@@ -304,7 +304,7 @@ async function bewaar(team,score,dur,col,wsc,stil){col=col||COL;wsc=wsc||score;
  const f=F(),id=tid(team);if(!f||!f.schrijf||!f.user)return null;
  try{
   const u=await f.user();if(!u||!u.bevestigd)return null;
-  const doc=id+'_'+u.uid,oud=await f.lees(col,doc),wk=week();
+  const doc=id+'_'+u.uid,oud=await f.lees(col,doc).catch(()=>null),wk=week();
   const ofl=oud&&oud.fields||{},os=+((ofl.score||{}).integerValue||0),ow=+((ofl.wk||{}).integerValue||-1),ows=+((ofl.wscore||{}).integerValue||0);
   if(score<=os&&ow===wk&&wsc<=ows)return true; // niets beter
   const naam=(ofl.naam&&ofl.naam.stringValue)||voornaam();

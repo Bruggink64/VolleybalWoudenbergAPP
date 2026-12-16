@@ -331,6 +331,8 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  const pt2=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
  t('meldingen-taak schrijft teamscore',(await ts(pt2.idToken,TS)).status,200);
  const CL=(tok,uid,sc,extra)=>fetch(FS+ROOT+'/spelclub/'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({uid:str(uid),naam:str('Sanne'),team:str('ds3'),tnaam:str('DS 3'),score:iv(sc),tijd:now()},extra||{})})});
+ t('speler leest eigen (nog niet bestaand) scoredocument',(await fetch(FS+ROOT+'/spelscores/ds3_nieuwdoc_'+g2.localId,{headers:H(g2.idToken)})).status,404);
+ t('ouder leest eigen (nog niet bestaand) ouderdocument',(await fetch(FS+ROOT+'/ouderscores/mb1_nieuwdoc_'+o2.localId,{headers:H(o2.idToken)})).status,404);
  t('club-top: eigen score',(await CL(g2.idToken,g2.localId,20)).status,200);
  t('club-top: hogere score dan teamscore',(await CL(g2.idToken,g2.localId,25)).status,403);
  t('club-top: lagere score',(await CL(g2.idToken,g2.localId,10)).status,403);
