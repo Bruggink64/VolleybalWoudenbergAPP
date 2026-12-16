@@ -82,7 +82,7 @@ function paneel(team,opt){
  return '<h3 style="margin-top:4px">Bal omhoog houden</h3>'
   +'<p class="note">Tik de bal omhoog net voor hij de grond raakt. Tik je links van het midden, dan vliegt hij naar rechts, en andersom. Elke tik is een punt; hoe hoger je score, hoe sneller de bal.</p>'
   +'<div class="sp-top"><b id="sp-sc">0</b><span>Jouw beste: <b style="font:inherit;color:var(--ink)" id="sp-best">'+b+'</b></span></div>'
-  +'<div class="sp-wrap" data-team="'+esc(team)+'" data-deel="'+(deel?1:0)+'"><canvas id="sp-cv" width="400" height="500"></canvas>'
+  +'<div class="sp-wrap" data-team="'+esc(team)+'" data-spdeel="'+(deel?1:0)+'"><canvas id="sp-cv" width="400" height="500"></canvas>'
   +'<div class="sp-ov" id="sp-ov"><b>Klaar?</b><p>Tik de bal omhoog en laat hem niet vallen.</p><button type="button" data-spel="start">Speel</button></div></div>'
   +(deel?'':'<p class="note">Je score telt pas mee voor het team als je bent aangemeld en je trainer akkoord heeft gegeven. Je beste score staat op dit apparaat.</p>')
   +'<h3>Teamranglijst</h3>'+rangHtml(team,opt.beheerder);
@@ -100,7 +100,7 @@ function kaart(team){
 function stop(){bezig=false;if(raf)cancelAnimationFrame(raf);raf=0;}
 function start(wrap){
  const cv=wrap.querySelector('canvas'),ov=wrap.querySelector('#sp-ov'),scEl=document.getElementById('sp-sc');if(!cv)return;
- const team=wrap.dataset.team,deel=wrap.dataset.deel==='1',id=tid(team);
+ const team=wrap.dataset.team,deel=wrap.dataset.spdeel==='1',id=tid(team);
  const dpr=Math.min(window.devicePixelRatio||1,2),W=Math.round(wrap.clientWidth||320),H=Math.round(Math.min(W*1.25,Math.max(260,innerHeight*0.62)));
  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
