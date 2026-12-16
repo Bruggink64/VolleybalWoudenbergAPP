@@ -62,7 +62,7 @@ async function laad(team,opt){
  try{
   const u=await f.user();
   const docs=await f.vraag(col,'team',id,100);
-  r.l=docs.map(d=>{const x=d.fields||{};return {id:d.name.split('/').pop(),uid:(x.uid||{}).stringValue||'',naam:(x.naam||{}).stringValue||'Speler',score:+((x.score||{}).integerValue||0),wk:+((x.wk||{}).integerValue||-1),ws:+((x.wscore||{}).integerValue||0)};})
+  r.l=docs.map(d=>{const x=d.fields||{};return {id:d.name.split('/').pop(),uid:(x.uid||{}).stringValue||'',naam:(x.naam||{}).stringValue||'Speler',score:+((x.score||{}).integerValue||0),wk:+((x.wk||{}).integerValue||-1),ws:+((x.wscore||{}).integerValue||0),rol:(x.rol||{}).stringValue||''};})
    .filter(a=>a.score>0).sort((a,b)=>b.score-a.score||a.naam.localeCompare(b.naam,'nl'));
   r.ik=u&&u.uid||'';r.fout='';
  }catch(e){r.fout=e&&e.status===403?'regels':'net';}
@@ -122,7 +122,7 @@ function rangHtml(team,beheerder,col){
  if(r.fout)return '<p class="note">De ranglijst kon niet geladen worden (geen verbinding?).</p>';
  const wk=modus==='week',L=(wk?r.l.filter(a=>wsc(a)>0).sort((a,b)=>wsc(b)-wsc(a)||a.naam.localeCompare(b.naam,'nl')):r.l);
  if(!L.length)return '<p class="note">'+(wk?'Deze week heeft nog niemand gescoord. Wees de eerste!':'Nog niemand op de ranglijst. Wees de eerste!')+'</p>';
- return '<ol class="sp-rang">'+L.slice(0,15).map((a,i)=>'<li class="'+(a.uid&&a.uid===r.ik?'ik':'')+'"><i>'+(i<3?['&#129351;','&#129352;','&#129353;'][i]:i+1)+'</i><span>'+esc(a.naam)+(a.uid&&a.uid===r.ik?' (jij)':'')+'</span><b>'+(wk?wsc(a):a.score)+'</b>'
+ return '<ol class="sp-rang">'+L.slice(0,15).map((a,i)=>'<li class="'+(a.uid&&a.uid===r.ik?'ik':'')+'"><i>'+(i<3?['&#129351;','&#129352;','&#129353;'][i]:i+1)+'</i><span>'+esc(a.naam)+(a.uid&&a.uid===r.ik?' (jij)':'')+(a.rol==='trainer'?' <small style="color:var(--mut,#9aa4b2)">trainer</small>':'')+'</span><b>'+(wk?wsc(a):a.score)+'</b>'
   +(beheerder?'<button type="button" data-spel="naam" data-col="'+col+'" data-id="'+esc(a.id)+'" data-n="'+esc(a.naam)+'">naam</button>':'')+'</li>').join('')+'</ol>';
 }
 
@@ -322,7 +322,7 @@ async function bewaar(team,score,dur,col,wsc,stil){col=col||COL;wsc=wsc||score;
   const ofl=oud&&oud.fields||{},os=+((ofl.score||{}).integerValue||0),ow=+((ofl.wk||{}).integerValue||-1),ows=+((ofl.wscore||{}).integerValue||0);
   if(score<=os&&ow===wk&&wsc<=ows)return true; // niets beter
   const naam=(ofl.naam&&ofl.naam.stringValue)||voornaam();
-  await f.schrijf(col,doc,{team:{stringValue:id},uid:{stringValue:u.uid},naam:{stringValue:naam},score:{integerValue:String(Math.max(os,score))},wk:{integerValue:String(wk)},wscore:{integerValue:String(wsc)},dur:{integerValue:String(dur)},tijd:{timestampValue:new Date().toISOString()}});
+  await f.schrijf(col,doc,{team:{stringValue:id},uid:{stringValue:u.uid},naam:{stringValue:naam},rol:{stringValue:rolVan(id,col)},score:{integerValue:String(Math.max(os,score))},wk:{integerValue:String(wk)},wscore:{integerValue:String(wsc)},dur:{integerValue:String(dur)},tijd:{timestampValue:new Date().toISOString()}});
   clubZet(id,Math.max(os,score),col);if(!stil)laad(team,{nu:true,col});return true;
  }catch(e){return false;}
 }

@@ -344,7 +344,8 @@ service cloud.firestore {
     }
     function scoreGeldig(doc, ouder) {
       return request.auth != null && bevestigd()
-        && request.resource.data.keys().hasOnly(['team','uid','naam','score','dur','tijd','wk','wscore'])
+        && request.resource.data.keys().hasOnly(['team','uid','naam','score','dur','tijd','wk','wscore','rol'])
+        && (!('rol' in request.resource.data) || request.resource.data.rol in ['speler','trainer','ouder'])
         && request.resource.data.team is string && request.resource.data.team.matches('^[a-z0-9]{1,30}$')
         && request.resource.data.uid == request.auth.uid
         && doc == request.resource.data.team + '_' + request.auth.uid
