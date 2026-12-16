@@ -296,6 +296,14 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('score voor ander team',(await SC(g2.idToken,g2.localId,'hs1',3,5000)).status,403);
  t('score met e-mail erbij',(await SC(g2.idToken,g2.localId,'ds3',30,12000,{email:str('x@y.nl')})).status,403);
  t('score met andere naam bij update',(await SC(g2.idToken,g2.localId,'ds3',30,12000,{naam:str('Anders')})).status,403);
+ // oud 1.39-document zonder wk/wscore moet bijgewerkt kunnen worden
+ const OW=(body)=>fetch(FS+ROOT+'/spelscores/ds3_'+g2.localId,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({fields:body})});
+ const oudNaam=str('Sanne'),oudTijd=now();
+ await fetch(FS+ROOT+'/spelscores/ds3_'+g2.localId,{method:'DELETE',headers:{Authorization:'Bearer owner'}});
+ await OW({team:str('ds3'),uid:str(g2.localId),naam:oudNaam,score:iv(14),dur:iv(9000),tijd:oudTijd});
+ t('oud document zonder wk bijwerken',(await SC(g2.idToken,g2.localId,'ds3',27,12000)).status,200);
+ await fetch(FS+ROOT+'/spelscores/ds3_'+g2.localId,{method:'DELETE',headers:{Authorization:'Bearer owner'}});
+ await OW({team:str('ds3'),uid:str(g2.localId),naam:oudNaam,score:iv(20),wk:iv(WK),wscore:iv(18),dur:iv(9000),tijd:now()});
  const qo=(tok,col,team)=>fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(tok),body:JSON.stringify({structuredQuery:{from:[{collectionId:col}],where:{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str(team)}},limit:50}})});
  t('teamgenoot leest ranglijst',(await qo(g2.idToken,'spelscores','ds3')).status,200);
  t('ranglijst ander team',(await qo(g2.idToken,'spelscores','hs1')).status,403);
