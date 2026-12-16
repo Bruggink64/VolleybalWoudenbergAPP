@@ -125,7 +125,7 @@ function meldHtml(team){
 function paneel(team,opt){
  css();opt=opt||{};
  const id=tid(team),deel=mag(team,opt.trainer),col=kolVan(team,opt.trainer),k=sl(col,id);
- laad(team,{col});(rv[k]||(rv[k]={l:[],t:0})).beh=!!opt.beheerder;
+ laad(team,{col});inhaal(team,col);(rv[k]||(rv[k]={l:[],t:0})).beh=!!opt.beheerder;
  if(opt.trainer){laad(team,{col:OCOL});(rv[sl(OCOL,id)]||(rv[sl(OCOL,id)]={l:[],t:0})).beh=!!opt.beheerder;}
  balPlaat();laadTeams();
  const b=Math.max(best(k),ikScore(k));
@@ -143,7 +143,7 @@ function paneel(team,opt){
 }
 
 function kaart(team){
- css();const id=tid(team),col=kolVan(team),k=sl(col,id);laad(team,{col});
+ css();const id=tid(team),col=kolVan(team),k=sl(col,id);laad(team,{col});inhaal(team,col);
  const r=rv[k],b=Math.max(best(k),ikScore(k));
  let sub=col===OCOL?'Haal de hoogste score van de ouders':'Haal de hoogste score van je team';
  if(r&&r.l.length){const i=r.l.findIndex(a=>a.uid&&a.uid===r.ik);sub=(i>=0?'Plek '+(i+1)+' van '+r.l.length+' in je team':'Aan kop: '+esc(r.l[0].naam)+' met '+r.l[0].score);}
@@ -276,7 +276,7 @@ function start(wrap){
   setTimeout(async()=>{
    if(!cv.isConnected)return;
    if(ov){ov.style.display='flex';ov.innerHTML='<b>Netfout! '+sc+(sc===1?' punt':' punten')+'</b><p>'+medaille(sc)+'</p><p class="sp-rec">'+(nieuw?'Nieuw persoonlijk record!':nwk?'Nieuw weekrecord!':'Je beste: '+oud)+(doel?' &middot; '+esc(doel):'')+'</p><button type="button" data-spel="start">Nog een keer</button>';}
-   if((nieuw||nwk)&&deel){const ok=await bewaar(team,sc,dur,col);const p=ov&&ov.querySelector('.sp-rec');if(p&&ok!=null)p.textContent+=ok?' · op de teamranglijst':' · delen met je team lukte niet';}
+   if((nieuw||nwk)&&deel){const ok=await bewaar(team,sc,dur,col);const p=ov&&ov.querySelector('.sp-rec');if(p&&ok!=null)p.textContent+=ok?' · op de teamranglijst':' · delen met je team lukte niet';if(ok)spreid(sc,sc,dur,team,col);}
   },260);
   loop();
  };
@@ -298,17 +298,44 @@ function start(wrap){
 }
 
 // bewaart een run als hij beter is dan je beste (alltime, nooit gereset) of je beste van deze week (begint elke maandag opnieuw)
-async function bewaar(team,score,dur,col){col=col||COL;
+async function bewaar(team,score,dur,col,wsc,stil){col=col||COL;wsc=wsc||score;
  const f=F(),id=tid(team);if(!f||!f.schrijf||!f.user)return null;
  try{
   const u=await f.user();if(!u||!u.bevestigd)return null;
   const doc=id+'_'+u.uid,oud=await f.lees(col,doc),wk=week();
   const ofl=oud&&oud.fields||{},os=+((ofl.score||{}).integerValue||0),ow=+((ofl.wk||{}).integerValue||-1),ows=+((ofl.wscore||{}).integerValue||0);
-  if(score<=os&&ow===wk&&score<=ows)return true; // niets beter
+  if(score<=os&&ow===wk&&wsc<=ows)return true; // niets beter
   const naam=(ofl.naam&&ofl.naam.stringValue)||voornaam();
-  await f.schrijf(col,doc,{team:{stringValue:id},uid:{stringValue:u.uid},naam:{stringValue:naam},score:{integerValue:String(Math.max(os,score))},wk:{integerValue:String(wk)},wscore:{integerValue:String(score)},dur:{integerValue:String(dur)},tijd:{timestampValue:new Date().toISOString()}});
-  laad(team,{nu:true,col});return true;
+  await f.schrijf(col,doc,{team:{stringValue:id},uid:{stringValue:u.uid},naam:{stringValue:naam},score:{integerValue:String(Math.max(os,score))},wk:{integerValue:String(wk)},wscore:{integerValue:String(wsc)},dur:{integerValue:String(dur)},tijd:{timestampValue:new Date().toISOString()}});
+  if(!stil)laad(team,{nu:true,col});return true;
  }catch(e){return false;}
+}
+
+// alle ranglijsten waar ik in meedoe: speler of ouder met akkoord, en gedeelde teams als trainer
+function doelen(){
+ const r=[],S=SV(),zie={};
+ const voeg=(t,c)=>{const i=tid(t);if(!i||zie[c+i])return;zie[c+i]=1;r.push({team:t,col:c});};
+ try{((S&&S.mijnAanm&&S.mijnAanm())||[]).forEach(a=>{if(a&&a.status==='ok'&&a.team)voeg(a.team,a.rol==='ouder'?OCOL:COL);});}catch(e){}
+ try{const a=JSON.parse(localStorage.getItem('vvw.mijnteam')||'[]');(Array.isArray(a)?a:[]).forEach(x=>{if(x&&x.gid&&typeof x.team==='string')voeg(x.team,COL);});}catch(e){}
+ return r;
+}
+// een score telt ook mee in de ranglijsten van mijn andere teams (zelfde score, zelfde week)
+async function spreid(score,wsc,dur,vanTeam,vanCol){
+ const ik=sl(vanCol,tid(vanTeam));
+ for(const d of doelen()){if(sl(d.col,tid(d.team))===ik)continue;
+  const ok=await bewaar(d.team,score,dur,d.col,wsc,true);
+  if(ok)Object.keys(rv).forEach(k=>{if(rv[k])rv[k].t=0;});}
+}
+const ingehaald={};
+// bij het openen: neem een bestaande score van dit team mee naar mijn andere teams
+async function inhaal(team,col){
+ const f=F(),k=sl(col,tid(team));if(ingehaald[k]||!f||!f.lees||!f.user)return;ingehaald[k]=1;
+ try{
+  const u=await f.user();if(!u||!u.bevestigd)return;
+  const d=await f.lees(col,tid(team)+'_'+u.uid),fl=d&&d.fields;if(!fl)return;
+  const g=n=>+((fl[n]||{}).integerValue||0),sc=g('score'),dur=g('dur'),ws=g('wk')===week()?Math.max(1,g('wscore')):1;
+  if(sc>0&&dur>=sc*300)await spreid(sc,Math.min(ws,sc),dur,team,col);
+ }catch(e){}
 }
 
 document.addEventListener('click',e=>{

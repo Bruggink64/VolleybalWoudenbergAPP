@@ -36,6 +36,11 @@ scores.forEach(d => { const t = get(d, 'team'), sc = +get(d, 'score') || 0, ws =
   const x = T[t] = T[t] || { team: t, naam: namen[t] || t.toUpperCase(), totaal: 0, aantal: 0, wtotaal: 0, waantal: 0, rec: 0, recnaam: '' };
   x.totaal += sc; x.aantal++; if (ws > 0) { x.wtotaal += ws; x.waantal++; }
   if (sc > x.rec) { x.rec = sc; x.recnaam = get(d, 'naam'); } });
+// top 3 van de vereniging: per persoon de hoogste score (iemand in meer teams telt één keer), alleen voornaam + teamnaam
+const best = {};
+scores.forEach(d => { const u = get(d, 'uid'), sc = +get(d, 'score') || 0; if (!u || sc < 1) return; const t = get(d, 'team');
+  if (!best[u] || sc > best[u].s) best[u] = { n: String(get(d, 'naam')).slice(0, 30), t: (namen[t] || t.toUpperCase()).slice(0, 40), s: sc }; });
+const top = Object.values(best).sort((a, b) => b.s - a.s).slice(0, 3);
 const oud = {}; (await lijst('spelteams')).forEach(d => { oud[d.name.split('/').pop()] = d; });
 console.log('Scores: ' + scores.length + ', teams: ' + Object.keys(T).length);
 
@@ -50,8 +55,13 @@ for (const t of Object.keys(T)) {
   const r = await fetch(FS + '/spelteams/' + t, { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { team: s(t), naam: s(x.naam), totaal: n(x.totaal), aantal: n(x.aantal), wtotaal: n(x.wtotaal), waantal: n(x.waantal), rec: n(x.rec), recnaam: s(x.recnaam), wk: n(WK), tijd: { timestampValue: new Date().toISOString() } } }) });
   if (!r.ok) console.log('Schrijven mislukt (' + t + '): ' + r.status + ' ' + (await r.text()).slice(0, 150));
 }
+// top 3 schrijven (alleen als veranderd)
+{ const o = oud._top, js = JSON.stringify(top);
+  if (!(o && get(o, 'top') === js)) { if (PROEF) console.log('PROEF top 3: ' + js); else {
+    const r = await fetch(FS + '/spelteams/_top', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { top: s(js), tijd: { timestampValue: new Date().toISOString() } } }) });
+    if (!r.ok) console.log('Top 3 schrijven mislukt: ' + r.status + ' ' + (await r.text()).slice(0, 150)); } } }
 // teams zonder scores meer (bijv. na wissen): teamscore weghalen
-for (const t of Object.keys(oud)) if (!T[t] && !PROEF) await fetch(FS + '/spelteams/' + t, { method: 'DELETE', headers: H });
+for (const t of Object.keys(oud)) if (t !== '_top' && !T[t] && !PROEF) await fetch(FS + '/spelteams/' + t, { method: 'DELETE', headers: H });
 
 // 3. melding bij een nieuw teamrecord
 console.log('Nieuwe teamrecords: ' + records.length);

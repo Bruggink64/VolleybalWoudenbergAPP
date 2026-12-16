@@ -329,6 +329,10 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:pt.localId,emailVerified:true})});
  const pt2=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
  t('meldingen-taak schrijft teamscore',(await ts(pt2.idToken,TS)).status,200);
+ const TP=fetch0=>fetch(FS+ROOT+'/spelteams/_top',{method:'PATCH',headers:H(fetch0),body:JSON.stringify({fields:{top:str('[{"n":"Sanne","t":"DS3","s":20}]'),tijd:now()}})});
+ t('meldingen-taak schrijft top 3',(await TP(pt2.idToken)).status,200);
+ t('speler schrijft top 3',(await TP(g2.idToken)).status,403);
+ t('speler leest top 3',(await fetch(FS+ROOT+'/spelteams/_top',{headers:H(g2.idToken)})).status,200);
  t('speler leest teamscore',(await fetch(FS+ROOT+'/spelteams/ds3',{headers:H(g2.idToken)})).status,200);
  t('onbevestigde (anoniem) leest teamscore',(await fetch(FS+ROOT+'/spelteams/ds3',{headers:H(a.idToken)})).status,403);
  t('teamscore met extra veld',(await ts(pt2.idToken,Object.assign({email:str('x')},TS))).status,403);

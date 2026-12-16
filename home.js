@@ -561,6 +561,20 @@ function openTraining(s,i){
 }
 window.vvwOpenTraining=openTraining;
 window.vvwMijnLijst=mijnLijst;
+// top 3 van de club bij Net-duik: alleen voor ingelogde gebruikers, alleen voornaam + team (spelteams/_top, elk uur bijgewerkt)
+let spTop=null,spTopT=0;
+function laadSpTop(){
+ const f=window.vvwFire;if(!f||!f.user||!f.lees||Date.now()-spTopT<300000)return;spTopT=Date.now();
+ f.user().then(u=>u&&u.bevestigd?f.lees('spelteams','_top'):null).then(d=>{
+  let l=null;try{l=JSON.parse(((d&&d.fields||{}).top||{}).stringValue||'null');}catch(e){}
+  const nw=Array.isArray(l)?l.slice(0,3):null;if(JSON.stringify(nw)!==JSON.stringify(spTop)){spTop=nw;teken();}
+ }).catch(()=>{});
+}
+function topBlok(){
+ laadSpTop();
+ if(!spTop||!spTop.length)return '';
+ return '<section class="card hm-top noprint"><div class="hm-top-k"><h4>Net-duik top 3 van de club</h4></div><ol>'+spTop.map((x,i)=>'<li><span aria-hidden="true">'+['&#129351;','&#129352;','&#129353;'][i]+'</span><b>'+esc(x.n)+'</b><small>'+esc(x.t)+'</small><i>'+(+x.s||0)+'</i></li>').join('')+'</ol></section>';
+}
 function mijnBlok(llOk){
  const L=mijnLijst(),T=mijnTeams(),nE=(()=>{const a=get('vvw.eigen',[]);return Array.isArray(a)?a.filter(x=>x&&x.id).length:0;})();
  const SP=(()=>{try{return localStorage.getItem('vvw.spelerteam')||'';}catch(e){return '';}})(); // spelersversie van Mijn team (mijn.js)
@@ -630,7 +644,7 @@ function teken(){
  const html='<div class="nl-top">'+hb+spotBlok(team)+'</div>'+'<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
   +'<div class="hm-snel"><button type="button" data-v="gen">Training mini’s</button><button type="button" data-v="sen">Training jeugd &amp; senioren</button>'+(window.VVW&&VVW.speler&&VVW.speler()?'<button type="button" data-v="mijn">Mijn team</button>':'<button type="button" data-v="mijntr">Mijn trainingen</button><button type="button" data-v="mijnoef">Mijn oefeningen</button>')
   +'<button type="button" data-v="rot">5-1 rotaties</button><button type="button" data-v="def">Verdediging</button><button type="button" data-v="aanval">Aanval</button>'+(llOk?'<button type="button" data-v="leerlijn">Leerlijn</button>':'')+'</div>'+(llOk?'<button type="button" class="hm-llk" data-v="leerlijn">Leerlijn per niveau &#8250;</button>':'')+'</section>'
-  +mijnBlok(llOk)
+  +mijnBlok(llOk)+topBlok()
   +'<div class="hm-kop"><label for="hm_team">Team</label><select id="hm_team" aria-label="Team">'+opt+'</select><button type="button" id="hm_ver" class="hm-ver" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span>Vernieuwen</span></button>'
   +(team?'<button type="button" id="hm_fav" class="hm-ver hm-favknop'+(fav.includes(team)?' aan':'')+'" aria-pressed="'+fav.includes(team)+'" title="'+(fav.includes(team)?'Geen favoriet meer':'Markeer als favoriet')+'" aria-label="'+(fav.includes(team)?'Geen favoriet meer':'Markeer als favoriet')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg><span>Favoriet</span></button>':'')+'</div>'
   +(fav.length?'<div class="hm-favs" aria-label="Favoriete teams">'+fav.map(t=>'<button type="button" data-fav="'+esc(t)+'" aria-pressed="'+(t===team)+'">&#9733; '+esc(t)+'</button>').join('')+'<button type="button" data-fav="" aria-pressed="'+(!team)+'">Alle teams</button>'+'</div>':'')
