@@ -1,7 +1,8 @@
 {
-  "versie": "1.42.0",
+  "versie": "1.43.0",
   "datum": "2026-12",
   "nieuw": [
+    "Net-duik: ouders zien nu ook de ranglijst van de spelers van het team van hun kind, onder hun eigen ouderlijst. Ouders blijven zelf alleen in de ouderlijst staan.",
     "De top 3 van de club op Home is nu live: hij wordt bijgewerkt zodra iemand een nieuw record haalt, zonder uur wachten. Ook is een lege regel in de teamscore-lijst verwijderd.",
     "Het blokje op de homepage heet nu \"Top 3 van de club\".",
     "Net-duik: je score telt nu ook mee in de ranglijsten van je andere teams (als speler, ouder of trainer; ouders blijven in hun eigen lijst). Nieuw blokje op de homepage met de top 3 van de club (voornaam en team, alleen als je bent ingelogd).",

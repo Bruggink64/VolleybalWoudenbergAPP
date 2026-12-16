@@ -318,7 +318,8 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('ouder zet score op spelerslijst',(await SC(o2.idToken,o2.localId,'mb1',10,5000,null,'spelscores')).status,403);
  t('speler zet score op ouderlijst',(await SC(g2.idToken,g2.localId,'ds3',10,5000,null,'ouderscores')).status,403);
  t('ouder leest ouderlijst',(await qo(o2.idToken,'ouderscores','mb1')).status,200);
- t('ouder leest spelerslijst',(await qo(o2.idToken,'spelscores','mb1')).status,403);
+ t('ouder leest spelerslijst van eigen team',(await qo(o2.idToken,'spelscores','mb1')).status,200);
+ t('ouder leest spelerslijst ander team',(await qo(o2.idToken,'spelscores','ds3')).status,403);
  t('speler leest ouderlijst',(await qo(g2.idToken,'ouderscores','ds3')).status,403);
  // teamscores en melding bij teamrecord
  const TS={team:str('ds3'),naam:str('DS 3'),totaal:iv(20),aantal:iv(1),wtotaal:iv(15),waantal:iv(1),rec:iv(20),recnaam:str('Sanne'),wk:iv(WK),tijd:now()};

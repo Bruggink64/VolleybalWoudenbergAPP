@@ -126,6 +126,7 @@ function paneel(team,opt){
  css();opt=opt||{};
  const id=tid(team),deel=mag(team,opt.trainer),col=kolVan(team,opt.trainer),k=sl(col,id);
  laad(team,{col});inhaal(team,col);(rv[k]||(rv[k]={l:[],t:0})).beh=!!opt.beheerder;
+ if(col===OCOL&&!opt.trainer){laad(team,{col:COL});}
  if(opt.trainer){laad(team,{col:OCOL});(rv[sl(OCOL,id)]||(rv[sl(OCOL,id)]={l:[],t:0})).beh=!!opt.beheerder;}
  balPlaat();laadTeams();
  const b=Math.max(best(k),ikScore(k));
@@ -136,7 +137,8 @@ function paneel(team,opt){
   +'<div class="sp-ov" id="sp-ov"><b>Klaar voor de duik?</b><p>Vlieg tussen de netten door.</p><button type="button" data-spel="start">Speel</button></div></div>'
   +(deel?'':'<p class="note">Je score telt pas mee voor het team als je bent aangemeld en je trainer akkoord heeft gegeven. Je beste score staat op dit apparaat.</p>')
   +modusHtml()+'<h3>'+(col===OCOL?'Ranglijst ouders':'Teamranglijst')+'</h3><div id="'+(col===OCOL?'sp-rang-o':'sp-rang')+'">'+rangHtml(team,opt.beheerder,col)+'</div>'
-  +(col===OCOL?'<p class="note">Dit is de ranglijst van de ouders van je team, los van de spelers.</p>':'')
+  +(col===OCOL?'<p class="note">Dit is de ranglijst van de ouders van je team, los van de spelers. Daaronder zie je de spelers.</p>':'')
+  +(col===OCOL&&!opt.trainer?'<h3>Ranglijst spelers</h3><div id="sp-rang">'+rangHtml(team,false,COL)+'</div>':'')
   +(opt.trainer?'<h3>Ranglijst ouders</h3><div id="sp-rang-o">'+rangHtml(team,opt.beheerder,OCOL)+'</div>':'')
   +'<h3>Teamscore tegen andere teams</h3><div id="sp-teams" data-team="'+esc(team)+'">'+teamsHtml(team)+'</div>'
   +meldHtml(team);
