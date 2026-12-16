@@ -561,13 +561,14 @@ function openTraining(s,i){
 }
 window.vvwOpenTraining=openTraining;
 window.vvwMijnLijst=mijnLijst;
-// top 3 van de club bij Net-duik: alleen voor ingelogde gebruikers, alleen voornaam + team (spelteams/_top, elk uur bijgewerkt)
+// top 3 van de club bij Net-duik: alleen voor ingelogde gebruikers, alleen voornaam + team (spelclub/<uid>, live)
 let spTop=null,spTopT=0;
 function laadSpTop(){
- const f=window.vvwFire;if(!f||!f.user||!f.lees||Date.now()-spTopT<300000)return;spTopT=Date.now();
- f.user().then(u=>u&&u.bevestigd?f.lees('spelteams','_top'):null).then(d=>{
-  let l=null;try{l=JSON.parse(((d&&d.fields||{}).top||{}).stringValue||'null');}catch(e){}
-  const nw=Array.isArray(l)?l.slice(0,3):null;if(JSON.stringify(nw)!==JSON.stringify(spTop)){spTop=nw;teken();}
+ const f=window.vvwFire;if(!f||!f.user||!f.lijst||Date.now()-spTopT<60000)return;spTopT=Date.now();
+ f.user().then(u=>u&&u.bevestigd?f.lijst('spelclub',100):null).then(j=>{
+  if(j==null)return;const d=Array.isArray(j)?j:(j&&j.documents)||[];
+  const nw=d.map(x=>{const q=x.fields||{};return {n:(q.naam||{}).stringValue||'',t:(q.tnaam||{}).stringValue||'',s:+((q.score||{}).integerValue||0)};}).filter(x=>x.n&&x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);
+  if(JSON.stringify(nw)!==JSON.stringify(spTop)){spTop=nw;teken();}
  }).catch(()=>{});
 }
 function topBlok(){
@@ -641,10 +642,10 @@ function teken(){
  let llOk=false;try{llOk=!!localStorage.getItem('vvw.rol');}catch(e){}
  const bij=D?'Bijgewerkt '+new Date(D.bij).toLocaleString('nl-NL',{...TZ,weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
  const hb=heldBlok(naam),oudH=el.querySelector(':scope>.nl-top>.nl-held');
- const html='<div class="nl-top">'+hb+spotBlok(team)+'</div>'+'<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
+ const html='<div class="nl-top">'+hb+spotBlok(team)+'</div>'+topBlok()+'<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
   +'<div class="hm-snel"><button type="button" data-v="gen">Training mini’s</button><button type="button" data-v="sen">Training jeugd &amp; senioren</button>'+(window.VVW&&VVW.speler&&VVW.speler()?'<button type="button" data-v="mijn">Mijn team</button>':'<button type="button" data-v="mijntr">Mijn trainingen</button><button type="button" data-v="mijnoef">Mijn oefeningen</button>')
   +'<button type="button" data-v="rot">5-1 rotaties</button><button type="button" data-v="def">Verdediging</button><button type="button" data-v="aanval">Aanval</button>'+(llOk?'<button type="button" data-v="leerlijn">Leerlijn</button>':'')+'</div>'+(llOk?'<button type="button" class="hm-llk" data-v="leerlijn">Leerlijn per niveau &#8250;</button>':'')+'</section>'
-  +mijnBlok(llOk)+topBlok()
+  +mijnBlok(llOk)
   +'<div class="hm-kop"><label for="hm_team">Team</label><select id="hm_team" aria-label="Team">'+opt+'</select><button type="button" id="hm_ver" class="hm-ver" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span>Vernieuwen</span></button>'
   +(team?'<button type="button" id="hm_fav" class="hm-ver hm-favknop'+(fav.includes(team)?' aan':'')+'" aria-pressed="'+fav.includes(team)+'" title="'+(fav.includes(team)?'Geen favoriet meer':'Markeer als favoriet')+'" aria-label="'+(fav.includes(team)?'Geen favoriet meer':'Markeer als favoriet')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg><span>Favoriet</span></button>':'')+'</div>'
   +(fav.length?'<div class="hm-favs" aria-label="Favoriete teams">'+fav.map(t=>'<button type="button" data-fav="'+esc(t)+'" aria-pressed="'+(t===team)+'">&#9733; '+esc(t)+'</button>').join('')+'<button type="button" data-fav="" aria-pressed="'+(!team)+'">Alle teams</button>'+'</div>':'')
