@@ -296,4 +296,17 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('ranglijst ander team',q2.status,403);
  t('beheerder past naam aan',(await fetch(FS+ROOT+'/spelscores/ds3_'+g2.localId+'?updateMask.fieldPaths=naam',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{naam:str('Sanne B')}})})).status,200);
  t('beheerder past score aan',(await fetch(FS+ROOT+'/spelscores/ds3_'+g2.localId+'?updateMask.fieldPaths=score',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{score:iv(999)}})})).status,403);
+ // ouders hebben een eigen ranglijst (ouderscores)
+ const OS=(tok,uid,team,score,dur,col)=>fetch(FS+ROOT+'/'+col+'/'+team+'_'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:{team:str(team),uid:str(uid),naam:str('Mark'),score:iv(score),dur:iv(dur),tijd:now()}})});
+ const og=await sign({email:'ouderspel@test.nl',password:'geheim123',returnSecureToken:true});
+ await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:og.localId,emailVerified:true})});
+ const o2=await sign({email:'ouderspel@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
+ await fetch(FS+ROOT+'/teamspeler/mb1_'+o2.localId,{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{team:str('mb1'),teamnaam:str('MB 1'),naam:str('Mark'),uid:str(o2.localId),status:str('ok'),rol:str('ouder'),kind:str('Lisa'),tijd:now()}})});
+ t('ouder zet score op ouderlijst',(await OS(o2.idToken,o2.localId,'mb1',10,5000,'ouderscores')).status,200);
+ t('ouder zet score op spelerslijst',(await OS(o2.idToken,o2.localId,'mb1',10,5000,'spelscores')).status,403);
+ t('speler zet score op ouderlijst',(await OS(g2.idToken,g2.localId,'ds3',10,5000,'ouderscores')).status,403);
+ const qo=(tok,col,team)=>fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(tok),body:JSON.stringify({structuredQuery:{from:[{collectionId:col}],where:{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str(team)}},limit:50}})});
+ t('ouder leest ouderlijst',(await qo(o2.idToken,'ouderscores','mb1')).status,200);
+ t('ouder leest spelerslijst',(await qo(o2.idToken,'spelscores','mb1')).status,403);
+ t('speler leest ouderlijst',(await qo(g2.idToken,'ouderscores','ds3')).status,403);
 }

@@ -330,13 +330,20 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/teamspeler/$(team + '_' + request.auth.uid)).data.get('status', '') == 'ok'
         && get(/databases/$(database)/documents/teamspeler/$(team + '_' + request.auth.uid)).data.get('rol', 'speler') == 'speler';
     }
-    function scoreGeldig(doc) {
+    // ouders (rol ouder, met akkoord) hebben een eigen ranglijst in ouderscores, apart van de spelers
+    function ouderLid(team) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/teamspeler/$(team + '_' + request.auth.uid))
+        && get(/databases/$(database)/documents/teamspeler/$(team + '_' + request.auth.uid)).data.get('status', '') == 'ok'
+        && get(/databases/$(database)/documents/teamspeler/$(team + '_' + request.auth.uid)).data.get('rol', 'speler') == 'ouder';
+    }
+    function scoreGeldig(doc, ouder) {
       return request.auth != null && bevestigd()
         && request.resource.data.keys().hasOnly(['team','uid','naam','score','dur','tijd'])
         && request.resource.data.team is string && request.resource.data.team.matches('^[a-z0-9]{1,30}$')
         && request.resource.data.uid == request.auth.uid
         && doc == request.resource.data.team + '_' + request.auth.uid
-        && (spelerLid(request.resource.data.team) || teamlid(request.resource.data.team))
+        && (ouder ? ouderLid(request.resource.data.team) : (spelerLid(request.resource.data.team) || teamlid(request.resource.data.team)))
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30
         && request.resource.data.score is int && request.resource.data.score >= 1 && request.resource.data.score <= 1000
         && request.resource.data.dur is int && request.resource.data.dur >= request.resource.data.score * 300 && request.resource.data.dur <= 3600000
@@ -346,8 +353,19 @@ service cloud.firestore {
     }
     match /spelscores/{doc} {
       allow read: if request.auth != null && (spelerLid(resource.data.team) || teamlid(resource.data.team));
-      allow create: if scoreGeldig(doc);
-      allow update: if scoreGeldig(doc) && resource.data.uid == request.auth.uid
+      allow create: if scoreGeldig(doc, false);
+      allow update: if scoreGeldig(doc, false) && resource.data.uid == request.auth.uid
+        && request.resource.data.naam == resource.data.naam
+        && request.resource.data.score > resource.data.score;
+      allow update: if beheerder()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
+        && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || beheerder());
+    }
+    match /ouderscores/{doc} {
+      allow read: if request.auth != null && (ouderLid(resource.data.team) || teamlid(resource.data.team));
+      allow create: if scoreGeldig(doc, true);
+      allow update: if scoreGeldig(doc, true) && resource.data.uid == request.auth.uid
         && request.resource.data.naam == resource.data.naam
         && request.resource.data.score > resource.data.score;
       allow update: if beheerder()

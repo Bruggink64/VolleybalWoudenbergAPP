@@ -1,13 +1,14 @@
-// spel.js – minispel "Bal omhoog houden" met teamhighscore (december 2026).
+// spel.js – minispel "Net-duik" met teamhighscore (december 2026).
 // Spelers (met akkoord van de trainer) en trainers van een gedeeld team spelen tegen elkaar:
 //   spelscores/<team-id>_<uid>  {team, uid, naam (voornaam), score, dur (ms), tijd}
 // Alleen je beste score wordt bewaard. Teamgenoten zien elkaars voornaam en score; geen e-mail, geen achternaam.
-// Anti-valsspelen: de bal telt alleen als hij naar beneden valt, tikken sneller dan 0,25 s tellen niet en de
-// regels (tools/firestore.rules) eisen dat de speeltijd minstens 0,3 s per punt is.
+// Anti-valsspelen: de regels (tools/firestore.rules) eisen dat de speeltijd minstens 0,3 s per punt is en
+// de score maximaal 1000; het spel zelf houdt daar rekening mee (zie GRAV hieronder).
 // Zuinig: er loopt alleen een animatie zolang je speelt; daarna staat alles stil.
 (function(){
 'use strict';
-const COL='spelscores',BK='vvw.spelbest.';
+const COL='spelscores',OCOL='ouderscores',BK='vvw.spelbest2.';
+const sl=(col,id)=>col===OCOL?'o:'+id:id; // sleutel voor ranglijst en lokaal record per lijst
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const F=()=>window.vvwFire||null;
 const SV=()=>window.vvwSpelers||null;
@@ -18,7 +19,8 @@ const voornaam=()=>{let n='';try{n=localStorage.getItem('vvw.account.naam')||'';
 const ververs=()=>{try{if(window.mijnVerversen)mijnVerversen();}catch(e){}};
 const rv={}; // ranglijst per team: {l:[{naam,score,uid,id}], ik:uid, t:ms, fout}
 let bezig=false,raf=0,spel=null;
-window.vvwSpelBezig=()=>bezig;
+let spelCv=null;
+window.vvwSpelBezig=()=>bezig&&!!spelCv&&spelCv.isConnected;
 
 function css(){
  if(document.getElementById('spel-css'))return;
@@ -43,133 +45,223 @@ function css(){
 function mag(team,trainer){
  if(trainer)return true;
  const S=SV();if(!S)return false;const st=S.status(team)||{};
- return st.status==='ok'&&(st.rol||'speler')!=='ouder';
+ return st.status==='ok';
 }
+// welke lijst hoort bij deze gebruiker: ouders hebben een eigen ranglijst, apart van de spelers
+const kolVan=(team,trainer)=>{if(trainer)return COL;const S=SV(),st=S&&S.status?S.status(team)||{}:{};return (st.rol||'speler')==='ouder'?OCOL:COL;};
 
 async function laad(team,opt){
- const id=tid(team),f=F();if(!f||!f.vraag||!id)return;
- const r=rv[id]||(rv[id]={l:[],t:0});
+ const id=tid(team),f=F(),col=(opt&&opt.col)||COL,k=sl(col,id);if(!f||!f.vraag||!id)return;
+ const r=rv[k]||(rv[k]={l:[],t:0});
  if(r.laden||(!(opt&&opt.nu)&&Date.now()-r.t<30000))return;
  r.laden=true;
  try{
   const u=await f.user();
-  const docs=await f.vraag(COL,'team',id,100);
+  const docs=await f.vraag(col,'team',id,100);
   r.l=docs.map(d=>{const x=d.fields||{};return {id:d.name.split('/').pop(),uid:(x.uid||{}).stringValue||'',naam:(x.naam||{}).stringValue||'Speler',score:+((x.score||{}).integerValue||0)};})
    .filter(a=>a.score>0).sort((a,b)=>b.score-a.score||a.naam.localeCompare(b.naam,'nl'));
   r.ik=u&&u.uid||'';r.fout='';
  }catch(e){r.fout=e&&e.status===403?'regels':'net';}
  r.laden=false;r.t=Date.now();
- if(!bezig)ververs();
+ const el=document.getElementById(col===OCOL?'sp-rang-o':'sp-rang'),w=document.querySelector('.sp-wrap');
+ if(el&&r.beh!==undefined&&w&&tid(w.dataset.team)===id)el.innerHTML=rangHtml(team,r.beh,col);else if(!bezig)ververs();
 }
-const ikScore=id=>{const r=rv[id];if(!r)return 0;const m=r.l.find(a=>a.uid&&a.uid===r.ik);return m?m.score:0;};
+const ikScore=k=>{const r=rv[k];if(!r)return 0;const m=r.l.find(a=>a.uid&&a.uid===r.ik);return m?m.score:0;};
 
 // ---------- weergave ----------
-function rangHtml(team,beheerder){
- const id=tid(team),r=rv[id];
+function rangHtml(team,beheerder,col){
+ col=col||COL;const id=tid(team),r=rv[sl(col,id)];
  if(!r||(!r.t&&r.laden))return '<p class="note">Teamranglijst laden&hellip;</p>';
  if(r.fout==='regels')return '<p class="note">De teamranglijst staat er bijna: de beheerder moet de regels nog aanzetten. Je eigen beste score blijft op dit apparaat staan.</p>';
  if(r.fout)return '<p class="note">De ranglijst kon niet geladen worden (geen verbinding?).</p>';
  if(!r.l.length)return '<p class="note">Nog niemand op de ranglijst. Wees de eerste!</p>';
  return '<ol class="sp-rang">'+r.l.slice(0,15).map((a,i)=>'<li class="'+(a.uid&&a.uid===r.ik?'ik':'')+'"><i>'+(i<3?['&#129351;','&#129352;','&#129353;'][i]:i+1)+'</i><span>'+esc(a.naam)+(a.uid&&a.uid===r.ik?' (jij)':'')+'</span><b>'+a.score+'</b>'
-  +(beheerder?'<button type="button" data-spel="naam" data-id="'+esc(a.id)+'" data-n="'+esc(a.naam)+'">naam</button>':'')+'</li>').join('')+'</ol>';
+  +(beheerder?'<button type="button" data-spel="naam" data-col="'+col+'" data-id="'+esc(a.id)+'" data-n="'+esc(a.naam)+'">naam</button>':'')+'</li>').join('')+'</ol>';
 }
 
 function paneel(team,opt){
  css();opt=opt||{};
- const id=tid(team),deel=mag(team,opt.trainer);
- laad(team);
- const b=Math.max(best(id),ikScore(id));
- return '<h3 style="margin-top:4px">Bal omhoog houden</h3>'
-  +'<p class="note">Tik de bal omhoog net voor hij de grond raakt. Tik je links van het midden, dan vliegt hij naar rechts, en andersom. Elke tik is een punt; hoe hoger je score, hoe sneller de bal.</p>'
+ const id=tid(team),deel=mag(team,opt.trainer),col=kolVan(team,opt.trainer),k=sl(col,id);
+ laad(team,{col});(rv[k]||(rv[k]={l:[],t:0})).beh=!!opt.beheerder;
+ if(opt.trainer){laad(team,{col:OCOL});(rv[sl(OCOL,id)]||(rv[sl(OCOL,id)]={l:[],t:0})).beh=!!opt.beheerder;}
+ balPlaat();
+ const b=Math.max(best(k),ikScore(k));
+ return '<h3 style="margin-top:4px">Net-duik</h3>'
+  +'<p class="note">Vlieg met de Woudenberg-bal door de volleybalnetten: tik om omhoog te vliegen. Elk net is 1 punt, een gouden bal is 3 punten. Raak je een net of de vloer, dan is het klaar. Het geluid zet je uit met het luidsprekertje rechtsboven in het veld.</p>'
   +'<div class="sp-top"><b id="sp-sc">0</b><span>Jouw beste: <b style="font:inherit;color:var(--ink)" id="sp-best">'+b+'</b></span></div>'
-  +'<div class="sp-wrap" data-team="'+esc(team)+'" data-spdeel="'+(deel?1:0)+'"><canvas id="sp-cv" width="400" height="500"></canvas>'
-  +'<div class="sp-ov" id="sp-ov"><b>Klaar?</b><p>Tik de bal omhoog en laat hem niet vallen.</p><button type="button" data-spel="start">Speel</button></div></div>'
+  +'<div class="sp-wrap" data-team="'+esc(team)+'" data-spdeel="'+(deel?1:0)+'" data-col="'+col+'"><canvas id="sp-cv" width="400" height="500"></canvas>'
+  +'<div class="sp-ov" id="sp-ov"><b>Klaar voor de duik?</b><p>Vlieg tussen de netten door.</p><button type="button" data-spel="start">Speel</button></div></div>'
   +(deel?'':'<p class="note">Je score telt pas mee voor het team als je bent aangemeld en je trainer akkoord heeft gegeven. Je beste score staat op dit apparaat.</p>')
-  +'<h3>Teamranglijst</h3>'+rangHtml(team,opt.beheerder);
+  +'<h3>'+(col===OCOL?'Ranglijst ouders':'Teamranglijst')+'</h3><div id="'+(col===OCOL?'sp-rang-o':'sp-rang')+'">'+rangHtml(team,opt.beheerder,col)+'</div>'
+  +(col===OCOL?'<p class="note">Dit is de ranglijst van de ouders van je team, los van de spelers.</p>':'')
+  +(opt.trainer?'<h3>Ranglijst ouders</h3><div id="sp-rang-o">'+rangHtml(team,opt.beheerder,OCOL)+'</div>':'');
 }
 
 function kaart(team){
- css();const id=tid(team);laad(team);
- const r=rv[id],b=Math.max(best(id),ikScore(id));
- let sub='Haal de hoogste score van je team';
+ css();const id=tid(team),col=kolVan(team),k=sl(col,id);laad(team,{col});
+ const r=rv[k],b=Math.max(best(k),ikScore(k));
+ let sub=col===OCOL?'Haal de hoogste score van de ouders':'Haal de hoogste score van je team';
  if(r&&r.l.length){const i=r.l.findIndex(a=>a.uid&&a.uid===r.ik);sub=(i>=0?'Plek '+(i+1)+' van '+r.l.length+' in je team':'Aan kop: '+esc(r.l[0].naam)+' met '+r.l[0].score);}
- return '<div class="sp-kaart"><p><b>Bal omhoog houden</b><small>'+(b?'Jouw beste: '+b+' · ':'')+sub+'</small></p><button type="button" data-tab="spel">Speel</button></div>';
+ return '<div class="sp-kaart"><p><b>Net-duik</b><small>'+(b?'Jouw beste: '+b+' · ':'')+sub+'</small></p><button type="button" data-tab="spel">Speel</button></div>';
 }
 
-// ---------- spel ----------
+// ---------- spel: Net-duik ----------
+// Vlieg met de Woudenberg-bal door de volleybalnetten (tik = omhoog). Elk net is 1 punt, een gouden bal is 3 punten.
+// Zuinig: de animatielus loopt alleen tijdens het vliegen; in het wachtscherm en bij game over staat alles stil.
+// Rekenregel voor de regels (dur >= 300 ms per punt): een gouden bal staat alleen bij elk derde net, dus er zijn
+// nooit meer dan ca. 2,8 punten per seconde mogelijk (bij maximale snelheid ruim 360 ms per punt).
+const GRAV=1260,FLAP=-425,MAXV=580,PAD='vvw.spelgeluid';
+const logoEl=()=>document.querySelector('img.logo');
+let balImg=null;
+const balPlaat=()=>{if(!balImg){balImg=new Image();balImg.src='icon-512.png';}return balImg;};
+const klank=(()=>{
+ let ac=null,uit=false;try{uit=localStorage.getItem(PAD)==='uit';}catch(e){}
+ const zorg=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A();}if(ac&&ac.state==='suspended')ac.resume();return ac;};
+ const toon=(f,d,type,vol,f2,at)=>{if(uit)return;const c=zorg();if(!c)return;const t=c.currentTime+(at||0),o=c.createOscillator(),g=c.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d*0.8);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+0.02);};
+ return {
+  flap:()=>toon(210,0.09,'triangle',0.16,390),
+  punt:()=>{toon(784,0.1,'sine',0.14);toon(1046,0.12,'sine',0.14,0,0.055);},
+  goud:()=>[659,831,988,1319].forEach((f,i)=>toon(f,0.22,'triangle',0.14,0,i*0.038)),
+  fout:()=>{toon(140,0.2,'sawtooth',0.2,42);toon(2600,0.3,'sine',0.1,0,0.06);},
+  uit:()=>uit,zet:v=>{uit=!!v;try{localStorage.setItem(PAD,uit?'uit':'aan');}catch(e){}},wek:zorg};
+})();
+const medaille=s=>s>=40?'&#128081; VVW-kampioen':s>=25?'&#129351; Gouden medaille':s>=12?'&#129352; Zilveren medaille':s>=5?'&#129353; Bronzen medaille':'&#127952; Blijf oefenen!';
+const doelTekst=(k,sc)=>{const r=rv[k];if(!r||!r.l.length)return '';const ik=r.ik;let vol=null,plek=0;
+ for(let i=r.l.length-1;i>=0;i--){if(r.l[i].score>sc&&r.l[i].uid!==ik){vol=r.l[i];plek=i+1;break;}}
+ return vol?'Nog '+(vol.score-sc+1)+' punt'+(vol.score-sc+1===1?'':'en')+' voorbij '+vol.naam:'Jij staat bovenaan in je team!';};
 function stop(){bezig=false;if(raf)cancelAnimationFrame(raf);raf=0;}
 function start(wrap){
  const cv=wrap.querySelector('canvas'),ov=wrap.querySelector('#sp-ov'),scEl=document.getElementById('sp-sc');if(!cv)return;
- const team=wrap.dataset.team,deel=wrap.dataset.spdeel==='1',id=tid(team);
- const dpr=Math.min(window.devicePixelRatio||1,2),W=Math.round(wrap.clientWidth||320),H=Math.round(Math.min(W*1.25,Math.max(260,innerHeight*0.62)));
+ const team=wrap.dataset.team,deel=wrap.dataset.spdeel==='1',col=wrap.dataset.col||COL,id=sl(col,tid(team));
+ const dpr=Math.min(window.devicePixelRatio||1,2),W=Math.round(wrap.clientWidth||320),H=Math.round(Math.min(W*1.5,Math.max(320,innerHeight*0.7)));
  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
- const cs=getComputedStyle(document.documentElement),acc=(cs.getPropertyValue('--acc')||'').trim()||'#f5c518';
- const R=W*0.085,HH=H*0.5;
- spel={x:W/2,y:H*0.3,vx:0,vy:0,rot:0,score:0,gestart:false,laatste:-1e9,t0:0,flits:0,over:false};
- if(ov)ov.style.display='none';
- scEl.textContent='0';
- bezig=true;
- const gr=()=>H*2.4*(1+Math.min(spel.score,60)*0.025);
- const teken=()=>{
-  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#101a27');g.addColorStop(1,'#0a0f16');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,H*0.92);ctx.lineTo(W,H*0.92);ctx.stroke();
-  ctx.fillStyle=acc;ctx.globalAlpha=.16;ctx.fillRect(0,H*0.92,W,H*0.08);ctx.globalAlpha=1;
-  if(spel.flits>0){ctx.strokeStyle=acc;ctx.globalAlpha=Math.min(1,spel.flits*4);ctx.lineWidth=3;ctx.beginPath();ctx.arc(spel.x,spel.y,R*(1.2+(0.25-spel.flits)*3),0,7);ctx.stroke();ctx.globalAlpha=1;}
-  ctx.save();ctx.translate(spel.x,spel.y);ctx.rotate(spel.rot);
-  ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fillStyle=acc;ctx.fill();ctx.lineWidth=Math.max(2,R*0.08);ctx.strokeStyle='#161c26';ctx.stroke();
-  ctx.beginPath();ctx.arc(-R*1.15,0,R*0.95,-0.9,0.9);ctx.arc(R*1.15,0,R*0.95,Math.PI-0.9,Math.PI+0.9);ctx.moveTo(-R,0);ctx.lineTo(R,0);ctx.stroke();
-  ctx.restore();
-  if(!spel.gestart){ctx.fillStyle='rgba(255,255,255,.8)';ctx.font='600 16px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Tik op de bal',W/2,H*0.62);}
+ const FL=52,PH=H-FL,bx=Math.min(125,W*0.28);
+ const b={x:bx,y:PH*0.45,vy:0,r:19,hr:14.5,a:0,sp:0};
+ const S={st:'klaar',score:0,sx:0,px:0,shake:0,flash:0,nets:[],gold:[],deeltjes:[],teksten:[],n:0,t0:0,pauze:false,rec:false};
+ spel=S;S.b=b;spelCv=cv;bezig=true;
+ const best0=Math.max(best(id),ikScore(id));
+ {const im=balPlaat();if(!im.complete)im.addEventListener('load',()=>{if(S.st==='klaar'&&cv.isConnected)teken();});}
+ if(ov)ov.style.display='none';scEl.textContent='0';
+ const speed=()=>S.score<5?178:S.score<12?195+(S.score-5)*2.5:S.score<20?215+(S.score-12)*2.8:Math.min(285,238+(S.score-20)*1.6);
+ const gat=()=>Math.min(PH*0.34,Math.max(122,162-Math.min(40,S.score*1.35)));
+ const deel2=(x,y,kl,n,stof)=>{for(let i=0;i<n;i++){const a=stof?Math.PI*0.65+(Math.random()-0.5)*1.1:Math.random()*7,v=stof?40+Math.random()*90:60+Math.random()*180;S.deeltjes.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,s:stof?2.5+Math.random()*3:3+Math.random()*4,l:1,d:2+Math.random()*1.5,k:kl});}};
+ const tekst=(x,y,t,k,sz)=>S.teksten.push({x,y,t,k,sz,l:1});
+ const spawn=x=>{S.n++;const g=gat(),top=66,max=PH-g-66,gy=top+Math.random()*Math.max(20,max-top);let amp=0,sn=0;
+  if(S.score>=12&&Math.random()<(S.score>=20?0.55:0.32)){amp=Math.min(38,22+(S.score-12)*0.8);sn=1.6+Math.random()*0.7;}
+  S.nets.push({x,w:54,base:gy,gy,g,pas:false,amp,sn,ph:Math.random()*7});
+  if(S.n%3===0)S.gold.push({x:x+27+(Math.random()<0.5?0:105),y:Math.max(55,Math.min(PH-55,gy+g/2+(Math.random()-0.5)*g*0.5)),r:13,bob:Math.random()*7,ok:false});};
+ const punten=(p,x,y,k)=>{S.score+=p;tekst(x,y,'+'+p,k,p>1?22:18);scEl.textContent=String(S.score);
+  if(best0>0&&S.score>best0&&!S.rec){S.rec=true;S.flash=0.45;tekst(W/2,70,'NIEUW RECORD!','#FFD100',18);}};
+ const cirkelRechthoek=(cx,cy,cr,rx,ry,rw,rh)=>{const x=Math.max(rx,Math.min(cx,rx+rw)),y=Math.max(ry,Math.min(cy,ry+rh));return (cx-x)**2+(cy-y)**2<cr*cr;};
+ // ---- tekenen ----
+ const achtergrond=()=>{
+  const g=ctx.createLinearGradient(0,0,0,PH);g.addColorStop(0,'#14171D');g.addColorStop(1,'#1E2228');ctx.fillStyle=g;ctx.fillRect(0,0,W,PH);
+  for(let x=-S.px;x<W+160;x+=160){ctx.fillStyle='rgba(255,255,255,.025)';ctx.fillRect(x,0,14,PH);ctx.fillStyle='rgba(255,209,0,.12)';ctx.fillRect(x+44,10,68,5);
+   const l=ctx.createLinearGradient(0,15,0,140);l.addColorStop(0,'rgba(255,209,0,.06)');l.addColorStop(1,'rgba(255,209,0,0)');ctx.fillStyle=l;ctx.fillRect(x+28,15,100,125);}
+  // clublogo in het licht van de zaal
+  const lg=logoEl();
+  if(lg&&lg.complete&&lg.naturalWidth){const w=Math.min(W*0.78,300),h=w*lg.naturalHeight/lg.naturalWidth,cx=W/2,cy=PH*0.44;
+   const gl=ctx.createRadialGradient(cx,cy,10,cx,cy,w*0.75);gl.addColorStop(0,'rgba(255,209,0,.16)');gl.addColorStop(1,'rgba(255,209,0,0)');ctx.fillStyle=gl;ctx.fillRect(0,0,W,PH);
+   ctx.save();ctx.globalAlpha=0.11;ctx.drawImage(lg,cx-w/2,cy-h/2,w,h);ctx.restore();}
+  if(S.st==='bezig'){ctx.fillStyle='rgba(255,255,255,.12)';ctx.font='700 72px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(S.score,W/2,22);}
  };
- let vorig=performance.now();
+ const vloer=()=>{const g=ctx.createLinearGradient(0,PH,0,H);g.addColorStop(0,'#282D37');g.addColorStop(1,'#171A20');ctx.fillStyle=g;ctx.fillRect(0,PH,W,FL);
+  ctx.fillStyle='#FFD100';ctx.fillRect(0,PH,W,3.5);ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,PH+24);ctx.lineTo(W,PH+24);ctx.stroke();
+  ctx.fillStyle='rgba(255,209,0,.22)';for(let x=-S.sx;x<W+48;x+=48)ctx.fillRect(x,PH+3.5,20,4);};
+ const netDeel=(x,y,w,h,boven)=>{if(h<=0)return;const pw=7;ctx.fillStyle='#111315';ctx.fillRect(x,y,pw,h);ctx.fillRect(x+w-pw,y,pw,h);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x+1.5,y,2,h);ctx.fillRect(x+w-pw+1.5,y,2,h);
+  const nx=x+pw,nw=w-pw*2;ctx.fillStyle='rgba(17,19,21,.82)';ctx.fillRect(nx,y,nw,h);ctx.strokeStyle='rgba(200,208,220,.34)';ctx.lineWidth=1;ctx.beginPath();
+  for(let gx=nx+8;gx<nx+nw;gx+=8){ctx.moveTo(gx,y);ctx.lineTo(gx,y+h);}for(let gy=y+8;gy<y+h;gy+=10){ctx.moveTo(nx,gy);ctx.lineTo(nx+nw,gy);}ctx.stroke();
+  const bh=12,by=boven?y+h-bh:y;ctx.fillStyle='#FFD100';ctx.fillRect(x-2,by,w+4,bh);ctx.fillStyle='#fff';ctx.fillRect(x-2,boven?by+bh-2.5:by,w+4,2.5);ctx.strokeStyle='#111315';ctx.lineWidth=1.5;ctx.strokeRect(x-2,by,w+4,bh);
+  const ah=26,ay=boven?by-ah:by+bh;[x+1,x+w-5].forEach(ax=>{for(let s=0;s<4;s++){ctx.fillStyle=s%2?'#fff':'#FF3B30';ctx.fillRect(ax,ay+s*ah/4,4,ah/4);}});};
+ const goud=()=>{const t=performance.now()*0.005;S.gold.forEach(g=>{if(g.ok)return;const gy=g.y+Math.sin(t+g.bob)*6;ctx.save();ctx.translate(g.x,gy);ctx.shadowColor='#FFD100';ctx.shadowBlur=16;
+  const gr=ctx.createRadialGradient(-4,-4,2,0,0,g.r);gr.addColorStop(0,'#FFF8CC');gr.addColorStop(.5,'#FFD100');gr.addColorStop(1,'#B88600');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,g.r,0,7);ctx.fill();
+  ctx.shadowBlur=0;ctx.strokeStyle='#111315';ctx.lineWidth=1.4;ctx.stroke();ctx.beginPath();ctx.moveTo(-g.r*.85,0);ctx.quadraticCurveTo(0,-g.r*.55,g.r*.85,0);ctx.stroke();ctx.restore();});};
+ const bal=()=>{const r=b.r;ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.a+b.sp*0.3);const im=balPlaat();
+  if(im.complete&&im.naturalWidth){ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.clip();ctx.drawImage(im,96*im.naturalWidth/512,96*im.naturalHeight/512,320*im.naturalWidth/512,320*im.naturalHeight/512,-r,-r,r*2,r*2);
+   const sh=ctx.createRadialGradient(-r*.35,-r*.35,r*.15,0,0,r);sh.addColorStop(0,'rgba(255,255,255,.3)');sh.addColorStop(.65,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.3)');ctx.fillStyle=sh;ctx.fillRect(-r,-r,r*2,r*2);}
+  else{ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fillStyle='#FFD100';ctx.fill();}
+  ctx.restore();ctx.beginPath();ctx.arc(b.x,b.y,r,0,7);ctx.lineWidth=2;ctx.strokeStyle='#111315';ctx.stroke();};
+ const effecten=()=>{S.deeltjes.forEach(p=>{ctx.save();ctx.globalAlpha=Math.max(0,p.l);ctx.fillStyle=p.k;ctx.beginPath();ctx.arc(p.x,p.y,p.s*p.l,0,7);ctx.fill();ctx.restore();});
+  S.teksten.forEach(f=>{ctx.save();ctx.globalAlpha=Math.max(0,f.l);ctx.font='900 '+f.sz+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3.5;ctx.strokeStyle='#111315';ctx.strokeText(f.t,f.x,f.y);ctx.fillStyle=f.k;ctx.fillText(f.t,f.x,f.y);ctx.restore();});
+  if(S.flash>0.01){ctx.fillStyle='rgba(255,209,0,'+S.flash.toFixed(2)+')';ctx.fillRect(0,0,W,H);}
+  ctx.font='700 18px system-ui,sans-serif';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillStyle='rgba(255,255,255,.8)';ctx.fillText(klank.uit()?'\u{1F507}':'\u{1F50A}',W-10,8);};
+ const teken=()=>{ctx.clearRect(0,0,W,H);ctx.save();if(S.shake>0.2)ctx.translate((Math.random()-.5)*S.shake,(Math.random()-.5)*S.shake);achtergrond();
+  S.nets.forEach(n=>{netDeel(n.x,0,n.w,n.gy,true);netDeel(n.x,n.gy+n.g,n.w,PH-(n.gy+n.g),false);});goud();vloer();bal();effecten();
+  if(S.st==='klaar'){ctx.fillStyle='#FFD100';ctx.font='700 20px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Tik om te vliegen',W/2,PH*0.7);
+   ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='600 13px system-ui,sans-serif';ctx.fillText('Door de netten, pak de gouden bal (+3)',W/2,PH*0.7+26);}
+  if(S.pauze){ctx.fillStyle='rgba(6,10,16,.7)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='700 20px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Tik om verder te gaan',W/2,H/2);}
+  ctx.restore();};
+ // ---- bijwerken ----
+ const effBij=dt=>{for(let i=S.deeltjes.length-1;i>=0;i--){const p=S.deeltjes[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;p.l-=p.d*dt;if(p.l<=0)S.deeltjes.splice(i,1);}
+  for(let i=S.teksten.length-1;i>=0;i--){const f=S.teksten[i];f.y-=45*dt;f.l-=1.25*dt;if(f.l<=0)S.teksten.splice(i,1);}
+  if(S.shake>0)S.shake=Math.max(0,S.shake-dt*36);if(S.flash>0)S.flash=Math.max(0,S.flash-dt*1.4);};
+ const bij=dt=>{
+  effBij(dt);if(S.st!=='bezig')return;
+  const v=speed();S.sx=(S.sx+v*dt)%48;S.px=(S.px+v*0.3*dt)%160;
+  b.vy=Math.min(MAXV,b.vy+GRAV*dt);b.y+=b.vy*dt;b.a+=(Math.max(-.55,Math.min(1.1,b.vy/520))-b.a)*Math.min(1,dt*12);b.sp+=v*0.015*dt;
+  if(b.y-b.hr<0){b.y=b.hr;b.vy=0;}
+  if(b.y+b.hr>=PH){b.y=PH-b.hr;eind();return;}
+  const sp=Math.max(205,245-Math.min(35,S.score*1.1)),last=S.nets[S.nets.length-1];if(!last||last.x<W-sp)spawn(W+60);
+  const ts=performance.now()*0.001;
+  for(let i=S.nets.length-1;i>=0;i--){const n=S.nets[i];n.x-=v*dt;
+   if(n.amp>0){n.gy=Math.max(58,Math.min(PH-n.g-58,n.base+Math.sin(ts*n.sn+n.ph)*n.amp));}
+   if(!n.pas&&n.x+n.w/2<b.x){n.pas=true;klank.punt();punten(1,b.x+12,b.y-26,'#FFFFFF');}
+   if(cirkelRechthoek(b.x,b.y,b.hr,n.x,0,n.w,n.gy)||cirkelRechthoek(b.x,b.y,b.hr,n.x,n.gy+n.g,n.w,PH-(n.gy+n.g))){eind();return;}
+   if(n.x+n.w<-40)S.nets.splice(i,1);}
+  for(let i=S.gold.length-1;i>=0;i--){const g=S.gold[i];g.x-=v*dt;const gy=g.y+Math.sin(ts*5+g.bob)*6;
+   if(!g.ok&&Math.hypot(b.x-g.x,b.y-gy)<b.hr+g.r+3){g.ok=true;klank.goud();deel2(g.x,gy,'#FFD100',18);deel2(g.x,gy,'#FFFFFF',8);punten(3,g.x,gy-14,'#FFD100');}
+   if(g.ok||g.x<-40)S.gold.splice(i,1);}
+ };
+ // ---- lus: alleen actief tijdens vliegen en kort erna (schudden/deeltjes) ----
+ let vorig=0;
  const lus=now=>{
-  if(!bezig||!cv.isConnected){stop();return;}
-  const dt=Math.min(0.033,(now-vorig)/1000);vorig=now;
-  if(spel.gestart){
-   spel.vy+=gr()*dt;spel.x+=spel.vx*dt;spel.y+=spel.vy*dt;spel.rot+=spel.vx*dt/R*0.6;
-   if(spel.x<R){spel.x=R;spel.vx=Math.abs(spel.vx);}else if(spel.x>W-R){spel.x=W-R;spel.vx=-Math.abs(spel.vx);}
-   if(spel.y<R){spel.y=R;spel.vy=Math.max(0,spel.vy);}
-   if(spel.flits>0)spel.flits-=dt;
-   if(spel.y+R>H*0.92){eind();return;}
-  }
-  teken();raf=requestAnimationFrame(lus);
+  if(!cv.isConnected){stop();return;}
+  const dt=Math.min(0.035,(now-(vorig||now))/1000);vorig=now;bij(dt);teken();
+  if(S.st==='bezig'||(S.st==='over'&&(S.shake>0.2||S.deeltjes.length||S.teksten.length||S.flash>0.01))){raf=requestAnimationFrame(lus);}else{raf=0;}
  };
- const eind=async()=>{
-  stop();teken();
-  const sc=spel.score,dur=Math.max(0,Math.round(performance.now()-spel.t0));
-  const oud=Math.max(best(id),ikScore(id));
-  const nieuw=sc>oud;if(sc>best(id))zetBest(id,sc);
-  document.getElementById('sp-best')&&(document.getElementById('sp-best').textContent=String(Math.max(oud,sc)));
-  let regel=nieuw&&sc>0?'Nieuw record!':'Je beste: '+oud;
-  if(ov){ov.style.display='flex';ov.innerHTML='<b>'+sc+(sc===1?' punt':' punten')+'</b><p>'+regel+'</p><button type="button" data-spel="start">Nog een keer</button>';}
-  if(nieuw&&deel&&sc>0){const ok=await bewaar(team,sc,dur);if(ov&&ov.querySelector('p')&&ok!=null)ov.querySelector('p').textContent=regel+(ok?' · op de teamranglijst':' · delen met je team lukte niet');}
+ const loop=()=>{if(raf)return;vorig=0;raf=requestAnimationFrame(lus);};
+ function eind(){
+  if(S.st==='over')return;S.st='over';S.shake=13;klank.fout();deel2(b.x,b.y,'#FFD100',16);deel2(b.x,b.y,'#FFFFFF',10);bezig=false;
+  const sc=S.score,dur=Math.max(0,Math.round(performance.now()-S.t0)),oud=Math.max(best(id),ikScore(id)),nieuw=sc>oud&&sc>0;
+  if(sc>best(id))zetBest(id,sc);if(nieuw)S.flash=0.55;
+  const be=document.getElementById('sp-best');if(be)be.textContent=String(Math.max(oud,sc));
+  const doel=doelTekst(id,sc);
+  setTimeout(async()=>{
+   if(!cv.isConnected)return;
+   if(ov){ov.style.display='flex';ov.innerHTML='<b>Netfout! '+sc+(sc===1?' punt':' punten')+'</b><p>'+medaille(sc)+'</p><p class="sp-rec">'+(nieuw?'Nieuw persoonlijk record!':'Je beste: '+oud)+(doel?' &middot; '+esc(doel):'')+'</p><button type="button" data-spel="start">Nog een keer</button>';}
+   if(nieuw&&deel){const ok=await bewaar(team,sc,dur,col);const p=ov&&ov.querySelector('.sp-rec');if(p&&ok!=null)p.textContent+=ok?' · op de teamranglijst':' · delen met je team lukte niet';}
+  },260);
+  loop();
+ };
+ const vlieg=()=>{
+  klank.wek();
+  if(S.st==='over')return;
+  if(S.st==='klaar'){S.st='bezig';S.t0=performance.now();bezig=true;spawn(W+130);loop();}
+  b.vy=FLAP;klank.flap();deel2(b.x-10,b.y+8,'rgba(255,255,255,.85)',6,true);deel2(b.x-8,b.y+10,'#FFD100',4,true);
  };
  cv.onpointerdown=e=>{
-  e.preventDefault();if(!bezig)return;
-  const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;
-  const nu=performance.now(),d=Math.hypot(px-spel.x,py-spel.y);
-  if(d>R*2.1)return;
-  if(!spel.gestart){spel.gestart=true;spel.t0=nu;spel.vy=-Math.sqrt(2*gr()*HH*0.9);spel.vx=((spel.x-px)/R)*W*0.3;spel.laatste=nu;return;}
-  if(spel.vy<=0||nu-spel.laatste<250)return; // alleen tikken als de bal naar beneden valt
-  spel.laatste=nu;spel.score++;scEl.textContent=String(spel.score);
-  spel.vy=-Math.sqrt(2*gr()*HH);
-  spel.vx=Math.max(-W*0.7,Math.min(W*0.7,spel.vx*0.4+((spel.x-px)/R)*W*0.35));
-  spel.flits=0.25;try{if(navigator.vibrate)navigator.vibrate(8);}catch(x){}
+  e.preventDefault();
+  const r=cv.getBoundingClientRect();
+  if((e.clientX-r.left)*W/r.width>W-44&&(e.clientY-r.top)*H/r.height<40){klank.zet(!klank.uit());teken();return;}
+  if(S.pauze){S.pauze=false;vorig=0;bezig=true;loop();return;}
+  vlieg();
  };
- teken();raf=requestAnimationFrame(lus);
+ S.stop=()=>{S.pauze=true;if(raf)cancelAnimationFrame(raf);raf=0;bezig=false;teken();};
+ teken();
 }
 
-async function bewaar(team,score,dur){
+async function bewaar(team,score,dur,col){col=col||COL;
  const f=F(),id=tid(team);if(!f||!f.schrijf||!f.user)return null;
  try{
   const u=await f.user();if(!u||!u.bevestigd)return null;
-  const doc=id+'_'+u.uid,oud=await f.lees(COL,doc);
+  const doc=id+'_'+u.uid,oud=await f.lees(col,doc);
   const ofl=oud&&oud.fields||{},os=+((ofl.score||{}).integerValue||0);
   if(os>=score)return true;
   const naam=(ofl.naam&&ofl.naam.stringValue)||voornaam();
-  await f.schrijf(COL,doc,{team:{stringValue:id},uid:{stringValue:u.uid},naam:{stringValue:naam},score:{integerValue:String(score)},dur:{integerValue:String(dur)},tijd:{timestampValue:new Date().toISOString()}});
-  laad(team,{nu:true});return true;
+  await f.schrijf(col,doc,{team:{stringValue:id},uid:{stringValue:u.uid},naam:{stringValue:naam},score:{integerValue:String(score)},dur:{integerValue:String(dur)},tijd:{timestampValue:new Date().toISOString()}});
+  laad(team,{nu:true,col});return true;
  }catch(e){return false;}
 }
 
@@ -179,10 +271,10 @@ document.addEventListener('click',e=>{
  else if(b.dataset.spel==='naam'){
   const n=window.prompt('Nieuwe naam (alleen voornaam):',b.dataset.n||'');if(n==null)return;
   const nn=String(n).trim().slice(0,30);if(!nn||!F())return;
-  F().schrijf(COL,b.dataset.id,{naam:{stringValue:nn}},['naam']).then(()=>{Object.keys(rv).forEach(k=>rv[k].t=0);const w=document.querySelector('.sp-wrap');if(w)laad(w.dataset.team,{nu:true});}).catch(()=>{});
+  F().schrijf(b.dataset.col||COL,b.dataset.id,{naam:{stringValue:nn}},['naam']).then(()=>{Object.keys(rv).forEach(k=>rv[k].t=0);const w=document.querySelector('.sp-wrap');if(w){laad(w.dataset.team,{nu:true,col:b.dataset.col||COL});}}).catch(()=>{});
  }
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&bezig&&spel&&spel.gestart)spel.y=1e9;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&bezig&&spel&&spel.st==='bezig'&&spel.stop)spel.stop();});
 
-window.vvwSpel={paneel,kaart,laad,staat:()=>spel?{x:spel.x,y:spel.y,vy:spel.vy,score:spel.score}:null};
+window.vvwSpel={paneel,kaart,laad,staat:()=>spel?{x:spel.b.x,y:spel.b.y,vy:spel.b.vy,score:spel.score,st:spel.st,nets:spel.nets.length,n:(spel.nets.find(n=>n.x+n.w>spel.b.x-10)||null)&&(n=>({x:n.x,gy:n.gy,g:n.g}))(spel.nets.find(n=>n.x+n.w>spel.b.x-10))}:null};
 })();
