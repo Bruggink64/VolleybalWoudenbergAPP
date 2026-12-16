@@ -393,7 +393,7 @@ service cloud.firestore {
     match /spelteams/{id} {
       allow read: if request.auth != null && (bevestigd() || pushTaak());
       allow create, update: if pushTaak()
-        && request.resource.data.keys().hasOnly(['team','naam','totaal','aantal','wtotaal','waantal','rec','recnaam','wk','tijd'])
+        && request.resource.data.keys().hasOnly(['team','naam','totaal','aantal','wtotaal','waantal','rec','recnaam','wk','tijd','top'])
         && request.resource.data.tijd is timestamp;
       allow delete: if pushTaak();
     }

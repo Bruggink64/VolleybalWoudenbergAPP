@@ -254,3 +254,5 @@ button.hm-pn-voor{background:none;font:inherit;font-size:11px;line-height:14px;c
 .hm-lijst .hm-uv-knop+.hm-w,.hm-lijst .hm-vb+.hm-w,.hm-lijst .hm-uv.hm-vb-noot+.hm-w{border-top:1px solid var(--line)}
 @keyframes hmBalK{0%,100%{transform:translateY(0)}45%{transform:translateY(20px)}50%{transform:translateY(22px) scaleY(.86) scaleX(1.08)}55%{transform:translateY(20px)}}
 @media (max-width:700px) and (prefers-reduced-motion:reduce){.hm-bal svg{transform:translateY(22px)}}
+
+.hm-top{margin:14px 0}.hm-top-k h4{margin:0 0 6px}.hm-top ol{list-style:none;margin:0;padding:0}.hm-top li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,#2a3340)}.hm-top li:first-child{border-top:0}.hm-top li small{color:var(--mut,#9aa4b2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hm-top li i{font-style:normal;font:700 18px var(--disp,inherit)}
