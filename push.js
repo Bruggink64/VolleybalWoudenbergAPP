@@ -76,5 +76,19 @@ async function sugAan(id){
 // stil bijwerken (al toestemming gegeven): nieuwe suggestie erbij zonder vragen
 async function sugErbij(id){if(!sugStaatAan())return false;try{return await sugAan(id);}catch(e){return false;}}
 async function sugUit(){try{const s=await vvwAnoniem.sessie();await fs('DELETE',s,null,'pushsug');}catch(e){}try{localStorage.removeItem(SK);}catch(e){}return true;}
-window.vvwPush={kan,aan,uit,staatAan,ios,losseApp,abonnement,sugAan,sugErbij,sugUit,sugStaatAan};
+
+// ---- melding bij een nieuw teamrecord van het minispel (pushspel/<uid>: sub, team-id's, tijd), spel.js en tools/spel-teams.mjs ----
+const PK='vvw.pushspel';
+const spelLees=()=>{try{return JSON.parse(localStorage.getItem(PK)||'null');}catch(e){return null;}};
+const spelStaatAan=team=>{const v=spelLees();return !!(v&&(v.teams||[]).includes(teamId(team)))&&kan()==='ok'&&Notification.permission==='granted';};
+async function spelSchrijf(ids){
+ const s=await vvwAnoniem.sessie();
+ if(!ids.length){await fs('DELETE',s,null,'pushspel');localStorage.removeItem(PK);return true;}
+ const sub=await abonnement();
+ await fs('PATCH',s,{fields:{sub:{stringValue:JSON.stringify(sub.toJSON())},teams:{arrayValue:{values:ids.map(x=>({stringValue:x}))}},tijd:{timestampValue:new Date().toISOString()}}},'pushspel');
+ localStorage.setItem(PK,JSON.stringify({teams:ids}));return true;
+}
+async function spelAan(team){const v=spelLees()||{},id=teamId(team);return spelSchrijf((v.teams||[]).concat(id).filter((x,i,a)=>x&&a.indexOf(x)===i).slice(-5));}
+async function spelUit(team){const v=spelLees()||{},id=teamId(team);return spelSchrijf((v.teams||[]).filter(x=>x!==id));}
+window.vvwPush={kan,aan,uit,staatAan,ios,losseApp,abonnement,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan};
 })();

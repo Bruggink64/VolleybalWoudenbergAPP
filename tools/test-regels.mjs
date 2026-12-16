@@ -275,9 +275,10 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  const nv4=await sign({email:'linkspeler2@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
  t('na intrekken werkt de link niet meer',(await via(nv4.idToken,nv4.localId,'ds3',SL1)).status,403);
 }
-// minispel (spel.js): spelscores
+// minispel Net-duik (spel.js): spelscores met weekscore, ouderscores, spelteams, pushspel
 {
- const SC=(tok,uid,team,score,dur,extra)=>fetch(FS+ROOT+'/spelscores/'+team+'_'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),uid:str(uid),naam:str('Sanne'),score:iv(score),dur:iv(dur),tijd:now()},extra||{})})});
+ const WK=Math.floor((Date.now()-345600000)/604800000);
+ const SC=(tok,uid,team,score,dur,extra,col='spelscores',wk=WK,wsc=score)=>fetch(FS+ROOT+'/'+col+'/'+team+'_'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),uid:str(uid),naam:str('Sanne'),score:iv(score),wk:iv(wk),wscore:iv(wsc),dur:iv(dur),tijd:now()},extra||{})})});
  const gs=await sign({email:'gamer@test.nl',password:'geheim123',returnSecureToken:true});
  await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:gs.localId,emailVerified:true})});
  const g2=await sign({email:'gamer@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
@@ -285,28 +286,48 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  await fetch(FS+ROOT+'/teamspeler/ds3_'+g2.localId,{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{team:str('ds3'),teamnaam:str('DS 3'),naam:str('Sanne'),uid:str(g2.localId),status:str('ok'),tijd:now()}})});
  t('speler met akkoord zet score',(await SC(g2.idToken,g2.localId,'ds3',10,5000)).status,200);
  t('score te snel (valsspelen)',(await SC(g2.idToken,g2.localId,'ds3',50,5000)).status,403);
- t('lagere score overschrijft niet',(await SC(g2.idToken,g2.localId,'ds3',5,5000)).status,403);
- t('hogere score',(await SC(g2.idToken,g2.localId,'ds3',20,9000)).status,200);
+ t('lagere score zonder nieuwe weekscore',(await SC(g2.idToken,g2.localId,'ds3',10,5000,null,'spelscores',WK,5)).status,403);
+ t('hogere score',(await SC(g2.idToken,g2.localId,'ds3',20,9000,null,'spelscores',WK,15)).status,200);
+ t('weekscore alleen hoger (alltime blijft 20)',(await SC(g2.idToken,g2.localId,'ds3',20,9000,null,'spelscores',WK,18)).status,200);
+ t('alltime verlagen',(await SC(g2.idToken,g2.localId,'ds3',5,9000)).status,403);
+ t('weekscore hoger dan alltime',(await SC(g2.idToken,g2.localId,'ds3',20,9000,null,'spelscores',WK,25)).status,403);
+ t('verkeerde week',(await SC(g2.idToken,g2.localId,'ds3',30,12000,null,'spelscores',WK-1)).status,403);
+ t('weekscore te snel',(await SC(g2.idToken,g2.localId,'ds3',20,3000,null,'spelscores',WK,19)).status,403);
  t('score voor ander team',(await SC(g2.idToken,g2.localId,'hs1',3,5000)).status,403);
  t('score met e-mail erbij',(await SC(g2.idToken,g2.localId,'ds3',30,12000,{email:str('x@y.nl')})).status,403);
  t('score met andere naam bij update',(await SC(g2.idToken,g2.localId,'ds3',30,12000,{naam:str('Anders')})).status,403);
- const q=await fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(g2.idToken),body:JSON.stringify({structuredQuery:{from:[{collectionId:'spelscores'}],where:{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str('ds3')}},limit:50}})});
- t('teamgenoot leest ranglijst',q.status,200);
- const q2=await fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(g2.idToken),body:JSON.stringify({structuredQuery:{from:[{collectionId:'spelscores'}],where:{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str('hs1')}},limit:50}})});
- t('ranglijst ander team',q2.status,403);
+ const qo=(tok,col,team)=>fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(tok),body:JSON.stringify({structuredQuery:{from:[{collectionId:col}],where:{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str(team)}},limit:50}})});
+ t('teamgenoot leest ranglijst',(await qo(g2.idToken,'spelscores','ds3')).status,200);
+ t('ranglijst ander team',(await qo(g2.idToken,'spelscores','hs1')).status,403);
  t('beheerder past naam aan',(await fetch(FS+ROOT+'/spelscores/ds3_'+g2.localId+'?updateMask.fieldPaths=naam',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{naam:str('Sanne B')}})})).status,200);
  t('beheerder past score aan',(await fetch(FS+ROOT+'/spelscores/ds3_'+g2.localId+'?updateMask.fieldPaths=score',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{score:iv(999)}})})).status,403);
- // ouders hebben een eigen ranglijst (ouderscores)
- const OS=(tok,uid,team,score,dur,col)=>fetch(FS+ROOT+'/'+col+'/'+team+'_'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:{team:str(team),uid:str(uid),naam:str('Mark'),score:iv(score),dur:iv(dur),tijd:now()}})});
+ // ouders
  const og=await sign({email:'ouderspel@test.nl',password:'geheim123',returnSecureToken:true});
  await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:og.localId,emailVerified:true})});
  const o2=await sign({email:'ouderspel@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
  await fetch(FS+ROOT+'/teamspeler/mb1_'+o2.localId,{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{team:str('mb1'),teamnaam:str('MB 1'),naam:str('Mark'),uid:str(o2.localId),status:str('ok'),rol:str('ouder'),kind:str('Lisa'),tijd:now()}})});
- t('ouder zet score op ouderlijst',(await OS(o2.idToken,o2.localId,'mb1',10,5000,'ouderscores')).status,200);
- t('ouder zet score op spelerslijst',(await OS(o2.idToken,o2.localId,'mb1',10,5000,'spelscores')).status,403);
- t('speler zet score op ouderlijst',(await OS(g2.idToken,g2.localId,'ds3',10,5000,'ouderscores')).status,403);
- const qo=(tok,col,team)=>fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(tok),body:JSON.stringify({structuredQuery:{from:[{collectionId:col}],where:{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str(team)}},limit:50}})});
+ t('ouder zet score op ouderlijst',(await SC(o2.idToken,o2.localId,'mb1',10,5000,{naam:str('Mark')},'ouderscores')).status,200);
+ t('ouder zet score op spelerslijst',(await SC(o2.idToken,o2.localId,'mb1',10,5000,null,'spelscores')).status,403);
+ t('speler zet score op ouderlijst',(await SC(g2.idToken,g2.localId,'ds3',10,5000,null,'ouderscores')).status,403);
  t('ouder leest ouderlijst',(await qo(o2.idToken,'ouderscores','mb1')).status,200);
  t('ouder leest spelerslijst',(await qo(o2.idToken,'spelscores','mb1')).status,403);
  t('speler leest ouderlijst',(await qo(g2.idToken,'ouderscores','ds3')).status,403);
+ // teamscores en melding bij teamrecord
+ const TS={team:str('ds3'),naam:str('DS 3'),totaal:iv(20),aantal:iv(1),wtotaal:iv(15),waantal:iv(1),rec:iv(20),recnaam:str('Sanne'),wk:iv(WK),tijd:now()};
+ const ts=(tok,f)=>fetch(FS+ROOT+'/spelteams/ds3',{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:f})});
+ t('speler schrijft teamscore',(await ts(g2.idToken,TS)).status,403);
+ t('beheerder schrijft teamscore',(await ts(adm2.idToken,TS)).status,403);
+ const pt=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true});
+ await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:pt.localId,emailVerified:true})});
+ const pt2=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
+ t('meldingen-taak schrijft teamscore',(await ts(pt2.idToken,TS)).status,200);
+ t('speler leest teamscore',(await fetch(FS+ROOT+'/spelteams/ds3',{headers:H(g2.idToken)})).status,200);
+ t('onbevestigde (anoniem) leest teamscore',(await fetch(FS+ROOT+'/spelteams/ds3',{headers:H(a.idToken)})).status,403);
+ t('teamscore met extra veld',(await ts(pt2.idToken,Object.assign({email:str('x')},TS))).status,403);
+ t('meldingen-taak leest alle scores',(await fetch(FS+ROOT+'/spelscores',{headers:H(pt2.idToken)})).status,200);
+ const PS=(tok,uid,extra)=>fetch(FS+ROOT+'/pushspel/'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({sub:str('{}'),teams:{arrayValue:{values:[str('ds3')]}},tijd:now()},extra||{})})});
+ t('apparaat meldt zich aan voor recordmelding',(await PS(a.idToken,a.localId)).status,200);
+ t('aanmelden op andermans apparaat',(await PS(a.idToken,'ander')).status,403);
+ t('recordmelding met extra veld',(await PS(a.idToken,a.localId,{naam:str('x')})).status,403);
+ t('meldingen-taak leest recordabonnement',(await fetch(FS+ROOT+'/pushspel/'+a.localId,{headers:H(pt2.idToken)})).status,200);
 }
