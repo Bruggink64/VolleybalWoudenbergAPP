@@ -359,7 +359,7 @@ service cloud.firestore {
         && request.resource.data.tijd < request.time + duration.value(1, 'h');
     }
     match /spelscores/{doc} {
-      allow read: if request.auth != null && (spelerLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
+      allow read: if request.auth != null && (spelerLid(resource.data.team) || ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
       allow create: if scoreGeldig(doc, false) && request.resource.data.score == request.resource.data.wscore
         && request.resource.data.dur >= request.resource.data.score * 300;
       allow update: if scoreGeldig(doc, false) && resource.data.uid == request.auth.uid
