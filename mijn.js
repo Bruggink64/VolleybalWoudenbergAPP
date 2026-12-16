@@ -778,7 +778,7 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  if(!naam||spForm)return (pre||'')+spKiesHtml(naam);
  const t={team:naam},st=spStatus(naam),ou=isOuder(naam);
  let TB=ou?[['over','Overzicht'],['prog','Programma'],['stand','Stand']]:SPTABS;
- if(st.status==='ok')TB=TB.concat(jeugdT(naam)?[['rw','Rijden &amp; wassen']]:[]).concat(!ou&&window.vvwSpel?[['spel','Spel']]:[]).concat([['trn',ou?'Van de trainer':'Team']]);
+ if(st.status==='ok')TB=TB.concat(jeugdT(naam)?[['rw','Rijden &amp; wassen']]:[]).concat(window.vvwSpel?[['spel','Spel']]:[]).concat([['trn',ou?'Van de trainer':'Team']]);
  if(!TB.some(([k])=>k===tab))tab='over';
  let h='<div class="mj-tabs" role="tablist">'+TB.map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
  h+=(pre||'')+spChips(naam)+heldHtml(t,[],true);
@@ -787,10 +787,10 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  if(tab==='trn')return h+trnHtml(naam);
  if(tab==='stand')return h+standHtml(t);
  if(tab==='oefen')return h+oefenHtml();
- if(tab==='spel'&&!ou&&window.vvwSpel)return h+vvwSpel.paneel(naam,{});
+ if(tab==='spel'&&window.vvwSpel)return h+vvwSpel.paneel(naam,{});
  if(tab==='rw')return h+rwHtml(naam,false);
  h+=aanmeldHtml(naam,st);
- h+=wedHtml(t)+(st.status==='ok'?rwKort(naam):'')+aftelHtml(t)+(st.status==='ok'&&!ou&&window.vvwSpel?vvwSpel.kaart(naam):'')+meldingHtml(naam);
+ h+=wedHtml(t)+(st.status==='ok'?rwKort(naam):'')+aftelHtml(t)+(st.status==='ok'&&window.vvwSpel?vvwSpel.kaart(naam):'')+meldingHtml(naam);
  const U=spUitslagen(t).slice(0,2);
  if(U.length)h+='<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>';
  h+='<div class="mj-act"><button type="button" class="mj-2" data-tab="prog">Programma en uitslagen</button><button type="button" class="mj-2" data-tab="stand">Stand</button><button type="button" class="mj-2" data-a="agenda">Wedstrijden in je agenda</button></div>';

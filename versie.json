@@ -1,7 +1,8 @@
 {
-  "versie": "1.38.1",
+  "versie": "1.39.0",
   "datum": "2026-12",
   "nieuw": [
+    "Het minispel is vervangen door Net-duik: vlieg met de Woudenberg-bal door de volleybalnetten (tik = omhoog). Elk net is 1 punt, een gouden bal is 3 punten, en het clublogo staat in het licht van de zaal op de achtergrond. De teamranglijst blijft hetzelfde (Mijn team > Spel). Ouders spelen ook mee, op een eigen ranglijst los van de spelers. Het geluid zet je uit met het luidsprekertje rechtsboven in het veld.",
     "Opgelost: Speel bij het minispel opende per ongeluk WhatsApp. Nu start het spel gewoon.",
     "Nieuw minispel: Bal omhoog houden! Bij Mijn team (spelers en trainers) staat een tabblad Spel. Tik de bal telkens omhoog voor hij de grond raakt: hoe hoger je score, hoe sneller de bal. Je beste score komt op de teamranglijst, die alle spelers van je team zien (alleen voornaam, geen e-mail). Bij Mijn staat je beste score en je plek in het team. De beheerder kan een naam op de ranglijst aanpassen. Ouders spelen niet mee.",
     "Rugnummer: een speler vult bij het aanmelden (Wie ben je? > Ik speel in) zijn rugnummer in, per team en helemaal optioneel (1 of 2 cijfers). Aanpassen kan later bij Mijn rollen. De trainer ziet het nummer bij Mijn team > Spelers, kan het daar zelf aanpassen en krijgt een waarschuwing als twee spelers hetzelfde nummer hebben (dat blokkeert niets). Teamgenoten zien elkaars nummer bij Mijn team. Ouders hebben geen rugnummer.",
