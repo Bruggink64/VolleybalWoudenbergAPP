@@ -561,13 +561,14 @@ function openTraining(s,i){
 }
 window.vvwOpenTraining=openTraining;
 window.vvwMijnLijst=mijnLijst;
-// top 3 van de club bij Net-duik: alleen voor ingelogde gebruikers, alleen voornaam + team (spelteams/_top, elk uur bijgewerkt)
+// top 3 van de club bij Net-duik: alleen voor ingelogde gebruikers, alleen voornaam + team (spelclub/<uid>, live)
 let spTop=null,spTopT=0;
 function laadSpTop(){
- const f=window.vvwFire;if(!f||!f.user||!f.lees||Date.now()-spTopT<300000)return;spTopT=Date.now();
- f.user().then(u=>u&&u.bevestigd?f.lees('spelteams','_top'):null).then(d=>{
-  let l=null;try{l=JSON.parse(((d&&d.fields||{}).top||{}).stringValue||'null');}catch(e){}
-  const nw=Array.isArray(l)?l.slice(0,3):null;if(JSON.stringify(nw)!==JSON.stringify(spTop)){spTop=nw;teken();}
+ const f=window.vvwFire;if(!f||!f.user||!f.lijst||Date.now()-spTopT<60000)return;spTopT=Date.now();
+ f.user().then(u=>u&&u.bevestigd?f.lijst('spelclub',100):null).then(j=>{
+  if(j==null)return;const d=Array.isArray(j)?j:(j&&j.documents)||[];
+  const nw=d.map(x=>{const q=x.fields||{};return {n:(q.naam||{}).stringValue||'',t:(q.tnaam||{}).stringValue||'',s:+((q.score||{}).integerValue||0)};}).filter(x=>x.n&&x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);
+  if(JSON.stringify(nw)!==JSON.stringify(spTop)){spTop=nw;teken();}
  }).catch(()=>{});
 }
 function topBlok(){

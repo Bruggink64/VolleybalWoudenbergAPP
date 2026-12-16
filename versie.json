@@ -1,7 +1,8 @@
 {
-  "versie": "1.41.1",
+  "versie": "1.42.0",
   "datum": "2026-12",
   "nieuw": [
+    "De top 3 van de club op Home is nu live: hij wordt bijgewerkt zodra iemand een nieuw record haalt, zonder uur wachten. Ook is een lege regel in de teamscore-lijst verwijderd.",
     "Het blokje op de homepage heet nu \"Top 3 van de club\".",
     "Net-duik: je score telt nu ook mee in de ranglijsten van je andere teams (als speler, ouder of trainer; ouders blijven in hun eigen lijst). Nieuw blokje op de homepage met de top 3 van de club (voornaam en team, alleen als je bent ingelogd).",
     "Reparatie Net-duik: een score werd niet opgeslagen als je al een oudere score van voor de weeklijst had. Dat werkt nu direct.",
