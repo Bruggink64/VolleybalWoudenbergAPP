@@ -345,6 +345,10 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('club-top: ongeldige rol',(await CL(g2.idToken,g2.localId,20,{rol:str('koning')})).status,403);
  t('score met rol trainer-veld toegestaan',(await SC(g2.idToken,g2.localId,'ds3',20,9000,{rol:str('speler'),naam:str('Sanne B')},'spelscores',WK,19)).status,200);
  t('score met ongeldige rol',(await SC(g2.idToken,g2.localId,'ds3',20,9000,{rol:str('koning'),naam:str('Sanne B')},'spelscores',WK,19)).status,403);
+ const RA=(tok,uid,col,doc,f)=>fetch(FS+ROOT+'/'+col+'/'+doc+'?updateMask.fieldPaths=rol&updateMask.fieldPaths=tijd',{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:f})});
+ t('eigen score: rol aanvullen',(await RA(g2.idToken,g2.localId,'spelscores','ds3_'+g2.localId,{rol:str('speler'),tijd:now()})).status,200);
+ t('andermans score: rol aanvullen',(await RA(o2.idToken,o2.localId,'spelscores','ds3_'+g2.localId,{rol:str('speler'),tijd:now()})).status,403);
+ t('rol aanvullen met score aanpassen',(await fetch(FS+ROOT+'/spelscores/ds3_'+g2.localId+'?updateMask.fieldPaths=rol&updateMask.fieldPaths=score',{method:'PATCH',headers:H(g2.idToken),body:JSON.stringify({fields:{rol:str('speler'),score:iv(900)}})})).status,403);
  t('club-top: leest iedereen ingelogd',(await fetch(FS+ROOT+'/spelclub/'+g2.localId,{headers:H(a.idToken)})).status,403);
  t('club-top: speler leest',(await fetch(FS+ROOT+'/spelclub/'+g2.localId,{headers:H(g2.idToken)})).status,200);
  t('speler leest teamscore',(await fetch(FS+ROOT+'/spelteams/ds3',{headers:H(g2.idToken)})).status,200);

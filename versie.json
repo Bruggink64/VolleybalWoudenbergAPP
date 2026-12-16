@@ -1,7 +1,8 @@
 {
-  "versie": "1.44.0",
+  "versie": "1.44.1",
   "datum": "2026-12",
   "nieuw": [
+    "Scores die al in de lijst stonden krijgen nu vanzelf hun rol (trainer of ouder) zodra je Spel opent, zonder dat je opnieuw hoeft te scoren.",
     "In de top 3 van de club staat nu in het klein wat iemand is: speler, trainer of ouder. In de teamranglijst staat alleen achter een trainer het woord trainer.",
     "Bij Spel staat nu de top 3 van de hele club in plaats van de teamscore tegen andere teams.",
     "Reparatie Net-duik: je eerste score werd bij spelers en ouders geweigerd (\"delen met je team lukte niet\"). Nu wordt je eerste score gewoon opgeslagen.",
