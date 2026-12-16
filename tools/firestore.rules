@@ -406,7 +406,8 @@ service cloud.firestore {
     match /spelclub/{uid} {
       allow read: if request.auth != null && (bevestigd() || pushTaak());
       allow create, update: if request.auth != null && bevestigd() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['uid','naam','team','tnaam','score','tijd'])
+        && request.resource.data.keys().hasOnly(['uid','naam','team','tnaam','rol','score','tijd'])
+        && (!('rol' in request.resource.data) || request.resource.data.rol in ['speler','trainer','ouder'])
         && request.resource.data.uid == uid
         && request.resource.data.team is string && request.resource.data.team.matches('^[a-z0-9]{1,30}$')
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30

@@ -1,7 +1,8 @@
 {
-  "versie": "1.43.3",
+  "versie": "1.44.0",
   "datum": "2026-12",
   "nieuw": [
+    "In de top 3 van de club staat nu in het klein wat iemand is: speler, trainer of ouder.",
     "Bij Spel staat nu de top 3 van de hele club in plaats van de teamscore tegen andere teams.",
     "Reparatie Net-duik: je eerste score werd bij spelers en ouders geweigerd (\"delen met je team lukte niet\"). Nu wordt je eerste score gewoon opgeslagen.",
     "Net-duik: een score wordt nu opgeslagen zodra hij hoger is dan wat het team van je weet, ook als je op dit apparaat al een hoger record had. Ouders doen nu ook mee in de top 3 van de club.",

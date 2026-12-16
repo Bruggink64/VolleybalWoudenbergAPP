@@ -341,6 +341,8 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('club-top: ander team zonder score',(await CL(g2.idToken,g2.localId,20,{team:str('hs1')})).status,403);
  t('club-top: ouder via ouderscores',(await CL(o2.idToken,o2.localId,10,{team:str('mb1'),tnaam:str('MB 1'),naam:str('Mark')})).status,200);
  t('club-top: ouder met te hoge score',(await CL(o2.idToken,o2.localId,15,{team:str('mb1'),tnaam:str('MB 1'),naam:str('Mark')})).status,403);
+ t('club-top: met rol',(await CL(g2.idToken,g2.localId,20,{rol:str('speler')})).status,200);
+ t('club-top: ongeldige rol',(await CL(g2.idToken,g2.localId,20,{rol:str('koning')})).status,403);
  t('club-top: leest iedereen ingelogd',(await fetch(FS+ROOT+'/spelclub/'+g2.localId,{headers:H(a.idToken)})).status,403);
  t('club-top: speler leest',(await fetch(FS+ROOT+'/spelclub/'+g2.localId,{headers:H(g2.idToken)})).status,200);
  t('speler leest teamscore',(await fetch(FS+ROOT+'/spelteams/ds3',{headers:H(g2.idToken)})).status,200);

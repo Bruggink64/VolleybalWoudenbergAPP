@@ -567,14 +567,14 @@ function laadSpTop(){
  const f=window.vvwFire;if(!f||!f.user||!f.lijst||Date.now()-spTopT<60000)return;spTopT=Date.now();
  f.user().then(u=>u&&u.bevestigd?f.lijst('spelclub',100):null).then(j=>{
   if(j==null)return;const d=Array.isArray(j)?j:(j&&j.documents)||[];
-  const nw=d.map(x=>{const q=x.fields||{};return {n:(q.naam||{}).stringValue||'',t:(q.tnaam||{}).stringValue||'',s:+((q.score||{}).integerValue||0)};}).filter(x=>x.n&&x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);
+  const nw=d.map(x=>{const q=x.fields||{};return {n:(q.naam||{}).stringValue||'',t:(q.tnaam||{}).stringValue||'',r:(q.rol||{}).stringValue||'',s:+((q.score||{}).integerValue||0)};}).filter(x=>x.n&&x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);
   if(JSON.stringify(nw)!==JSON.stringify(spTop)){spTop=nw;teken();}
  }).catch(()=>{});
 }
 function topBlok(){
  laadSpTop();
  if(!spTop||!spTop.length)return '';
- return '<section class="card hm-top noprint"><div class="hm-top-k"><h4>Top 3 van de club</h4></div><ol>'+spTop.map((x,i)=>'<li><span aria-hidden="true">'+['&#129351;','&#129352;','&#129353;'][i]+'</span><b>'+esc(x.n)+'</b><small>'+esc(x.t)+'</small><i>'+(+x.s||0)+'</i></li>').join('')+'</ol></section>';
+ return '<section class="card hm-top noprint"><div class="hm-top-k"><h4>Top 3 van de club</h4></div><ol>'+spTop.map((x,i)=>'<li><span aria-hidden="true">'+['&#129351;','&#129352;','&#129353;'][i]+'</span><b>'+esc(x.n)+'</b><small>'+esc(x.t)+(x.r?' &middot; '+esc(x.r):'')+'</small><i>'+(+x.s||0)+'</i></li>').join('')+'</ol></section>';
 }
 function mijnBlok(llOk){
  const L=mijnLijst(),T=mijnTeams(),nE=(()=>{const a=get('vvw.eigen',[]);return Array.isArray(a)?a.filter(x=>x&&x.id).length:0;})();
