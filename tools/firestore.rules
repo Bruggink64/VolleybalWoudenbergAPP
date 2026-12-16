@@ -320,17 +320,22 @@ service cloud.firestore {
         && request.resource.data.tijd is timestamp;
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team));
     }
-    // minispel Bal omhoog houden (spel.js, december 2026): beste score per speler per team, document-id = team-id + '_' + uid.
-    // Schrijven: een speler met akkoord (geen ouder) of een trainer van dat team, alleen voor zichzelf, alleen een hogere score.
-    // Anti-valsspelen: score is een heel getal 1-1000 en de speeltijd (dur, ms) is minstens 300 ms per punt.
-    // Lezen: spelers met akkoord (geen ouders) en trainers van dat team. De beheerder mag alleen de naam aanpassen of wissen.
+    // minispel Net-duik (spel.js, december 2026): per speler per team één document (document-id = team-id + '_' + uid) met de
+    // beste score ooit (score) en de beste score van de lopende week (wscore, week wk = hele weken sinds maandag 1 januari 1970,
+    // elke maandag 00:00 UTC begint een nieuwe week). De alltime-score wordt nooit gereset.
+    // Schrijven: een speler met akkoord (geen ouder) of een trainer van dat team, alleen voor zichzelf, alleen hogere scores.
+    // Anti-valsspelen: scores zijn hele getallen 1-1000 en de speeltijd (dur, ms) is minstens 300 ms per punt.
+    // Lezen: spelers met akkoord (geen ouders), trainers van dat team en de meldingen-taak. Ouders hebben een eigen lijst (ouderscores).
+    // De beheerder mag alleen de naam aanpassen of wissen.
+    function spelWeek() {
+      return math.floor((request.time.toMillis() - 345600000) / 604800000);
+    }
     function spelerLid(team) {
       return request.auth != null
         && exists(/databases/$(database)/documents/teamspeler/$(team + '_' + request.auth.uid))
         && get(/databases/$(database)/documents/teamspeler/$(team + '_' + request.auth.uid)).data.get('status', '') == 'ok'
         && get(/databases/$(database)/documents/teamspeler/$(team + '_' + request.auth.uid)).data.get('rol', 'speler') == 'speler';
     }
-    // ouders (rol ouder, met akkoord) hebben een eigen ranglijst in ouderscores, apart van de spelers
     function ouderLid(team) {
       return request.auth != null
         && exists(/databases/$(database)/documents/teamspeler/$(team + '_' + request.auth.uid))
@@ -339,39 +344,67 @@ service cloud.firestore {
     }
     function scoreGeldig(doc, ouder) {
       return request.auth != null && bevestigd()
-        && request.resource.data.keys().hasOnly(['team','uid','naam','score','dur','tijd'])
+        && request.resource.data.keys().hasOnly(['team','uid','naam','score','dur','tijd','wk','wscore'])
         && request.resource.data.team is string && request.resource.data.team.matches('^[a-z0-9]{1,30}$')
         && request.resource.data.uid == request.auth.uid
         && doc == request.resource.data.team + '_' + request.auth.uid
         && (ouder ? ouderLid(request.resource.data.team) : (spelerLid(request.resource.data.team) || teamlid(request.resource.data.team)))
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30
         && request.resource.data.score is int && request.resource.data.score >= 1 && request.resource.data.score <= 1000
-        && request.resource.data.dur is int && request.resource.data.dur >= request.resource.data.score * 300 && request.resource.data.dur <= 3600000
+        && request.resource.data.wk is int && request.resource.data.wk == spelWeek()
+        && request.resource.data.wscore is int && request.resource.data.wscore >= 1 && request.resource.data.wscore <= request.resource.data.score
+        && request.resource.data.dur is int && request.resource.data.dur >= request.resource.data.wscore * 300 && request.resource.data.dur <= 3600000
         && request.resource.data.tijd is timestamp
         && request.resource.data.tijd > request.time - duration.value(1, 'h')
         && request.resource.data.tijd < request.time + duration.value(1, 'h');
     }
     match /spelscores/{doc} {
-      allow read: if request.auth != null && (spelerLid(resource.data.team) || teamlid(resource.data.team));
-      allow create: if scoreGeldig(doc, false);
+      allow read: if request.auth != null && (spelerLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
+      allow create: if scoreGeldig(doc, false) && request.resource.data.score == request.resource.data.wscore
+        && request.resource.data.dur >= request.resource.data.score * 300;
       allow update: if scoreGeldig(doc, false) && resource.data.uid == request.auth.uid
         && request.resource.data.naam == resource.data.naam
-        && request.resource.data.score > resource.data.score;
+        && request.resource.data.score >= resource.data.score
+        && (request.resource.data.score == resource.data.score || request.resource.data.dur >= request.resource.data.score * 300)
+        && (request.resource.data.wk != resource.data.wk || request.resource.data.wscore >= resource.data.wscore)
+        && (request.resource.data.score > resource.data.score || request.resource.data.wk != resource.data.wk || request.resource.data.wscore > resource.data.wscore);
       allow update: if beheerder()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || beheerder());
     }
     match /ouderscores/{doc} {
-      allow read: if request.auth != null && (ouderLid(resource.data.team) || teamlid(resource.data.team));
-      allow create: if scoreGeldig(doc, true);
+      allow read: if request.auth != null && (ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
+      allow create: if scoreGeldig(doc, true) && request.resource.data.score == request.resource.data.wscore
+        && request.resource.data.dur >= request.resource.data.score * 300;
       allow update: if scoreGeldig(doc, true) && resource.data.uid == request.auth.uid
         && request.resource.data.naam == resource.data.naam
-        && request.resource.data.score > resource.data.score;
+        && request.resource.data.score >= resource.data.score
+        && (request.resource.data.score == resource.data.score || request.resource.data.dur >= request.resource.data.score * 300)
+        && (request.resource.data.wk != resource.data.wk || request.resource.data.wscore >= resource.data.wscore)
+        && (request.resource.data.score > resource.data.score || request.resource.data.wk != resource.data.wk || request.resource.data.wscore > resource.data.wscore);
       allow update: if beheerder()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || beheerder());
+    }
+    // teamscores (tools/spel-teams.mjs, elk uur): per team de som van de beste scores van de spelers. Alleen de meldingen-taak
+    // schrijft; elke ingelogde speler, ouder of trainer leest (er staan alleen teamtotalen en het record in, geen losse scores).
+    match /spelteams/{id} {
+      allow read: if request.auth != null && (bevestigd() || pushTaak());
+      allow create, update: if pushTaak()
+        && request.resource.data.keys().hasOnly(['team','naam','totaal','aantal','wtotaal','waantal','rec','recnaam','wk','tijd'])
+        && request.resource.data.tijd is timestamp;
+      allow delete: if pushTaak();
+    }
+    // melding bij een nieuw teamrecord (spel.js): per apparaat één document (document-id = anoniem id van dit apparaat), zonder naam
+    match /pushspel/{uid} {
+      allow read, delete: if request.auth != null && (request.auth.uid == uid || pushTaak());
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['sub','teams','tijd'])
+        && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000
+        && request.resource.data.teams is list && request.resource.data.teams.size() <= 5
+        && request.resource.data.tijd is timestamp;
     }
     // wat de trainers van een team met hun spelers delen (spelers.js): één document per team (document-id = team-id) met
     // naam, bericht (max 1000 tekens), opst (opstelling per set als JSON-tekst, leeg = niet gedeeld), door en tijd.

@@ -18,7 +18,10 @@ const zetBest=(id,n)=>{try{localStorage.setItem(BK+id,String(n));}catch(e){}};
 const voornaam=()=>{let n='';try{n=localStorage.getItem('vvw.account.naam')||'';}catch(e){}n=String(n).trim().split(/\s+/)[0]||'';return n.slice(0,30)||'Speler';};
 const ververs=()=>{try{if(window.mijnVerversen)mijnVerversen();}catch(e){}};
 const rv={}; // ranglijst per team: {l:[{naam,score,uid,id}], ik:uid, t:ms, fout}
-let bezig=false,raf=0,spel=null;
+const week=()=>Math.floor((Date.now()-345600000)/604800000); // zelfde som als spelWeek() in de regels: elke maandag 00:00 UTC (01:00 of 02:00 in Nederland) een nieuwe week
+let modus='week',bezig=false,raf=0,spel=null;
+const rt={l:[],t:0}; // teamscores van alle teams (spelteams, elk uur bijgewerkt door tools/spel-teams.mjs)
+const wsc=a=>a.wk===week()?a.ws:0; // weekscore van een ranglijstregel
 let spelCv=null;
 window.vvwSpelBezig=()=>bezig&&!!spelCv&&spelCv.isConnected;
 
@@ -36,6 +39,7 @@ function css(){
  +'.sp-rang li.ik{border-color:var(--acc,#f5c518)}.sp-rang li i{font-style:normal;width:26px;text-align:center;color:var(--mut,#9aa4b2);font-weight:700}'
  +'.sp-rang li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sp-rang li b{font:700 18px var(--disp,inherit)}'
  +'.sp-rang li button{border:0;background:none;color:var(--mut,#9aa4b2);font-size:12px;text-decoration:underline;padding:4px}'
+ +'.sp-modus{display:flex;gap:6px;margin:6px 0}.sp-modus button{border:1px solid var(--line,#2a3340);background:var(--card,#141b24);color:var(--mut,#9aa4b2);border-radius:999px;padding:8px 14px;font:600 14px var(--disp,inherit)}.sp-modus button[aria-selected=true]{background:var(--acc,#f5c518);color:#111;border-color:var(--acc,#f5c518)}'
  +'.sp-kaart{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--line,#2a3340);background:var(--card,#141b24)}'
  +'.sp-kaart p{margin:0}.sp-kaart small{display:block;color:var(--mut,#9aa4b2)}';
  document.head.appendChild(s);
@@ -58,7 +62,7 @@ async function laad(team,opt){
  try{
   const u=await f.user();
   const docs=await f.vraag(col,'team',id,100);
-  r.l=docs.map(d=>{const x=d.fields||{};return {id:d.name.split('/').pop(),uid:(x.uid||{}).stringValue||'',naam:(x.naam||{}).stringValue||'Speler',score:+((x.score||{}).integerValue||0)};})
+  r.l=docs.map(d=>{const x=d.fields||{};return {id:d.name.split('/').pop(),uid:(x.uid||{}).stringValue||'',naam:(x.naam||{}).stringValue||'Speler',score:+((x.score||{}).integerValue||0),wk:+((x.wk||{}).integerValue||-1),ws:+((x.wscore||{}).integerValue||0)};})
    .filter(a=>a.score>0).sort((a,b)=>b.score-a.score||a.naam.localeCompare(b.naam,'nl'));
   r.ik=u&&u.uid||'';r.fout='';
  }catch(e){r.fout=e&&e.status===403?'regels':'net';}
@@ -66,7 +70,35 @@ async function laad(team,opt){
  const el=document.getElementById(col===OCOL?'sp-rang-o':'sp-rang'),w=document.querySelector('.sp-wrap');
  if(el&&r.beh!==undefined&&w&&tid(w.dataset.team)===id)el.innerHTML=rangHtml(team,r.beh,col);else if(!bezig)ververs();
 }
+const weekBest=k=>{const r=rv[k];if(!r)return 0;const m=r.l.find(a=>a.uid&&a.uid===r.ik);return m?wsc(m):0;};
 const ikScore=k=>{const r=rv[k];if(!r)return 0;const m=r.l.find(a=>a.uid&&a.uid===r.ik);return m?m.score:0;};
+
+async function laadTeams(nu){
+ const f=F();if(!f||!f.lijst||rt.laden||(!nu&&Date.now()-rt.t<60000))return;rt.laden=true;
+ try{const j=await f.lijst('spelteams',100),d=Array.isArray(j)?j:(j&&j.documents)||[];
+  rt.l=d.map(x=>{const q=x.fields||{},n=k=>+((q[k]||{}).integerValue||0);return {id:x.name.split('/').pop(),naam:(q.naam||{}).stringValue||'',tot:n('totaal'),aant:n('aantal'),wtot:+((q.wk||{}).integerValue||-1)===week()?n('wtotaal'):0,waant:+((q.wk||{}).integerValue||-1)===week()?n('waantal'):0};});rt.fout='';}
+ catch(e){rt.fout=e&&e.status===403?'regels':'net';}
+ rt.laden=false;rt.t=Date.now();
+ const el=document.getElementById('sp-teams');if(el)el.innerHTML=teamsHtml(el.dataset.team);else if(!bezig)ververs();
+}
+function teamsHtml(team){
+ const id=tid(team);
+ if(!rt.t&&rt.laden)return '<p class="note">Teamscores laden&hellip;</p>';
+ if(rt.fout)return '<p class="note">De teamscores zijn er nog niet (of er is geen verbinding).</p>';
+ const wk=modus==='week',L=rt.l.filter(a=>(wk?a.wtot:a.tot)>0).sort((a,b)=>(wk?b.wtot-a.wtot:b.tot-a.tot)||a.naam.localeCompare(b.naam,'nl'));
+ if(!L.length)return '<p class="note">'+(wk?'Deze week staat er nog geen teamscore. ':'')+'De teamscores worden elk uur bijgewerkt.</p>';
+ return '<ol class="sp-rang">'+L.slice(0,12).map((a,i)=>'<li class="'+(a.id===id?'ik':'')+'"><i>'+(i<3?['&#129351;','&#129352;','&#129353;'][i]:i+1)+'</i><span>'+esc(a.naam||a.id.toUpperCase())+' <small style="color:var(--mut)">('+(wk?a.waant:a.aant)+' '+((wk?a.waant:a.aant)===1?'speler':'spelers')+')</small></span><b>'+(wk?a.wtot:a.tot)+'</b></li>').join('')+'</ol>'
+  +'<p class="note">Teamscore = de som van de beste scores van de spelers van een team. Een team met meer spelers heeft dus een voordeel; het aantal staat erbij.</p>';
+}
+const modusIn=()=>'<div class="sp-modus" id="sp-modus" role="tablist"><button type="button" data-spel="modus" data-m="week" aria-selected="'+(modus==='week')+'">Deze week</button><button type="button" data-spel="modus" data-m="ooit" aria-selected="'+(modus==='ooit')+'">Alle tijden</button></div>'
+ +'<p class="note" style="margin:2px 0 6px">'+(modus==='week'?'De weeklijst begint elke maandag opnieuw. Je beste score ooit blijft staan bij Alle tijden.':'Je beste score ooit; die wordt nooit gereset.')+'</p>';
+const modusHtml=()=>'<div id="sp-mw">'+modusIn()+'</div>';
+function lijstenNieuw(){ // in het paneel de lijsten opnieuw tekenen (na wisselen tussen week en alle tijden)
+ const w=document.querySelector('.sp-wrap');if(!w)return;const team=w.dataset.team,id=tid(team);
+ const m=document.getElementById('sp-mw');if(m)m.innerHTML=modusIn();
+ [['sp-rang',COL],['sp-rang-o',OCOL]].forEach(([e,c])=>{const el=document.getElementById(e);if(el)el.innerHTML=rangHtml(team,(rv[sl(c,id)]||{}).beh,c);});
+ const t=document.getElementById('sp-teams');if(t)t.innerHTML=teamsHtml(team);
+}
 
 // ---------- weergave ----------
 function rangHtml(team,beheerder,col){
@@ -74,17 +106,28 @@ function rangHtml(team,beheerder,col){
  if(!r||(!r.t&&r.laden))return '<p class="note">Teamranglijst laden&hellip;</p>';
  if(r.fout==='regels')return '<p class="note">De teamranglijst staat er bijna: de beheerder moet de regels nog aanzetten. Je eigen beste score blijft op dit apparaat staan.</p>';
  if(r.fout)return '<p class="note">De ranglijst kon niet geladen worden (geen verbinding?).</p>';
- if(!r.l.length)return '<p class="note">Nog niemand op de ranglijst. Wees de eerste!</p>';
- return '<ol class="sp-rang">'+r.l.slice(0,15).map((a,i)=>'<li class="'+(a.uid&&a.uid===r.ik?'ik':'')+'"><i>'+(i<3?['&#129351;','&#129352;','&#129353;'][i]:i+1)+'</i><span>'+esc(a.naam)+(a.uid&&a.uid===r.ik?' (jij)':'')+'</span><b>'+a.score+'</b>'
+ const wk=modus==='week',L=(wk?r.l.filter(a=>wsc(a)>0).sort((a,b)=>wsc(b)-wsc(a)||a.naam.localeCompare(b.naam,'nl')):r.l);
+ if(!L.length)return '<p class="note">'+(wk?'Deze week heeft nog niemand gescoord. Wees de eerste!':'Nog niemand op de ranglijst. Wees de eerste!')+'</p>';
+ return '<ol class="sp-rang">'+L.slice(0,15).map((a,i)=>'<li class="'+(a.uid&&a.uid===r.ik?'ik':'')+'"><i>'+(i<3?['&#129351;','&#129352;','&#129353;'][i]:i+1)+'</i><span>'+esc(a.naam)+(a.uid&&a.uid===r.ik?' (jij)':'')+'</span><b>'+(wk?wsc(a):a.score)+'</b>'
   +(beheerder?'<button type="button" data-spel="naam" data-col="'+col+'" data-id="'+esc(a.id)+'" data-n="'+esc(a.naam)+'">naam</button>':'')+'</li>').join('')+'</ol>';
 }
 
+// melding bij een nieuw teamrecord (pushspel/<apparaat>, tools/spel-teams.mjs): lichte melding, hooguit één per uur per team
+const meldAan=team=>{const P=window.vvwPush;return !!(P&&P.spelStaatAan&&P.spelStaatAan(team));};
+function meldHtml(team){
+ const P=window.vvwPush;if(!P||!P.spelAan)return '';
+ const k=P.kan?P.kan():'uit';if(k==='uit'||k==='nee')return '';
+ if(k==='ios-beginscherm')return '<p class="note">Voor meldingen op een iPhone zet je de app eerst op je beginscherm.</p>';
+ const aan=meldAan(team);
+ return '<div class="sp-kaart" id="sp-pm"><p><b>Melding bij een nieuw teamrecord</b><small>'+(aan?'Aan: je krijgt een lichte melding als iemand het record van je team verbreekt.':'Krijg een lichte melding als iemand het record van je team verbreekt.')+'</small></p>'
+  +'<button type="button" data-spel="pm" data-team="'+esc(team)+'">'+(aan?'Zet uit':'Zet aan')+'</button></div><p class="note" id="sp-pmf"></p>';
+}
 function paneel(team,opt){
  css();opt=opt||{};
  const id=tid(team),deel=mag(team,opt.trainer),col=kolVan(team,opt.trainer),k=sl(col,id);
  laad(team,{col});(rv[k]||(rv[k]={l:[],t:0})).beh=!!opt.beheerder;
  if(opt.trainer){laad(team,{col:OCOL});(rv[sl(OCOL,id)]||(rv[sl(OCOL,id)]={l:[],t:0})).beh=!!opt.beheerder;}
- balPlaat();
+ balPlaat();laadTeams();
  const b=Math.max(best(k),ikScore(k));
  return '<h3 style="margin-top:4px">Net-duik</h3>'
   +'<p class="note">Vlieg met de Woudenberg-bal door de volleybalnetten: tik om omhoog te vliegen. Elk net is 1 punt, een gouden bal is 3 punten. Raak je een net of de vloer, dan is het klaar. Het geluid zet je uit met het luidsprekertje rechtsboven in het veld.</p>'
@@ -92,9 +135,11 @@ function paneel(team,opt){
   +'<div class="sp-wrap" data-team="'+esc(team)+'" data-spdeel="'+(deel?1:0)+'" data-col="'+col+'"><canvas id="sp-cv" width="400" height="500"></canvas>'
   +'<div class="sp-ov" id="sp-ov"><b>Klaar voor de duik?</b><p>Vlieg tussen de netten door.</p><button type="button" data-spel="start">Speel</button></div></div>'
   +(deel?'':'<p class="note">Je score telt pas mee voor het team als je bent aangemeld en je trainer akkoord heeft gegeven. Je beste score staat op dit apparaat.</p>')
-  +'<h3>'+(col===OCOL?'Ranglijst ouders':'Teamranglijst')+'</h3><div id="'+(col===OCOL?'sp-rang-o':'sp-rang')+'">'+rangHtml(team,opt.beheerder,col)+'</div>'
+  +modusHtml()+'<h3>'+(col===OCOL?'Ranglijst ouders':'Teamranglijst')+'</h3><div id="'+(col===OCOL?'sp-rang-o':'sp-rang')+'">'+rangHtml(team,opt.beheerder,col)+'</div>'
   +(col===OCOL?'<p class="note">Dit is de ranglijst van de ouders van je team, los van de spelers.</p>':'')
-  +(opt.trainer?'<h3>Ranglijst ouders</h3><div id="sp-rang-o">'+rangHtml(team,opt.beheerder,OCOL)+'</div>':'');
+  +(opt.trainer?'<h3>Ranglijst ouders</h3><div id="sp-rang-o">'+rangHtml(team,opt.beheerder,OCOL)+'</div>':'')
+  +'<h3>Teamscore tegen andere teams</h3><div id="sp-teams" data-team="'+esc(team)+'">'+teamsHtml(team)+'</div>'
+  +meldHtml(team);
 }
 
 function kaart(team){
@@ -224,14 +269,14 @@ function start(wrap){
  const loop=()=>{if(raf)return;vorig=0;raf=requestAnimationFrame(lus);};
  function eind(){
   if(S.st==='over')return;S.st='over';S.shake=13;klank.fout();deel2(b.x,b.y,'#FFD100',16);deel2(b.x,b.y,'#FFFFFF',10);bezig=false;
-  const sc=S.score,dur=Math.max(0,Math.round(performance.now()-S.t0)),oud=Math.max(best(id),ikScore(id)),nieuw=sc>oud&&sc>0;
+  const sc=S.score,dur=Math.max(0,Math.round(performance.now()-S.t0)),oud=Math.max(best(id),ikScore(id)),wOud=weekBest(id),nieuw=sc>oud&&sc>0,nwk=!nieuw&&sc>wOud&&sc>0;
   if(sc>best(id))zetBest(id,sc);if(nieuw)S.flash=0.55;
   const be=document.getElementById('sp-best');if(be)be.textContent=String(Math.max(oud,sc));
   const doel=doelTekst(id,sc);
   setTimeout(async()=>{
    if(!cv.isConnected)return;
-   if(ov){ov.style.display='flex';ov.innerHTML='<b>Netfout! '+sc+(sc===1?' punt':' punten')+'</b><p>'+medaille(sc)+'</p><p class="sp-rec">'+(nieuw?'Nieuw persoonlijk record!':'Je beste: '+oud)+(doel?' &middot; '+esc(doel):'')+'</p><button type="button" data-spel="start">Nog een keer</button>';}
-   if(nieuw&&deel){const ok=await bewaar(team,sc,dur,col);const p=ov&&ov.querySelector('.sp-rec');if(p&&ok!=null)p.textContent+=ok?' · op de teamranglijst':' · delen met je team lukte niet';}
+   if(ov){ov.style.display='flex';ov.innerHTML='<b>Netfout! '+sc+(sc===1?' punt':' punten')+'</b><p>'+medaille(sc)+'</p><p class="sp-rec">'+(nieuw?'Nieuw persoonlijk record!':nwk?'Nieuw weekrecord!':'Je beste: '+oud)+(doel?' &middot; '+esc(doel):'')+'</p><button type="button" data-spel="start">Nog een keer</button>';}
+   if((nieuw||nwk)&&deel){const ok=await bewaar(team,sc,dur,col);const p=ov&&ov.querySelector('.sp-rec');if(p&&ok!=null)p.textContent+=ok?' · op de teamranglijst':' · delen met je team lukte niet';}
   },260);
   loop();
  };
@@ -252,15 +297,16 @@ function start(wrap){
  teken();
 }
 
+// bewaart een run als hij beter is dan je beste (alltime, nooit gereset) of je beste van deze week (begint elke maandag opnieuw)
 async function bewaar(team,score,dur,col){col=col||COL;
  const f=F(),id=tid(team);if(!f||!f.schrijf||!f.user)return null;
  try{
   const u=await f.user();if(!u||!u.bevestigd)return null;
-  const doc=id+'_'+u.uid,oud=await f.lees(col,doc);
-  const ofl=oud&&oud.fields||{},os=+((ofl.score||{}).integerValue||0);
-  if(os>=score)return true;
+  const doc=id+'_'+u.uid,oud=await f.lees(col,doc),wk=week();
+  const ofl=oud&&oud.fields||{},os=+((ofl.score||{}).integerValue||0),ow=+((ofl.wk||{}).integerValue||-1),ows=+((ofl.wscore||{}).integerValue||0);
+  if(score<=os&&ow===wk&&score<=ows)return true; // niets beter
   const naam=(ofl.naam&&ofl.naam.stringValue)||voornaam();
-  await f.schrijf(col,doc,{team:{stringValue:id},uid:{stringValue:u.uid},naam:{stringValue:naam},score:{integerValue:String(score)},dur:{integerValue:String(dur)},tijd:{timestampValue:new Date().toISOString()}});
+  await f.schrijf(col,doc,{team:{stringValue:id},uid:{stringValue:u.uid},naam:{stringValue:naam},score:{integerValue:String(Math.max(os,score))},wk:{integerValue:String(wk)},wscore:{integerValue:String(score)},dur:{integerValue:String(dur)},tijd:{timestampValue:new Date().toISOString()}});
   laad(team,{nu:true,col});return true;
  }catch(e){return false;}
 }
@@ -268,6 +314,9 @@ async function bewaar(team,score,dur,col){col=col||COL;
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-spel]');if(!b)return;
  if(b.dataset.spel==='start'){const w=b.closest('.sp-wrap');if(w)start(w);}
+ else if(b.dataset.spel==='modus'){modus=b.dataset.m==='ooit'?'ooit':'week';lijstenNieuw();}
+ else if(b.dataset.spel==='pm'){const P=window.vvwPush,tm=b.dataset.team,aan=meldAan(tm);b.disabled=true;
+  (aan?P.spelUit(tm):P.spelAan(tm)).then(()=>{const el=document.getElementById('sp-pm');if(el){const d=document.createElement('div');d.innerHTML=meldHtml(tm);const nw=d.querySelector('#sp-pm');if(nw)el.replaceWith(nw);}}).catch(e=>{b.disabled=false;const f=document.getElementById('sp-pmf');if(f)f.textContent=e&&e.code==='geblokkeerd'?'Meldingen zijn geblokkeerd in je browser. Zet ze aan bij de site-instellingen.':'Het aanzetten van meldingen lukte niet.';});}
  else if(b.dataset.spel==='naam'){
   const n=window.prompt('Nieuwe naam (alleen voornaam):',b.dataset.n||'');if(n==null)return;
   const nn=String(n).trim().slice(0,30);if(!nn||!F())return;
