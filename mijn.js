@@ -82,6 +82,7 @@ function css(){
  +'.mj .mj-tr .mj-wa{color:#15803d;font-weight:700}'
  +'.mj .mj-tg-kop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:10px 0 4px}.mj .mj-tg-kop h3{margin:2px 0 0;font:800 19px var(--disp)}.mj .mj-tg-kop small{color:var(--mut);font-size:13px}'
  +'.mj .mj-spa{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--chip);border-left:3px solid var(--acc)}.mj .mj-spa>b{display:block;font-size:13px;color:var(--mut);margin-bottom:2px}.mj .mj-spa p{margin:4px 0}.mj .mj-spb small{color:var(--mut);font-size:12.5px}'
+ +'.mj .mj-nrl{display:inline-flex;align-items:center;gap:4px;color:var(--mut);font-size:13px}.mj .mj-nrin{width:56px;min-height:36px;text-align:center;font-size:16px}.mj .mj-nrd{color:#f59e0b;font-weight:700}.mj .mj-genoten b{color:var(--acc)}'
  +'.mj .mj-spl li{align-items:center}.mj .mj-spk{display:flex;gap:6px;flex-wrap:wrap}.mj .mj-ok{background:var(--acc);color:#111;border-color:var(--acc)}.mj .mj-nieuw{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#111;font-size:11px;line-height:18px;text-align:center}.mj .mj-form label.mj-chk{display:flex;gap:8px;align-items:center;font-weight:500}.mj .mj-chk input{width:auto}'
  +'.mj .mj-tg-vorm{display:flex;align-items:center;gap:4px;margin:0 0 6px}.mj .mj-tg-vorm small{color:var(--mut);font-size:12px;margin-left:6px}.mj .mj-tg-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}'
  +'.mj .mj-tg-l li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--card)}.mj .mj-tg-l li>span{min-width:0;flex:1}.mj .mj-tg-l small{display:block;color:var(--mut);font-size:12.5px}'
@@ -417,7 +418,9 @@ function splHtml(t){
  if(L.fout)h+='<p class="note" style="color:#c0392b">'+(L.fout==='regels'?'Aanmelden van spelers staat nog niet aan.':'Laden lukte niet (geen internet?).')+'</p>';
  const N=L.l.filter(a=>a.status==='nieuw'),OK=L.l.filter(a=>a.status==='ok'),NEE=L.l.filter(a=>a.status==='nee');
  const dt=x=>{const d=new Date(x);return isNaN(d)?'':d.toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short'});};
- const rij=(a,knop)=>'<li><span><b>'+esc(a.naam||'(geen naam)')+'</b><small>'+(a.rol==='ouder'?'ouder'+(a.kind?' van '+esc(a.kind):'')+' · ':'')+(a.status==='nieuw'?'aangemeld ':a.status==='ok'?'akkoord ':'geweigerd ')+esc(dt(a.tijd))+(a.door&&a.status!=='nieuw'?' · '+esc(a.door):'')+'</small></span>'+knop+'</li>';
+ const dub=S.dubbelNr?S.dubbelNr(OK.filter(a=>a.rol!=='ouder')):new Set();
+ const nrIn=a=>a.rol==='ouder'?'':'<label class="mj-nrl">Nr<input class="mj-nrin" data-nrid="'+esc(a.id)+'" inputmode="numeric" maxlength="2" value="'+esc(a.nr||'')+'" placeholder="-" aria-label="Rugnummer van '+esc(a.naam||'speler')+'"></label>'+(a.nr&&a.status==='ok'&&dub.has(a.nr)?'<small class="mj-nrd">dubbel</small>':'');
+ const rij=(a,knop)=>'<li><span><b>'+esc(a.naam||'(geen naam)')+'</b><small>'+(a.rol==='ouder'?'ouder'+(a.kind?' van '+esc(a.kind):'')+' · ':'')+(a.status==='nieuw'?'aangemeld ':a.status==='ok'?'akkoord ':'geweigerd ')+esc(dt(a.tijd))+(a.door&&a.status!=='nieuw'?' · '+esc(a.door):'')+'</small></span>'+nrIn(a)+knop+'</li>';
  h+='<h3>Aanmeldingen'+(N.length?' ('+N.length+')':'')+'</h3>'+(N.length?'<ul class="mj-tg-l mj-spl">'+N.map(a=>rij(a,'<span class="mj-spk"><button type="button" class="mj-klein mj-ok" data-spok="'+esc(a.id)+'">Akkoord</button><button type="button" class="mj-klein" data-spnee="'+esc(a.id)+'">Weigeren</button></span>')).join('')+'</ul>':'<p class="mj-geen">Geen nieuwe aanmeldingen.</p>');
  const okL=A=>'<ul class="mj-tg-l mj-spl">'+A.map(a=>rij(a,'<button type="button" class="mj-klein" data-spweg="'+esc(a.id)+'">'+(splZeker===a.id?'Zeker weten?':'Toegang intrekken')+'</button>')).join('')+'</ul>';
  const OKS=OK.filter(a=>a.rol!=='ouder'),OKO=OK.filter(a=>a.rol==='ouder'),jg=jeugdT(t.team);
@@ -599,7 +602,7 @@ function genotenHtml(naam){
  let h='<h3>Teamgenoten'+(g&&g.l.length?' ('+g.l.length+')':'')+'</h3>';
  if(!g)return h+'<p class="mj-geen">Teamgenoten laden&hellip;</p>';
  if(g.fout&&!g.l.length)return h+'<p class="mj-geen">'+(g.fout==='regels'?'Teamgenoten zien is nog niet beschikbaar.':'Teamgenoten laden lukt nu niet (geen internet?).')+'</p>';
- return h+(g.l.length?'<div class="mj-genoten">'+g.l.map(a=>'<span'+(a.ik?' class="ik"':'')+'>'+esc(a.naam)+(a.ik?' <small>(jij)</small>':'')+'</span>').join('')+'</div>':'<p class="mj-geen">Nog niemand.</p>')
+ return h+(g.l.length?'<div class="mj-genoten">'+g.l.map(a=>'<span'+(a.ik?' class="ik"':'')+'>'+(a.nr?'<b>'+esc(a.nr)+'</b> ':'')+esc(a.naam)+(a.ik?' <small>(jij)</small>':'')+'</span>').join('')+'</div>':'<p class="mj-geen">Nog niemand.</p>')
   +'<p class="note">Je ziet alleen de voornamen van spelers die zich hebben aangemeld en akkoord kregen van de trainer.</p>';
 }
 const spTeam=()=>{try{return localStorage.getItem(SPK)||'';}catch(e){return '';}};
@@ -943,6 +946,7 @@ function koppel(v){
  on('[data-a="spaf"]',async()=>{try{await SV().afmelden(spTeam());melding('Aanmelding verwijderd');mijnGehaald=false;try{localStorage.removeItem(SPK);}catch(e){}}catch(x){melding('Dat lukte niet, probeer het opnieuw');}teken();});
  // trainer: aanmeldingen van spelers
  const splDo=async(f,ok)=>{try{await f();if(ok)melding(ok);}catch(x){melding(x&&x.status===403?'Dat mag niet (alleen trainers van dit team)':'Dat lukte niet, probeer het opnieuw');}teken();};
+ v.querySelectorAll('[data-nrid]').forEach(i=>{i.onchange=async()=>{const n=SV().nrSchoon(i.value);i.value=n;try{await SV().zetNr(i.dataset.nrid,n);melding(n?'Rugnummer '+n+' opgeslagen':'Rugnummer gewist');}catch(x){melding(x&&x.status===403?'Rugnummer opslaan kan nog niet (regels worden bijgewerkt)':'Dat lukte niet, probeer het opnieuw');}teken();};});
  on('[data-spok]',b=>splDo(()=>SV().beslis(b.dataset.spok,'ok'),'Akkoord: de speler ziet nu wat je deelt'));
  on('[data-spnee]',b=>splDo(()=>SV().beslis(b.dataset.spnee,'nee'),'Aanmelding geweigerd'));
  on('[data-spweg]',b=>{const id=b.dataset.spweg;if(splZeker!==id){splZeker=id;teken();return;}splZeker=null;splDo(()=>SV().weg(id),'Toegang ingetrokken');});

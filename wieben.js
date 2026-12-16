@@ -27,7 +27,7 @@ const aanm=()=>(S()&&S().mijnAanm()||[]);
 let dlg=null,st=null,bezig=false,zeker='';
 function nieuwSt(stap){
  const r=LS('vvw.spelerrol'),t=LS('vvw.spelerteam'),vn=(A()&&A().voornaam())||'';
- const o={stap,rol:{speler:false,ouder:false,trainer:false},naam:vn,spT:[],kids:[{k:'',t:''}],trT:[],fout:'',weg:[]};
+ const o={stap,rol:{speler:false,ouder:false,trainer:false},naam:vn,spT:[],kids:[{k:'',t:''}],trT:[],nr:{},fout:'',weg:[]};
  // al een team gekozen op dit apparaat (bijv. via de ouders-link): alvast invullen
  if(stap==='wie'&&t&&club().includes(t)&&!aanm().some(a=>a.team===t)){if(r==='ouder'&&jeugd(t)){o.rol.ouder=true;o.kids[0].t=t;}else{o.rol.speler=true;o.spT=[t];}}
  return o;
@@ -50,7 +50,8 @@ function css(){
  +'.wb .wbfout{border-left:4px solid #f59e0b;padding:6px 10px;background:rgba(245,158,11,.1);border-radius:6px;font-size:14px}'
  +'.wb .wbrij{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 0;border-top:1px solid var(--line,#2a3650)}.wb .wbrij:first-of-type{border-top:0}.wb .wbrij>span:first-child{flex:1 1 200px;min-width:0}.wb .wbrij small{display:block;color:var(--mut,#94a3b8)}'
  +'.wb .wbpil{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}.wb .wbpil.wacht{background:rgba(245,158,11,.18);color:#f59e0b}.wb .wbpil.ok{background:rgba(34,197,94,.18);color:#22c55e}.wb .wbpil.nee{background:rgba(239,68,68,.18);color:#ef4444}'
- +'.wb .wbrij button{font-size:13px;padding:5px 10px;min-height:0}';
+ +'.wb .wbrij button{font-size:13px;padding:5px 10px;min-height:0}'
+ +'.wb .wbnr{display:grid;gap:8px}.wb .wbnr input{max-width:140px}.wb .wbnrr{display:flex;align-items:flex-end;gap:8px;flex:1 1 100%}.wb .wbnrr label{flex:0 0 auto}.wb .wbnrr input{width:90px;min-height:38px}';
  document.head.appendChild(c);
 }
 function box(){
@@ -79,6 +80,7 @@ function teamsHtml(){
  if(!C.length)return h+'<p class="wbsub">De teams van de club worden geladen&hellip;</p><div class="wbact"><button type="button" data-w="terug">Terug</button></div>';
  if(st.rol.speler||st.rol.ouder)h+='<label>Je voornaam<input data-naam maxlength="40" autocomplete="given-name" value="'+esc(st.naam)+'" placeholder="Bijv. Sanne"></label>';
  if(st.rol.speler)h+='<section class="wbvak"><h3>🏐 Ik speel in</h3><div class="wbchips">'+C.filter(t=>!al.includes(t)).map(t=>chip(t,st.spT.includes(t),'data-sp')).join('')+'</div>'
+  +(st.spT.length?'<div class="wbnr">'+st.spT.map(t=>'<label>Rugnummer '+esc(t)+' (mag leeg)<input data-nr="'+esc(t)+'" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" value="'+esc(st.nr[t]||'')+'" placeholder="Bijv. 7"></label>').join('')+'<p class="wbsub">Je trainer ziet je nummer. Je kunt het later altijd aanpassen bij Mijn rollen; niemand anders dan je team ziet het.</p></div>':'')
   +(al.length?'<p class="wbsub">Al aangemeld bij: '+esc(al.join(', '))+'</p>':'')+'</section>';
  if(st.rol.ouder)h+='<section class="wbvak"><h3>👨‍👩‍👧 Ouder van</h3><p class="wbsub">Alleen jeugd en mini’s. Twee kinderen in hetzelfde team? Zet ze allebei met hetzelfde team erbij.</p>'
   +st.kids.map((x,i)=>'<div class="wbkind"><label>Voornaam kind<input data-kk="'+i+'" maxlength="40" autocomplete="off" value="'+esc(x.k)+'" placeholder="Bijv. Anna"></label>'
@@ -99,7 +101,8 @@ function rollenHtml(){
  if(isB)r.push('<div class="wbrij"><span><b>Beheerder</b><small>Je ziet en beheert alles</small></span><span class="wbpil ok">Actief</span></div>');
  T.forEach(t=>r.push('<div class="wbrij"><span><b>📋 Trainer van '+esc(t)+'</b><small>Gekoppeld door de beheerder</small></span><span class="wbpil ok">Akkoord</span></div>'));
  V.forEach(t=>r.push('<div class="wbrij"><span><b>📋 Trainer van '+esc(t)+'</b><small>Verzoek aan de beheerder</small></span>'+pil('nieuw')+weg('tv:'+t,'Intrekken')+'</div>'));
- L.filter(a=>a.rol!=='ouder').forEach(a=>r.push('<div class="wbrij"><span><b>🏐 Speler in '+esc(a.team)+'</b><small>'+esc(a.naam||'')+(a.status==='nieuw'?' · de trainer geeft akkoord':'')+'</small></span>'+pil(a.status)+weg('sp:'+a.team,a.status==='ok'?'Afmelden':'Intrekken')+'</div>'));
+ L.filter(a=>a.rol!=='ouder').forEach(a=>r.push('<div class="wbrij"><span><b>🏐 Speler in '+esc(a.team)+'</b><small>'+esc(a.naam||'')+(a.status==='nieuw'?' · de trainer geeft akkoord':'')+'</small></span>'+pil(a.status)+weg('sp:'+a.team,a.status==='ok'?'Afmelden':'Intrekken')
+  +(a.docId?'<span class="wbnrr"><label>Rugnummer<input data-nrid="'+esc(a.docId)+'" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="'+esc(a.nr||'')+'" placeholder="-"></label><button type="button" data-nrok="'+esc(a.docId)+'">Opslaan</button></span>':'')+'</div>'));
  L.filter(a=>a.rol==='ouder').forEach(a=>r.push('<div class="wbrij"><span><b>👨‍👩‍👧 Ouder'+(a.kind?' van '+esc(a.kind):'')+' ('+esc(a.team)+')</b><small>'+esc(a.naam||'')+(a.status==='nieuw'?' · de trainer geeft akkoord':'')+'</small></span>'+pil(a.status)+weg('sp:'+a.team,a.status==='ok'?'Afmelden':'Intrekken')+'</div>'));
  const wacht=V.length+L.filter(a=>a.status==='nieuw').length;
  return '<h2>'+(st.stap==='klaar'?'Verstuurd!':'Mijn rollen')+'</h2>'
@@ -119,12 +122,14 @@ function koppel(){
  const d=dlg,on=(q,fn)=>d.querySelectorAll(q).forEach(b=>b.onclick=e=>{e.preventDefault();fn(b);});
  const lees=()=>{const n=d.querySelector('[data-naam]');if(n)st.naam=n.value.trim().replace(/\s+/g,' ').slice(0,40);
   d.querySelectorAll('[data-kk]').forEach(i=>{st.kids[+i.dataset.kk].k=i.value.trim().replace(/\s+/g,' ').slice(0,40);});
-  d.querySelectorAll('[data-kt]').forEach(s=>{st.kids[+s.dataset.kt].t=s.value;});};
+  d.querySelectorAll('[data-kt]').forEach(s=>{st.kids[+s.dataset.kt].t=s.value;});
+  d.querySelectorAll('[data-nr]').forEach(i=>{st.nr[i.dataset.nr]=(S()?S().nrSchoon(i.value):i.value.replace(/\D/g,'').slice(0,2));});};
  on('[data-rol]',b=>{const k=b.dataset.rol;st.rol[k]=!st.rol[k];st.fout='';teken();});
  on('[data-sp]',b=>{lees();const t=b.dataset.sp,i=st.spT.indexOf(t);if(i>=0)st.spT.splice(i,1);else if(st.spT.length<3)st.spT.push(t);else{st.fout='Je kunt in maximaal 3 teams als speler staan.';}teken();});
  on('[data-tr]',b=>{lees();const t=b.dataset.tr,i=st.trT.indexOf(t);if(i>=0)st.trT.splice(i,1);else st.trT.push(t);teken();});
  on('[data-kx]',b=>{lees();st.kids.splice(+b.dataset.kx,1);teken();});
  on('[data-weg]',b=>trekIn(b.dataset.weg));
+ on('[data-nrok]',async b=>{const id=b.dataset.nrok,i=d.querySelector('[data-nrid="'+id+'"]');if(!i||!S())return;b.disabled=true;try{const n=await S().zetNr(id,i.value);msg(n?'Rugnummer '+n+' opgeslagen':'Rugnummer gewist');}catch(e){msg(e&&e.status===403?'Rugnummer opslaan kan nog niet (regels worden bijgewerkt)':'Dat lukte niet, probeer het opnieuw');}b.disabled=false;teken();});
  on('[data-w]',b=>{const w=b.dataset.w;
   if(w==='later'){sluit(true);return;}
   if(w==='sluit'){sluit(false);return;}
@@ -139,6 +144,7 @@ function koppel(){
   if(w==='bevok'){lees();const f=F();if(f)f.ververs().then(ok=>{const u=A()&&A().gebruiker();if(ok&&u){u.bevestigd=true;msg('E-mailadres bevestigd');try{A().rolOpnieuw();}catch(e){}teken();}else msg('Nog niet bevestigd: klik eerst op de link in de mail');},()=>msg('Controleren lukt nu niet, probeer het opnieuw'));return;}
  });
  d.querySelectorAll('[data-kt]').forEach(s=>s.onchange=()=>lees());
+ d.querySelectorAll('[data-nr],[data-nrid]').forEach(i=>i.oninput=()=>{const n=i.value.replace(/\D/g,'').slice(0,2);if(n!==i.value)i.value=n;});
 }
 // ---------- versturen ----------
 async function stuur(){
@@ -157,7 +163,7 @@ async function stuur(){
  if(!u.bevestigd&&(st.rol.speler||ouder.size)){st.fout='Bevestig eerst je e-mailadres (zie hierboven).';teken();return;}
  bezig=true;teken();
  const mis=[];let eerste=null;
- for(const t of (st.rol.speler?st.spT:[])){try{await s.aanmelden(t,st.naam,{rol:'speler'});eerste=eerste||{t,r:'speler'};}catch(e){mis.push(t);}}
+ for(const t of (st.rol.speler?st.spT:[])){try{await s.aanmelden(t,st.naam,{rol:'speler',nr:st.nr[t]});eerste=eerste||{t,r:'speler'};}catch(e){mis.push(t);}}
  for(const [t,l] of ouder){const k=l.length>1?l.slice(0,-1).join(', ')+' en '+l[l.length-1]:l[0];try{await s.aanmelden(t,st.naam,{rol:'ouder',kind:k.slice(0,40)});eerste=eerste||{t,r:'ouder'};}catch(e){mis.push(t);}}
  let trMis=false;
  if(st.rol.trainer){try{await a.trainerVerzoek(verzoek().concat(st.trT));}catch(e){trMis=true;}}
