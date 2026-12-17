@@ -343,6 +343,9 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('club-top: ouder met te hoge score',(await CL(o2.idToken,o2.localId,15,{team:str('mb1'),tnaam:str('MB 1'),naam:str('Mark')})).status,403);
  t('club-top: met rol',(await CL(g2.idToken,g2.localId,20,{rol:str('speler')})).status,200);
  t('club-top: ongeldige rol',(await CL(g2.idToken,g2.localId,20,{rol:str('koning')})).status,403);
+ t('club-top: beheerder past naam aan',(await fetch(FS+ROOT+'/spelclub/'+g2.localId+'?updateMask.fieldPaths=naam',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{naam:str('Jochem')}})})).status,200);
+ t('club-top: beheerder past score aan',(await fetch(FS+ROOT+'/spelclub/'+g2.localId+'?updateMask.fieldPaths=score',{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{score:iv(999)}})})).status,403);
+ t('club-top: speler past andermans naam aan',(await fetch(FS+ROOT+'/spelclub/'+g2.localId+'?updateMask.fieldPaths=naam',{method:'PATCH',headers:H(o2.idToken),body:JSON.stringify({fields:{naam:str('X')}})})).status,403);
  t('score met rol trainer-veld toegestaan',(await SC(g2.idToken,g2.localId,'ds3',20,9000,{rol:str('speler'),naam:str('Sanne B')},'spelscores',WK,19)).status,200);
  t('score met ongeldige rol',(await SC(g2.idToken,g2.localId,'ds3',20,9000,{rol:str('koning'),naam:str('Sanne B')},'spelscores',WK,19)).status,403);
  const RA=(tok,uid,col,doc,f)=>fetch(FS+ROOT+'/'+col+'/'+doc+'?updateMask.fieldPaths=rol&updateMask.fieldPaths=tijd',{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:f})});
