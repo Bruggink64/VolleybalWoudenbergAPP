@@ -83,7 +83,21 @@ async function laadTeams(nu){
 }
 // top 3 van de hele vereniging (spelers, trainers en ouders): spelclub/<uid>, voornaam + team
 let cl={l:null,t:0,laden:false};
+// de naam die de beheerder heeft ingesteld (rollen/<uid>.naam) ook in je eigen regel van de Top 3 van de club
+let nsDone=false;
+async function naamSync(){
+ const f=F();if(nsDone||!f||!f.user||!f.lees||!f.schrijf)return;
+ try{const u=await f.user();if(!u||!u.bevestigd)return;nsDone=true;
+  const r=await f.lees('rollen',u.uid),rn=r&&r.fields&&r.fields.naam&&r.fields.naam.stringValue,vn=String(rn||'').trim().split(/\s+/)[0].slice(0,30);if(!vn)return;
+  const o=await f.lees('spelclub',u.uid),q=o&&o.fields;if(!q||!q.naam||q.naam.stringValue===vn)return;
+  const g=k=>q[k]&&q[k].stringValue||'';
+  const velden={uid:{stringValue:u.uid},naam:{stringValue:vn},team:{stringValue:g('team')},tnaam:{stringValue:g('tnaam')},score:{integerValue:String(+((q.score||{}).integerValue||0))},tijd:{timestampValue:new Date().toISOString()}};
+  if(g('rol'))velden.rol={stringValue:g('rol')};
+  await f.schrijf('spelclub',u.uid,velden);cl.t=0;laadClub();
+ }catch(e){nsDone=false;}
+}
 async function laadClub(){
+ naamSync();
  const f=F();if(!f||!f.lijst||cl.laden||Date.now()-cl.t<60000)return;cl.laden=true;
  try{const j=await f.lijst('spelclub',100),d=Array.isArray(j)?j:(j&&j.documents)||[];
   cl.l=d.map(x=>{const q=x.fields||{};return {n:(q.naam||{}).stringValue||'',t:(q.tnaam||{}).stringValue||'',r:(q.rol||{}).stringValue||'',s:+((q.score||{}).integerValue||0)};}).filter(x=>x.n&&x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);}

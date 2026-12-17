@@ -170,10 +170,12 @@ async function rol(u,inloggen){
  const F=window.vvwFire;if(!F)return;
  if(await verwijderdCheck(u))return;
  // eigen rol en de teams die de beheerder aan je heeft gekoppeld (team.js deelt Mijn team met de andere trainers van dat team)
- let off=false,teams=null,heeft=false,ids=[];
- try{const d=await F.lees('rollen',u.uid),f=(d&&d.fields)||{};off=!!(f.officieel&&f.officieel.booleanValue===true);
+ let off=false,teams=null,heeft=false,ids=[],rn='';
+ try{const d=await F.lees('rollen',u.uid),f=(d&&d.fields)||{};rn=(f.naam&&f.naam.stringValue)||'';off=!!(f.officieel&&f.officieel.booleanValue===true);
   ids=((f.teams&&f.teams.arrayValue&&f.teams.arrayValue.values)||[]).map(x=>x.stringValue).filter(Boolean);
   teams=[];try{const a=JSON.parse((f.teamnamen&&f.teamnamen.stringValue)||'[]');if(Array.isArray(a))teams=a.filter(x=>typeof x==='string');}catch(e){}}catch(e){}
+ // door de beheerder gewijzigde naam (Beheer > Mensen) wint: die gebruiken we overal in de app
+ if(rn){const vn=voornaam({naam:rn});if(vn)try{localStorage.setItem(NAAMK,vn);}catch(e){}}
  // uitnodiging als trainer (link van de beheerder of van een trainer van het team): jezelf aan dat team koppelen.
  // De Firestore-regel (rollen) staat dat alleen toe met een geldige uitnodiging, voor precies dat ene team.
  const code=uitCode();
