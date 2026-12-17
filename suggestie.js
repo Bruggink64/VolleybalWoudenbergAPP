@@ -571,6 +571,15 @@ function uitHtml(){
 }
 // naam wijzigen (december 2026): de weergavenaam staat in rollen/<uid>.naam (alleen de beheerder schrijft daar; geen regelwijziging nodig),
 // en wint van de naam uit aanmeldingen/<uid> (die de gebruiker zelf bij elke login herschrijft).
+// weergavenaam ook in de spelranglijsten: spelscores/ouderscores <team>_<uid> (beheerder mag daar alleen de naam wijzigen, voornaam).
+// De Top 3 van de club (spelclub/<uid>) werkt de eigenaar zelf bij als hij de app opent (spel.js naamSync, leest rollen/<uid>.naam).
+async function naamDoorzetten(t,nm){
+ const vn=String(nm).trim().split(/\s+/)[0].slice(0,30);let aant=0;if(!vn)return 0;
+ const ids=new Set([...(t.teams||[]).map(teamId),...(typeof alleTeams==='function'?alleTeams():[]).map(teamId)].filter(Boolean));
+ for(const col of ['spelscores','ouderscores'])for(const id of ids){const doc=DB+'/'+col+'/'+encodeURIComponent(id+'_'+t.id);
+  try{const d=await authed(doc+KEY);const cur=d&&d.fields&&d.fields.naam&&d.fields.naam.stringValue;
+   if(cur!==undefined&&cur!==vn){await authed(doc+KEY+'&updateMask.fieldPaths=naam',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{naam:str(vn)}})});aant++;}}catch(e){}}
+ return aant;}
 const naamRij=t=>'<div class="trnaam"><label>Naam <input type="text" data-nn="'+esc(t.id)+'" maxlength="60" value="'+esc(t.naam||'')+'" placeholder="Voor- en achternaam"></label><button type="button" class="sgo" data-nnok="'+esc(t.id)+'">Opslaan</button></div>';
 function trKaart(t){
  const u=t.code?UIT.find(x=>x.code===t.code):null;
@@ -712,10 +721,11 @@ function draw(){
   if(t.officieel&&u){try{await uitWeg(u.code);UIT=UIT.filter(x=>x!==u);}catch(e){}}
   const sc=d.scrollTop;draw();d.scrollTop=sc;});
  d.querySelectorAll('[data-nnok]').forEach(b=>b.onclick=async()=>{const t=TR.find(x=>x.id===b.dataset.nnok);if(!t)return;const inp=b.parentNode.querySelector('[data-nn]'),nm=inp.value.trim().replace(/\s+/g,' ').slice(0,60);
-  if(!nm){msg('Vul een naam in');return;}if(nm===t.naam){msg('Naam is al zo');return;}
+  if(!nm){msg('Vul een naam in');return;}
   const oud=t.naam;b.disabled=true;t.naam=nm;
   try{await setRol(t,!!t.officieel);if(t.officieel||t.id===ikUid)for(const n of (t.teams||[])){try{await teamTrainers(n);}catch(e){}}
-   msg('Naam gewijzigd naar '+nm);trOpen=t.id;const sc=d.scrollTop;draw();d.scrollTop=sc;}
+   const aant=await naamDoorzetten(t,nm);
+   msg('Naam gewijzigd naar '+nm+(aant?' (ook in '+aant+' ranglijst'+(aant===1?'':'en')+')':''));trOpen=t.id;const sc=d.scrollTop;draw();d.scrollTop=sc;}
   catch(e){t.naam=oud;b.disabled=false;msg('Naam wijzigen lukte niet');}});
  d.querySelectorAll('[data-trw]').forEach(b=>b.onclick=async()=>{if(!(await sure(b)))return;const t=TR.find(x=>x.id===b.dataset.trw);if(!t)return;
   try{const uit=await trainerWeg(t);TR=TR.filter(x=>x!==t);msg(uit?'Verwijderd. Diegene wordt vanzelf uitgelogd zodra de app opent of binnen 5 minuten.':'Verwijderd, maar het uitlogsignaal lukte niet. Vernieuw deze pagina en probeer het opnieuw.');draw();}catch(e){msg('Verwijderen lukte niet');}});

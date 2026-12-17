@@ -1,7 +1,8 @@
 {
-  "versie": "1.44.1",
+  "versie": "1.44.2",
   "datum": "2026-12",
   "nieuw": [
+    "Een naam die de beheerder wijzigt (Beheer > Mensen) staat nu overal: ook in de Top 3 van de club, in de ranglijsten van Net-duik en in de begroeting op Home. De naam in de Top 3 wordt bijgewerkt zodra die persoon de app opent.",
     "Scores die al in de lijst stonden krijgen nu vanzelf hun rol (trainer of ouder) zodra je Spel opent, zonder dat je opnieuw hoeft te scoren.",
     "In de top 3 van de club staat nu in het klein wat iemand is: speler, trainer of ouder. In de teamranglijst staat alleen achter een trainer het woord trainer.",
     "Bij Spel staat nu de top 3 van de hele club in plaats van de teamscore tegen andere teams.",
