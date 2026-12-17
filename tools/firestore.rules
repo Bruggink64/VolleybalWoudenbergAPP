@@ -427,6 +427,10 @@ service cloud.firestore {
         && (resource == null || request.resource.data.score >= resource.data.score)
         && request.resource.data.tijd is timestamp
         && request.resource.data.tijd > request.time - duration.value(1, 'h') && request.resource.data.tijd < request.time + duration.value(1, 'h');
+      // de beheerder mag alleen de naam wijzigen (Beheer > Mensen > Naam wijzigen), zoals bij spelscores
+      allow update: if beheerder() && resource != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
+        && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
       allow delete: if request.auth != null && (request.auth.uid == uid || beheerder());
     }
     // melding bij een nieuw teamrecord (spel.js): per apparaat één document (document-id = anoniem id van dit apparaat), zonder naam

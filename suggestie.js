@@ -579,6 +579,9 @@ async function naamDoorzetten(t,nm){
  for(const col of ['spelscores','ouderscores'])for(const id of ids){const doc=DB+'/'+col+'/'+encodeURIComponent(id+'_'+t.id);
   try{const d=await authed(doc+KEY);const cur=d&&d.fields&&d.fields.naam&&d.fields.naam.stringValue;
    if(cur!==undefined&&cur!==vn){await authed(doc+KEY+'&updateMask.fieldPaths=naam',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{naam:str(vn)}})});aant++;}}catch(e){}}
+ // Top 3 van de club: spelclub/<uid> (beheerder mag daar alleen de naam wijzigen)
+ try{const doc=DB+'/spelclub/'+encodeURIComponent(t.id),d=await authed(doc+KEY),cur=d&&d.fields&&d.fields.naam&&d.fields.naam.stringValue;
+  if(cur!==undefined&&cur!==vn){await authed(doc+KEY+'&updateMask.fieldPaths=naam',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{naam:str(vn)}})});aant++;}}catch(e){}
  return aant;}
 const naamRij=t=>'<div class="trnaam"><label>Naam <input type="text" data-nn="'+esc(t.id)+'" maxlength="60" value="'+esc(t.naam||'')+'" placeholder="Voor- en achternaam"></label><button type="button" class="sgo" data-nnok="'+esc(t.id)+'">Opslaan</button></div>';
 function trKaart(t){
