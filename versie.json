@@ -2,6 +2,7 @@
   "versie": "1.45.0",
   "datum": "2026-12",
   "nieuw": [
+    "Net-duik kan nu op volledig scherm: tik op het vierkantje linksboven in het spel (het kruisje sluit het weer). Het spel begint dan opnieuw.",
     "Mijn team: bovenaan staan eerst je teams, en eronder alleen de rollen die jij bij dat team hebt (Als trainer, Als speler, Als ouder; trainer gaat voor speler, speler voor ouder). Heb je bij een team maar één rol, dan zie je geen rolknoppen. Op de telefoon staan de tabbladen (Overzicht, Tegenstander, Leerdoelen enz.) nu netjes op twee regels, zonder zijwaarts schuiven.",
     "Net-duik loopt vloeiender: minder haperingen tijdens het spelen (achtergrond, bal, gouden bal en netten worden niet meer in elk beeld opnieuw opgebouwd).",
     "Een naam die de beheerder wijzigt staat nu meteen ook in de Top 3 van de club, zonder dat die persoon eerst de app hoeft te openen.",
