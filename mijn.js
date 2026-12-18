@@ -69,7 +69,7 @@ function css(){
  +'.mj .mj-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:-4px -6px 14px;padding:4px 6px 2px;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--card);box-shadow:0 8px 12px -10px rgba(0,0,0,.45)}'
  +'.mj .mj-tabs button{flex:none;border:0;background:none;border-radius:8px 8px 0 0;padding:8px 12px;font:600 14px var(--disp);color:var(--mut);border-bottom:3px solid transparent}'
  +'.mj .mj-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}'
- +'@media(max-width:520px){.mj .mj-tabs{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;gap:2px;margin-left:-12px;margin-right:-12px;padding-left:8px;padding-right:8px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 22px),transparent)}.mj .mj-tabs::-webkit-scrollbar{display:none}.mj .mj-tabs button{flex:none;padding:9px 10px;font-size:13.5px;white-space:nowrap}}'
+ +'@media(max-width:520px){.mj .mj-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-left:-12px;margin-right:-12px;padding:4px 6px 0}.mj .mj-tabs button{padding:8px 2px;font-size:12px;text-align:center;white-space:normal;line-height:1.15;min-width:0}}'
  +'.mj .mj-wed{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--chip)}.mj .mj-wedk{font-size:13px;color:var(--mut);margin-bottom:4px}.mj .mj-live{color:#dc2626;margin-left:6px}'
  +'.mj .mj-act button:disabled{opacity:.45;cursor:default}'
  +'.mj .mj-dw{overflow-x:auto;margin:6px 0}.mj table.mj-doel{border-collapse:collapse;font-size:13px;width:100%}'
@@ -781,7 +781,7 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  if(st.status==='ok')TB=TB.concat(jeugdT(naam)?[['rw','Rijden &amp; wassen']]:[]).concat(window.vvwSpel?[['spel','Spel']]:[]).concat([['trn',ou?'Van de trainer':'Team']]);
  if(!TB.some(([k])=>k===tab))tab='over';
  let h='<div class="mj-tabs" role="tablist">'+TB.map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
- h+=(pre||'')+spChips(naam)+heldHtml(t,[],true);
+ h+=(pre||spChips(naam))+heldHtml(t,[],true);
  if(tab==='teg')return h+tegHtml(t,true);
  if(tab==='prog')return h+progHtml(t);
  if(tab==='trn')return h+trnHtml(naam);
@@ -812,22 +812,56 @@ function modusHtml(){
   +(!sp&&!ou?k('modsp','sp','Als speler'):'')+'</div>';
 }
 const metRollen=()=>spTeam()||spAanm().length;
+// Teams bovenaan, de rol(len) die je bij het gekozen team hebt eronder (Yannick, 18-12): trainer > speler > ouder.
+// Eén rij teamknoppen (trainer-teams en teams waar je speler/ouder bent); de rolknoppen verschijnen alleen als je bij dat team meer dan één rol hebt.
+const ROLN={tr:'trainer',sp:'speler',ou:'ouder'};
+function teamRollen(T){
+ const m={},voeg=(n,r)=>{if(!n)return;(m[n]=m[n]||[]);if(!m[n].includes(r))m[n].push(r);};
+ (T||[]).forEach(x=>voeg(x.team,'tr'));
+ spAanm().forEach(a=>voeg(a.team,a.rol==='ouder'?'ou':'sp'));
+ const n=spTeam();if(n&&!m[n])voeg(n,isOuder(n)?'ou':'sp');
+ const o=['tr','sp','ou'];Object.keys(m).forEach(k=>m[k].sort((a,b)=>o.indexOf(a)-o.indexOf(b)));
+ return m;
+}
+function teamBalk(T){
+ T=T||[];const M=teamRollen(T),namen=Object.keys(M);
+ const cur=!spModus&&T.length?(T[keuze]||T[0]).team:spTeam();
+ const nu=!spModus?'tr':isOuder(spTeam())?'ou':'sp';
+ const zelf=(()=>{try{return localStorage.getItem('vvw.rol')==='beheerder';}catch(e){return false;}})();
+ const icoon=n=>{const r=M[n],x=T.find(y=>y.team===n);return (r.includes('tr')?(x&&x.gid?'&#128101;':'&#9733;'):r.includes('sp')?'&#127952;':'&#128106;');};
+ let h='';
+ if(namen.length>1||(!spModus&&zelf&&T.length<MAXT)||spModus){
+  h+='<div class="mj-chips mj-teams" role="group" aria-label="Kies het team">'+namen.map(n=>'<button type="button" data-tn="'+esc(n)+'" aria-pressed="'+(n===cur)+'" title="'+M[n].map(r=>ROLN[r]).join(', ')+'">'+icoon(n)+' '+esc(n)+'</button>').join('')
+   +(!spModus&&zelf&&T.length<MAXT?'<button type="button" data-a="extra">+ Team</button>':'')+(spModus?'<button type="button" data-a="spwissel">+ Team</button>':'')+'</div>';
+ }
+ const R=cur&&M[cur]?M[cur]:[];
+ if(R.length>1)h+='<div class="mj-chips mj-modus" role="group" aria-label="Je rol bij '+esc(cur)+'">'+R.map(r=>'<button type="button" data-rl="'+r+'" aria-pressed="'+(nu===r)+'">Als '+ROLN[r]+'</button>').join('')+'</div>';
+ else if(R.length===1&&!spModus&&T.length&&!spAanm().length&&!spTeam())h+='<div class="mj-chips mj-modus"><button type="button" data-a="modsp" aria-pressed="false">Ik speel zelf ook</button></div>';
+ return h;
+}
+function kiesTeamRol(T,n,r){
+ const M=teamRollen(T);if(!M[n])return;
+ if(!r){const nu=!spModus?'tr':isOuder(spTeam())?'ou':'sp';r=M[n].includes(nu)?nu:M[n][0];}
+ spForm=false;tab='over';
+ if(r==='tr'){spModus=false;const i=T.findIndex(x=>x.team===n);if(i>=0){keuze=i;form=null;try{localStorage.setItem(KK,String(keuze));}catch(e){}}}
+ else{spModus=true;try{localStorage.setItem(SPK,n);}catch(e){}if(SV())SV().zetRol(r==='ou'?'ouder':'speler');}
+ teken();scrollTo(0,0);
+}
 function teamHtml(){
  const l=LL();
  if(!l||!l.mag())return spelerPagina();
- if(spModus)return spelerPagina(modusHtml());
+ if(spModus)return spelerPagina(teamBalk(teamsL())||'<span></span>');
  const T=teamsL();
  // alleen de beheerder koppelt zelf teams; trainers krijgen hun team van de beheerder (#beheer > Trainers)
  const zelf=(()=>{try{return localStorage.getItem('vvw.rol')==='beheerder';}catch(e){return false;}})();
  if(!zelf&&form&&form.nieuw)form=null;
- if(!T.length&&!zelf)return (metRollen()?modusHtml():'')+'<h2>Mijn team</h2><p>Je bent nog niet aan een team gekoppeld.</p><p class="note">De beheerder koppelt je aan het team dat je traint. Daarna verschijnt het hier vanzelf, met dezelfde spelers, kaarten en trainingen als de andere trainers van dat team.</p>';
+ if(!T.length&&!zelf)return teamBalk([])+'<h2>Mijn team</h2><p>Je bent nog niet aan een team gekoppeld.</p><p class="note">De beheerder koppelt je aan het team dat je traint. Daarna verschijnt het hier vanzelf, met dezelfde spelers, kaarten en trainingen als de andere trainers van dat team.</p>';
  if(!T.length&&!form)form={nieuw:true};
  if(form)return '<h2>'+(form.wijzig!=null?'Team wijzigen':T.length?'Nog een team koppelen':'Mijn team koppelen')+'</h2>'
   +(T.length?'':'<p class="note">Kies het team dat je traint. Daarna zie je hier je spelers met hun laatste spelervolgkaart, maak je met één tik een nieuwe kaart en open je de Leerlijn van je team.</p>')+formHtml();
  if(keuze>=T.length)keuze=0;
  const t=T[keuze],P=spelers(t),HM=window.HM,club=HM&&HM.teams&&HM.teams().includes(t.team);
- let h=metRollen()?modusHtml():'';
- if(T.length>1||(zelf&&T.length<MAXT))h+='<div class="mj-chips">'+T.map((x,i)=>'<button type="button" data-tk="'+i+'" aria-pressed="'+(i===keuze)+'"'+(x.gid?' title="Gedeeld team, gekoppeld door de beheerder"':' title="Persoonlijk team, alleen voor jou"')+'>'+(x.gid?'&#128101; ':'&#9733; ')+esc(x.team)+'</button>').join('')+(zelf&&T.length<MAXT?'<button type="button" data-a="extra">+ Team</button>':'')+'</div>';
+ let h=teamBalk(T);
  if(!tabsVan(t).some(([k])=>k===tab))tab='over';
  const nNieuw=t.gid&&SV()&&SV().lijst(t.team)?SV().lijst(t.team).l.filter(a=>a.status==='nieuw').length:0;
  if(t.gid&&SV()&&!SV().lijst(t.team)&&!splGehaald[t.team]){splGehaald[t.team]=1;SV().laadLijst(t.team);}
@@ -896,6 +930,8 @@ function koppel(v){
  on('[data-a="home"]',()=>{setView('home');scrollTo(0,0);});
  // trainer die ook speelt
  on('[data-a="modtr"]',()=>{spModus=false;spForm=false;tab='over';teken();});
+ on('[data-tn]',b=>kiesTeamRol(teamsL(),b.dataset.tn));
+ on('[data-rl]',b=>kiesTeamRol(teamsL(),(!spModus&&teamsL().length?(teamsL()[keuze]||teamsL()[0]).team:spTeam()),b.dataset.rl));
  // naar de speler- of ouderweergave: een team met die rol kiezen als het huidige team een andere rol heeft
  const naarRol=r=>{spModus=true;tab='over';const A=spAanm(),n=spTeam();
   if(!n||isOuder(n)!==(r==='ouder')){const a=A.find(x=>(x.rol==='ouder')===(r==='ouder'));if(a){try{localStorage.setItem(SPK,a.team);}catch(e){}if(SV())SV().zetRol(a.rol);}else if(SV()&&!A.length)SV().zetRol(r);}
