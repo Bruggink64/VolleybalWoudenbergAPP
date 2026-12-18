@@ -1,7 +1,8 @@
 {
-  "versie": "1.44.3",
+  "versie": "1.44.4",
   "datum": "2026-12",
   "nieuw": [
+    "Net-duik loopt vloeiender: minder haperingen tijdens het spelen (achtergrond, bal, gouden bal en netten worden niet meer in elk beeld opnieuw opgebouwd).",
     "Een naam die de beheerder wijzigt staat nu meteen ook in de Top 3 van de club, zonder dat die persoon eerst de app hoeft te openen.",
     "Een naam die de beheerder wijzigt (Beheer > Mensen) staat nu overal: ook in de Top 3 van de club, in de ranglijsten van Net-duik en in de begroeting op Home. De naam in de Top 3 wordt bijgewerkt zodra die persoon de app opent.",
     "Scores die al in de lijst stonden krijgen nu vanzelf hun rol (trainer of ouder) zodra je Spel opent, zonder dat je opnieuw hoeft te scoren.",
