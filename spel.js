@@ -29,6 +29,8 @@ function css(){
  if(document.getElementById('spel-css'))return;
  const s=document.createElement('style');s.id='spel-css';
  s.textContent='.sp-wrap{position:relative;margin:8px 0;max-width:440px;border-radius:14px;overflow:hidden;border:1px solid var(--line,#2a3340);background:#0b121b}'
+ +'.sp-fsb{position:absolute;top:8px;left:8px;z-index:3;width:36px;height:36px;padding:0;border:0;border-radius:10px;background:rgba(6,10,16,.55);color:#fff;font:700 18px system-ui,sans-serif;line-height:36px;cursor:pointer}'
+ +'.sp-wrap.sp-fs{position:fixed;inset:0;z-index:100000;max-width:none;width:auto;height:100dvh;margin:0;border:0;border-radius:0;background:#06090e;display:flex;justify-content:center;align-items:center}.sp-wrap.sp-fs canvas{width:auto;max-width:100%}.sp-wrap.sp-fs .sp-fsb{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}'
  +'.sp-wrap canvas{display:block;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}'
  +'.sp-ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(6,10,16,.72);text-align:center;padding:16px;color:#fff}'
  +'.sp-ov b{font:700 22px var(--disp,inherit)}.sp-ov p{margin:0;font-size:14px;opacity:.85}'
@@ -161,7 +163,7 @@ function paneel(team,opt){
  return '<h3 style="margin-top:4px">Net-duik</h3>'
   +'<p class="note">Vlieg met de Woudenberg-bal door de volleybalnetten: tik om omhoog te vliegen. Elk net is 1 punt, een gouden bal is 3 punten. Raak je een net of de vloer, dan is het klaar. Het geluid zet je uit met het luidsprekertje rechtsboven in het veld.</p>'
   +'<div class="sp-top"><b id="sp-sc">0</b><span>Jouw beste: <b style="font:inherit;color:var(--ink)" id="sp-best">'+b+'</b></span></div>'
-  +'<div class="sp-wrap" data-team="'+esc(team)+'" data-spdeel="'+(deel?1:0)+'" data-col="'+col+'"><canvas id="sp-cv" width="400" height="500"></canvas>'
+  +'<div class="sp-wrap" data-team="'+esc(team)+'" data-spdeel="'+(deel?1:0)+'" data-col="'+col+'"><canvas id="sp-cv" width="400" height="500"></canvas><button type="button" class="sp-fsb" data-spel="fs" aria-label="Volledig scherm" title="Volledig scherm">&#9974;</button>'
   +'<div class="sp-ov" id="sp-ov"><b>Klaar voor de duik?</b><p>Vlieg tussen de netten door.</p><button type="button" data-spel="start">Speel</button></div></div>'
   +(deel?'':'<p class="note">Je score telt pas mee voor het team als je bent aangemeld en je trainer akkoord heeft gegeven. Je beste score staat op dit apparaat.</p>')
   +modusHtml()+'<h3>'+(col===OCOL?'Ranglijst ouders':'Teamranglijst')+'</h3><div id="'+(col===OCOL?'sp-rang-o':'sp-rang')+'">'+rangHtml(team,opt.beheerder,col)+'</div>'
@@ -209,8 +211,9 @@ function stop(){bezig=false;if(raf)cancelAnimationFrame(raf);raf=0;}
 function start(wrap){
  const cv=wrap.querySelector('canvas'),ov=wrap.querySelector('#sp-ov'),scEl=document.getElementById('sp-sc');if(!cv)return;
  const team=wrap.dataset.team,deel=wrap.dataset.spdeel==='1',col=wrap.dataset.col||COL,id=sl(col,tid(team));
- const dpr=Math.min(window.devicePixelRatio||1,2),W=Math.round(wrap.clientWidth||320),H=Math.round(Math.min(W*1.5,Math.max(320,innerHeight*0.7)));
- cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
+ const fs=wrap.classList.contains('sp-fs'),dpr=Math.min(window.devicePixelRatio||1,2),W=Math.round(Math.min(wrap.clientWidth||320,fs?560:9999)),H=Math.round(fs?innerHeight:Math.min(W*1.5,Math.max(320,innerHeight*0.7)));
+ cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';cv.style.width=fs?W+'px':'';
+ document.body.style.overflow=fs?'hidden':'';{const fb=wrap.querySelector('.sp-fsb');if(fb)fb.innerHTML=fs?'&#10005;':'&#9974;';}
  const ctx=cv.getContext('2d',{alpha:false});ctx.setTransform(dpr,0,0,dpr,0,0);
  const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.ceil(w*dpr);c.height=Math.ceil(h*dpr);const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return [c,x,w,h];};
  const FL=52,PH=H-FL,bx=Math.min(125,W*0.28);
@@ -309,7 +312,7 @@ function start(wrap){
  // ---- lus: alleen actief tijdens vliegen en kort erna (schudden/deeltjes) ----
  let vorig=0;
  const lus=now=>{
-  if(!cv.isConnected){stop();return;}
+  if(!cv.isConnected){stop();document.body.style.overflow='';return;}
   const dt=Math.min(0.035,(now-(vorig||now))/1000);vorig=now;bij(dt);teken();
   if(S.st==='bezig'||(S.st==='over'&&(S.shake>0.2||S.deeltjes.length||S.teksten.length||S.flash>0.01))){raf=requestAnimationFrame(lus);}else{raf=0;}
  };
@@ -406,6 +409,7 @@ async function inhaal(team,col){
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-spel]');if(!b)return;
  if(b.dataset.spel==='start'){const w=b.closest('.sp-wrap');if(w)start(w);}
+ else if(b.dataset.spel==='fs'){const w=b.closest('.sp-wrap');if(w)schermWissel(w);}
  else if(b.dataset.spel==='modus'){modus=b.dataset.m==='ooit'?'ooit':'week';lijstenNieuw();}
  else if(b.dataset.spel==='pm'){const P=window.vvwPush,tm=b.dataset.team,aan=meldAan(tm);b.disabled=true;
   (aan?P.spelUit(tm):P.spelAan(tm)).then(()=>{const el=document.getElementById('sp-pm');if(el){const d=document.createElement('div');d.innerHTML=meldHtml(tm);const nw=d.querySelector('#sp-pm');if(nw)el.replaceWith(nw);}}).catch(e=>{b.disabled=false;const f=document.getElementById('sp-pmf');if(f)f.textContent=e&&e.code==='geblokkeerd'?'Meldingen zijn geblokkeerd in je browser. Zet ze aan bij de site-instellingen.':'Het aanzetten van meldingen lukte niet.';});}
@@ -415,6 +419,16 @@ document.addEventListener('click',e=>{
   F().schrijf(b.dataset.col||COL,b.dataset.id,{naam:{stringValue:nn}},['naam']).then(()=>{Object.keys(rv).forEach(k=>rv[k].t=0);const w=document.querySelector('.sp-wrap');if(w){laad(w.dataset.team,{nu:true,col:b.dataset.col||COL});}}).catch(()=>{});
  }
 });
+// volledig scherm: de speelkaart vult het hele scherm (en waar de browser het kan ook echt fullscreen, op de iPhone niet); het spel begint opnieuw
+function schermWissel(w,aan){
+ aan=aan==null?!w.classList.contains('sp-fs'):aan;if(aan===w.classList.contains('sp-fs'))return;
+ stop();w.classList.toggle('sp-fs',aan);
+ try{if(aan&&w.requestFullscreen)w.requestFullscreen({navigationUI:'hide'}).catch(()=>{});else if(!aan&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}
+ start(w);
+ try{if(aan&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('portrait').catch(()=>{});}catch(e){}
+}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){const w=document.querySelector('.sp-wrap.sp-fs');if(w&&!(spel&&spel.st==='bezig'))schermWissel(w,false);}});
+window.addEventListener('resize',()=>{const w=document.querySelector('.sp-wrap.sp-fs');if(w&&!(spel&&spel.st==='bezig')){stop();start(w);}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&bezig&&spel&&spel.st==='bezig'&&spel.stop)spel.stop();});
 
 window.vvwSpel={paneel,kaart,laad,staat:()=>spel?{x:spel.b.x,y:spel.b.y,vy:spel.b.vy,score:spel.score,st:spel.st,nets:spel.nets.length,n:(spel.nets.find(n=>n.x+n.w>spel.b.x-10)||null)&&(n=>({x:n.x,gy:n.gy,g:n.g}))(spel.nets.find(n=>n.x+n.w>spel.b.x-10))}:null};
