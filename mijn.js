@@ -141,7 +141,7 @@ function spelerHtml(p,i,t){
 
 
 // ---------- tabbladen binnen Mijn team ----------
-const TABS=[['over','Overzicht'],['teg','Tegenstander'],['doel','Leerdoelen'],['opst','Opstelling']];
+const TABS=[['over','Overzicht'],['teg','Tegenstander'],['doel','Leerdoelen'],['opst','Opstelling'],['kaar','Kaarten']];
 // gedeeld team (gekoppeld door de beheerder, team.js): ook een tabblad met de trainingen die met het team gedeeld zijn
 const TABS_G=TABS.concat([['trg','Trainingen'],['spl','Spelers'],['spel','Spel']]);
 // jeugd en mini's: ook Rijden & wassen (spelers.js jeugd(); senioren niet)
@@ -781,7 +781,7 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  if(st.status==='ok')TB=TB.concat(jeugdT(naam)?[['rw','Rijden &amp; wassen']]:[]).concat(window.vvwSpel?[['spel','Spel']]:[]).concat([['trn',ou?'Van de trainer':'Team']]);
  if(!TB.some(([k])=>k===tab))tab='over';
  let h='<div class="mj-tabs" role="tablist">'+TB.map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div>';
- h+=(pre||spChips(naam))+heldHtml(t,[],true);
+ h=(pre||spChips(naam))+h+heldHtml(t,[],true);
  if(tab==='teg')return h+tegHtml(t,true);
  if(tab==='prog')return h+progHtml(t);
  if(tab==='trn')return h+trnHtml(naam);
@@ -861,32 +861,41 @@ function teamHtml(){
   +(T.length?'':'<p class="note">Kies het team dat je traint. Daarna zie je hier je spelers met hun laatste spelervolgkaart, maak je met één tik een nieuwe kaart en open je de Leerlijn van je team.</p>')+formHtml();
  if(keuze>=T.length)keuze=0;
  const t=T[keuze],P=spelers(t),HM=window.HM,club=HM&&HM.teams&&HM.teams().includes(t.team);
- let h=teamBalk(T);
+ let h='';
  if(!tabsVan(t).some(([k])=>k===tab))tab='over';
  const nNieuw=t.gid&&SV()&&SV().lijst(t.team)?SV().lijst(t.team).l.filter(a=>a.status==='nieuw').length:0;
  if(t.gid&&SV()&&!SV().lijst(t.team)&&!splGehaald[t.team]){splGehaald[t.team]=1;SV().laadLijst(t.team);}
  // tabbalk helemaal bovenaan (Yannick, 13-12): daaronder de rol-/teamknoppen en de teamkop
- h='<div class="mj-tabs" role="tablist">'+tabsVan(t).map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+(k==='spl'&&nNieuw?' <b class="mj-nieuw">'+nNieuw+'</b>':'')+'</button>').join('')+'</div>'+h;
- h+=heldHtml(t,P);
+ h='<div class="mj-tabs" role="tablist">'+tabsVan(t).map(([k,n])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+n+(k==='spl'&&nNieuw?' <b class="mj-nieuw">'+nNieuw+'</b>':'')+'</button>').join('')+'</div>';
+ h=teamBalk(T)+h+heldHtml(t,P);
  if(tab==='doel')return h+doelHtml(t,P);
  if(tab==='opst')return h+opstHtml(t,P,opSet,opZeker);
+ if(tab==='kaar')return h+kaartenHtml(t,P);
  if(tab==='trg')return h+trgHtml(t);
  if(tab==='teg')return h+tegHtml(t);
  if(tab==='spl')return h+splHtml(t);
  if(tab==='spel'&&window.vvwSpel)return h+vvwSpel.paneel(t.team,{trainer:true,beheerder:isBeheerder()});
  if(tab==='rw')return h+rwHtml(t.team,true);
  h+=t.gid?gedeeldHtml(t):'<p class="note mj-ged">&#128274; Persoonlijk team: alleen jij ziet wat je hier invult. Een gedeeld team met de andere trainers koppelt de beheerder.</p>';
- h+=wedHtml(t);
- h+='<div class="mj-act"><button type="button" data-a="kaart">Nieuwe spelervolgkaart</button>'
+ h+=wedHtml(t)+aftelHtml(t);
+ const U=spUitslagen(t).slice(0,3);
+ if(U.length)h+='<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>';
+ if(t.gid||isBeheerder())h+=rwKort(t.team);
+ h+='<div class="mj-act"><button type="button" data-a="training">Training maken</button>'
   +'<button type="button" class="mj-2" data-a="leerlijn">Leerlijn'+(t.niv?' '+esc(nivNaam(t.niv)):'')+'</button>'
-  +'<button type="button" class="mj-2" data-a="training">Training maken</button>'
-  +(club?'<button type="button" class="mj-2" data-a="wedstrijden">Programma en stand</button>':'')+'</div>';
+  +(club?'<button type="button" class="mj-2" data-a="wedstrijden">Programma en stand</button>':'')
+  +'<button type="button" class="mj-2" data-tab="kaar">Kaarten bekijken &#8250;</button></div>';
+ if(!spTeam())h+='<p class="note">Speel je zelf ook in een team? <button type="button" class="mj-lnk" data-a="modsp">Kies je team als speler</button>: dan zie je ook je eigen wedstrijden, stand en doelen.</p>';
+ return h;
+}
+// tabblad Kaarten: spelerslijst en spelervolgkaarten (eerder op het Overzicht)
+function kaartenHtml(t,P){
+ let h='<div class="mj-act"><button type="button" data-a="kaart">Nieuwe spelervolgkaart</button></div>';
  h+='<h3>Spelers'+(P.length?' ('+P.length+')':'')+'</h3>';
  h+=P.length?'<ul class="mj-sp">'+P.map((p,i)=>spelerHtml(p,i,t)).join('')+'</ul>'
   :'<p class="mj-geen">Nog geen spelers. Zet hieronder de voornamen van je spelers, of vul meteen een spelervolgkaart in met teamnaam '+esc(t.team)+'.</p>';
  h+='<form class="mj-add" id="mjAdd" novalidate><input name="n" maxlength="40" placeholder="Voornaam van een speler" aria-label="Voornaam van een speler" autocomplete="off"><button type="submit">Toevoegen</button></form>'
   +'<p class="note">Alleen voornamen. Spelers en kaarten horen bij dit team als de teamnaam op de kaart gelijk is ('+esc(t.team)+'). '+(t.gid?'De spelerslijst en de kaarten met deze teamnaam deel je met de andere trainers van dit team.':'Je kaarten en je spelerslijst ziet alleen jij.')+'</p>';
- if(!spTeam())h+='<p class="note">Speel je zelf ook in een team? <button type="button" class="mj-lnk" data-a="modsp">Kies je team als speler</button>: dan zie je ook je eigen wedstrijden, stand en doelen.</p>';
  return h;
 }
 
