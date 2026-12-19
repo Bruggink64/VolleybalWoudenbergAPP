@@ -1,7 +1,8 @@
 {
-  "versie": "1.50.0",
+  "versie": "1.50.1",
   "datum": "2026-12",
   "nieuw": [
+    "Opgelost: wie met e-mail en wachtwoord inlogt en daarna op de link in de bevestigingsmail klikt, zag zijn teams niet (en Beheer bleef 'e-mailadres nog niet bevestigd' tonen) tot hij zelf op Ik heb bevestigd tikte. De app ziet de bevestiging nu vanzelf, bij het openen en bij terugkomen in de app.",
     "Sneller: de app opent nu meteen uit het geheugen van je telefoon, ook met slecht bereik in de zaal (bij traag internet van 4 naar een kwart seconde). Nieuwe versies worden op de achtergrond binnengehaald. Het welkomstscherm met de stuiterende bal zie je nog maar één keer per dag; daarna open je meteen op Home. Daarnaast reageert de app vlotter: Aanval opent direct en een andere code kiezen gaat 4 keer zo snel, wisselen van level bij Mini's gaat 4 keer zo snel (de lijst 'Alle oefeningen' laadt een oefening pas als je hem openklapt) en de app doet op de achtergrond veel minder werk, wat ook je batterij spaart.",
     "Welkomstscherm loopt soepeler: de bal, de stroken en de veeg naar Home draaien nu volledig op de grafische chip van de telefoon, zodat het niet meer hapert terwijl de app op de achtergrond laadt.",
     "Nieuw welkomstscherm bij het openen van de app: de Woudenberg-bal stuitert in beeld tussen gele en zwarte stroken, de clubnaam verschijnt en het scherm veegt weg naar Home. Duurt ongeveer twee seconden, één keer per start, tik om het over te slaan. Het sluit aan op het gele startscherm van Android.",

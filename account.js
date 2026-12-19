@@ -83,6 +83,9 @@ async function start(inloggen){
   const u=await F.user();
   if(!huidig())return;
   if(!u){user=null;aan.set(false);return;}
+  // e-mailadres intussen bevestigd (link in de mail, vaak in een andere app geklikt)? Dan meteen een nieuw token, anders weigeren de regels je teams
+  if(!u.bevestigd)await bevestigdCheck(u);
+  if(!huidig())return;
   // online en dit apparaat samenvoegen (drieweg, zie meng): niets gaat verloren als je op twee apparaten werkt
   stap='trainingen ophalen';
   const doc=await F.lees(COL,u.uid);
@@ -164,7 +167,18 @@ async function verwijderdCheck(u){
  try{if(window.mijnVerversen)mijnVerversen();if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}
  return true;
 }
-const wegKijk=()=>{if(user&&!document.hidden)verwijderdCheck(user);};
+// bevestigd-controle (december 2026): wie met e-mail en wachtwoord inlogt en daarna op de link in de bevestigingsmail klikt,
+// hield in de app een oud token (e-mail niet bevestigd) tot hij zelf op 'Ik heb bevestigd' tikte. Dan weigerden de regels
+// zijn teams (teamdata) en zag Beheer 'nog niet bevestigd'. Nu kijkt de app dit zelf na: bij het openen en bij terugkomen in de app.
+async function bevestigdCheck(u){
+ const F=window.vvwFire;if(!F||!F.ververs||!u||u.bevestigd)return false;
+ let ok=false;try{ok=await opTijd(F.ververs(),10000);}catch(e){}
+ if(ok){u.bevestigd=true;try{localStorage.removeItem(AANK);}catch(e){}}
+ return ok;
+}
+let bevBezig=false;
+const wegKijk=()=>{if(!user||document.hidden)return;verwijderdCheck(user);
+ if(!user.bevestigd&&!bevBezig){bevBezig=true;const u=user;bevestigdCheck(u).then(ok=>{if(ok&&u===user){rol(u,false).then(()=>{herteken();try{if(window.mijnVerversen)mijnVerversen();}catch(e){}});ui();melding('E-mailadres bevestigd');}}).finally(()=>{bevBezig=false;});}};
 setInterval(wegKijk,5*60e3);document.addEventListener('visibilitychange',wegKijk);
 async function rol(u,inloggen){
  const F=window.vvwFire;if(!F)return;
