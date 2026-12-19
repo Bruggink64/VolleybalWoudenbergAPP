@@ -622,10 +622,11 @@ function spotBlok(team){
  if(!v)return '';
  const ons=isW(v.a)?v.a:v.b,opp=isW(v.a)?v.b:v.a,tm=v.team,d=new Date(v.t),thuis=isThuis(v),p=plek(tm,opp),pw=plek(tm,ons);
  const ymd=x=>x.toLocaleDateString('en-CA',TZ),vd=ymd(new Date()),dd=ymd(d),n=Math.round((Date.parse(dd)-Date.parse(vd))/864e5);
- const tel=LIVE[liveKey(v)]?'<b class="nl-tel nl-live">'+LIVE[liveKey(v)].stand.join('–')+'</b><small>live</small>'
+ const lv=LIVE[liveKey(v)],lst=lv?(isW(v.a)?lv.stand:lv.stand.slice().reverse()):null; // stand is thuis–uit; links staat altijd Woudenberg
+ const tel=lv?'<b class="nl-tel nl-live">'+lst.join('–')+'</b><small>live</small>'
   :dd===vd?'<b class="nl-tel">'+esc(tijd(d))+'</b><small>vandaag</small>':(n===1?'<b class="nl-tel">1</b><small>dag</small>':n>1?'<b class="nl-tel">'+n+'</b><small>dagen</small>':'<b class="nl-tel">'+esc(tijd(d))+'</b><small>&nbsp;</small>');
  const kort=t=>esc(String(t).replace(/^.*woudenberg\s+/i,''));
- return '<section class="nl-spot" aria-label="Volgende wedstrijd"><div class="nl-spot-k"><span class="nl-pil">Volgende wedstrijd</span><span class="nl-wanneer">'+esc(dag(d))+' · '+esc(tijd(d))+' · '+(thuis?'thuis':'uit')+'</span></div>'
+ return '<section class="nl-spot" aria-label="'+(lv?'Wedstrijd nu live':'Volgende wedstrijd')+'"><div class="nl-spot-k"><span class="nl-pil">'+(lv?'<i class="hm-puls" style="width:8px;height:8px;margin-right:6px"></i>Nu live':'Volgende wedstrijd')+'</span><span class="nl-wanneer">'+esc(dag(d))+' · '+esc(tijd(d))+' · '+(thuis?'thuis':'uit')+'</span></div>'
   +'<div class="nl-vs"><div><span class="nl-wapen nl-wij">'+kort(tm)+'</span><b>Woudenberg</b><span class="nl-sub">'+(pw?pw[0]+'e van '+pw[1]:esc(tm))+'</span></div>'
   +'<div class="nl-mid">'+tel+'</div>'
   +'<div><span class="nl-wapen">'+esc(letters(opp))+'</span><b>'+esc(opp)+'</b><span class="nl-sub">'+(p?p[0]+'e van '+p[1]:'&nbsp;')+'</span></div></div>'
