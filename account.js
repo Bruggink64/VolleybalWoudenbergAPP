@@ -19,7 +19,7 @@ const vlag=k=>({get(){try{return localStorage.getItem(k)==='1';}catch(e){return 
 const aan=vlag(VLAG),vuil=vlag(VUIL);
 const esc=VVW.esc; // util.js
 const melding=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};
-let user=null,bezig=false,fout='',open=false,mailOpen=false,mailMsg='',mailAdres='',mailWw='';
+let user=null,bezig=false,fout='',open=false,mailOpen=true,mailMsg='',mailAdres='',mailWw='';
 
 // voornaam: eerste woord van de Google-naam, anders het begin van het e-mailadres (jan.jansen@... -> Jan)
 function voornaam(u){let n=(u.naam||'').trim().split(/\s+/)[0]||(u.email||'').split('@')[0].split(/[._\-+0-9]/)[0]||'';n=n.slice(0,30);return n?n.charAt(0).toUpperCase()+n.slice(1):'';}
@@ -266,7 +266,7 @@ async function mailActie(m,adres,ww){
  if(m==='nieuw'&&ww.length<6){mailMsg='Kies een wachtwoord van minstens 6 tekens.';ui();return;}
  let mis='';
  await start(async()=>{try{await F.mail(adres,ww,m==='nieuw');}catch(e){mis=MAILFOUT[e&&e.code]||'Inloggen lukt nu niet, probeer het opnieuw.';throw Object.assign(new Error('popup'),{code:'auth/popup-mail'});}});
- if(mis)mailMsg=mis;else{mailOpen=false;mailMsg='';mailWw='';}
+ if(mis)mailMsg=mis;else{mailMsg='';mailWw='';}
  ui();
 }
 
@@ -286,22 +286,24 @@ function html(home){
   if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams, je opbouw-sjablonen, de koppeling met je eigen team (teamnaam en voornamen van je spelers; bij een team dat de beheerder aan je koppelt ook gedeeld met de andere trainers van dat team) en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
    +'<div class="row"><button type="button" data-a="wis">Mijn online gegevens wissen</button></div></div>';
  }else{
-  h+='<div class="row"><button type="button" data-a="in">Inloggen met Google</button><button type="button" data-a="mail" aria-expanded="'+mailOpen+'">'+(mailOpen?'Sluiten':'Geen Google? Met e-mail')+'</button></div>'
-   +(mailOpen?'<form class="acc-mail" novalidate><input type="email" name="m" autocomplete="username" placeholder="E-mailadres" aria-label="E-mailadres" maxlength="120" value="'+esc(mailAdres)+'">'
+  h+='<p class="acc-kies"><b>Inloggen of account maken</b><br><span>Kies hoe je wilt inloggen. Heb je geen Google-account? Maak gewoon een account met je e-mailadres en een wachtwoord.</span></p>'
+   +'<div class="row"><button type="button" class="acc-g" data-a="in">Doorgaan met Google</button></div><p class="acc-of">of met e-mail</p>'
+   +('<form class="acc-mail" novalidate><input type="email" name="m" autocomplete="username" placeholder="E-mailadres" aria-label="E-mailadres" maxlength="120" value="'+esc(mailAdres)+'">'
     +'<input type="password" name="w" autocomplete="current-password" placeholder="Wachtwoord (minstens 6 tekens)" aria-label="Wachtwoord" maxlength="100" value="'+esc(mailWw)+'">'
     +'<div class="row"><button type="submit" data-m="in">Inloggen</button><button type="button" data-m="nieuw">Account maken</button><button type="button" class="lnk" data-m="reset">Wachtwoord vergeten</button></div>'
-    +(mailMsg?'<p class="note">'+esc(mailMsg)+'</p>':'')+'</form>':'')
+    +(mailMsg?'<p class="note">'+esc(mailMsg)+'</p>':'')+'<p class="note acc-hint">Nieuw hier? Vul je e-mailadres en een wachtwoord in en tik op Account maken. Daarna kun je altijd Inloggen.</p></form>')
    +'<p class="note">'+(home?(window.VVW&&VVW.speler&&VVW.speler()?'Trainer? Log in om de trainingen en oefeningen te zien. ':'')+'Log in om je favoriete teams en bewaarde trainingen op je telefoon, tablet en computer te hebben. Zonder inloggen blijft alles op dit apparaat.':'Zonder inloggen staan je bewaarde trainingen alleen op dit apparaat. Met inloggen heb je ze op je telefoon, tablet en computer.')+'</p>';
  }
  return h+(fout?'<p class="note acc-warn">'+esc(fout)+'</p>'+(opnieuw&&!user?'<div class="row"><button type="button" data-a="opnieuw">Opnieuw proberen</button></div>':''):'');
 }
 function ui(){
  if(!window.vvwFire)return;
+ try{kopKnop();}catch(e){}
  ['saved','s_saved'].forEach(id=>{
   const lijst=document.getElementById(id);
   if(lijst&&!document.getElementById(id+'_acc')){const el=document.createElement('div');el.id=id+'_acc';el.className='acc noprint';lijst.insertAdjacentElement('afterend',el);}
  });
- ['hm_acc','saved_acc','s_saved_acc'].forEach(id=>{
+ ['hm_acc','saved_acc','s_saved_acc','dlg_acc'].forEach(id=>{
   const el=document.getElementById(id);if(!el)return;
   if(id==='hm_acc')el.style.display='';
   el.innerHTML=html(id==='hm_acc');
@@ -313,7 +315,30 @@ function ui(){
   if(f){const doe=m=>{mailAdres=f.m.value.trim();mailWw=f.w.value;mailActie(m,mailAdres,mailWw);};f.onsubmit=e=>{e.preventDefault();doe('in');};f.querySelectorAll('button[type=button][data-m]').forEach(b=>b.onclick=()=>doe(b.dataset.m));}
  });
 }
+// ---------- inlogknop in de kop + keuzescherm (december 2026) ----------
+let dlgEl=null,dlgBegin=false,kopB=null;
+function dlgDicht(){if(dlgEl){dlgEl.remove();dlgEl=null;document.removeEventListener('keydown',dlgKey);}}
+function dlgKey(e){if(e.key==='Escape')dlgDicht();}
+function dlgOpen(){
+ if(dlgEl)return;dlgBegin=!!user;
+ dlgEl=document.createElement('div');dlgEl.className='acc-dlg noprint';dlgEl.setAttribute('role','dialog');dlgEl.setAttribute('aria-modal','true');dlgEl.setAttribute('aria-label','Inloggen');
+ dlgEl.innerHTML='<div class="acc-box"><button type="button" class="acc-x" aria-label="Sluiten">&times;</button><div id="dlg_acc" class="acc"></div></div>';
+ dlgEl.onclick=e=>{if(e.target===dlgEl)dlgDicht();};
+ dlgEl.querySelector('.acc-x').onclick=dlgDicht;
+ document.body.appendChild(dlgEl);document.addEventListener('keydown',dlgKey);
+ ui();
+}
+function kopKnop(){
+ const hd=document.querySelector('header');if(!hd)return;
+ if(!kopB){kopB=document.createElement('button');kopB.type='button';kopB.className='acc-kop noprint';kopB.onclick=dlgOpen;
+  const t=hd.querySelector('.thm');if(t)hd.insertBefore(kopB,t);else hd.appendChild(kopB);}
+ if(user){const n=voornaam(user)||'?';kopB.className='acc-kop noprint ingelogd';kopB.textContent=n.charAt(0).toUpperCase();kopB.title='Mijn account ('+(user.email||'')+')';kopB.setAttribute('aria-label','Mijn account');}
+ else{kopB.className='acc-kop noprint';kopB.textContent='Inloggen';kopB.title='Inloggen of account maken';kopB.setAttribute('aria-label','Inloggen of account maken');}
+ if(dlgEl&&!dlgBegin&&user)dlgDicht(); // net ingelogd: scherm sluiten
+}
+
 window.vvwAcc={
+ dlg:dlgOpen,
  ui,
  aan:()=>!!user,
  // ingelogde gebruiker {uid, email, naam, bevestigd} of null (wieben.js)

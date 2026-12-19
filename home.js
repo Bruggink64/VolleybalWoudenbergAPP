@@ -11,7 +11,7 @@ const WELKOM_KORT_TR='Zie wie er deze week speelt, volg wedstrijden live of stel
 const WELKOM_KORT_SP='Zie wie er deze week speelt en volg wedstrijden live.'; // alleen speler of ouder: geen trainingen
 // niet ingelogd en geen trainer (VVW.speler): korte link naar Mijn account om als trainer in te loggen (1.30.1)
 const trLog=()=>{let uit=false;try{uit=localStorage.getItem('vvw.account')!=='1';}catch(e){}
- return uit&&window.VVW&&VVW.speler&&VVW.speler()?'<p class="nl-held-p nl-trlog"><a href="#" onclick="var x=document.getElementById(\'hm_acc\');if(x)x.scrollIntoView({behavior:\'smooth\',block:\'center\'});return false;">Trainer? Log in om de trainingen te zien &#8250;</a></p>':'';};
+ return uit&&window.VVW&&VVW.speler&&VVW.speler()?'<p class="nl-held-p nl-trlog"><a href="#" onclick="if(window.vvwAcc&&vvwAcc.dlg)vvwAcc.dlg();return false;">Trainer? Log in om de trainingen te zien &#8250;</a></p>':'';};
 const kortTekst=()=>window.VVW&&VVW.speler&&VVW.speler()?WELKOM_KORT_SP:WELKOM_KORT_TR;
 const AANTAL=8;                       // aantal wedstrijden per lijst voordat "Meer tonen" verschijnt
 // teams van andere clubs die we volgen: Nevobo-verenigingscode, team (soort/nummer), naam in de app,

@@ -190,6 +190,19 @@ header .sugg{order:19}
 @media (min-width:701px) and (max-width:1500px){header{column-gap:8px}header .thm{margin-left:0}header .thm .thm-b{width:34px;height:34px}}
 @media(max-width:700px){header .thm{margin-left:6px}header .thm .thm-b{width:34px;height:34px}}
 @media print{.thm{display:none!important}}
+/* inlogknop in de kop + keuzescherm (account.js) */
+header .acc-kop{order:19;flex:none;align-self:center;margin-left:8px;height:38px;padding:0 14px;border-radius:12px;border:0;background:#1d1d1b;color:var(--acc,#ffd100);font:700 14px var(--disp,inherit);cursor:pointer}
+header .acc-kop.ingelogd{width:38px;padding:0;border-radius:50%;background:#fff;color:#1d1d1b}
+.acc-dlg{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:14px;overflow:auto}
+.acc-box{position:relative;background:var(--card,#fff);color:var(--ink,#0b1b33);border-radius:16px;padding:18px 16px 16px;width:min(440px,100%);max-height:92vh;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.acc-box .acc{margin:0;padding:0;border:0}
+.acc-x{position:absolute;top:6px;right:8px;width:36px;height:36px;border:0;background:none;font-size:28px;line-height:1;color:inherit;cursor:pointer}
+.acc-kies{margin:0 30px 10px 0;font-size:15px}.acc-kies span{font-size:13px;color:var(--mut,#55637c)}
+.acc-g{width:100%;padding:12px}.acc-of{text-align:center;margin:10px 0 0;font-size:12px;color:var(--mut,#55637c);text-transform:uppercase;letter-spacing:.05em}
+.acc-hint{font-size:12px}
+@media(max-width:700px){header .acc-kop{margin-left:6px;height:34px;padding:0 11px}header .acc-kop.ingelogd{width:34px;padding:0}}
+@media print{.acc-kop,.acc-dlg{display:none!important}}
+
 </style>
 <link rel="stylesheet" href="ontwerp.css">
 <link rel="stylesheet" href="home.css">
