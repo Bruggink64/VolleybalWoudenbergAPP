@@ -1,7 +1,8 @@
 {
-  "versie": "1.49.0",
+  "versie": "1.49.1",
   "datum": "2026-12",
   "nieuw": [
+    "Welkomstscherm loopt soepeler: de bal, de stroken en de veeg naar Home draaien nu volledig op de grafische chip van de telefoon, zodat het niet meer hapert terwijl de app op de achtergrond laadt.",
     "Nieuw welkomstscherm bij het openen van de app: de Woudenberg-bal stuitert in beeld tussen gele en zwarte stroken, de clubnaam verschijnt en het scherm veegt weg naar Home. Duurt ongeveer twee seconden, één keer per start, tik om het over te slaan. Het sluit aan op het gele startscherm van Android.",
     "Onderbalk op de telefoon voelt soepeler: een tik licht de knop meteen op en het tabblad bouwt daarna op. Ook snel achter elkaar tikken of een tabblad voor het eerst openen haperde daardoor niet meer. Scrollen vanaf de balk opent nog steeds geen tabblad.",
     "Het blok Mijn (Mijn team, Mijn trainingen, Mijn oefeningen) staat niet meer op Home. Je vindt het onder Mijn in de onderbalk.",
