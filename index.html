@@ -332,7 +332,7 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
 <div class="wrap2" id="v_rot" role="main" style="display:none">
  <div class="card">
   <div class="row" id="rotBtns"></div>
-  <div id="rotSvg" style="margin-top:10px"></div>
+  <div id="rotSvg" data-anim style="margin-top:10px"></div>
   <p class="ffase"><b id="rotPhase"></b></p>
   <input type="range" id="rotSlider" aria-label="Tijdlijn van de rotatie" min="0" max="3.99" step="0.02" value="0">
   <div class="row fstap" id="rotSt" style="margin-top:8px"><button onclick="scrubRot(0.1)">1. Service</button><button onclick="scrubRot(1.1)">2. Pass naar SV</button><button onclick="scrubRot(2.1)">3. Set-up en aanloop</button></div>
@@ -346,7 +346,7 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
   <div class="row" id="dBtns" style="margin-top:8px"></div>
  </div>
  <div class="card">
-  <div id="dSvg"></div>
+  <div id="dSvg" data-anim></div>
   <p class="ffase"><b id="dPhase"></b></p>
   <input type="range" id="dSlider" aria-label="Tijdlijn van de verdediging" min="0" max="2.99" step="0.02" value="0">
   <div class="row fstap" id="dSt" style="margin-top:8px"><button onclick="scrubDef(0.15)">1. Pass</button><button onclick="scrubDef(1.45)">2. Set en verplaatsen</button><button onclick="scrubDef(2.35)">3. Blok</button></div>

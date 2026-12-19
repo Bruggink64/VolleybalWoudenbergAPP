@@ -29,6 +29,10 @@ window.VVW=Object.assign(window.VVW||{},{
 (function(){
 'use strict';
 const WEG={gen:'home',sen:'home',leerlijn:'home',mijntr:'mijn',mijnoef:'mijn'};
+// MutationObserver-hulp (1.50): true als alle wijzigingen binnen een animatie vallen (een svg, of een vak met data-anim
+// zoals de 2D-rotaties, verdediging en aanval die elk beeldje opnieuw getekend worden). Observers die op de hele pagina
+// letten (ontwerp, suggestieknoppen, teamkeuze) hoeven dan niets te doen: dat scheelt tientallen keren per seconde werk.
+VVW.alleenAnim=ms=>{for(const m of ms){let t=m.target;if(t.nodeType!==1)t=t.parentElement;if(!t||!t.closest||!t.closest('svg,[data-anim]'))return false;}return true;};
 VVW.trainingWeg=v=>Object.prototype.hasOwnProperty.call(WEG,v)&&VVW.speler()?WEG[v]:'';
 const css='html.vvw-sp #t_gen,html.vvw-sp #t_sen,html.vvw-sp #nlMijnSub,html.vvw-sp #nlMijn,'
  +'html.vvw-sp .hm-snel [data-v="gen"],html.vvw-sp .hm-snel [data-v="sen"],html.vvw-sp .hm-snel [data-v="mijntr"],html.vvw-sp .hm-snel [data-v="mijnoef"],'

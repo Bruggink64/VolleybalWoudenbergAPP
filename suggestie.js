@@ -838,7 +838,7 @@ if(hd){const g=document.createElement('button');g.className='sugg noprint';g.typ
  g.title='Stuur een idee voor de app of een nieuwe oefening';g.onclick=()=>open('Algemeen');hd.appendChild(g);}
 // de app tekent oefeningen telkens opnieuw: knoppen toevoegen zodra er iets verandert
 add(document);
-new MutationObserver(()=>add(document)).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(ms=>{if(!VVW.alleenAnim(ms))add(document);}).observe(document.body,{childList:true,subtree:true});
 // icoon in de kop voor de beheerder: toont hoeveel acties klaarstaan (nieuw, of voorstel dat op jou wacht); alleen zichtbaar als je als beheerder bent ingelogd
 let bb=null;
 async function badge(){

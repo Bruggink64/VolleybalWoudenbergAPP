@@ -12,22 +12,35 @@ const esc=VVW.esc; // util.js
 const LS={get:k=>VVW.lsGet(k,null),set:(k,v)=>VVW.lsSet(k,v)};
 
 // ---------- service worker ----------
-if('serviceWorker' in navigator&&location.protocol!=='file:'){
- window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+const swOk='serviceWorker' in navigator&&location.protocol!=='file:';
+if(swOk){
+ window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // sinds 1.50 komt de app uit de opslag op de telefoon; even na het openen op de achtergrond kijken of er iets nieuws is
+  setTimeout(()=>swVervers(false),4000);});
+ // de service worker heeft nieuwe bestanden binnen: kijken of er een nieuwe versie is (melding of vanzelf vernieuwen)
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='vvw-bijgewerkt')controleer();});
 }
+// vraag de service worker om de bestanden te verversen; klaar = alles binnen (of na 12 s opgeven)
+function swVervers(nu){return new Promise(res=>{const c=swOk&&navigator.serviceWorker.controller;if(!c)return res(false);
+ const t=setTimeout(()=>res(false),12000);const k=new MessageChannel();k.port1.onmessage=e=>{clearTimeout(t);res(!!(e.data&&e.data.nieuw));};
+ try{c.postMessage({type:'vvw-ververs',nu:!!nu},[k.port2]);}catch(e){clearTimeout(t);res(false);}});}
+// eerst de nieuwe bestanden binnenhalen, dan pas herladen (anders laadt de app weer de oude uit de opslag)
+async function herlaad(){await swVervers(true);location.reload();}
 
 // ---------- versie en "Nieuwe versie beschikbaar" ----------
 let V=null;           // versie.json zoals bij het openen van de app
 let gemeld=false;
-async function haalVersie(){const r=await fetch('versie.json',{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json();}
+async function haalVersie(bewaard){const r=await fetch('versie.json'+(bewaard?'?bewaard':''),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json();}
 function melding(){
  if(gemeld||$('vvwNieuw'))return;gemeld=true;
  const d=document.createElement('button');d.type='button';d.id='vvwNieuw';d.className='noprint';
  d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h,0px) + 16px);z-index:9998;background:#1d2433;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:600 15px Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 24px)';
  d.innerHTML='Nieuwe versie beschikbaar. <u>Tik om te vernieuwen</u>';
- d.onclick=()=>location.reload();document.body.appendChild(d);
+ d.onclick=()=>{d.innerHTML='Nieuwe versie laden&hellip;';herlaad();};document.body.appendChild(d);
 }
 async function controleer(){
+ // V = de versie van de code die nu draait (uit de opslag van de service worker), niet de nieuwste online
+ if(!V){try{V=await haalVersie(true);home();}catch(e){}}
  if(!navigator.onLine)return;
  try{const n=await haalVersie();if(!V){V=n;home();return;}if(n.versie!==V.versie||JSON.stringify(n.nieuw)!==JSON.stringify(V.nieuw))melding();}catch(e){}
 }
@@ -40,7 +53,7 @@ let laatst=Date.now();
 let weg=0;
 const bezig=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('dialog[open]');};
 async function zelfVernieuwen(){if(!navigator.onLine||!V||bezig())return false;
- try{const n=await haalVersie();if(n.versie!==V.versie){location.reload();return true;}}catch(e){}return false;}
+ try{const n=await haalVersie();if(n.versie!==V.versie){await herlaad();return true;}}catch(e){}return false;}
 document.addEventListener('visibilitychange',async()=>{
  if(document.hidden){weg=Date.now();return;}
  if(weg&&Date.now()-weg>60e3&&await zelfVernieuwen())return;

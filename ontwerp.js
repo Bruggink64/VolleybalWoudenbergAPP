@@ -167,7 +167,7 @@ function apply(){if(busy)return;busy=true;
  finally{busy=false;}
 }
 apply();
-let t;new MutationObserver(()=>{if(busy)return;clearTimeout(t);t=setTimeout(apply,0);}).observe(document.body,{childList:true,subtree:true,characterData:true});
+let t;new MutationObserver(ms=>{if(busy||VVW.alleenAnim(ms))return;clearTimeout(t);t=setTimeout(apply,0);}).observe(document.body,{childList:true,subtree:true,characterData:true});
 window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(apply,120);});
 document.addEventListener('input',()=>setTimeout(sheets,0));
 document.addEventListener('change',()=>setTimeout(sheets,0));

@@ -167,7 +167,7 @@ function keuzeVeld(){
   if(sel.dataset.o!==opts){sel.innerHTML=opts;sel.dataset.o=opts;}
   const v=sid in gekozen?gekozen[sid]:standaard();if(sel.value!==v&&[...sel.options].some(o=>o.value===v))sel.value=v;});
 }
-let kvT=0;new MutationObserver(()=>{if(kvT)return;kvT=setTimeout(()=>{kvT=0;keuzeVeld();},200);}).observe(document.documentElement,{childList:true,subtree:true});
+let kvT=0;new MutationObserver(ms=>{if(kvT||VVW.alleenAnim(ms))return;kvT=setTimeout(()=>{kvT=0;keuzeVeld();},200);}).observe(document.documentElement,{childList:true,subtree:true});
 // voor een team (stappen.js: "Voor welk team?"): dat team klaarzetten bij Jeugd & Senioren, of "Alleen voor mij" als het geen gedeeld team is
 function kies(s,naam){const sid=s==='m'?'tmKeuzeM':'tmKeuzeS',x=gedeeld().find(y=>zelfde(y.team,naam));gekozen[sid]=x?x.gid:'';keuzeVeld();}
 // na Bewaar (app.js saveCur, senioren-app.js senSave): de net bewaarde training (bovenaan de lijst) delen met het gekozen team
