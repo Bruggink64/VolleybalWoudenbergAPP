@@ -1,7 +1,8 @@
 {
-  "versie": "1.46.0",
+  "versie": "1.47.0",
   "datum": "2026-12",
   "nieuw": [
+    "Makkelijker inloggen: rechtsboven in de kop staat nu altijd een knop Inloggen (na het inloggen een rondje met je beginletter). Die opent één scherm met Doorgaan met Google en daaronder meteen het formulier voor e-mail en wachtwoord (Inloggen, Account maken, Wachtwoord vergeten). Geen Google-account? Maak gewoon een account met je e-mailadres.",
     "Meldingen voor de beheerder uitgebreid: ook een pushmelding als een voorstel klaar staat om te bekijken (Live zetten of Aanpassing doorgeven) en als een uitnodiging voor een trainer niet is afgerond. Zo krijg je bij elke actie die in Beheer onder Vraagt aandacht staat een melding.",
     "Net-duik op volledig scherm is op de pc nu even moeilijk als op de telefoon: het speelveld wordt alleen groter getoond, met hetzelfde gat, dezelfde afstand en snelheid.",
     "Net-duik kan nu op volledig scherm: tik op het vierkantje linksboven in het spel (het kruisje sluit het weer). Het spel begint dan opnieuw.",
