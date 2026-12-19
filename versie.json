@@ -1,7 +1,8 @@
 {
-  "versie": "1.45.1",
+  "versie": "1.46.0",
   "datum": "2026-12",
   "nieuw": [
+    "Meldingen voor de beheerder uitgebreid: ook een pushmelding als een voorstel klaar staat om te bekijken (Live zetten of Aanpassing doorgeven) en als een uitnodiging voor een trainer niet is afgerond. Zo krijg je bij elke actie die in Beheer onder Vraagt aandacht staat een melding.",
     "Net-duik op volledig scherm is op de pc nu even moeilijk als op de telefoon: het speelveld wordt alleen groter getoond, met hetzelfde gat, dezelfde afstand en snelheid.",
     "Net-duik kan nu op volledig scherm: tik op het vierkantje linksboven in het spel (het kruisje sluit het weer). Het spel begint dan opnieuw.",
     "Mijn team: bovenaan staan eerst je teams, en eronder alleen de rollen die jij bij dat team hebt (Als trainer, Als speler, Als ouder; trainer gaat voor speler, speler voor ouder). Heb je bij een team maar één rol, dan zie je geen rolknoppen. Op de telefoon staan de tabbladen (Overzicht, Tegenstander, Leerdoelen enz.) nu netjes op twee regels, zonder zijwaarts schuiven.",
