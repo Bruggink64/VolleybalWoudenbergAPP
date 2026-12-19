@@ -527,7 +527,12 @@ function stpWrap(d,svg){const {l,h}=stpLabels(d);
   if(li){const body=li.closest('.body'),el=body&&body.querySelector('.stp');if(!el)return;const idx=[...li.parentNode.children].indexOf(li),h=JSON.parse(el.dataset.h||'[]'),i=h.indexOf(idx);if(i>=0)playStep(el,i+1);tick();}
  },true);
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
- function tick(){document.querySelectorAll('.stp').forEach(el=>{if(!el.offsetParent&&!el.closest('#stpFull'))return;const sv=svgOf(el);if(!sv)return;
+ // 10 keer per seconde, maar alleen als er een stappen-animatie te zien kan zijn (Jeugd & Senioren open, stap-voor-stap-venster,
+ // zaalmodus of groot venster); anders niets doen (offsetParent dwingt de browser elke keer de opmaak opnieuw te berekenen)
+ const zichtbaar=id=>{const e=document.getElementById(id);return !!e&&e.style.display!=='none';};
+ function magTick(){if(document.hidden)return false;const d=document.getElementById('stDlg'),h=document.getElementById('hall'),f=document.getElementById('stpFull');
+  return zichtbaar('v_sen')||zichtbaar('v_mijnoef')||zichtbaar('v_mijntr')||!!(d&&d.open)||!!(h&&h.style.display==='block')||!!(f&&f.style.display==='flex');}
+ function tick(){if(!magTick())return;document.querySelectorAll('.stp').forEach(el=>{if(!el.offsetParent&&!el.closest('#stpFull'))return;const sv=svgOf(el);if(!sv)return;
   const s=st(el),n=N(el),t=now(sv);
   if(s.mode==='step'&&s.stop!=null&&(t>=s.stop-.02||t<SB(sv,Math.max(0,s.step-1))-.05)){sv.pauseAnimations();setT(sv,s.stop);s.stop=null;}
   const i=s.mode==='step'?s.step:stepAt(t,n,sv),L=JSON.parse(el.dataset.l||'[]'),H=JSON.parse(el.dataset.h||'[]');

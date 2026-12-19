@@ -211,9 +211,12 @@ function controls(){
  const cnt={};D.filter(d=>d[0]===S.lvl).forEach(d=>cnt[d[5]]=(cnt[d[5]]||0)+1);
  $('ll').innerHTML='<option value="all">Alle leerlijnen ('+D.filter(d=>d[0]===S.lvl).length+')</option>'+Object.keys(LL).filter(k=>cnt[k]).map(k=>'<option value="'+k+'"'+(S.ll===k?' selected':'')+'>'+LL[k]+' ('+cnt[k]+')</option>').join('');
  $('cv').innerHTML=[1,2,3].map(c=>'<button class="'+(c===S.courts?'on':'')+'" onclick="S.courts='+c+';controls();render()">'+c+' veld'+(c>1?'en':'')+'</button>').join('');
- $('lib').innerHTML=D.filter(d=>d[0]===S.lvl).map(d=>'<details><summary><b>'+esc(d[1])+'</b> <span class="note">'+esc(LL[d[5]])+', ± '+d[2]+' min</span></summary><div style="max-width:480px">'+anim(d)+'</div>'+detail(d,true)+'</details>').join('');
+ // bibliotheek: alleen de koppen; animatie en uitleg pas bij openklappen (scheelde bij het starten ~8.500 elementen en 80 3D-vakken)
+ $('lib').innerHTML=D.filter(d=>d[0]===S.lvl).map(d=>'<details data-li="'+D.indexOf(d)+'"><summary><b>'+esc(d[1])+'</b> <span class="note">'+esc(LL[d[5]])+', ± '+d[2]+' min</span></summary></details>').join('');
  $('info').textContent=D.filter(d=>d[0]===S.lvl).length+' oefeningen op level '+S.lvl+'.';
 }
+$('lib').addEventListener('toggle',e=>{const dt=e.target;if(!dt.open||dt.dataset.li==null||dt._vol)return;const d=D[+dt.dataset.li];if(!d)return;dt._vol=1;
+ dt.insertAdjacentHTML('beforeend','<div style="max-width:480px">'+anim(d)+'</div>'+detail(d,true));},true);
 $('n').oninput=e=>{S.n=+e.target.value;$('nv').textContent=S.n;render();};
 $('ll').onchange=e=>{S.ll=e.target.value;gen();};
 $('gen').onclick=()=>{if(BRON)bronWeg();gen();};
@@ -342,6 +345,8 @@ let rotLast=0;
 function rotLoop(ts){
  const dt=Math.min(.05,(ts-rotLast)/1000);rotLast=ts;
  if(rotPlay&&$('v_rot').style.display!=='none'){rotF+=dt*.48;if(rotF>=4)rotF=0;rotDraw();}
+ // tabblad dicht: niet 60 keer per seconde wakker worden, 5 keer is genoeg om te zien of het weer open is
+ else if($('v_rot').style.display==='none'){setTimeout(()=>requestAnimationFrame(rotLoop),200);return;}
  requestAnimationFrame(rotLoop);
 }
 requestAnimationFrame(rotLoop);
@@ -448,6 +453,7 @@ function defLoop(ts){
   if(dF>=3){dF=0;if(dMode==='field_defense'&&dSc==='all_three_cycle'){const o=['left_attack','middle_attack','right_attack'];dCyc=o[(o.indexOf(dCyc)+1)%3];defView();return requestAnimationFrame(defLoop);}}
   defDraw();
  }
+ else if($('v_def').style.display==='none'){setTimeout(()=>requestAnimationFrame(defLoop),200);return;}
  requestAnimationFrame(defLoop);
 }
 requestAnimationFrame(defLoop);

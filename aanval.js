@@ -171,7 +171,7 @@ function Blok(el,titel){
  const B={el,titel,P:null,t:0,play:true,spd:1,view:pref.get()||'3d',r3:null,raf:0,last:0,vis:false,sig:''};
  el.className='av-anim';
  el.innerHTML='<div class="av-tabs" role="tablist"><button type="button" role="tab" data-v="3d">3D</button><button type="button" role="tab" data-v="hoogte">Hoogte</button><button type="button" role="tab" data-v="boven">Van boven</button></div>'
-  +'<div class="av-stage"></div><p class="av-cap" aria-live="polite"></p>'
+  +'<div class="av-stage" data-anim></div><p class="av-cap" data-anim aria-live="polite"></p>'
   +'<div class="av-ctl"><button type="button" data-c="play" aria-label="Pauze">&#10074;&#10074;</button><button type="button" data-c="reset" aria-label="Opnieuw">&#8634;</button>'
   +'<button type="button" data-s=".25">0,25x</button><button type="button" data-s=".5">0,5x</button><button type="button" data-s="1">1x</button><button type="button" data-c="groot" class="av-groot">Groot en draaien</button></div>';
  B.stage=el.querySelector('.av-stage');B.capEl=el.querySelector('.av-cap');
@@ -191,30 +191,44 @@ function marks(B){
  const p=B.el.querySelector('[data-c=play]');p.innerHTML=B.play?'&#10074;&#10074;':'&#9654;';p.setAttribute('aria-label',B.play?'Pauze':'Afspelen');
  B.el.querySelector('.av-groot').style.display=kan3d()?'':'none';
 }
-function zet(B,P){B.P=P;B.t=0;B.play=true;B.sig='';marks(B);draw(B);kick();}
+// alleen meteen tekenen als het blok in beeld is; anders tekent de lus het zodra je ernaartoe scrolt (scheelt bij het openen
+// van Aanval het opbouwen van de tweede 3D-scène die nog onder in de pagina staat)
+function zet(B,P){B.P=P;B.t=0;B.play=true;B.sig='';marks(B);if(B.vis)draw(B);kick();}
 // model voor 3d.js: posities als functie van f (0..1 van de hele herhaling)
 function model3d(P,titel){
  const items=P.actors.map(a=>({kind:'player',label:a.label,color:a.color,pos:f=>a.pos(f*P.dur),lift:f=>a.lift(f*P.dur)}));
  return {title:titel,dur:P.dur,items,balls:[{at:f=>P.ball(f*P.dur)}],cap:f=>P.cap(f*P.dur),view:'achter'};
 }
-function stop3d(B){if(!B.r3)return;try{B.r3.B.dispose();B.r3.renderer.forceContextLoss();B.r3.renderer.dispose();}catch(e){}if(B.r3.cv)B.r3.cv.remove();B.r3=null;}
-function bouw3d(B){
- const THREE=window.THREE,P=B.P;stop3d(B);
- let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){B.view='hoogte';marks(B);return null;}
+// de scène weggooien; de renderer (WebGL) blijft bewaard voor de volgende code, zodat de shaders niet opnieuw
+// gecompileerd hoeven te worden (dat kostte op een telefoon bij elke tik op een code ruim een halve seconde)
+function weg3d(r3){try{r3.B.dispose();r3.lijnen.forEach(o=>{o.l.geometry.dispose();o.l.material.dispose();});}catch(e){}}
+function stop3d(B){if(B.oud3){weg3d(B.oud3);B.oud3=null;}if(!B.r3)return;weg3d(B.r3);if(B.r3.cv)B.r3.cv.remove();B.r3=null;}
+function gl3d(B){
+ if(B.gl){let weg=true;try{weg=B.gl.getContext().isContextLost();}catch(e){}if(!weg)return B.gl;try{B.gl.dispose();}catch(e){}B.gl=null;}
+ const THREE=window.THREE;let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){return null;}
  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
- const m=model3d(P,'');const b3=window.__a3.build(m);
- // de baan van elke set als stippellijn in de lucht
- const lijnen=P.R.map(r=>{const pts=[];for(let i=0;i<=48;i++){const q=r.setAt(r.setT*i/48);pts.push(new THREE.Vector3(q[0],q[1],q[2]));}
-  const g=new THREE.BufferGeometry().setFromPoints(pts);const l=new THREE.Line(g,new THREE.LineDashedMaterial({color:ROL[r.doel.rol].c,dashSize:.25,gapSize:.18,transparent:true,opacity:.85}));l.computeLineDistances();b3.scene.add(l);return {r,l};});
- const cam=new THREE.PerspectiveCamera(42,1.5,.1,200);
  const cv=renderer.domElement;cv.className='av-cv';
- B.r3={renderer,B:b3,cam,lijnen,cv,th:.42,ph:1.1,rr:12.5};
  // zelf een beetje draaien met slepen
  let drag=null;
  cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);});
  cv.addEventListener('pointermove',e=>{if(!drag||!B.r3)return;B.r3.th-=(e.clientX-drag[0])*.008;B.r3.ph=Math.max(.25,Math.min(1.45,B.r3.ph-(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];});
  const up=()=>{drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
- cv.addEventListener('webglcontextlost',e=>{e.preventDefault();B.r3=null;B.sig='';},false);
+ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();B.r3=null;B.gl=null;B.sig='';},false);
+ B.gl=renderer;return renderer;
+}
+function bouw3d(B){
+ const THREE=window.THREE,P=B.P;
+ // de oude scène pas weggooien nadat de nieuwe één keer getekend is: dan blijven de shaderprogramma's in gebruik
+ // en hoeft three.js ze niet opnieuw te bouwen
+ if(B.oud3)weg3d(B.oud3);B.oud3=B.r3;B.r3=null;
+ const renderer=gl3d(B);if(!renderer){B.view='hoogte';marks(B);return null;}
+ const m=model3d(P,'');const b3=window.__a3.build(m);
+ // de baan van elke set als stippellijn in de lucht
+ const lijnen=P.R.map(r=>{const pts=[];for(let i=0;i<=48;i++){const q=r.setAt(r.setT*i/48);pts.push(new THREE.Vector3(q[0],q[1],q[2]));}
+  const g=new THREE.BufferGeometry().setFromPoints(pts);const l=new THREE.Line(g,new THREE.LineDashedMaterial({color:ROL[r.doel.rol].c,dashSize:.25,gapSize:.18,transparent:true,opacity:.85}));l.computeLineDistances();b3.scene.add(l);return {r,l};});
+ const cam=new THREE.PerspectiveCamera(42,1.5,.1,200);
+ const cv=renderer.domElement;
+ B.r3={renderer,B:b3,cam,lijnen,cv,th:.42,ph:1.1,rr:12.5};
  return B.r3;
 }
 function draw(B){
@@ -233,6 +247,7 @@ function draw(B){
    const f=(B.t/B.P.dur)%1;R3.B.update(f,R3.cam);
    const [r]=B.P.at(B.t);R3.lijnen.forEach(o=>{o.l.visible=o.r===r;});
    R3.renderer.render(R3.B.scene,R3.cam);
+   if(B.oud3){weg3d(B.oud3);B.oud3=null;}
    cap(B);return;}
  }
  if(B.r3){stop3d(B);}

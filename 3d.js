@@ -13,7 +13,9 @@ let loading=null;
 function compat(m){
  const T=Object.assign({},m);
  try{m.ColorManagement.enabled=false;}catch(e){}
- class WebGLRenderer extends m.WebGLRenderer{constructor(o){super(o);this.outputColorSpace=m.LinearSRGBColorSpace;}}
+ // checkShaderErrors uit: anders wacht de browser bij elke nieuwe shader tot het compileren klaar is (getProgramInfoLog),
+ // wat op telefoons het openen van een 3D-beeld honderden milliseconden laat haperen; onze shaders zijn de vaste van three.js
+ class WebGLRenderer extends m.WebGLRenderer{constructor(o){super(o);this.outputColorSpace=m.LinearSRGBColorSpace;this.debug.checkShaderErrors=false;}}
  const licht=B=>class extends B{constructor(c,a,b,...r){super(c,a,b,...r);this.intensity*=Math.PI;}};
  T.WebGLRenderer=WebGLRenderer;T.DirectionalLight=licht(m.DirectionalLight);T.HemisphereLight=licht(m.HemisphereLight);
  T.AmbientLight=licht(m.AmbientLight);T.PointLight=licht(m.PointLight);T.SpotLight=licht(m.SpotLight);

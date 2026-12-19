@@ -30,9 +30,12 @@ const esc=VVW.esc; // util.js
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
 const TZ={timeZone:'Europe/Amsterdam'};
-const dag=d=>d.toLocaleDateString('nl-NL',{...TZ,weekday:'long',day:'numeric',month:'long'});
-const tijd=d=>d.toLocaleTimeString('nl-NL',{...TZ,hour:'2-digit',minute:'2-digit'});
-const dagKey=d=>d.toLocaleDateString('sv-SE',TZ);
+// datumopmaak: één keer een Intl-opmaker maken en hergebruiken (toLocaleDateString met opties maakt er elke keer een nieuwe,
+// dat was bij honderden wedstrijden een merkbaar deel van het tekenen van Home)
+const FMT={dag:new Intl.DateTimeFormat('nl-NL',{...TZ,weekday:'long',day:'numeric',month:'long'}),tijd:new Intl.DateTimeFormat('nl-NL',{...TZ,hour:'2-digit',minute:'2-digit'}),key:new Intl.DateTimeFormat('sv-SE',TZ)};
+const dag=d=>FMT.dag.format(d);
+const tijd=d=>FMT.tijd.format(d);
+const dagKey=d=>FMT.key.format(d);
 const isWb=s=>/woudenberg/i.test(s);
 // gevolgd team van een andere club, bijv. "AVV Keistad HS 1"
 const isX=s=>EXTRA.find(e=>e.herken.test(String(s).trim()))||null;
@@ -449,7 +452,7 @@ function teamStats(team){
    if(ss.length>=5){st.vijf++;if(u==='win')st.vijfW++;}
    st.eerstTel++;const e=ss[0];
    if(e[0]>e[1]){st.eerstW++;if(u==='verlies')st.eerstWV++;}else{st.eerstV++;if(u==='win')st.eerstVW++;}}
-  const m=new Date(w.t).toLocaleDateString('sv-SE',TZ).slice(0,7),o=st.maand[m]=st.maand[m]||{n:0,W:0};o.n++;if(u==='win')o.W++;});
+  const m=FMT.key.format(new Date(w.t)).slice(0,7),o=st.maand[m]=st.maand[m]||{n:0,W:0};o.n++;if(u==='win')o.W++;});
  st.langst=langst;
  // huidige reeks
  const l=g[g.length-1],lu=uitkomst(l);for(let i=g.length-1;i>=0&&uitkomst(g[i])===lu;i--)reeks++;
