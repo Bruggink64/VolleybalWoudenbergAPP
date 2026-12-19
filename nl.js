@@ -127,8 +127,10 @@ function snelleDock(){
    if(e.pointerType!=='touch'||!knop)return;
    const b=knop;knop=null;
    if(b.disabled||Math.hypot(e.clientX-x0,e.clientY-y0)>8)return;
-   const t=e.target.closest('button');if(t!==b)return;
-   laatst=Date.now();b.click();
+   // direct zichtbaar (klein werk), het zware tabblad-opbouwen pas in het volgende beeld: de knop voelt zo meteen aan,
+   // ook als je snel achter elkaar tikt of een tabblad voor het eerst opent
+   laatst=Date.now();b.classList.add('nl-tik');
+   requestAnimationFrame(()=>setTimeout(()=>{b.classList.remove('nl-tik');b.click();laatst=Date.now();},0));
   },{passive:true});
   el.addEventListener('click',e=>{
    if(e.isTrusted&&Date.now()-laatst<450){e.stopImmediatePropagation();e.preventDefault();}

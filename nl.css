@@ -463,3 +463,8 @@ a:not([class]){text-underline-offset:3px;text-decoration-thickness:1px}
 :root[data-theme="light"] :where(.card,.hm-card,.dr){box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 14px 34px -18px rgba(20,24,32,.25)!important}
 :root[data-theme="light"] #toast{background:rgba(20,22,26,.92)!important}
 @media (prefers-reduced-motion:reduce){details>summary::before{transition:none}}
+
+/* direct oplichten bij een tik op telefoon (voor het tabblad zelf is opgebouwd) */
+header .tabs button.nl-tik{color:var(--acc)!important}
+header .tabs button.nl-tik .ic{color:var(--acc)!important;filter:drop-shadow(0 0 8px rgba(255,209,0,.55))}
+.nl-sys button.nl-tik{background:var(--acc);color:#111}
