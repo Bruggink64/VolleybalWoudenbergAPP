@@ -12,6 +12,7 @@ on:
         default: '1'
 permissions:
   contents: read
+  pull-requests: read
 concurrency:
   group: push-beheer
   cancel-in-progress: false
@@ -31,3 +32,4 @@ jobs:
           PUSH_WACHTWOORD: ${{ secrets.PUSH_WACHTWOORD }}
           PUSH_VAPID_PUBLIC: ${{ secrets.PUSH_VAPID_PUBLIC }}
           PROEF: ${{ github.event.inputs.proef || '0' }}
+          GITHUB_TOKEN: ${{ github.token }}

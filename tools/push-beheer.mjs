@@ -37,18 +37,37 @@ const stuur = async (sub, data, ttl) => { // true = gelukt, 'weg' = abonnement v
   try { await webpush.sendNotification(JSON.parse(sub), JSON.stringify(data), { TTL: ttl }); return true; }
   catch (e) { if (e.statusCode === 404 || e.statusCode === 410) return 'weg'; console.log('Versturen mislukt: ' + (e.statusCode || e.message)); return false; } };
 
+// voorstellen van Claude: open pull requests met '<!-- suggestie: id -->' in de beschrijving (zie suggestie.js, Voorstel klaar)
+async function openVoorstellen() {
+  try {
+    const h = { Accept: 'application/vnd.github+json', 'User-Agent': 'vvw-push-beheer', ...(process.env.GITHUB_TOKEN ? { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN } : {}) };
+    const r = await fetch('https://api.github.com/repos/' + (process.env.GITHUB_REPOSITORY || 'Bruggink64/VolleybalWoudenbergAPP') + '/pulls?state=open&per_page=50', { headers: h });
+    if (!r.ok) { console.log('Voorstellen ophalen lukt niet: HTTP ' + r.status); return null; }
+    return (await r.json()).map(p => ({ sid: (/<!--\s*suggestie:\s*([\w-]+)\s*-->/.exec(p.body || '') || [])[1], sha: p.head.sha.slice(0, 8), nr: p.number })).filter(x => x.sid);
+  } catch (e) { console.log('Voorstellen ophalen lukt niet: ' + e.message); return null; }
+}
+
 // ---------- 1. beheerder ----------
 {
-  const [sug, club, aanm, abo, st, spl, tra] = await Promise.all([
+  const [sug, club, aanm, abo, st, spl, tra, rollen, voorstellen] = await Promise.all([
     vraag('suggesties', gelijk('status', 'nieuw')), vraag('cluboefeningen', gelijk('status', 'nieuw')), lijst('aanmeldingen'), lijst('pushbeheer'),
     fetch(FS + '/pushstatus/beheer', { headers: H }).then(r => r.json()),
-    vraag('teamspeler', gelijk('status', 'nieuw')), lijst('pushtrainer')]);
+    vraag('teamspeler', gelijk('status', 'nieuw')), lijst('pushtrainer'), lijst('rollen'), openVoorstellen()]);
   const nu = new Map(); // sleutel -> beschrijving
   sug.forEach(d => nu.set('s:' + id(d), { soort: 's', t: v(d.fields?.oefening) || 'Algemeen' }));
   club.forEach(d => nu.set('c:' + id(d), { soort: 'c', t: v(d.fields?.naam) }));
   // aanmeldingen van spelers en ouders die akkoord van een trainer of de beheerder nodig hebben (status nieuw)
   spl.forEach(d => { const f = d.fields || {}, ouder = v(f.rol) === 'ouder';
     nu.set('p:' + id(d), { soort: 'p', ouder, team: v(f.team), teamnaam: v(f.teamnaam) || v(f.team), t: (v(f.naam) || 'iemand') + (ouder && v(f.kind) ? ' (ouder van ' + v(f.kind) + ')' : '') }); });
+  // voorstel klaar: een open pull request voor een goedgekeurde suggestie wacht op Live zetten of Aanpassing doorgeven
+  if (voorstellen) for (const x of voorstellen) {
+    const rs = await fetch(FS + '/suggesties/' + encodeURIComponent(x.sid), { headers: H }); if (!rs.ok) continue;
+    const f = (await rs.json()).fields || {}, stat = v(f.status); if (stat !== 'goedgekeurd' && stat !== 'aanpassen') continue;
+    nu.set('v:' + x.sid + ':' + x.sha, { soort: 'v', t: v(f.oefening) || 'Algemeen' });
+  }
+  // uitnodiging niet afgerond: ingelogd met een uitnodigingslink maar nog geen trainer (beheerders zelf tellen niet mee)
+  const off = new Set(rollen.filter(d => d.fields?.officieel?.booleanValue === true).map(id)), beh = new Set(abo.map(id));
+  aanm.forEach(d => { const f = d.fields || {}, u = id(d), code = v(f.code); if (code && !off.has(u) && !beh.has(u)) nu.set('u:' + u + ':' + code.slice(0, 8), { soort: 'u', t: v(f.naam) || v(f.email) || 'iemand' }); });
   aanm.forEach(d => { const u = id(d), f = d.fields || {}, naam = v(f.naam) || v(f.email) || 'iemand';
     nu.set('a:' + u, { soort: 'a', t: naam });
     const tv = v(f.trainer); if (tv) { let teams = tv; try { teams = JSON.parse(tv).join(', '); } catch (e) {} nu.set('t:' + u + ':' + hash(tv), { soort: 't', t: naam + ' (' + teams + ')' }); } });
@@ -59,11 +78,13 @@ const stuur = async (sub, data, ttl) => { // true = gelukt, 'weg' = abonnement v
   let klaar = true;
   if (nieuw.length && abo.length) {
     const per = s => nieuw.filter(([, x]) => x.soort === s).map(([, x]) => x.t);
-    const S = per('s'), T = per('t'), A = per('a'), C = per('c'), P = per('p'), delen = [];
+    const S = per('s'), T = per('t'), A = per('a'), C = per('c'), P = per('p'), V = per('v'), U = per('u'), delen = [];
+    if (V.length) delen.push(V.length === 1 ? 'Voorstel klaar om te bekijken: ' + V[0] : V.length + ' voorstellen klaar om te bekijken');
     if (S.length) delen.push(S.length === 1 ? 'Nieuwe suggestie: ' + S[0] : S.length + ' nieuwe suggesties');
     if (T.length) delen.push(T.length === 1 ? 'Trainer-verzoek van ' + T[0] : T.length + ' trainer-verzoeken');
     if (P.length) delen.push(P.length === 1 ? 'Aanmelding wacht op akkoord: ' + P[0] + ' bij ' + nieuw.find(([, x]) => x.soort === 'p')[1].teamnaam : P.length + ' aanmeldingen van spelers of ouders wachten op akkoord');
     if (C.length) delen.push(C.length === 1 ? 'Oefening gedeeld met de club: ' + C[0] : C.length + ' oefeningen gedeeld met de club');
+    if (U.length) delen.push(U.length === 1 ? 'Uitnodiging niet afgerond: ' + U[0] : U.length + ' uitnodigingen niet afgerond');
     if (A.length) delen.push(A.length === 1 ? 'Nieuw account: ' + A[0] : A.length + ' nieuwe accounts');
     const data = { titel: 'VolleybalApp: er is iets nieuw', tekst: delen.join(' · ').slice(0, 220), url: APP + '#beheer', tag: 'beheer' };
     if (PROEF) console.log('PROEF zou sturen: ' + data.tekst);
