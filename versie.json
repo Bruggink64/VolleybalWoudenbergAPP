@@ -1,7 +1,8 @@
 {
-  "versie": "1.50.3",
+  "versie": "1.51.0",
   "datum": "2026-12",
   "nieuw": [
+    "Netter uiterlijk op de telefoon: de kop van een pagina (zoals Jeugd & Senioren) past weer naast de knop Inloggen, lange namen van oefeningen lopen niet meer buiten de kaart, de regel Opbouw van de training staat netjes op twee regels en bij Nieuwe training snijdt geen rand meer door de kop.",
     "Home: de live stand bij de eerstvolgende wedstrijd stond omgekeerd als Woudenberg uit speelde. Links staat nu altijd Woudenberg, zoals in de wedstrijdpagina. En tijdens een wedstrijd staat er nu 'Nu live' met een rood bolletje in plaats van 'Volgende wedstrijd', zodat het niet lijkt alsof de wedstrijd nog moet beginnen.",
     "Net-duik op volledig scherm is nu precies even moeilijk als op het gewone scherm: de netten staan niet meer verder verticaal uit elkaar op een lange telefoon of pc.",
     "Opgelost: wie met e-mail en wachtwoord inlogt en daarna op de link in de bevestigingsmail klikt, zag zijn teams niet (en Beheer bleef 'e-mailadres nog niet bevestigd' tonen) tot hij zelf op Ik heb bevestigd tikte. De app ziet de bevestiging nu vanzelf, bij het openen en bij terugkomen in de app.",
