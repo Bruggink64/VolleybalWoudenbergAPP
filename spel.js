@@ -213,10 +213,11 @@ function start(wrap){
  const team=wrap.dataset.team,deel=wrap.dataset.spdeel==='1',col=wrap.dataset.col||COL,id=sl(col,tid(team));
  const fs=wrap.classList.contains('sp-fs');
  // Volledig scherm: het speelveld houdt dezelfde afmetingen (ca. 320-440 breed, 560-650 hoog) en wordt alleen uitvergroot, zodat
- // gat, afstand en snelheid op telefoon en pc even moeilijk zijn (anders werd het veld op een pc hoog en smal)
+ // gat, afstand en snelheid op telefoon en pc even moeilijk zijn. De hoogte staat vast op 560 (zoals het gewone scherm op een telefoon):
+ // een hoger veld betekent grotere sprongen tussen de openingen van de netten, dus moeilijker
  const sc=fs?Math.max(0.5,Math.min(innerHeight/560,innerWidth/320)):1,
   dpr=Math.min(window.devicePixelRatio||1,2)*sc,
-  W=Math.round(fs?Math.min(440,innerWidth/sc):(wrap.clientWidth||320)),H=Math.round(fs?innerHeight/sc:Math.min(W*1.5,Math.max(320,innerHeight*0.7)));
+  W=Math.round(fs?Math.min(440,innerWidth/sc):(wrap.clientWidth||320)),H=Math.round(fs?560:Math.min(W*1.5,Math.max(320,innerHeight*0.7)));
  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=Math.round(H*sc)+'px';cv.style.width=fs?Math.round(W*sc)+'px':'';
  document.body.style.overflow=fs?'hidden':'';{const fb=wrap.querySelector('.sp-fsb');if(fb)fb.innerHTML=fs?'&#10005;':'&#9974;';}
  const ctx=cv.getContext('2d',{alpha:false});ctx.setTransform(dpr,0,0,dpr,0,0);
