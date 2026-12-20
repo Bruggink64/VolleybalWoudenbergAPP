@@ -161,9 +161,9 @@ function statusVan(m){
  if(m.buitenMededinging&&m.buitenMededinging.waarde)return 'bm';
  const w=(m.status&&m.status.waarde)||m.virtueleStatus||'';
  if(m.kampioen)return 'kampioen';
- return /^(promotie|promotiewedstrijden|degradatie)$/.test(w)?w:'';
+ return /^(promotie|promotiewedstrijden|degradatie|degradatiewedstrijden)$/.test(w)?w:'';
 }
-const STATUS={kampioen:['Kampioen','🏆'],promotie:['Promotie','▲'],promotiewedstrijden:['Promotiewedstrijden (PD)','PD'],degradatie:['Degradatie','▼'],bm:['Buiten mededinging','bm']};
+const STATUS={kampioen:['Kampioen','🏆'],promotie:['Promotie','▲'],promotiewedstrijden:['Promotiewedstrijden (PD)','PD'],degradatie:['Degradatie','▼'],degradatiewedstrijden:['Degradatiewedstrijden','▼?'],bm:['Buiten mededinging','bm']};
 function legenda(rij){
  const g=[];rij.forEach(r=>{const s=r[8];if(s&&s!=='bm'&&STATUS[s]&&g.indexOf(s)<0)g.push(s);});
  return g.length?'<p class="hm-leg">'+g.map(s=>'<span class="hm-st-'+s+'"><i>'+STATUS[s][1]+'</i> '+STATUS[s][0]+'</span>').join('')+'</p>':'';
