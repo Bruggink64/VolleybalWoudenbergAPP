@@ -217,6 +217,7 @@ header .acc-kop.ingelogd{width:38px;padding:0;border-radius:50%;background:#fff;
 <link rel="stylesheet" href="held.css">
 <link rel="stylesheet" href="rust.css">
 <link rel="stylesheet" href="afwerking.css">
+<link rel="stylesheet" href="nav.css">
 <link rel="stylesheet" href="print.css" media="print">
 </head>
 <body>
@@ -300,6 +301,8 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){dicht();b.focus();}});
  // keuze in een ander venster van de app gewijzigd: hier ook overnemen
  window.addEventListener('storage',function(e){if(e.key===K)zet(lees());});
+ // (1.54) thema gewijzigd op de pagina Meer (meer.js via nl.js): knop bijwerken
+ window.addEventListener('vvwthema',function(){zet(lees());});
  zet(lees());hd.appendChild(w);})();
 </script>
 <div class="net" aria-hidden="true"></div>
@@ -367,6 +370,8 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
 <div id="v_mijn" role="main" style="display:none"></div>
 <div id="v_mijntr" role="main" style="display:none"></div>
 <div id="v_mijnoef" role="main" style="display:none"></div>
+<div id="v_meer" role="main" style="display:none"></div>
+<div id="v_privacy" role="main" style="display:none"></div>
 <dialog id="pick"><div class="pkh"><h2>Kies een oefening <button onclick="pickClose()">Sluiten</button></h2><div class="row"><input type="search" id="pq" placeholder="Zoek op woord, bijv. bal of onderhands" oninput="pickList()" aria-label="Zoek op woord" autocomplete="off"><select id="pl" onchange="pickList()" aria-label="Leerlijn"></select></div></div><div id="plist"></div></dialog>
 <div id="hall" role="dialog" aria-label="Zaalweergave">
  <div class="hbar"><span id="hallTop"></span><b id="hallClock" title="Tijd sinds de start">0:00</b><button onclick="hallReset()">Klok op nul</button><button onclick="hallClose()">Sluiten</button></div>
@@ -397,7 +402,7 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
 <script src="anoniem.js"></script>
 <script src="home.js"></script>
 <!-- De rest van de app laadt op de achtergrond, in deze volgorde (de proefversie op de beheerpagina leest deze lijst ook). -->
-<script data-later="wedstrijd.js poster.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-klaar.js senioren-app.js stappen.js teken.js hulp.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js mijn-opst.js spel.js mijn.js team.js spelers.js teambeheer.js wieben.js push.js terug.js pwa.js rondleiding.js">
+<script data-later="wedstrijd.js poster.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-klaar.js senioren-app.js stappen.js teken.js hulp.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js mijn-opst.js spel.js mijn.js team.js spelers.js teambeheer.js wieben.js push.js meer.js terug.js pwa.js rondleiding.js">
 (function(){var me=document.currentScript,F=me.getAttribute('data-later').split(' '),T=window.LAAD_TXT,last=null,fout=false;
  F.forEach(function(f){var s=document.createElement('script');
   if(T&&f in T){if(!T[f])return;s.text=T[f];document.body.appendChild(s);return;} // proefversie: tekst staat al klaar

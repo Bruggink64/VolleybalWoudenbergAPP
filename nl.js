@@ -1,17 +1,15 @@
 // nl.js – "next level" ontwerp (december 2026), hoort bij nl.css.
-// - rondje rechtsboven met een menu: instellingen (weergave, account) en hulp (idee of suggestie, beheer alleen beheerder, wat is nieuw, rondleiding)
+// - (1.54) onderbalk en pc-zijbalk met 4 knoppen: Home | Trainen | Mijn | Meer. Trainen heeft bovenin de schakelaar
+//   Mini's | Jeugd & Sen | Tactiek; Tactiek is het oude Systeem (5-1, Verdediging, Aanval met hun eigen keuzebalk).
+//   Het menu achter het rondje rechtsboven is weg: alles daaruit staat op de pagina Meer (meer.js).
 // - knop Mijn in het dock met keuzebalk Team | Trainingen | Oefeningen (mijn.js)
-// - onderbalk van 7 naar 5 knoppen: 5-1, Verdediging en Aanval samen onder "Systeem", met een keuzebalk bovenin
 // - donker is de standaard (keuze staat in vvw.thema: light, dark of auto)
 // Verandert niets aan de trainingslogica; de oude knoppen blijven bestaan (verborgen) en worden aangeroepen.
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
 const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
-const P={user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',sys:'M4 4h16v16H4zM12 4v16M4 12h3M17 12h3',
- thema:'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z',acc:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
- leer:'M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM8 7h6',idee:'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
- trn:'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',oef:'M4 4h16v16H4zM4 12h16M8 8h.01M16 16h.01',nieuw:'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z',beheer:'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4',tour:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z'};
+const P={sys:'M4 4h16v16H4zM12 4v16M4 12h3M17 12h3'};
 const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
 
 // ---------- thema ----------
@@ -22,48 +20,13 @@ function zetThema(t){LS.set(THK,t);const r=document.documentElement;if(t==='auto
  document.querySelectorAll('.nl-tgl button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)));
  try{window.dispatchEvent(new CustomEvent('vvwthema',{detail:t}));}catch(e){}}
 
-// ---------- menu ----------
-let menu=null,terug=null;
-function bouwMenu(){
- menu=document.createElement('div');menu.className='nl-menu noprint';menu.id='nlMenu';
- menu.innerHTML='<div class="nl-pan" role="dialog" aria-modal="true" aria-labelledby="nlMenuT"><div class="nl-grab"></div><h2 id="nlMenuT">Menu</h2>'
-  +'<div class="nl-mh">Instellingen</div><div class="nl-mi" style="cursor:default">'+svg(P.thema)+'Weergave<div class="nl-tgl" role="group" aria-label="Weergave"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Licht</button><button type="button" data-t="dark">Donker</button></div></div>'
-  +'<button type="button" class="nl-mi" data-a="acc">'+svg(P.acc)+'Account en favoriete teams<small>op Home</small></button>'
-  +'<div class="nl-mh">Hulp</div>'
-  +'<button type="button" class="nl-mi" data-a="idee">'+svg(P.idee)+'Idee of suggestie</button>'
-  +'<button type="button" class="nl-mi" data-a="beheer" hidden>'+svg(P.beheer)+'<span data-bhl>Beheer</span><small data-bhs>suggesties, trainers, club</small></button>'
-  +'<button type="button" class="nl-mi" data-a="nieuw">'+svg(P.nieuw)+'Wat is nieuw</button>'
-  +'<button type="button" class="nl-mi" data-a="tour">'+svg(P.tour)+'Rondleiding<small>waar staat alles?</small></button></div>';
- document.body.appendChild(menu);
- menu.addEventListener('click',e=>{
-  if(e.target===menu){dicht();return;}
-  const t=e.target.closest('[data-t]');if(t){const f=()=>zetThema(t.dataset.t);if(window.vvwWissel)vvwWissel(f,e.clientX,e.clientY);else f();return;}
-  const a=e.target.closest('[data-a]');if(!a)return;const w=a.dataset.a;dicht();
-  if(w==='acc'){naar('home');setTimeout(()=>{const x=$('hm_acc')||$('hm_fav');if(x)x.scrollIntoView({behavior:'smooth',block:'center'});},400);}
-  else if(w==='trn'){naar('mijntr');scrollTo(0,0);}
-  else if(w==='oef'){naar('mijnoef');scrollTo(0,0);}
-  else if(w==='leer')naar('leerlijn');
-  else if(w==='idee'){const s=document.querySelector('header .sugg');if(s)s.click();}
-  else if(w==='beheer'){if(isBeheerder()){if(window.vvwBeheer)window.vvwBeheer();}else if(window.vvwTeamBeheer)window.vvwTeamBeheer();}
-  else if(w==='tour'){if(window.vvwRondleiding)window.vvwRondleiding();}
-  else if(w==='nieuw'){const n=document.querySelector('[data-p="nieuw"]')||$('vvwNieuw');if(n)n.click();else{naar('home');}}
- });
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('on'))dicht();});
- zetThema(thema());
-}
-// Beheer alleen tonen als je op dit apparaat als beheerder bent ingelogd (zelfde kenmerk als het belletje in de kop, suggestie.js/account.js)
-// trainer met een team (account.js): krijgt Teambeheer (teambeheer.js) met alleen zijn eigen team(s)
-function isTrainer(){if(LS.get('vvw.rol')!=='trainer')return false;try{const a=JSON.parse(LS.get('vvw.teams.toegewezen')||'[]');return Array.isArray(a)&&a.length>0;}catch(e){return false;}}
-function isBeheerder(){return LS.get('sgAdmin')==='1'||LS.get('vvw.rol')==='beheerder';}
-function open(){if(!menu)bouwMenu();const tn=menu.querySelector('#nlTrN');if(tn){const n=window.mijnTrAantal?mijnTrAantal():0;tn.textContent=n?n+' bewaard':'Mini’s en Jeugd & Senioren';}const on=menu.querySelector('#nlOeN');if(on){const n=window.mijnOefAantal?mijnOefAantal():0;on.textContent=n?n+' gemaakt':'zelf gemaakt';}const bh=menu.querySelector('[data-a="beheer"]');if(bh){const ba=isBeheerder(),tr=!ba&&isTrainer();bh.hidden=!ba&&!tr;bh.querySelector('[data-bhl]').textContent=ba?'Beheer':'Teambeheer';bh.querySelector('[data-bhs]').textContent=ba?'mensen, teams, suggesties, club':'spelers akkoord, trainers uitnodigen';}terug=document.activeElement;menu.classList.add('on');menu.querySelectorAll('.nl-tgl button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===thema())));
- setTimeout(()=>{const f=menu.querySelector('.nl-tgl [aria-pressed="true"]');if(f)f.focus();},60);}
-function dicht(){if(!menu)return;menu.classList.remove('on');if(terug&&terug.focus)terug.focus();}
+// ---------- Meer (1.54): het oude menu achter het rondje rechtsboven is opgegaan in het tabblad Meer (meer.js) ----------
+// Rechtsboven staan nu alleen de inlogknop/avatar (account.js) en de themaknop (index.html).
 function naar(v){if(typeof window.setView==='function')window.setView(v);}
-
-// ---------- kop: rondje rechtsboven ----------
-function kop(){const hd=document.querySelector('header');if(!hd||hd.querySelector('.nl-av'))return;
- const b=document.createElement('button');b.type='button';b.className='nl-av noprint';b.setAttribute('aria-label','Menu');b.setAttribute('aria-haspopup','dialog');
- b.innerHTML=svg(P.user);b.onclick=open;hd.appendChild(b);}
+// Meldingen-schakelaars op de pagina Meer. Bestaat al vóór meer.js laadt, zodat elk script er een melding in kan hangen,
+// ongeacht de laadvolgorde. Uitleg en voorbeeld: zie het begin van meer.js.
+window.vvwMeer=window.vvwMeer||{meldingen:[]};
+if(!Array.isArray(window.vvwMeer.meldingen))window.vvwMeer.meldingen=[];
 
 // ---------- Systeem: één knop in de onderbalk, keuzebalk bovenin ----------
 const SYS=[['rot','5-1'],['def','Verdediging'],['aanval','Aanval']];
@@ -108,6 +71,55 @@ function mijnBalk(){if($('nlMijn'))return;const v=$('v_mijn');if(!v)return;
  n.innerHTML=MIJN.map(([x,l])=>'<button type="button" data-v="'+x+'">'+l+'</button>').join('');
  n.onclick=e=>{const b=e.target.closest('button');if(b){naar(b.dataset.v);scrollTo(0,0);}};v.parentNode.insertBefore(n,v);}
 
+// ---------- onderbalk 1.54: Home | Trainen | Mijn | Meer (pc-zijbalk dezelfde 4) ----------
+// De oude knoppen (t_gen, t_sen, t_sys, t_rot, t_def, t_aanval) blijven bestaan maar verborgen: setView (app.js) zet daar
+// nog steeds 'on', en deel-links en setView-namen werken zoals altijd. Trainen is 'on' bij Mini's, Jeugd & Senioren,
+// Tactiek (5-1, Verdediging, Aanval) en Leerlijn; Meer bij Meer en Privacyverklaring.
+// Trainen heeft bovenaan een schakelaar Mini's | Jeugd & Sen | Tactiek (#nlTrn); de laatste keuze staat in vvw.nl.trn.
+// Wie geen trainer is (VVW.speler) ziet alleen Tactiek: de knop heet dan Tactiek en de schakelaar is weg (util.js).
+const ICO_TRN='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M4.6 9c4.2 1 7.6 3.6 9.8 7.8M12 3c.8 4.4-.2 8.7-3 12.2M19.4 9c-3.8 1.5-7.4 1.7-11 .4"/></svg>';
+const ICO_MEER='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+const TRN=[['gen','Mini’s'],['sen','Jeugd & Sen'],['tactiek','Tactiek']];
+const TACTIEK=['rot','def','aanval'],TRNV=['gen','sen','rot','def','aanval','leerlijn'];
+const zicht=k=>{const e=$('v_'+k);return !!e&&e.style.display!=='none';};
+const isSpeler=()=>!!(window.VVW&&VVW.speler&&VVW.speler());
+function trainenNaar(k){
+ // k: 'gen' | 'sen' | 'tactiek' (of 'minis'/'jeugd' als bijnaam); zonder k de laatste keuze
+ k={minis:'gen',jeugd:'sen'}[k]||k;
+ if(isSpeler())k='tactiek';else if(!k)k=LS.get('vvw.nl.trn')||'gen';
+ naar(k==='tactiek'?(TACTIEK.includes(LS.get('vvw.nl.sys'))?LS.get('vvw.nl.sys'):'rot'):k);scrollTo(0,0);}
+function dockKnop(id,ico,lang,kort,na,klik){
+ if($(id))return $(id);const ref=$(na);if(!ref)return null;
+ const b=document.createElement('button');b.id=id;b.type='button';
+ b.innerHTML='<span class="ic">'+ico+'</span><span class="long">'+lang+'</span><span class="short">'+kort+'</span>';
+ b.onclick=klik;ref.after(b);return b;}
+function nieuwDock(){
+ const lbl='<span class="nl-tr-t">Trainen</span><span class="nl-tr-s">Tactiek</span>';
+ const tr=dockKnop('t_trainen',ICO_TRN,lbl,lbl,'t_home',()=>trainenNaar());
+ const mr=dockKnop('t_meer',ICO_MEER,'Meer','Meer',$('nlMijnSub')?'nlMijnSub':'t_mijn',()=>{naar('meer');scrollTo(0,0);});
+ if(tr)tr.title='Trainen';if(mr)mr.title='Meer: instellingen, meldingen, club en app';
+ if(!tr||!mr||tr.dataset.nlo)return;tr.dataset.nlo=1;
+ // volgt de weergaven (style van v_*); schrijft alleen op t_trainen, t_meer en #nlTrn (die volgt niemand met een observer van ons)
+ const mo=new MutationObserver(navSync);
+ TRNV.concat(['meer','privacy']).forEach(k=>{const e=$('v_'+k);if(e)mo.observe(e,{attributes:true,attributeFilter:['style']});});
+ navSync();}
+function trnBalk(){if($('nlTrn'))return;const v=$('v_gen');if(!v)return;
+ // één balk vóór de trainingsweergaven (zelfde aanpak als #nlMijn): de weergaven tekenen zichzelf telkens opnieuw
+ const n=document.createElement('nav');n.id='nlTrn';n.className='nl-sys nl-trn noprint';n.setAttribute('aria-label','Trainen');n.hidden=true;
+ n.innerHTML=TRN.map(([x,l])=>'<button type="button" data-v="'+x+'">'+l+'</button>').join('');
+ n.onclick=e=>{const b=e.target.closest('button');if(b)trainenNaar(b.dataset.v);};v.parentNode.insertBefore(n,v);}
+function navSync(){
+ const tr=$('t_trainen'),mr=$('t_meer');if(!tr)return;
+ const v=TRNV.find(zicht),meer=zicht('meer')||zicht('privacy');
+ const k=v==='gen'||v==='sen'?v:TACTIEK.includes(v)?'tactiek':'';
+ if(k)LS.set('vvw.nl.trn',k);
+ const zet=(b,on)=>{const c=on?'on':'';if(b&&b.className!==c)b.className=c;};
+ zet(tr,!!v);if(mr&&zicht('privacy'))zet(mr,meer);
+ // Leerlijn hoort bij Trainen maar is geen van de drie keuzes: dan geen schakelaar (anders blijft de schuivende markering
+ // van beweging.js op de vorige keuze staan)
+ const n=$('nlTrn');if(n){const h=!k||isSpeler();if(n.hidden!==h)n.hidden=h;
+  n.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===k;if(b.hasAttribute('aria-current')===on)return;if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}}
+
 // ---------- snelle aanraking in het dock en de keuzebalken op telefoon ----------
 // Op touchschermen wacht een gewone 'click' tot je vinger weer loslaat (en valt weg bij 2px schuiven).
 // Met pointerdown op het dock schakelt het tabblad direct op het moment van aanraken.
@@ -140,10 +152,12 @@ function snelleDock(){
  document.querySelectorAll('.nl-sys').forEach(snel);
 }
 
-function init(){kop();sysKnop();sysBalk();mijnBalk();mijnKnop();snelleDock();if(!menu)bouwMenu();}
+function init(){sysKnop();sysBalk();trnBalk();mijnBalk();mijnKnop();nieuwDock();snelleDock();zetThema(thema());}
 // ontwerp.js zet de iconen in de knoppen; daarna pas ons werk
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);
 // aanval.js en de rest laden later en kunnen de weergaven opnieuw vullen
-new MutationObserver(()=>{if(!$('t_sys')||!document.querySelector('.nl-av'))init();else{sysBalk();mijnBalk();mijnKnop();snelleDock();}}).observe(document.body,{childList:true});
-window.vvwMenu={open,dicht,zetThema};
+new MutationObserver(()=>{if(!$('t_sys')||!$('t_trainen'))init();else{sysBalk();trnBalk();mijnBalk();mijnKnop();snelleDock();}}).observe(document.body,{childList:true});
+// open: vroeger het menu rechtsboven; dat staat nu op de pagina Meer
+window.vvwMenu={open:()=>{naar('meer');scrollTo(0,0);},dicht(){},zetThema};
+window.vvwNav={trainen:trainenNaar,sync:navSync};
 })();

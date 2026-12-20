@@ -1,0 +1,179 @@
+// meer.js – tabblad Meer en de Privacyverklaring (1.54, december 2026).
+// Meer vervangt het menu achter het rondje rechtsboven. Twee kaarten:
+// - Weergave & meldingen: schakelaar Donker (thema, zie nl.js) en alle meldingen-schakelaars
+// - Club & App: Suggestie insturen, Clubbeheer (alleen beheerder, met aantal open punten), Teambeheer (trainers),
+//   Rondleiding, Hulp, Privacyverklaring, versie + Wat is nieuw, Inloggen/uitloggen
+// setView('meer') en setView('privacy') (app.js) roepen meerView/privacyView aan. Link naar de privacyverklaring: #privacy.
+//
+// ---------- Meldingen toevoegen vanuit een ander script ----------
+// window.vvwMeer bestaat al zodra nl.js geladen is (vroeg), dus de laadvolgorde maakt niet uit:
+//
+//   (window.vvwMeer=window.vvwMeer||{meldingen:[]}).meldingen.push({
+//     id:'rijwas',                                   // uniek, geen spaties
+//     titel:'Rij- & wasbeurt',                       // vetgedrukte regel
+//     uitleg:'Melding bij eigen beurt of ruilverzoek', // tekst eronder; mag ook een functie zijn die tekst geeft
+//     aan:()=>true,                                  // staat hij nu aan? (snel, zonder internet)
+//     zet:async aan=>{...},                          // aan- of uitzetten; mag een Promise geven. Een fout met .melding toont die tekst
+//     zichtbaar:()=>true,                            // optioneel: false = niet tonen (bijv. alleen ouders)
+//     kan:()=>true                                   // optioneel: false = schakelaar grijs (bijv. browser kan geen meldingen)
+//   });
+//   window.vvwMeer.ververs&&window.vvwMeer.ververs(); // na een verandering van buitenaf (de pagina tekent opnieuw als hij open is)
+//
+// De volgorde op de pagina is de volgorde van push. Tekst: Nederlands, B1, geen HTML (wordt veilig ingevoegd).
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>window.VVW&&VVW.esc?VVW.esc(s):String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}}};
+const melding=t=>{try{if(typeof window.toast==='function')window.toast(t);}catch(e){}};
+const naar=v=>{if(typeof window.setView==='function')window.setView(v);scrollTo(0,0);};
+const isTrainer=()=>{if(LS.get('vvw.rol')!=='trainer')return false;try{const a=JSON.parse(LS.get('vvw.teams.toegewezen')||'[]');return Array.isArray(a)&&a.length>0;}catch(e){return false;}};
+const isBeheerder=()=>LS.get('sgAdmin')==='1'||LS.get('vvw.rol')==='beheerder';
+
+// ---------- register voor meldingen ----------
+const M=window.vvwMeer=window.vvwMeer||{meldingen:[]};
+if(!Array.isArray(M.meldingen))M.meldingen=[];
+const bezig=new Set();
+function ververs(){if(open())teken();}
+M.ververs=ververs;
+// push op de lijst tekent de pagina meteen opnieuw (als hij open is)
+M.meldingen.push=function(){const r=Array.prototype.push.apply(this,arguments);ververs();return r;};
+
+// ---------- ingebouwde melding: wedstrijd de dag vooraf (push.js, dezelfde als bij Mijn team) ----------
+const pushLees=()=>{try{return JSON.parse(LS.get('vvw.push')||'null');}catch(e){return null;}};
+// welk team? je eigen team bij Mijn (speler/ouder), anders je eerste team als trainer, anders je team op Home
+function mijnTeam(){
+ const t=LS.get('vvw.spelerteam');if(t)return t;
+ try{const a=JSON.parse(LS.get('vvw.teams.toegewezen')||'[]');if(Array.isArray(a)&&a[0])return String(a[0]);}catch(e){}
+ try{const h=JSON.parse(LS.get('vvw_home_team')||'""');if(typeof h==='string'&&h)return h;}catch(e){}
+ return '';
+}
+const P=()=>window.vvwPush;
+M.meldingen.unshift({
+ id:'wedstrijd',titel:'Wedstrijd dag vooraf',
+ zichtbaar:()=>!!P()&&P().kan()!=='uit',
+ aan:()=>{const v=pushLees();return !!(v&&v.teams&&v.teams.length);},
+ kan:()=>{const k=P()&&P().kan();return k==='ok'||(k==='geblokkeerd'&&!!(pushLees()||{}).teams);},
+ uitleg:()=>{const k=P()?P().kan():'nee',v=pushLees();
+  if(k==='ios-beginscherm')return 'Op een iPhone kan dit alleen als de app op je beginscherm staat (Safari: Deel, Zet op beginscherm).';
+  if(k==='nee')return 'Deze browser kan geen meldingen ontvangen. Probeer Chrome op Android of zet de app op je beginscherm.';
+  if(k==='geblokkeerd'&&!(v&&v.teams&&v.teams.length))return 'Meldingen staan uit voor deze app. Zet ze aan in de instellingen van je telefoon.';
+  if(v&&v.namen&&v.namen.length)return 'Aan voor '+v.namen.join(', ')+'. De avond ervoor rond 18:00, met tijd en zaal.';
+  const t=mijnTeam();
+  return t?'De avond voor een wedstrijd van '+t+' een melding met tijd en zaal.':'Kies eerst je team bij Mijn. Daarna krijg je de avond ervoor een melding.';},
+ zet:async aan=>{const p=P();if(!p)return;
+  if(!aan){await p.uit();melding('Melding de dag vooraf staat uit');return;}
+  const t=mijnTeam();if(!t){naar('mijn');melding('Kies eerst je team bij Mijn');return;}
+  try{await p.aan([t]);}catch(e){const f=new Error('push');f.melding=e&&e.code==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon.':'Aanzetten lukte niet. Probeer het opnieuw.';throw f;}
+  melding('Melding staat aan: de avond voor elke wedstrijd van '+t);}
+});
+
+// ---------- tekenen ----------
+const open=()=>{const v=$('v_meer');return !!v&&v.style.display!=='none';};
+const tekst=x=>{try{return typeof x==='function'?x():(x||'');}catch(e){return '';}};
+const isDonker=()=>{const t=LS.get('vvw.thema');if(t==='light')return false;if(t==='auto')return !(window.matchMedia&&matchMedia('(prefers-color-scheme:light)').matches);return true;};
+const schakel=(id,titel,aan,uit)=>'<button type="button" class="nl-sw" role="switch" data-sw="'+esc(id)+'" aria-checked="'+(!!aan)+'" aria-label="'+esc(titel)+'"'+(uit?' disabled':'')+'><span aria-hidden="true"></span></button>';
+const rij=(titel,uitleg,rechts,extra)=>'<div class="nl-mr'+(extra?' '+extra:'')+'"><div class="nl-mt"><b>'+esc(titel)+'</b>'+(uitleg?'<small>'+esc(uitleg)+'</small>':'')+'</div>'+(rechts||'')+'</div>';
+const knop=(a,t,geel)=>'<button type="button" class="nl-mk'+(geel?' geel':'')+'" data-a="'+a+'">'+t+'</button>';
+const HULP=[
+ ['Waar maak ik een training?','Tik onderin op Trainen. Kies bovenin Mini’s of Jeugd & Sen en tik op Nieuwe training. Bewaarde trainingen staan bij Mijn.'],
+ ['Waar staan de rotaties en de aanval?','Bij Trainen onder Tactiek: 5-1 rotaties, Verdediging en Aanval.'],
+ ['Ik zie geen trainingen','Trainingen zijn alleen voor trainers. Log in en vraag de beheerder of je trainer van een team bent.'],
+ ['Werkt de app zonder internet?','Ja, nadat je hem één keer hebt geopend. Zet hem op je beginscherm, dan opent hij als een gewone app.'],
+ ['Iets werkt niet of je hebt een idee?','Stuur het in via Suggestie insturen hierboven. We kijken er altijd naar.']];
+function teken(){
+ const v=$('v_meer');if(!v)return;
+ const lijst=M.meldingen.filter(m=>{if(!m||!m.id)return false;if(!m.zichtbaar)return true;try{return m.zichtbaar()!==false;}catch(e){return false;}});
+ let h='<div class="nl-meer">';
+ // kaart 1: weergave en meldingen
+ h+='<section class="nl-mkaart" aria-labelledby="nlMeerW"><h2 id="nlMeerW">Weergave &amp; meldingen</h2>'
+  +rij('Donker','Zaalvriendelijk. Uit is licht. Rechtsboven kun je ook Automatisch kiezen.',schakel('thema','Donker',isDonker()));
+ lijst.forEach(m=>{let aan=false,kan=true;try{aan=!!m.aan();}catch(e){}try{if(m.kan)kan=m.kan()!==false;}catch(e){}
+  h+=rij(tekst(m.titel),tekst(m.uitleg),schakel(m.id,tekst(m.titel),aan,!kan||bezig.has(m.id)));});
+ h+='</section>';
+ // kaart 2: club en app
+ const acc=window.vvwAcc,inl=!!(acc&&acc.aan&&acc.aan()),Vs=window.vvwAppVersie&&vvwAppVersie(),n=window.vvwBeheerOpen;
+ h+='<section class="nl-mkaart" aria-labelledby="nlMeerC"><h2 id="nlMeerC">Club &amp; App</h2>'
+  +rij('Suggestie insturen','Idee voor een oefening of iets dat beter kan?',knop('idee','Stuur in'));
+ if(isBeheerder())h+=rij('Clubbeheer (TC)','Suggesties, mensen, teams en oefeningen van de club goedkeuren.',(n>0?'<span class="nl-mbadge">'+n+' open</span>':'')+knop('beheer','Open'));
+ if(isTrainer())h+=rij('Teambeheer','Spelers akkoord geven en trainers uitnodigen voor je team.',knop('team','Open'));
+ h+=rij('Rondleiding','Waar staat alles? In een minuut weet je de weg.',knop('tour','Start'))
+  +'<details class="nl-mr nl-hulp"><summary><span class="nl-mt"><b>Hulp</b><small>Antwoord op de meest gestelde vragen.</small></span></summary>'
+  +HULP.map(([q,a])=>'<p><b>'+esc(q)+'</b><br>'+esc(a)+'</p>').join('')+'</details>'
+  +rij('Privacyverklaring','Welke gegevens de app bewaart en wie ze ziet.',knop('privacy','Lees'))
+  +rij('Volleybalvereniging Woudenberg App','Versie '+(Vs&&Vs.versie?Vs.versie:'onbekend'),knop('nieuw','Wat is nieuw'))
+  +rij(inl?'Account':'Inloggen',inl?'Ingelogd'+(acc.voornaam&&acc.voornaam()?' als '+acc.voornaam():'')+'. Hier log je ook uit.':'Log in of maak een account. Nodig voor je team en om trainingen te bewaren op al je apparaten.',knop('acc',inl?'Account':'Inloggen',!inl))
+  +'</section></div>';
+ v.innerHTML=h;
+}
+// klikken (één luisteraar op de pagina)
+function klik(e){
+ const s=e.target.closest('[data-sw]');
+ if(s){if(s.disabled)return;const id=s.dataset.sw,nu=s.getAttribute('aria-checked')!=='true';
+  if(id==='thema'){const t=nu?'dark':'light',f=()=>{if(window.vvwMenu&&vvwMenu.zetThema)vvwMenu.zetThema(t);teken();};
+   if(window.vvwWissel)vvwWissel(f,e.clientX,e.clientY);else f();return;}
+  const m=M.meldingen.find(x=>x&&x.id===id);if(!m||typeof m.zet!=='function')return;
+  bezig.add(id);s.setAttribute('aria-checked',String(nu));s.disabled=true;
+  Promise.resolve().then(()=>m.zet(nu)).catch(err=>{melding(err&&err.melding||'Dat lukte niet. Probeer het opnieuw.');}).then(()=>{bezig.delete(id);ververs();});
+  return;}
+ const a=e.target.closest('[data-a]');if(!a)return;const w=a.dataset.a;
+ if(w==='idee'){const g=[...document.querySelectorAll('header .sugg')].find(b=>/idee/i.test(b.textContent));if(g)g.click();else melding('Even geduld, de app is nog aan het laden');}
+ else if(w==='beheer'){if(window.vvwBeheer)vvwBeheer();}
+ else if(w==='team'){if(window.vvwTeamBeheer)vvwTeamBeheer();}
+ else if(w==='tour'){if(window.vvwRondleiding)vvwRondleiding();}
+ else if(w==='privacy')naar('privacy');
+ else if(w==='nieuw'){if(window.vvwWatNieuw)vvwWatNieuw();}
+ else if(w==='acc'){if(window.vvwAcc&&vvwAcc.dlg)vvwAcc.dlg();}
+ else if(w==='terug')naar('meer');
+ else if(w==='idee2'){const g=[...document.querySelectorAll('header .sugg')].find(b=>/idee/i.test(b.textContent));if(g)g.click();}
+}
+['v_meer','v_privacy'].forEach(id=>{const v=$(id);if(v)v.addEventListener('click',klik);});
+window.meerView=on=>{if(on)teken();};
+// opnieuw tekenen als er iets verandert dat op de pagina staat
+['vvwthema','vvwbeheeropen','vvwversie','storage'].forEach(n=>window.addEventListener(n,ververs));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ververs();});
+
+// ---------- Privacyverklaring ----------
+// Korte tekst op B1-niveau. Bij een wijziging: datum onderaan bijwerken.
+const PRIV=[
+ ['Welke gegevens?',
+  '<ul><li><b>Account:</b> je naam (of voornaam) en je e-mailadres, als je een account maakt.</li>'
+  +'<li><b>Team en rol:</b> bij welk team je hoort en of je trainer, speler of ouder bent.</li>'
+  +'<li><b>Spelersgegevens:</b> rugnummer en positie, als de trainer die invult.</li>'
+  +'<li><b>Aanwezigheid:</b> of je er bent bij een training of wedstrijd.</li>'
+  +'<li><b>Spelervolgkaarten:</b> notities van de trainer over hoe een speler groeit. Alleen trainers van dat team zien ze.</li>'
+  +'<li><b>Meldingen:</b> zet je ze aan, dan bewaren we een code van je apparaat en je teams. Geen naam.</li></ul>'
+  +'<p>Zonder account blijft alles op je eigen apparaat, zoals bewaarde trainingen en je favoriete teams. Dat sturen we nergens heen.</p>'],
+ ['Waar staan ze?',
+  '<p>In Google Firebase, in een datacentrum in Nederland (europe-west4). De verbinding is altijd versleuteld.</p>'],
+ ['Wie ziet wat?',
+  '<ul><li><b>Trainers</b> zien de spelers, aanwezigheid en spelervolgkaarten van hun eigen team.</li>'
+  +'<li><b>Spelers en ouders</b> zien hun eigen gegevens en wat de trainer met het team deelt.</li>'
+  +'<li><b>De beheerder</b> (technische commissie) ziet accounts en teams, om rollen te geven.</li>'
+  +'<li>Verder niemand. We verkopen niets en er staat geen reclame in de app.</li></ul>'],
+ ['Andere diensten',
+  '<ul><li>Wedstrijden en standen komen van de Nevobo. Daarvoor sturen we geen gegevens van jou.</li>'
+  +'<li>Een suggestie gaat ook als e-mail naar de beheerder (via Web3Forms).</li>'
+  +'<li>Vraagt een trainer zelf een AI-voorstel voor een oefening, dan gaat alleen de tekst van dat idee naar Google Gemini.</li></ul>'],
+ ['Hoe lang?',
+  '<ul><li>Spelervolgkaarten: dit seizoen en het vorige seizoen. Daarna halen we ze weg.</li>'
+  +'<li>Je account: zolang je de app gebruikt. Stop je, dan halen we het op verzoek weg.</li></ul>'],
+ ['Inzien of verwijderen',
+  '<p>Wil je weten wat er over jou of je kind bewaard is, of wil je iets laten weghalen? Vraag het aan de trainer (voor teamgegevens) of aan de beheerder van de app. Dat kan via Suggestie insturen.</p>'],
+ ['Cookies',
+  '<p>De app gebruikt geen cookies om je te volgen. Wel bewaart je apparaat je keuzes (zoals licht of donker), zodat de app ze onthoudt.</p>']];
+function privTeken(){
+ const v=$('v_privacy');if(!v||v.dataset.ok)return;v.dataset.ok='1';
+ v.innerHTML='<div class="nl-meer nl-priv"><button type="button" class="nl-mterug" data-a="terug">&larr; Meer</button>'
+  +'<section class="nl-mkaart"><h2>Privacyverklaring</h2><p class="nl-plead">In deze app bewaren we zo weinig mogelijk over jou. Hier lees je welke gegevens dat zijn, waar ze staan en wie ze ziet.</p>'
+  +PRIV.map(([k,t])=>'<h3>'+k+'</h3>'+t).join('')
+  +'<div class="nl-pknop">'+knop('idee2','Vraag of verzoek insturen',true)+'</div>'
+  +'<p class="nl-pdat">Bijgewerkt op 20 december 2026.</p></section></div>';
+}
+window.privacyView=on=>{if(on)privTeken();};
+// link naar de privacyverklaring of Meer: #privacy, #meer
+function vanLink(){const h=location.hash;if(h!=='#privacy'&&h!=='#meer')return;
+ history.replaceState(null,'',location.pathname+location.search);naar(h.slice(1));}
+window.addEventListener('hashchange',vanLink);setTimeout(vanLink,0);
+if(open())teken();
+})();

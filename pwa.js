@@ -40,7 +40,7 @@ function melding(){
 }
 async function controleer(){
  // V = de versie van de code die nu draait (uit de opslag van de service worker), niet de nieuwste online
- if(!V){try{V=await haalVersie(true);home();}catch(e){}}
+ if(!V){try{V=await haalVersie(true);home();try{window.dispatchEvent(new Event('vvwversie'));}catch(e){}}catch(e){}}
  if(!navigator.onLine)return;
  try{const n=await haalVersie();if(!V){V=n;home();return;}if(n.versie!==V.versie||JSON.stringify(n.nieuw)!==JSON.stringify(V.nieuw))melding();}catch(e){}
 }
@@ -91,6 +91,8 @@ function home(){
   else if(a==='weg'){LS.set('vvw.pwa.weg','1');home();}
   else if(a==='nieuw')watNieuw();});
 }
+// (1.54) ook voor de pagina Meer (meer.js): versie en Wat is nieuw
+window.vvwAppVersie=()=>V;window.vvwWatNieuw=()=>watNieuw();
 function watNieuw(){
  let d=$('vvwNieuwDlg');
  if(!d){d=document.createElement('dialog');d.id='vvwNieuwDlg';d.className='noprint';d.setAttribute('aria-label','Wat is nieuw');document.body.appendChild(d);
