@@ -308,7 +308,10 @@ function teken(){
  $('eigDlg').classList.toggle('simpel',!E.meer);
 }
 // ---------- tekenbord (teken.js): spelers en materiaal neerzetten, pijlen voor lopen en bal, nummer = stap ----------
+// (1.56) laadt pas als het nodig is (index.html VVW.laad): eerst laden, dan fn opnieuw; true als er geladen moet worden
+const eerst=(g,fn)=>{if(!window.VVW||!VVW.laad||VVW.geladen(g))return false;VVW.laad(g).then(fn,()=>{});return true;};
 function bord(){
+ if(E&&!window.vvwTeken&&eerst('teken',bord))return;
  if(!E||!window.vvwTeken)return;E.bord=true;const dg=$('eigDlg');
  dg.innerHTML='<div class="eh"><h2>Teken de oefening</h2><button type="button" class="egok" onclick="eigen.bordKlaar()">Klaar</button></div><div id="eg_bord"></div>';
  dg.classList.remove('simpel');dg.classList.add('bord');
@@ -316,8 +319,10 @@ function bord(){
   stapTekst:n=>(E&&E.o&&Array.isArray(E.o.stappen)?E.o.stappen[n-1]||'':''),
   zetStapTekst:(n,v)=>{if(!E)return;E.o.stappen=E.o.stappen||[];while(E.o.stappen.length<n)E.o.stappen.push('');E.o.stappen[n-1]=String(v||'').slice(0,200);while(E.o.stappen.length&&!E.o.stappen[E.o.stappen.length-1])E.o.stappen.pop();conceptBewaar();},
   voorbeeld:o=>!E.mini&&window.senAnim?window.senAnim(Object.assign(senObj(Object.assign({},o,{id:'etk'})),{id:'etk'})):animSvg(o,E.mini),
-  d3:o=>{if(E.mini){d3Mini(o);return;}const SEN=window.SEN;if(!Array.isArray(SEN)||!window.d3Sen){melding('3D is nog niet geladen');return;}
-   const d=senObj(Object.assign({},o,{id:'etk00',t:o.t||'Eigen oefening'}));SEN.push(d);try{window.d3Sen('etk00');}finally{const i=SEN.indexOf(d);if(i>=0)SEN.splice(i,1);}}});
+  d3:o=>{if(E.mini){d3Mini(o);return;}if(eerst(['sen','tactiek'],()=>{if(E)d3Sen3(o);}))return;d3Sen3(o);}});
+}
+function d3Sen3(o){const SEN=window.SEN;if(!Array.isArray(SEN)||!window.d3Sen){melding('3D is nog niet geladen');return;}
+   const d=senObj(Object.assign({},o,{id:'etk00',t:o.t||'Eigen oefening'}));SEN.push(d);try{window.d3Sen('etk00');}finally{const i=SEN.indexOf(d);if(i>=0)SEN.splice(i,1);}
 }
 // mini's in 3D (09-12, Yannick zag geen 3D-knop bij een mini-oefening): zelfde 3D als Jeugd & Senioren, maar op het miniveld
 // van het tekenbord (x 150-410, y 100-580, net op y 340) met kinderen (kleinere spelers)
@@ -326,7 +331,7 @@ function miniModel(o){const A=window.__a3;if(!A||!A.senModel)return null;
  m.mini={courts:[{x:0,z:0,w:260/px,d:480/py}],nets:[{z:0,x0:(126-280)/px,x1:(434-280)/px}],lines:[]};
  m.items.forEach(it=>{if(it.kind==='player')it.kid=true;});return m;}
 window.eigenMiniModel=miniModel;
-function d3Mini(o){const m=miniModel(o);if(!m||!window.open3D){melding('3D is nog niet geladen');return;}window.open3D(m,0);}
+function d3Mini(o){if(eerst('tactiek',()=>d3Mini(o)))return;const m=miniModel(o);if(!m||!window.open3D){melding('3D is nog niet geladen');return;}window.open3D(m,0);}
 function bordKlaar(){if(!E)return;if(window.vvwTeken)window.vvwTeken.sluit();E.bord=false;$('eigDlg').classList.remove('bord');E.sj=sjVan(E.o);conceptBewaar();teken();
  const ev=$('eigDlg').querySelector(E.meer?'.ev':'.tiles');if(ev)ev.scrollIntoView({block:'nearest'});}
 const api={
@@ -425,8 +430,11 @@ function vanLink(){
  try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
  let o=null;try{o=uitpak(h.slice(6));}catch(e){}
  if(!o){melding('Deze link kan niet geopend worden');return;}
- try{if(typeof setView==='function')setView(o.soort==='mini'?'gen':'sen');}catch(e){}
- setTimeout(()=>open({soort:o.soort,data:o}),300);
+ const v=o.soort==='mini'?'gen':'sen',na=()=>setTimeout(()=>open({soort:o.soort,data:o}),300);
+ // (1.56) het tabblad laadt misschien eerst (VVW.naView in index.html)
+ if(window.VVW&&VVW.naView){VVW.naView(v,na).catch(()=>{});return;}
+ try{if(typeof setView==='function')setView(v);}catch(e){}
+ na();
 }
 // ---------- delen met de club (komt als voorstel bij de beheerder) ----------
 function clubDeel(stap){

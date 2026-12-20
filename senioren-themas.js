@@ -86,9 +86,6 @@ const CD=[
   ['Iedereen ligt op de rug, ogen dicht, handen op de buik.','Vier tellen in, vier tellen vasthouden, zes tellen uit; vijf keer herhalen.','Van voeten naar schouders: elke spiergroep 3 tellen aanspannen en loslaten.','Rustig opstaan via de zij.'],
   ['Zachte stem van de trainer','Goed na een zware of spannende training']]
 ];
-const S=window.SEN||[];
-CD.forEach(([id,t,min,opzet,stappen,aandacht])=>{if(S.some(d=>d.id===id))return;const v=[280,500];
- S.push({id,t,blok:'wu',thema:['warming'],min,opzet,doel:'',stappen,aandacht,variatie:'',p:[],bal:[v,v,v,v,v],need:1,geenTek:true,zb:true,vast:true,allen:true,th:['cool']});});
 // oude thema's en soort oefening (blok) omzetten naar de nieuwe thema's
 const OUD={warming:['wu'],inspelen:['insp'],sideout:['sideout'],service:['serve','vsrv'],aanval:['aanval'],blok:['blok','blokv'],verdediging:['vral'],transitie:['trans']};
 const BL={wu:'wu',insp:'insp',tech:'tech',zes:'wed',eind:'wed'};
@@ -96,5 +93,12 @@ window.senThVan=d=>{const o=[];const add=k=>{if(N[k]&&!o.includes(k))o.push(k);}
  (Array.isArray(d.th)?d.th:[]).forEach(add);if(o.length)return o;
  if(M[d.id])return M[d.id].slice();
  if(BL[d.blok])add(BL[d.blok]);(d.thema||[]).forEach(t=>(OUD[t]||[]).forEach(add));if(!o.length)add('tech');return o.slice(0,4);};
-S.forEach(d=>{d.th=window.senThVan(d);});
+// cooling-down erbij en elke oefening haar thema's. Sinds 1.56 laadt senioren.js (window.SEN) pas als Jeugd & Senioren
+// nodig is, na dit bestand (de namen hierboven zijn er dan al, voor rooster.js en eigen.js): senioren-app.js roept
+// senThVul dan zelf aan. Eén keer per lijst.
+function vul(){const S=window.SEN;if(!Array.isArray(S)||S.__th)return;Object.defineProperty(S,'__th',{value:true});
+ CD.forEach(([id,t,min,opzet,stappen,aandacht])=>{if(S.some(d=>d.id===id))return;const v=[280,500];
+  S.push({id,t,blok:'wu',thema:['warming'],min,opzet,doel:'',stappen,aandacht,variatie:'',p:[],bal:[v,v,v,v,v],need:1,geenTek:true,zb:true,vast:true,allen:true,th:['cool']});});
+ S.forEach(d=>{d.th=window.senThVan(d);});}
+window.senThVul=vul;vul();
 })();

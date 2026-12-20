@@ -387,16 +387,89 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
 <script src="beweging.js"></script>
 <script src="anoniem.js"></script>
 <script src="home.js"></script>
-<!-- De rest van de app laadt op de achtergrond, in deze volgorde (de proefversie op de beheerpagina leest deze lijst ook). -->
-<script data-later="wedstrijd.js poster.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-klaar.js senioren-app.js stappen.js zaal.js teken.js hulp.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js mijn-opst.js spel.js mijn.js team.js spelers.js rooster.js teambeheer.js wieben.js push.js meer.js terug.js pwa.js rondleiding.js">
+<!-- De rest van de app laadt op de achtergrond, in deze volgorde (de proefversie op de beheerpagina leest deze lijst ook).
+     data-lazy: groepen die pas laden als ze nodig zijn (Mini's, Jeugd & Senioren, tekenbord, 3D en aanval); ze staan wel in
+     data-later, zodat sw.js ze ook bewaart (offline) en de volgorde klopt als een groep bij het starten al nodig is. -->
+<script data-later="wedstrijd.js poster.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-klaar.js senioren-app.js stappen.js zaal.js teken.js hulp.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js mijn-opst.js spel.js mijn.js team.js spelers.js rooster.js teambeheer.js wieben.js push.js meer.js terug.js pwa.js rondleiding.js" data-lazy="mini:data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js|sen:senioren.js senioren-klaar.js senioren-app.js stappen.js|teken:teken.js|tactiek:3d.js aanval.js">
 (function(){var me=document.currentScript,F=me.getAttribute('data-later').split(' '),T=window.LAAD_TXT,last=null,fout=false;
- F.forEach(function(f){var s=document.createElement('script');
+ // ---- groepen die pas laden als ze nodig zijn (1.56, echte lazy-loading per tabblad) ----
+ // VVW.laad('sen') of VVW.laad(['mini','teken']) geeft een Promise; een groep laadt maar één keer (idempotent).
+ var G={},IN={},DEP={sen:['teken']},P={},OK={},kernOk,kernNee,KERN=new Promise(function(a,b){kernOk=a;kernNee=b;});KERN.catch(function(){});
+ (me.getAttribute('data-lazy')||'').split('|').forEach(function(x){var i=x.indexOf(':');if(i<1)return;var g=x.slice(0,i).trim();
+  G[g]=x.slice(i+1).trim().split(/\s+/).filter(Boolean);G[g].forEach(function(f){IN[f]=g;});});
+ // na het laden van een groep: wat de rest van de app anders bij het starten had gedaan
+ var NA={mini:function(){if(window.vvwMiniData)window.vvwMiniData();},
+  sen:function(){try{if(window.eigenSync)window.eigenSync();}catch(e){}}};
+ // per tabblad: nodig (eerst laden) en ook (daarna op de achtergrond, bijv. 3D-knoppen)
+ var VIEW={gen:{n:['mini','teken'],o:['tactiek']},sen:{n:['sen'],o:['tactiek']},aanval:{n:['tactiek']},rot:{o:['tactiek']},def:{o:['tactiek']},mijnoef:{n:['teken']}};
+ // bij het starten al nodig: proefversie (alles staat als tekst klaar) of een link naar een training of aanval
+ // (een link naar een training opent voor wie geen trainer is toch Home: dan niet laden)
+ var V=window.VVW=window.VVW||{},h=location.hash.slice(1),START={},sp=false;try{sp=!!(V.speler&&V.speler());}catch(e){}
+ if(T)Object.keys(G).forEach(function(g){START[g]=1;});
+ else if(/^jstr=/.test(h)){if(!sp)START.sen=START.teken=1;}
+ else if(/^aanval=/.test(h))START.tactiek=1;
+ else if(/^t[1-5]-/.test(h)){if(!sp)START.mini=START.teken=1;}
+ // wat bij het starten meekomt, is klaar zodra de rest klaar is
+ Object.keys(START).forEach(function(g){P[g]=KERN.then(function(){OK[g]=1;});});
+ function melding(aan){var t=document.getElementById('toast');if(!t)return;
+  if(aan){t.textContent='Even laden...';t.className='show';}else if(t.textContent==='Even laden...')t.className='';}
+ function zet(f){return new Promise(function(ok,nee){var s=document.createElement('script');
+  if(T&&f in T){if(T[f])s.text=T[f];document.body.appendChild(s);ok();return;}
+  s.src=f;s.async=false;s.onload=function(){ok();};s.onerror=function(){nee(new Error(f+' niet geladen'));};document.body.appendChild(s);});}
+ function groep(g){if(P[g])return P[g];
+  if(!G[g]){OK[g]=1;return P[g]=Promise.resolve();}
+  P[g]=Promise.all((DEP[g]||[]).map(groep)).then(function(){return KERN;})
+   .then(function(){return Promise.all(G[g].map(zet));})
+   .then(function(){OK[g]=1;if(NA[g])try{NA[g]();}catch(e){if(window.console)console.warn('laden '+g,e);}});
+  return P[g];}
+ // Nieuwe versie binnen (sw.js vvw-bijgewerkt) terwijl deze code nog draait: een groep die nu nog moet laden zou uit de
+ // nieuwe versie komen en niet passen bij de rest. Dan liever opnieuw starten met de nieuwe versie en daarna hetzelfde
+ // tabblad (of dezelfde training) openen.
+ var nieuw=false,HK='vvw.naHerstart';
+ try{navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='vvw-bijgewerkt')nieuw=true;});}catch(e){}
+ function herstart(info){try{sessionStorage.setItem(HK,JSON.stringify(info||{}));}catch(e){}
+  var t=document.getElementById('toast');if(t){t.textContent='Nieuwe versie laden...';t.className='show';}location.reload();}
+ var SAMEN={};
+ V.laad=function(gs,stil,info){gs=[].concat(gs||[]);var k=gs.join('+');if(gs.every(function(g){return OK[g];}))return Promise.resolve();
+  if(nieuw&&!T){if(stil)return Promise.reject(new Error('nieuwe versie'));herstart(info);return new Promise(function(){});}
+  if(SAMEN[k])return SAMEN[k];
+  if(!stil)melding(true);
+  var p=SAMEN[k]=Promise.all(gs.map(groep)).then(function(){delete SAMEN[k];if(!stil)melding(false);},
+   function(e){delete SAMEN[k];if(window.vvwLaadFout)window.vvwLaadFout();throw e;});
+  return p;};
+ V.geladen=function(g){return [].concat(g).every(function(x){return !!OK[x];});};
+ // voor setView (app.js): null als alles voor dit tabblad er al is, anders een Promise
+ V.laadVoor=function(v,info){var x=VIEW[v];if(!x||(V.trainingWeg&&V.trainingWeg(v)))return null;
+  var ook=function(){(x.o||[]).forEach(function(g){if(!OK[g])V.laad(g,true).catch(function(){});});};
+  var n=(x.n||[]).filter(function(g){return !OK[g];});
+  if(!n.length){ook();return null;}
+  var p=V.laad(n,false,info||{v:v});p.then(ook,function(){});return p;};
+ // tabblad openen en daarna fn (bijv. een bewaarde training laden), ook als er eerst iets moet laden
+ V.naView=function(v,fn,info){var p=V.laadVoor(v,info);window.setView(v);
+  if(!p){try{return Promise.resolve(fn&&fn());}catch(e){return Promise.reject(e);}}
+  return p.then(function(){return fn&&fn();});};
+ // een gedeelde link die binnenkomt terwijl de app al open is
+ addEventListener('hashchange',function(){var h=location.hash.slice(1);
+  if(/^jstr=/.test(h))V.laad('sen').catch(function(){});else if(/^aanval=/.test(h))V.laad('tactiek').catch(function(){});});
+ F.forEach(function(f){var g=IN[f];
+  if(g&&!START[g])return; // pas laden als het nodig is
+  var s=document.createElement('script');
   if(T&&f in T){if(!T[f])return;s.text=T[f];document.body.appendChild(s);return;} // proefversie: tekst staat al klaar
   s.src=f;s.async=false;s.onerror=function(){fout=true;};document.body.appendChild(s);last=s;});
  function klaar(){
   // een bestand niet binnengekomen, of de app zelf (setView) niet geladen: niet doen alsof alles klaar is
-  if(fout||window.setView===window.__tijdelijkView){window.vvwLaadFout();return;}
+  if(fout||window.setView===window.__tijdelijkView){kernNee(new Error('laden'));window.vvwLaadFout();return;}
+  Object.keys(START).forEach(function(g){OK[g]=1;P[g]=Promise.resolve();});kernOk();
+  // trainers: daarna, als de telefoon rustig is, alles op de achtergrond laden, zodat Mini's en Jeugd & Senioren meteen openen.
+  // Bezoekers, spelers en ouders krijgen alleen Tactiek (klein) op de achtergrond; trainingsdata laadt bij hen nooit vanzelf.
+  var tr=false;try{tr=localStorage.getItem('vvw.rol')==='trainer'&&!(V.speler&&V.speler());}catch(e){}
+  var rust=window.requestIdleCallback||function(f){return setTimeout(f,1);};
+  setTimeout(function(){rust(function(){(tr?['tactiek','teken','mini','sen']:['tactiek']).reduce(function(q,g){
+   return q.then(function(){return V.laad(g,true);}).catch(function(){});},Promise.resolve());},{timeout:4000});},2500);
   var v=window.__wilView;window.__wilView=null;var t=document.getElementById('toast');if(t&&t.textContent==='Even laden...')t.className='';
+  // net opnieuw gestart voor een nieuwe versie (herstart hierboven): hetzelfde tabblad of dezelfde training weer openen
+  var hs=null;try{hs=JSON.parse(sessionStorage.getItem(HK)||'null');sessionStorage.removeItem(HK);}catch(e){}
+  if(hs&&!v&&!window.__wilTr){if(hs.tr)window.__wilTr=hs.tr;else if(hs.v)v=hs.v;}
   if(v)setView(v);window.__appKlaar=true;
   var w=window.__wilTr;window.__wilTr=null;if(w&&window.vvwOpenTraining)window.vvwOpenTraining(w[0],w[1]);}
  if(last){last.addEventListener('load',klaar);last.addEventListener('error',klaar);}else klaar();})();

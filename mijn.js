@@ -1144,9 +1144,10 @@ function koppel(v){
  on('[data-a="opstdeel"]',()=>vvwWhatsApp(opstTekst(t,opSet)));
  on('[data-a="opstalle"]',()=>vvwWhatsApp(opstTekst(t)));
  // training delen: even openen (dan is de tekst er), WhatsApp starten en terug naar Mijn
- on('[data-deel]',b=>{const s=b.dataset.deel,k=s[0],i=+s.slice(1);if(!window.vvwOpenTraining)return;vvwOpenTraining(k,i);
-  let tx='';try{tx=k==='m'?miniText()+'\n\nOpenen in de app: '+miniLink():senText()+'\n\nDe app: '+appLink();}catch(e){}
-  if(tx)vvwWhatsApp(tx);setView('mijn');scrollTo(0,0);});
+ on('[data-deel]',b=>{const s=b.dataset.deel,k=s[0],i=+s.slice(1);if(!window.vvwOpenTraining)return;
+  const deel=()=>{let tx='';try{tx=k==='m'?miniText()+'\n\nOpenen in de app: '+miniLink():senText()+'\n\nDe app: '+appLink();}catch(e){}
+   if(tx)vvwWhatsApp(tx);setView('mijn');scrollTo(0,0);};
+  naOpenen(k,i,deel);});
  on('[data-tr]',b=>{const s=b.dataset.tr;if(window.vvwOpenTraining)vvwOpenTraining(s[0],+s.slice(1));});
  // gedeelde trainingen van het team
  on('[data-tdeel]',b=>{const s=b.dataset.tdeel,G=deelTeam();if(!G||!TM())return;const d=get(s[0]==='m'?'vvw.trainingen':'vvw.senioren.bewaard',[])[+s.slice(1)];
@@ -1167,6 +1168,16 @@ function koppel(v){
 // dus het account (account.js) en het delen met het team werken ongewijzigd.
 let trZicht=false,trFilt='alle',trZoek='',trNaam=null,trWeg=null;
 const LKEY=s=>s==='m'?'vvw.trainingen':'vvw.senioren.bewaard',LMAX=s=>s==='m'?50:20;
+// training openen en daarna fn (bijv. delen). Sinds 1.56 laden Mini's en Jeugd & Senioren pas als ze nodig zijn: is dat
+// al gebeurd, dan meteen (delen blijft dan direct na de tik, wat sommige telefoons voor WhatsApp nodig hebben), anders na het laden
+const groepVan=k=>k==='m'?['mini','teken']:['sen'];
+function naOpenen(k,i,fn){
+ const al=!window.VVW||!VVW.geladen||VVW.geladen(groepVan(k)),p=vvwOpenTraining(k,i);
+ if(al||!p||!p.then)fn();else p.then(fn);
+}
+// Mijn trainingen staat open: de soorten trainingen in de lijst alvast stil op de achtergrond laden (dan opent een training direct)
+function trVoorladen(){try{if(!window.VVW||!VVW.laad)return;const L=window.vvwMijnLijst?window.vvwMijnLijst():[];
+ if(L.some(x=>x.s==='m'))VVW.laad(groepVan('m'),true).catch(()=>{});if(L.some(x=>x.s==='s'))VVW.laad(groepVan('s'),true).catch(()=>{});}catch(e){}}
 function trLijstVerversen(s){
  try{if(s==='m'&&typeof savedUI==='function')savedUI();if(s==='s'&&window.senSavedUI)senSavedUI();}catch(e){}
  try{if(window.vvwAcc)vvwAcc.bewaard();}catch(e){}
@@ -1253,9 +1264,9 @@ function trKoppel(v){
  on('[data-naam]',b=>{trNaam=b.dataset.naam;trWeg=null;trTeken();});
  on('[data-a="naamstop"]',()=>{trNaam=null;trTeken();trFilter();});
  v.querySelectorAll('[data-nf]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const [s,i]=ss(f.dataset.nf);if(!hernoemTr(s,i,f.n.value)){f.n.focus();return;}trNaam=null;trTeken();trFilter();});
- on('[data-deel]',b=>{const [k,i]=ss(b.dataset.deel);if(!window.vvwOpenTraining)return;vvwOpenTraining(k,i);
-  let tx='';try{tx=k==='m'?miniText()+'\n\nOpenen in de app: '+miniLink():senText()+'\n\nDe app: '+appLink();}catch(e){}
-  if(tx&&window.vvwWhatsApp)vvwWhatsApp(tx);setView('mijntr');scrollTo(0,0);});
+ on('[data-deel]',b=>{const [k,i]=ss(b.dataset.deel);if(!window.vvwOpenTraining)return;
+  naOpenen(k,i,()=>{let tx='';try{tx=k==='m'?miniText()+'\n\nOpenen in de app: '+miniLink():senText()+'\n\nDe app: '+appLink();}catch(e){}
+   if(tx&&window.vvwWhatsApp)vvwWhatsApp(tx);setView('mijntr');scrollTo(0,0);});});
  on('[data-tdeel]',b=>{const [k,i]=ss(b.dataset.tdeel),G=deelTeam();if(!G||!TM())return;const d=get(LKEY(k),[])[i];if(!d)return;
   if(TM().deel(G.gid,k,d))melding((d.name||'Training')+' staat nu bij '+G.team);trTeken();trFilter();});
  on('[data-weg]',b=>{const s=b.dataset.weg;if(trWeg!==s){trWeg=s;trTeken();trFilter();return;}trWeg=null;const [k,i]=ss(s);verwijderTr(k,i);try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}trTeken();trFilter();});
@@ -1263,7 +1274,7 @@ function trKoppel(v){
 }
 window.mijnTrView=function(aan){
  trZicht=aan;if(!aan){trWeg=null;trNaam=null;return;}
- trTeken();trFilter();
+ trTeken();trFilter();setTimeout(trVoorladen,600);
  try{if(TM()&&gedeeldeTeams().length)TM().vers();}catch(e){}
 };
 // ---------- pagina Mijn oefeningen (december 2026) ----------
