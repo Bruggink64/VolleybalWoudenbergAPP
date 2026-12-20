@@ -188,22 +188,20 @@ function shareLink(){const code=encode();try{location.hash=code;}catch(e){}
  $('shareNote').textContent=local?'Deze link werkt alleen op deze pc. Voor andere trainers moet de app online staan; gebruik tot die tijd "Kopieer als tekst".':preview?'In deze voorbeeldpagina werkt de link niet voor anderen; gebruik "Kopieer als tekst".':'';
  copyOut(location.href.split('#')[0]+'#'+code,'Link gekopieerd');}
 window.addEventListener('hashchange',()=>{const c=location.hash.slice(1);if(c&&c!==encode()){BRON=null;decode(c);bronUI();}});
-// ---------- zaalweergave ----------
-const H={i:0,t0:0,tick:null,w:null};
-function hallItems(){let t0=0;const out=[];S.slots.forEach((b,k)=>{let t=t0;b.forEach(d=>{out.push({d,b:k,start:t});t+=d[2];});t0+=SPL[S.dur][k];});return out;}
-function hallOpen(){if(!hallItems().length){toast('Zet eerst een oefening in de training');return;}
- H.i=0;if(!H.t0)H.t0=Date.now();$('hall').style.display='block';document.body.style.overflow='hidden';hallShow();
- clearInterval(H.tick);H.tick=setInterval(hallClock,1000);
- try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{H.w=w;},()=>{});}catch(e){}}
-function hallShow(){const L=hallItems();H.i=Math.max(0,Math.min(L.length-1,H.i));const e=L[H.i],d=e.d;
- $('hallTop').textContent=NAMES[e.b]+', oefening '+(H.i+1)+' van '+L.length;
- $('hallBody').innerHTML='<h2>'+esc(d[1])+'</h2><p class="note">Gepland vanaf minuut '+e.start+', ± '+d[2]+' min</p><div class="hanim">'+anim(d)+'</div><p class="plan">'+esc(plan(d[5]).txt)+'</p>'+detail(d,false);
- $('hallPrev').disabled=H.i===0;$('hallNext').textContent=H.i===L.length-1?'Klaar':'Volgende';$('hall').scrollTop=0;hallClock();}
-function hallStep(n){const L=hallItems();if(n>0&&H.i>=L.length-1){hallClose();return;}H.i+=n;hallShow();}
-function hallClock(){const s=Math.max(0,Math.floor((Date.now()-H.t0)/1000));$('hallClock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
-function hallReset(){H.t0=Date.now();hallClock();}
-function hallClose(){$('hall').style.display='none';document.body.style.overflow='';clearInterval(H.tick);try{if(H.w)H.w.release();}catch(e){}H.w=null;}
-document.addEventListener('keydown',e=>{if($('hall').style.display!=='block')return;if(e.key==='ArrowRight')hallStep(1);else if(e.key==='ArrowLeft'){if(H.i>0)hallStep(-1);}else if(e.key==='Escape')hallClose();});
+// ---------- zaalweergave (zaal.js) ----------
+// Oefeningen van een mini-training voor de zaalweergave: zonder code de open training, met code een bewaarde training.
+// Plaatje en uitleg passen bij het aantal spelers en velden van die training (even S.n en S.courts omzetten, daarna terug).
+window.miniZaal=code=>{let lvl=S.lvl,n=S.n,c=S.courts,slots=S.slots;
+ if(code){const m=/^t([1-5])-(\d{2,3})-(\d{1,2})-([1-3])-([0-9a-z_-]+)$/.exec(code);if(!m)return null;const bl=m[5].split('-');if(bl.length!==4)return null;
+  lvl=+m[1];n=Math.max(2,Math.min(18,+m[3]));c=+m[4];
+  slots=bl.map(x=>x==='x'?[]:(x.match(/_[ec][0-9a-z]{5}|[0-9a-z]{2}/g)||[]).map(k=>k[0]==='_'?(window.eigenMini?window.eigenMini(k.slice(1)):null):D[parseInt(k,36)]).filter(Boolean));}
+ const n0=S.n,c0=S.courts;S.n=n;S.courts=c;const L=[];
+ try{slots.forEach((b,k)=>b.forEach(d=>{const x=X[d[3]]||(d.eigen&&window.eigenMiniX?window.eigenMiniX(d):null)||{};
+  L.push({naam:d[1],min:+d[2]||5,thema:LL[d[5]]||'',deel:NAMES[k],uitleg:Array.isArray(x.u)&&x.u.length?x.u.slice(0,2).map(String).join(' '):(x.i||''),anim:anim(d),plan:plan(d[5]).txt,detail:detail(d,false)});}));}
+ finally{S.n=n0;S.courts=c0;}
+ return {soort:'m',lvl,n,items:L};};
+// oude namen (zaalknop van vroeger, Terug-knop in terug.js): doorsturen naar de zaalweergave
+window.hallOpen=()=>{if(window.vvwZaal)vvwZaal.open({s:'m'});};
 function controls(){
  $('lv').innerHTML=[1,2,3,4,5].map(l=>'<button class="'+(l===S.lvl?'on':'')+'" onclick="S.lvl='+l+';S.ll=\'all\';controls();gen()" aria-label="Level '+l+'">'+l+'</button>').join('');
  const cnt={};D.filter(d=>d[0]===S.lvl).forEach(d=>cnt[d[5]]=(cnt[d[5]]||0)+1);

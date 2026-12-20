@@ -143,6 +143,22 @@ async function handelingen(b,url){
   const n=await p.evaluate(()=>document.querySelectorAll('#s_out .dr').length);if(n<3)throw new Error('maar '+n+' oefeningen');
   await p.evaluate(()=>{const i=document.getElementById('s_name');if(i)i.value='Controle J&S';senSave();});
   const m=await p.evaluate(()=>JSON.parse(localStorage.getItem('vvw.senioren.bewaard')||'[]').length);if(m!==1)throw new Error(m+' bewaard');});
+ await stap('zaalweergave: openen, klok loopt, volgende/vorige, pauze, training gegeven, sluiten',async()=>{
+  // mini-training (open training) in de zaal
+  await p.evaluate(()=>{setView('gen');window.__zg=[];window.vvwTrainingGegeven=x=>__zg.push(x);vvwZaal.open({s:'m'});});
+  const z=()=>p.evaluate(()=>({open:document.getElementById('hall').style.display==='block',klok:(document.getElementById('zlKlok')||{}).textContent,
+   vg:(document.getElementById('zlVoortgang')||{}).textContent,pz:(document.getElementById('zlPauze')||{}).textContent}));
+  let a=await z();if(!a.open||!/^Oefening 1 van \d+$/.test(a.vg))throw new Error('niet open: '+JSON.stringify(a));
+  await p.waitForTimeout(1300);let b=await z();if(a.klok===b.klok)throw new Error('klok loopt niet ('+a.klok+')');
+  await p.click('#zlVolgende');b=await z();if(!/^Oefening 2 /.test(b.vg))throw new Error('volgende werkt niet: '+b.vg);
+  await p.click('#zlPauze');const k1=(await z()).klok;await p.waitForTimeout(1200);const c=await z();if(c.klok!==k1||c.pz!=='Hervat')throw new Error('pauze werkt niet');
+  await p.click('#zlVorige');if(!/^Oefening 1 /.test((await z()).vg))throw new Error('vorige werkt niet');
+  await p.keyboard.press('Escape');if((await z()).open)throw new Error('sluiten werkt niet');
+  // bewaarde training Jeugd & Senioren: tot het eind, dan is hij gegeven en gaat het scherm dicht
+  if(!await p.evaluate(()=>vvwZaal.open({s:'s',i:0,team:'Controle'})))throw new Error('bewaarde J&S-training opent niet');
+  const n=+(await z()).vg.split(' van ')[1];for(let i=0;i<n;i++)await p.click('#zlVolgende');
+  const g=await p.evaluate(()=>({g:window.__zg,open:vvwZaal.isOpen()}));
+  if(g.open||g.g.length!==1||g.g[0].team!=='Controle'||!Object.keys(g.g[0].themas).length)throw new Error('afronden klopt niet: '+JSON.stringify(g));});
  await stap('rotaties, verdediging, aanval en opstelling werken zonder fouten',async()=>{
   await p.evaluate(()=>{setView('rot');if(typeof setRot==='function')setRot(3);});await p.waitForTimeout(200);
   await p.evaluate(()=>{setView('def');if(typeof setDefMode==='function')setDefMode('attack_coverage');});await p.waitForTimeout(200);

@@ -436,7 +436,7 @@ function build(){
   +'<div class="sgrp"><h3 class="sgh">Bewaren en delen</h3><label class="t" for="s_name">Deze training bewaren</label><div class="row"><input type="text" id="s_name" maxlength="40" placeholder="Naam, bijv. dinsdag dames 2"><button onclick="senSave()">Bewaar</button></div><div id="s_saved"></div>'
   +'<label class="t">Delen met een trainer</label><div class="row"><button onclick="senShare()">Kopieer als tekst</button><button onclick="senDeel()">Deel link</button><button onclick="window.vvwWhatsApp&&vvwWhatsApp(senText()+\'\\n\\nOpen in de app: \'+senLink())">WhatsApp</button></div><textarea id="s_box" readonly style="display:none" aria-label="Gekopieerde tekst"></textarea>'
   +'<button class="quiet" style="margin-top:8px" onclick="window.print()">Print / PDF (1 A4)</button></div></aside>'
-  +'<main><div id="s_stap" class="noprint"></div><section id="s_klaar" class="klaar noprint" aria-label="Kant-en-klare trainingen">'+klaarHtml()+'</section><div id="s_out"></div><details class="card noprint" style="margin-top:6px"><summary><b>Alle oefeningen per thema</b></summary><div class="lib" id="s_lib"></div></details>'
+  +'<main><div id="s_stap" class="noprint"></div><section id="s_klaar" class="klaar noprint" aria-label="Kant-en-klare trainingen">'+klaarHtml()+'</section><div class="zl-rij noprint"><button type="button" class="zl-startk" onclick="window.vvwZaal&&vvwZaal.open({s:\'s\'})">Start in zaal</button></div><div id="s_out"></div><details class="card noprint" style="margin-top:6px"><summary><b>Alle oefeningen per thema</b></summary><div class="lib" id="s_lib"></div></details>'
   +'<p class="note">Oefeningen voor jeugd en senioren zijn eigen beschrijvingen van Volleybalvereniging Woudenberg. De trainer bepaalt zelf of een oefening past bij het niveau van de groep. De animatie toont de opstelling op een heel veld; het eigen team staat onder het net.</p></main>'
   +'<dialog id="s_pick"><div class="pkh"><h2>Kies een oefening <button onclick="this.closest(\'dialog\').close()">Sluiten</button></h2><div class="row"><input type="search" id="s_pq" placeholder="Zoek op woord, bijv. blok of pass" oninput="senPickList()" aria-label="Zoek op woord" autocomplete="off"></div>'
   +'<div class="pkth" id="s_pt" role="group" aria-label="Thema\'s"></div><label class="pkg"><input type="checkbox" id="s_pg" onchange="senPickList()"> Alleen oefeningen die passen bij mijn groep</label></div><div id="s_plist"></div></dialog>';
@@ -546,6 +546,14 @@ function stpWrap(d,svg){const {l,h}=stpLabels(d);
  setInterval(tick,100);
 })();
 
+// oefeningen voor de zaalweergave (zaal.js): zonder bewaarde training de open training, anders de bewaarde (vvw.senioren.bewaard)
+// plan en animatie gaan uit van het aantal spelers van die training: even T.n/T.pm/T.R omzetten en daarna terug
+window.senZaalItems=s=>{const n0=T.n,pm0=T.pm,R0=T.R;let L=T.items;
+ if(s){L=Array.isArray(s.items)?s.items.map(x=>({th:TN[x.th]?x.th:'tech',d:byId.get(x.id)||null,min:rond(x.min)})):vanOud(s);
+  T.n=Math.max(NMIN,Math.min(NMAX,s.n||12));T.pm=!!s.pm&&!!s.R;if(T.pm)T.R=Object.assign({sv:0,dia:0,pl:0,mid:0,lib:0},s.R);}
+ try{return {soort:'s',n:T.n,items:L.filter(it=>it.d).map(it=>{const d=it.d;
+  return {naam:d.t,min:it.min||rond(d.min),thema:TN[it.th]||'',uitleg:d.opzet||'',anim:d.p&&d.p.length?stpWrap(d,anim(d)):'',plan:d.geenTek?'':plan(d),detail:detail(d,false)};})};}
+ finally{T.n=n0;T.pm=pm0;T.R=R0;}};
 // voor stap voor stap maken (stappen.js)
 window.senAPI={T,TN,TK,OPB,TOT,NMIN,NMAX,pool,used,thOf,anim,plan,detail,chips,badge,stpWrap,byId,okR,okF,render,controls,fit,LEGS,LEGP,
  sjablonen:()=>LS.get('vvw.senioren.opbouw',[]),zet(items,n){T.items=items.map(x=>({th:x.th,min:x.min,d:x.d||null,pin:false}));if(n){T.pm=false;T.n=n;}if(T.built){controls();render();}}};
