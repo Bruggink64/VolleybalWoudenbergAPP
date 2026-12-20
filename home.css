@@ -256,3 +256,19 @@ button.hm-pn-voor{background:none;font:inherit;font-size:11px;line-height:14px;c
 @media (max-width:700px) and (prefers-reduced-motion:reduce){.hm-bal svg{transform:translateY(22px)}}
 
 .hm-top{margin:14px 0}.hm-top-k h4{margin:0 0 6px}.hm-top ol{list-style:none;margin:0;padding:0}.hm-top li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,#2a3340)}.hm-top li:first-child{border-top:0}.hm-top li small{color:var(--mut,#9aa4b2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hm-top li i{font-style:normal;font:700 18px var(--disp,inherit)}
+
+/* kampioen / promotie / PD / degradatie in de stand */
+.hm-stand tr.hm-st-kampioen td,.hm-stand tr.hm-st-promotie td{background:rgba(46,160,67,.16)}
+.hm-stand tr.hm-st-promotiewedstrijden td{background:rgba(240,136,62,.18)}
+.hm-stand tr.hm-st-degradatie td{background:rgba(229,72,77,.18)}
+.hm-stand tr.hm-st-kampioen td:first-child{box-shadow:inset 3px 0 0 #ffd100}
+.hm-stand tr.hm-st-promotie td:first-child{box-shadow:inset 3px 0 0 #2ea043}
+.hm-stand tr.hm-st-promotiewedstrijden td:first-child{box-shadow:inset 3px 0 0 #f0883e}
+.hm-stand tr.hm-st-degradatie td:first-child{box-shadow:inset 3px 0 0 #e5484d}
+.hm-stand tr.eigen.hm-st-kampioen td:first-child,.hm-stand tr.eigen.hm-st-promotie td:first-child,.hm-stand tr.eigen.hm-st-promotiewedstrijden td:first-child,.hm-stand tr.eigen.hm-st-degradatie td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+.hm-ic{font:700 10px var(--disp);font-style:normal;margin-left:4px;padding:1px 5px;border-radius:8px;background:rgba(255,255,255,.12);vertical-align:1px}
+.hm-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font:600 12px var(--disp);color:var(--mut)}
+.hm-leg i{font-style:normal;font-weight:800;margin-right:2px}
+.hm-leg .hm-st-kampioen i,.hm-leg .hm-st-promotie i{color:#2ea043}
+.hm-leg .hm-st-promotiewedstrijden i{color:#f0883e}
+.hm-leg .hm-st-degradatie i{color:#e5484d}
