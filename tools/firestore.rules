@@ -465,7 +465,7 @@ service cloud.firestore {
         && request.resource.data.tijd is timestamp;
     }
     // rijden en wassen (december 2026, spelers.js): per inschrijving één document (document-id = team-id + '_' + willekeurig)
-    // {team, w (speeldag jjjj-mm-dd), soort (rij | was), naam (voornaam, evt. 'ouder van ...'), plek (0-9), uid, tijd}.
+    // {team, w (speeldag jjjj-mm-dd), soort (rij | was), naam (voornaam, evt. 'ouder van ...'), plek (0-9), uid, tijd, voor (optioneel: uid van de ouder voor wie de trainer de beurt inplande)}.
     // Lezen en inschrijven: trainers van het team en spelers/ouders met akkoord (teamspeler status ok). Inschrijven alleen op
     // je eigen uid (een trainer kan zo ook iemand zonder app erbij zetten). Weghalen: je eigen inschrijving, of een trainer.
     // Sinds 1.54: ruil (beurt aangeboden, zie hieronder); de meldingen-taak leest mee voor de melding Rij- & wasbeurt.
@@ -479,8 +479,9 @@ service cloud.firestore {
     match /teamhulp/{doc} {
       allow read: if request.auth != null && (hulpMag(resource.data.team) || pushTaak());
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['team','w','soort','naam','plek','uid','tijd','ruil'])
+        && request.resource.data.keys().hasOnly(['team','w','soort','naam','plek','uid','tijd','voor','ruil'])
         && hulpMag(request.resource.data.team)
+        && (!('voor' in request.resource.data) || (teamlid(request.resource.data.team) && request.resource.data.voor is string && request.resource.data.voor.size() > 0 && request.resource.data.voor.size() <= 128))
         && doc.matches('^' + request.resource.data.team + '_[A-Za-z0-9]{6,30}$')
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.soort in ['rij','was']
@@ -491,19 +492,22 @@ service cloud.firestore {
         && request.resource.data.tijd is timestamp;
       // ruilen (1.54, rooster.js): wie ingeschreven staat, biedt zijn beurt aan (ruil true) of trekt het aanbod in (ruil false);
       // alleen ruil en tijd veranderen
-      allow update: if request.auth != null && resource.data.uid == request.auth.uid && hulpMag(resource.data.team)
+      allow update: if request.auth != null && (resource.data.uid == request.auth.uid || resource.data.get('voor', '') == request.auth.uid)
+        && hulpMag(resource.data.team)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ruil','tijd'])
         && request.resource.data.ruil is bool && request.resource.data.tijd is timestamp;
       // een aangeboden beurt overnemen: een ander van het team zet zijn eigen uid en naam erin; het aanbod vervalt (ruil false)
       allow update: if request.auth != null && resource.data.get('ruil', false) == true && hulpMag(resource.data.team)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid','naam','plek','ruil','tijd'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid','naam','plek','ruil','tijd','voor'])
         && request.resource.data.uid == request.auth.uid
+        && request.resource.data.get('voor', request.auth.uid) == request.auth.uid
         && request.resource.data.ruil == false
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 60
         && request.resource.data.plek is int && request.resource.data.plek >= 0 && request.resource.data.plek <= 9
         && (resource.data.soort == 'rij' || request.resource.data.plek == 0)
         && request.resource.data.tijd is timestamp;
-      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team));
+      // een door de trainer ingeplande beurt (automatisch plannen) heeft voor = uid van de ouder: die haalt hem zelf weg (Kan niet)
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || resource.data.get('voor', '') == request.auth.uid || teamlid(resource.data.team));
     }
     // aanwezigheid (1.54, rooster.js): per speler per training of wedstrijd één document,
     // document-id = team-id + '_' + ev + '_' + uid. ev = t (training) of w (wedstrijd) + jjjjmmddhhmm.

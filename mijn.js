@@ -524,7 +524,7 @@ function rwTijdHtml(team,k,W,hulp,tr){
  if(tr&&r.uit)s+='<form class="mj-rwv" data-rwv="'+k+'" novalidate><label>Vertrektijd De Camp <input type="time" name="v" value="'+esc((hulp&&hulp.v&&hulp.v[k])||'')+'"></label><button type="submit" class="mj-klein">Bewaar</button></form>';
  return s;
 }
-function rwDagen(team){const S=SV(),m=new Map();spKomend({team}).forEach(w=>{const k=S.wKey(w);if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(w);});return Array.from(m.entries()).slice(0,12);}
+function rwDagen(team,n){const S=SV(),m=new Map();spKomend({team}).forEach(w=>{const k=S.wKey(w);if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(w);});return Array.from(m.entries()).slice(0,n||12);}
 function rwStand(team,k,W,L,nodig){const H=window.HM,uit=W.some(w=>!H.isThuis(w)),E=(L?L.l:[]).filter(a=>a.w===k),R=E.filter(a=>a.soort==='rij'),Wa=E.filter(a=>a.soort==='was'),pl=R.reduce((s,a)=>s+(a.plek||0),0);
  return {uit,R,Wa,pl,rijOk:!uit||(nodig?pl>=nodig:R.length>0),wasOk:Wa.length>0};}
 function rwLaad(team){const S=SV(),L=S.hulp(team);if((!L||Date.now()-L.t>60e3)&&!rwGehaald[team]){rwGehaald[team]=1;S.laadHulp(team).then(()=>{rwGehaald[team]=0;});}return L;}
@@ -539,21 +539,73 @@ function rwHtml(team,tr){
  const ik=L.uid;
  h+='<div class="mj-rw">'+D.map(([k,W])=>{
   const d=new Date(W[0].t),x=rwStand(team,k,W,L,nodig);
-  const nm=a=>'<span class="mj-rwn'+(a.uid===ik?' ik':'')+'">'+esc(a.naam)+(a.soort==='rij'&&a.plek?' <small>'+a.plek+' pl.</small>':'')+((a.uid===ik||tr)?'<button type="button" data-rwx="'+esc(a.id)+'" aria-label="Haal '+esc(a.naam)+' weg">'+(rwZeker===a.id?'Zeker?':'&times;')+'</button>':'')+'</span>';
+  const mijn=a=>a.uid===ik||(a.voor&&a.voor===ik);
+  const nm=a=>'<span class="mj-rwn'+(mijn(a)?' ik':'')+'">'+esc(a.naam)+(a.soort==='rij'&&a.plek?' <small>'+a.plek+' pl.</small>':'')+((mijn(a)||tr)?'<button type="button" data-rwx="'+esc(a.id)+'" aria-label="'+(a.voor&&a.voor===ik?'Kan niet: haal '+esc(a.naam)+' weg':'Haal '+esc(a.naam)+' weg')+'">'+(rwZeker===a.id?'Zeker?':a.voor&&a.voor===ik?'Kan niet':'&times;')+'</button>':'')+'</span>';
   let c='<div class="mj-rwd"><div class="mj-rwk"><b>'+esc(H.dag(d))+'</b><small>'+W.map(w=>(H.isThuis(w)?'Thuis':'Uit')+' tegen '+esc(kortNaam(tegVan(w)))+' · '+esc(H.tijd(new Date(w.t)))).join('<br>')
    +([W[0].zaal,W[0].plaats].filter(Boolean).length?'<br>'+esc([W[0].zaal,W[0].plaats].filter(Boolean).join(', ')):'')+'</small>'+rwTijdHtml(team,k,W,i.hulp,tr)+'</div>';
   if(x.uit)c+='<div class="mj-rwr'+(x.rijOk?'':' open')+'"><span class="mj-rwl">&#128663; Rijden<small>'+(nodig?x.pl+' van '+nodig+' plekken':x.pl+' plekken')+'</small></span><div class="mj-rwe">'+(x.R.length?x.R.map(nm).join(''):'<i>Nog niemand</i>')+'</div>'
-   +(x.R.some(a=>a.uid===ik)?'':'<span class="mj-rwi"><select data-rwp="'+k+'" aria-label="Aantal plekken naast de bestuurder">'+[1,2,3,4,5,6,7,8].map(n=>'<option value="'+n+'"'+(n===3?' selected':'')+'>'+n+' pl.</option>').join('')+'</select><button type="button" class="mj-klein mj-ok" data-rwrij="'+k+'">Ik rijd</button></span>')+'</div>';
+   +(x.R.some(mijn)?'':'<span class="mj-rwi"><select data-rwp="'+k+'" aria-label="Aantal plekken naast de bestuurder">'+[1,2,3,4,5,6,7,8].map(n=>'<option value="'+n+'"'+(n===3?' selected':'')+'>'+n+' pl.</option>').join('')+'</select><button type="button" class="mj-klein mj-ok" data-rwrij="'+k+'">Ik rijd</button></span>')+'</div>';
   c+='<div class="mj-rwr'+(x.wasOk?'':' open')+'"><span class="mj-rwl">&#128085; Wassen</span><div class="mj-rwe">'+(x.Wa.length?x.Wa.map(nm).join(''):'<i>Nog niemand</i>')+'</div>'
-   +(x.Wa.some(a=>a.uid===ik)?'':'<span class="mj-rwi"><button type="button" class="mj-klein mj-ok" data-rwwas="'+k+'">Ik was</button></span>')+'</div>';
+   +(x.Wa.some(mijn)?'':'<span class="mj-rwi"><button type="button" class="mj-klein mj-ok" data-rwwas="'+k+'">Ik was</button></span>')+'</div>';
   return c+'</div>';}).join('')+'</div>';
  h+='<div class="mj-act"><button type="button" class="mj-2" data-a="rwdeel">Deel schema via WhatsApp</button></div>';
- if(tr)h+='<h3>Iemand zonder app erbij zetten</h3><form class="mj-form" id="mjRwPlus" novalidate><label>Speeldag<select name="d">'+D.map(([k,W])=>'<option value="'+k+'">'+esc(H.dag(new Date(W[0].t)))+'</option>').join('')+'</select></label>'
+ if(tr)h+=rwPlanHtml(team)+'<h3>Iemand zonder app erbij zetten</h3><form class="mj-form" id="mjRwPlus" novalidate><label>Speeldag<select name="d">'+D.map(([k,W])=>'<option value="'+k+'">'+esc(H.dag(new Date(W[0].t)))+'</option>').join('')+'</select></label>'
   +'<label>Wat<select name="s"><option value="rij">Rijden</option><option value="was">Wassen</option></select></label>'
   +'<label>Naam<input name="n" maxlength="60" placeholder="Bijv. Joke (oma van Bo)" autocomplete="off"></label>'
   +'<label>Plekken (bij rijden)<select name="p">'+[1,2,3,4,5,6,7,8].map(n=>'<option'+(n===3?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
   +'<div class="mj-act" style="margin:0"><button type="submit">Erbij zetten</button></div></form>'+rwInstel(nodig);
  return h+'<p class="note">Alleen voornamen. Wie zich inschrijft, kan zichzelf weer weghalen'+(tr?'; trainers kunnen iedereen weghalen':'')+'.</p>';
+}
+// ---------- automatisch plannen per seizoenshelft (trainer; spelers.js planRW) ----------
+let rwP=null;
+const rwMiniT=n=>/^(l\d|n\d|cmv)/i.test(String(n||'').trim());
+function rwPlanHtml(team){
+ let h='<h3>Automatisch plannen</h3>';
+ if(!rwP||rwP.team!==team)return h+'<p class="note">Vul met één tik rijden en wassen in voor alle wedstrijddagen die al bekend zijn, eerlijk verdeeld over de ouders met akkoord. Wat al is ingevuld blijft staan en je ziet eerst een voorstel.</p><div class="mj-act" style="margin:0"><button type="button" data-a="rwplan">Plan automatisch</button></div>';
+ const P=rwP,H=window.HM;
+ h+='<p class="note">'+(P.bezig?'Even rekenen&hellip;':P.klaar?'Klaar. De ouders zien hun beurt in dit schema; kan iemand niet, dan tikt die op <b>Kan niet</b> en komt de plek vrij (zie rood).':P.items?'Dit is het voorstel. Er staat nog niets in het schema.':'')+'</p>';
+ if(P.fout)h+='<p class="note" style="color:#c0392b">'+esc(P.fout)+'</p>';
+ if(!P.items&&!P.bezig){
+  h+='<form class="mj-form" id="mjRwPl" novalidate><label>Rijders per uitwedstrijd<input name="r" type="number" min="1" max="8" inputmode="numeric" value="'+P.rijders+'"></label>'
+   +'<label>Wassers per speeldag<input name="w" type="number" min="1" max="3" inputmode="numeric" value="'+P.wassers+'"></label>'
+   +'<p class="note" style="margin:0">'+(rwMiniT(team)?'Mini’s spelen vaak een toernooi met meerdere wedstrijden op één dag: dat is één speeldag en dus maar één ouder per taak.':'Bij een uitwedstrijd rijden meerdere ouders; bij thuis hoeft niemand te rijden.')+' Een ouder krijgt per speeldag niet beide taken en rijdt niet op dezelfde dag voor twee van je teams.</p>'
+   +'<div class="mj-act" style="margin:0"><button type="submit">Maak voorstel</button><button type="button" class="mj-2" data-a="rwplanx">Annuleer</button></div></form>';
+ }
+ if(P.items){
+  const dagen=[...new Set(P.items.map(i=>i.k))];
+  const D=new Map(rwDagen(team,60));
+  h+=P.items.length?'<div class="mj-rw">'+dagen.map(k=>{const W=D.get(k),lijst=sz=>P.items.filter(i=>i.k===k&&i.soort===sz).map(i=>esc(i.naam)).join(', ');
+   return '<div class="mj-rwd"><div class="mj-rwk"><b>'+esc(W?H.dag(new Date(W[0].t)):k)+'</b></div>'+(lijst('rij')?'<div class="mj-rwr"><span class="mj-rwl">&#128663; Rijden</span><div class="mj-rwe">'+lijst('rij')+'</div></div>':'')+(lijst('was')?'<div class="mj-rwr"><span class="mj-rwl">&#128085; Wassen</span><div class="mj-rwe">'+lijst('was')+'</div></div>':'')+'</div>';}).join('')+'</div>'
+   :'<p class="mj-geen">Niets te plannen: alles is al ingevuld.</p>';
+  if(P.tekort&&P.tekort.length)h+='<p class="note" style="color:#c0392b">Te weinig ouders voor '+P.tekort.length+' plek(ken); die blijven rood. Deel de ouderlink om meer ouders aan te melden.</p>';
+  h+='<div class="mj-act">'+(P.klaar?'':(P.items.length?'<button type="button" data-a="rwplanok"'+(P.bezig?' disabled':'')+'>Zet in schema</button>':'')+'<button type="button" class="mj-2" data-a="rwplanx">'+(P.items.length?'Annuleer':'Sluit')+'</button>')+(P.klaar?'<button type="button" class="mj-2" data-a="rwplanx">Sluit</button>':'')+'</div>';
+ }
+ return h;
+}
+async function rwPlanMaak(team,r,w){
+ const S=SV();if(!S||!rwP)return;rwP.bezig=true;rwP.fout='';rwP.rijders=r;rwP.wassers=w;teken();
+ try{
+  // alle jeugdteams van deze trainer inladen: zo botst iemand die in twee teams zit niet met zichzelf
+  const mijnT=teamsL().filter(x=>x.gid&&jeugdT(x.team)).map(x=>x.team);if(!mijnT.includes(team))mijnT.push(team);
+  await Promise.all(mijnT.map(n=>Promise.all([S.laadHulp(n),S.laadLijst(n)]).catch(()=>{})));
+  const L=S.lijst(team);if(!L||L.fout)throw new Error('De ouders konden niet worden geladen.');
+  const ouders=[];const gezien=new Set();
+  L.l.filter(a=>a.status==='ok'&&a.rol==='ouder'&&a.uid).forEach(a=>{if(gezien.has(a.uid))return;gezien.add(a.uid);ouders.push({uid:a.uid,naam:S.toonNaam(a)});});
+  if(!ouders.length)throw new Error('Er zijn nog geen ouders met akkoord. Deel eerst de ouderlink (Spelers) en geef akkoord.');
+  const bestaand=[];mijnT.forEach(n=>{const h=S.hulp(n);if(h)h.l.forEach(a=>bestaand.push(Object.assign({},a,{team:S.teamId(n)})));});
+  const dagen=rwDagen(team,60).map(([k,W])=>({k,uit:W.some(x=>!window.HM.isThuis(x))}));
+  if(!dagen.length)throw new Error('Nog geen wedstrijden in het programma.');
+  const i=S.info(team)||{},nodig=(i.hulp&&+i.hulp.p)||0;
+  const res=S.planRW(dagen,ouders,bestaand,{team,rijders:r,wassers:w});
+  Object.assign(rwP,{items:res.items,tekort:res.tekort,nodig,bezig:false});
+ }catch(e){rwP.bezig=false;rwP.fout=e&&e.message||'Dat lukte niet, probeer het opnieuw.';}
+ teken();
+}
+async function rwPlanZet(team){
+ const S=SV();if(!S||!rwP||!rwP.items)return;rwP.bezig=true;teken();
+ try{const r=await S.planSchrijf(team,rwP.items,3);rwP.klaar=true;rwP.bezig=false;rwP.fout=r.zonderVoor?'Let op: ouders kunnen nog niet zelf op Kan niet tikken (de beheerder moet de nieuwe regels nog publiceren); jij kunt wel iemand weghalen.':'';melding(r.gelukt+' plekken ingevuld');}
+ catch(e){rwP.bezig=false;rwP.fout=e&&e.status===403?'Dat mag niet (alleen trainers van een gedeeld team).':'Opslaan lukte niet, probeer het opnieuw. Wat al is gelukt staat in het schema.';}
+ teken();
 }
 function rwInstel(nodig){return '<h3>Plekken nodig bij een uitwedstrijd</h3><form class="mj-add" id="mjRwIn" novalidate><input name="p" type="number" min="1" max="30" inputmode="numeric" value="'+(nodig||'')+'" placeholder="Bijv. 8" aria-label="Aantal plekken nodig"><button type="submit">Bewaren</button></form><p class="note" style="margin-top:4px">Spelers plus begeleiding die mee moeten. Leeg = elke rijder is genoeg.</p>';}
 // kort blok op Overzicht: hoe staat de volgende speeldag ervoor
@@ -991,6 +1043,10 @@ function koppel(v){
  on('[data-rwrij]',b=>{if(!rwNu)return;const k=b.dataset.rwrij,sel=v.querySelector('[data-rwp="'+k+'"]');rwDo(()=>SV().schrijfIn(rwNu.team,k,'rij',rwMijnNaam(rwNu.team,rwNu.tr),sel?+sel.value:3),'Top, je rijdt! Dank je wel');});
  on('[data-rwwas]',b=>{if(!rwNu)return;rwDo(()=>SV().schrijfIn(rwNu.team,b.dataset.rwwas,'was',rwMijnNaam(rwNu.team,rwNu.tr),0),'Top, jij wast de shirts! Dank je wel');});
  on('[data-rwx]',b=>{if(!rwNu)return;const id=b.dataset.rwx;if(rwZeker!==id){rwZeker=id;teken();return;}rwZeker=null;rwDo(()=>SV().hulpWeg(rwNu.team,id),'Weggehaald');});
+ on('[data-a="rwplan"]',()=>{if(!rwNu)return;const i=SV().info(rwNu.team)||{},nodig=(i.hulp&&+i.hulp.p)||0;rwP={team:rwNu.team,rijders:rwMiniT(rwNu.team)?1:Math.max(2,Math.min(8,nodig?Math.ceil(nodig/4):2)),wassers:1};teken();});
+ on('[data-a="rwplanx"]',()=>{rwP=null;teken();});
+ on('[data-a="rwplanok"]',()=>{if(rwNu)rwPlanZet(rwNu.team);});
+ const rwpl=$('mjRwPl');if(rwpl)rwpl.onsubmit=e=>{e.preventDefault();const r=Math.max(1,Math.min(8,+rwpl.r.value||1)),w=Math.max(1,Math.min(3,+rwpl.w.value||1));if(rwNu)rwPlanMaak(rwNu.team,r,w);};
  on('[data-a="rwdeel"]',()=>{if(rwNu)vvwWhatsApp(rwTekst(rwNu.team));});
  const rwp=$('mjRwPlus');if(rwp)rwp.onsubmit=e=>{e.preventDefault();const n=rwp.n.value.trim();if(!n){rwp.n.focus();return;}rwDo(()=>SV().schrijfIn(rwNu.team,rwp.d.value,rwp.s.value,n,+rwp.p.value),n+' staat erbij');};
  v.querySelectorAll('form[data-rwv]').forEach(f=>f.onsubmit=e=>{e.preventDefault();if(!rwNu)return;const t2=f.v.value;rwDo(()=>SV().zetVertrek(rwNu.team,f.dataset.rwv,t2),t2?'Vertrektijd bewaard: '+t2:'Vertrektijd gewist, de schatting staat er weer');});

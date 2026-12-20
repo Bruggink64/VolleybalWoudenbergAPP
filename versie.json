@@ -1,11 +1,12 @@
 {
-  "versie": "1.54.0",
+  "versie": "1.55.0",
   "datum": "2026-12",
   "nieuw": [
     "Nieuwe onderbalk met vier knoppen: Home, Trainen, Mijn en Meer. Onder Trainen kies je bovenin Mini's, Jeugd & Sen of Tactiek (5-1, verdediging en aanval). Spelers en ouders zien daar alleen Tactiek.",
     "Nieuw tabblad Meer: donker of licht, meldingen aan of uit, suggestie insturen, beheer, rondleiding, hulp, wat is nieuw en de nieuwe Privacyverklaring.",
     "Zaalweergave: tik bij een training op Start in zaal. Je ziet één oefening tegelijk in grote letters, met een aftelklok, de uitleg en de animatie, en knoppen Vorige, Pauzeer en Volgende. Het scherm blijft aan. Op Home staat voor trainers de kaart Ik sta nu in de zaal.",
     "Mijn per rol: bovenin wissel je tussen Trainer, Speler en Ouder. Trainers krijgen de eerstvolgende training met aanwezigen, aanwezigheid per speler, een wisselhelper met speeltijd, een prikbord, trainingstijden en de getrainde thema's van de laatste 4 weken. Spelers melden zich aan of af (met reden) en zien hun basisrol, focuspunt en opkomst. Ouders krijgen een wedstrijdpas per kind, een gezinsagenda en kunnen een rij- of wasbeurt aanbieden aan andere ouders. Een deel hiervan werkt pas als de beheerder de nieuwe regels heeft aangezet.",
+    "Rijden & wassen: de trainer plant het voor het hele seizoensdeel met één knop (Mijn team > Rijden & wassen > Plan automatisch). De app verdeelt rijden en wassen eerlijk over de ouders met akkoord voor alle bekende speeldagen, laat eerst een voorstel zien en zet het pas in het schema na Zet in schema. Wat al is ingevuld blijft staan. Bij mini\u2019s is een toernooidag één speeldag met één ouder per taak. Een ouder krijgt niet beide taken op één dag en rijdt niet op dezelfde dag voor twee teams van dezelfde trainer. Kan een ouder niet, dan tikt die op Kan niet en de plek komt vrij (rood) voor een ander of voor de trainer.",
     "Onder de motorkap opgeruimd: de lijst met mini-oefeningen staat nog maar op één plek (de app is daardoor ruim 30 KB kleiner), een oude overgangsregeling voor insturen zonder account is weg, en een voorstel gaat alleen nog automatisch live als de automatische controle helemaal groen is.",
     "Stand: ook de plek voor degradatiewedstrijden wordt nu getoond (bijvoorbeeld de 8e in een poule van 10), en de kleuren volgen per poule exact wat de Nevobo aangeeft: het aantal teams dat kampioen wordt, promotiewedstrijden speelt of degradeert verschilt per klasse en competitie.",
     "De stand toont nu net als op volleybal.nl wie kampioen is (🏆), wie promotiewedstrijden moet spelen (PD) en wie degradeert (▼), met kleur in de rij en een uitleg eronder. Waar de Nevobo promotie aangeeft, staat ▲.",

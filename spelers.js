@@ -169,7 +169,7 @@ const HK='teamhulp';let hulpL={};
 // per speeldag (bij mini's zijn er op één toernooidag meerdere wedstrijden; rijden en wassen gaat per dag)
 const wKey=w=>{const d=new Date(w.t);return isNaN(d)?'':d.toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});};
 const hulp=team=>hulpL[teamId(team)]||null;
-const hulpDoc=d=>{const f=(d&&d.fields)||{};return {id:d.name.split('/').pop(),w:v(f.w),soort:v(f.soort),naam:v(f.naam),plek:+((f.plek&&f.plek.integerValue)||0),uid:v(f.uid),tijd:v(f.tijd),ruil:!!(f.ruil&&f.ruil.booleanValue)};};
+const hulpDoc=d=>{const f=(d&&d.fields)||{};return {id:d.name.split('/').pop(),w:v(f.w),soort:v(f.soort),naam:v(f.naam),plek:+((f.plek&&f.plek.integerValue)||0),uid:v(f.uid),voor:v(f.voor),tijd:v(f.tijd),ruil:!!(f.ruil&&f.ruil.booleanValue)};};
 async function laadHulp(team){
  const f=F(),id=teamId(team);if(!f||!f.vraag||!id)return [];
  try{const u=await f.user();const r=await f.vraag(HK,'team',id,500);hulpL[id]={l:r.map(hulpDoc).sort((a,b)=>String(a.tijd).localeCompare(String(b.tijd))),uid:u?u.uid:'',t:Date.now()};}
@@ -195,7 +195,54 @@ async function hulpOver(team,docId,naam,plek){
  const f=F();if(!f)throw new Error('geen verbinding');const u=await f.user();if(!u){const e=new Error('niet ingelogd');e.status=401;throw e;}
  const L=hulp(team),a=L&&L.l.find(x=>x.id===docId),p=a&&a.soort==='rij'?Math.max(0,Math.min(9,+plek||a.plek||0)):0;
  await f.schrijf(HK,docId,{uid:s(u.uid),naam:s(String(naam||'').trim().slice(0,60)),plek:{integerValue:String(p)},ruil:{booleanValue:false},tijd:{timestampValue:new Date().toISOString()}},['uid','naam','plek','ruil','tijd']);
+ // een door de trainer ingeplande beurt (voor = ouder) gaat bij overnemen naar jou: voor apart, zodat het met de regels zonder voor ook lukt
+ if(a&&a.voor){try{await f.schrijf(HK,docId,{voor:s(u.uid)},['voor']);a.voor=u.uid;}catch(e){}}
  if(a){a.uid=u.uid;a.naam=String(naam||'').trim();a.plek=p;a.ruil=false;}ververs();
+}
+
+// ---------- automatisch plannen per seizoenshelft (december 2026) ----------
+// De trainer legt met één knop rijden en wassen vast voor alle bekende speeldagen. Ouders met akkoord komen eerlijk om de beurt aan de beurt;
+// bestaande inschrijvingen blijven staan. Het document staat op de uid van de trainer (regels) en heeft `voor` = uid van de ouder,
+// zodat die zelf op "Kan niet" kan tikken (plek komt vrij). Zijn de nieuwe regels nog niet gepubliceerd, dan lukt het schrijven zonder `voor`.
+const rwMiniT=n=>/^(l\d|n\d|cmv)/i.test(String(n||'').trim());
+// dagen: [{k,uit,team}], ouders: [{uid,naam}], bestaand: alle bekende inschrijvingen {team,w,soort,uid,voor} van de teams van deze trainer
+// o: {team,rijders,wassers,plek}. Geeft {items:[{k,soort,uid,naam}], tekort:[{k,soort}]}
+function planRW(dagen,ouders,bestaand,o){
+ const eig=a=>a.voor||a.uid,tid=teamId(o.team),last={},items=[],tekort=[];
+ const lt=u=>last[u]||(last[u]={rij:0,was:0});
+ (bestaand||[]).forEach(a=>{if(a.soort==='rij'||a.soort==='was')lt(eig(a))[a.soort]++;});
+ const hash=(u,k)=>{let h=0;const t=u+k;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return Math.abs(h);};
+ dagen.forEach(d=>{
+  [['rij',d.uit?o.rijders:0],['was',o.wassers]].forEach(([soort,aantal])=>{
+   let heeft=(bestaand||[]).filter(a=>(a.team||tid)===tid&&a.w===d.k&&a.soort===soort).length+items.filter(a=>a.k===d.k&&a.soort===soort).length;
+   while(heeft<aantal){
+    const bezetDag=new Set((bestaand||[]).filter(a=>a.team===tid&&a.w===d.k).map(eig).concat(items.filter(a=>a.k===d.k).map(a=>a.uid)));
+    // wie rijdt die dag al bij een ander team van de trainer? Dan niet nog eens rijden (zelfde dag = botsing)
+    const rijdAnders=new Set((bestaand||[]).filter(a=>a.team!==tid&&a.w===d.k&&a.soort==='rij').map(eig));
+    const kand=ouders.filter(u=>!bezetDag.has(u.uid)&&!(soort==='rij'&&rijdAnders.has(u.uid)));
+    if(!kand.length){tekort.push({k:d.k,soort});break;}
+    kand.sort((a,b)=>lt(a.uid)[soort]-lt(b.uid)[soort]||(lt(a.uid).rij+lt(a.uid).was)-(lt(b.uid).rij+lt(b.uid).was)||hash(a.uid,d.k)-hash(b.uid,d.k));
+    const w=kand[0];lt(w.uid)[soort]++;items.push({k:d.k,soort,uid:w.uid,naam:w.naam,team:tid});heeft++;
+   }
+  });
+ });
+ return {items,tekort};
+}
+// schrijf het voorstel weg; geeft {gelukt, zonderVoor}
+async function planSchrijf(team,items,plek){
+ const f=F(),id=teamId(team);if(!f||!id)throw new Error('geen verbinding');
+ const u=await f.user();if(!u){const e=new Error('niet ingelogd');e.status=401;throw e;}
+ let voorOk=true,gelukt=0;
+ for(const it of items){
+  const r=new Uint8Array(12);crypto.getRandomValues(r);const code=Array.from(r,x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');
+  const x={team:s(id),w:s(it.k),soort:s(it.soort),naam:s(String(it.naam||'').trim().slice(0,60)),plek:{integerValue:String(it.soort==='rij'?Math.max(1,Math.min(9,+plek||3)):0)},uid:s(u.uid),tijd:{timestampValue:new Date().toISOString()}};
+  let mv=false;
+  if(voorOk){try{await f.schrijf(HK,id+'_'+code,Object.assign({voor:s(it.uid)},x));mv=true;}catch(e){if(e.status!==403)throw e;voorOk=false;}}
+  if(!mv)await f.schrijf(HK,id+'_'+code,x);
+  const L=hulpL[id]=hulpL[id]||{l:[],uid:u.uid};
+  L.l.push({id:id+'_'+code,w:it.k,soort:it.soort,naam:String(it.naam||'').trim(),plek:it.soort==='rij'?+plek||3:0,uid:u.uid,voor:mv?it.uid:'',tijd:new Date().toISOString()});gelukt++;
+ }
+ ververs();return {gelukt,zonderVoor:!voorOk};
 }
 
 // ---------- trainer: andere trainer uitnodigen voor het eigen team (uitnodigingen/<code>, tools/firestore.rules) ----------
@@ -239,5 +286,5 @@ async function leesSpelerLink(code){
  const f=F();if(!f||!f.lees)return null;
  try{const d=await f.lees('spelerlinks',code);const x=d&&d.fields;if(!x)return null;return {team:v(x.team),teamid:v(x.teamid)};}catch(e){return null;}
 }
-window.vvwSpelers={nrSchoon,zetNr,dubbelNr,mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,hulpRuil,hulpOver,zetPlekken,zetVertrek,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink};
+const hulpDoc=d=>{const f=(d&&d.fields)||{};return {id:d.name.split('/').pop(),w:v(f.w),soort:v(f.soort),naam:v(f.naam),plek:+((f.plek&&f.plek.integerValue)||0),uid:v(f.uid),voor:v(f.voor),tijd:v(f.tijd),ruil:!!(f.ruil&&f.ruil.booleanValue)};};
 })();

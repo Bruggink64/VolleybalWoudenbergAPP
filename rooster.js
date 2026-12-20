@@ -342,7 +342,7 @@ function takenHtml(A,titel){
  const S=SV();if(!S)return '';const J=A.filter(a=>S.jeugd(a.team));if(!J.length)return '';
  const v=ymd(Date.now());let mijn=[],aanbod=[],fout='';
  J.forEach(a=>{const L=hulpVan(a.team);if(!L)return;if(L.fout==='regels')fout='regels';
-  L.l.filter(x=>x.w>=v).forEach(x=>{const o=Object.assign({team:a.team,a},x);if(x.uid===L.uid)mijn.push(o);else if(x.ruil)aanbod.push(o);});});
+  L.l.filter(x=>x.w>=v).forEach(x=>{const o=Object.assign({team:a.team,a},x);if((x.voor||x.uid)===L.uid)mijn.push(o);else if(x.ruil)aanbod.push(o);});});
  const uniek=(l)=>l.filter((x,i)=>l.findIndex(y=>y.id===x.id)===i).sort((p,q)=>p.w.localeCompare(q.w));mijn=uniek(mijn);aanbod=uniek(aanbod);
  const wat=x=>x.soort==='rij'?'&#128663; Rijden'+(x.plek?' ('+x.plek+' pl.)':''):'&#128085; Wassen';
  let h='<div class="rs-k"><div class="rs-kop"><div><h3>'+titel+'</h3><p class="rs-mut">Kun je niet? Bied je beurt aan; een andere ouder of speler van het team kan hem overnemen.</p></div>'+(mijn.length?'<span class="rs-bad">'+mijn.length+' gepland</span>':'')+'</div>';
