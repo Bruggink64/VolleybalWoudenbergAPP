@@ -272,3 +272,8 @@ button.hm-pn-voor{background:none;font:inherit;font-size:11px;line-height:14px;c
 .hm-leg .hm-st-kampioen i,.hm-leg .hm-st-promotie i{color:#2ea043}
 .hm-leg .hm-st-promotiewedstrijden i{color:#f0883e}
 .hm-leg .hm-st-degradatie i{color:#e5484d}
+
+.hm-stand tr.hm-st-degradatiewedstrijden td{background:rgba(229,72,77,.09)}
+.hm-stand tr.hm-st-degradatiewedstrijden td:first-child{box-shadow:inset 3px 0 0 #e5484d99}
+.hm-stand tr.eigen.hm-st-degradatiewedstrijden td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+.hm-leg .hm-st-degradatiewedstrijden i{color:#e5484d}
