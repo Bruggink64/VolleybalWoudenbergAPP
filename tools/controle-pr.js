@@ -71,16 +71,18 @@ for(const f of ['manifest.webmanifest','versie.json']){try{const j=JSON.parse(fs
 // 5c. gedeelde hulpfuncties (util.js), opstelling (mijn-opst.js), poster (poster.js) en printstijl (print.css)
 if(!fs.existsSync(path.join(ROOT,'print.css'))||!fs.readFileSync(path.join(ROOT,'print.css'),'utf8').includes('@media print'))fout('print.css ontbreekt of bevat geen @media print');
 try{
- const mctx={location:{href:'https://example.test/'},document:{querySelector:()=>null,head:{appendChild:()=>{}},body:{appendChild:()=>{}},createElement:()=>({getContext:()=>null,style:{},setAttribute:()=>{},addEventListener:()=>{}})},localStorage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}}};
+ const mctx={location:{href:'https://example.test/'},document:{getElementById:()=>null,querySelector:()=>null,head:{appendChild:()=>{}},body:{appendChild:()=>{}},createElement:()=>({getContext:()=>null,style:{},setAttribute:()=>{},addEventListener:()=>{}})},localStorage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}}};
  mctx.window=mctx;vm.createContext(mctx);
  vm.runInContext(fs.readFileSync(path.join(ROOT,'util.js'),'utf8'),mctx,{filename:'util.js'});
  vm.runInContext(fs.readFileSync(path.join(ROOT,'mijn-opst.js'),'utf8'),mctx,{filename:'mijn-opst.js'});
+ vm.runInContext(fs.readFileSync(path.join(ROOT,'mijn-wed.js'),'utf8'),mctx,{filename:'mijn-wed.js'});
  vm.runInContext(fs.readFileSync(path.join(ROOT,'poster.js'),'utf8'),mctx,{filename:'poster.js'});
- const V=mctx.window.VVW,O=mctx.window.vvwMijnOpst,P=mctx.window.vvwPoster;
+ const V=mctx.window.VVW,O=mctx.window.vvwMijnOpst,MW=mctx.window.vvwMijnWed,P=mctx.window.vvwPoster;
  if(!V||typeof V.esc!=='function'||typeof V.get!=='function'||typeof V.put!=='function')fout('util.js: VVW-hulpfuncties ontbreken');
  if(!O||typeof O.veldHtml!=='function'||!O.veldHtml({SV:'Anna'},1,['Anna'],false).includes('Anna'))fout('mijn-opst.js: veldHtml werkt niet');
+ if(!MW||typeof MW.wmOpen!=='function'||typeof MW.nbOpen!=='function'||typeof MW.nabKaartHtml!=='function')fout('mijn-wed.js: vvwMijnWed ontbreekt');
  if(!P||typeof P.wedstrijd!=='function'||typeof P.opstelling!=='function')fout('poster.js: vvwPoster ontbreekt');
-}catch(e){fout('util.js/mijn-opst.js/poster.js: '+e.message);}
+}catch(e){fout('util.js/mijn-opst.js/mijn-wed.js/poster.js: '+e.message);}
 
 // sinds 1.30.1 zien alleen trainers en de beheerder de trainingen (util.js VVW.speler); de controles lopen als trainer
 const alsTrainer=()=>{try{localStorage.setItem('vvw.rol','trainer');}catch(e){}};
