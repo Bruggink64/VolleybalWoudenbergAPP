@@ -568,11 +568,12 @@ function mijnLijst(){
 }
 const mijnDatum=t=>{if(!t)return '';const d=new Date(t);return d.getDate()+' '+KORTMND[d.getMonth()];};
 const mijnTeams=()=>{const a=get('vvw.mijnteam',[]);return Array.isArray(a)?a.filter(x=>x&&typeof x.team==='string'&&x.team):[];};
+// geeft een Promise: sinds 1.56 laden Mini's en Jeugd & Senioren pas als ze nodig zijn (VVW.naView in index.html)
 function openTraining(s,i){
- if(!window.__appKlaar||typeof setView!=='function'){window.__wilTr=[s,i];try{toast('Even laden...');}catch(e){}setView(s==='m'?'gen':'sen');return;}
- if(s==='m'){setView('gen');if(typeof loadSaved==='function')loadSaved(i);}
- else{setView('sen');if(window.senLoad)window.senLoad(i);}
- window.scrollTo(0,0);
+ if(!window.__appKlaar||typeof setView!=='function'){window.__wilTr=[s,i];try{toast('Even laden...');}catch(e){}setView(s==='m'?'gen':'sen');return Promise.resolve();}
+ const laad=()=>{if(s==='m'){if(typeof loadSaved==='function')loadSaved(i);}else if(window.senLoad)window.senLoad(i);window.scrollTo(0,0);};
+ if(window.VVW&&VVW.naView)return VVW.naView(s==='m'?'gen':'sen',laad,{tr:[s,i]}).catch(()=>{});
+ setView(s==='m'?'gen':'sen');laad();return Promise.resolve();
 }
 window.vvwOpenTraining=openTraining;
 window.vvwMijnLijst=mijnLijst;

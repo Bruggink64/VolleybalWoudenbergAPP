@@ -66,6 +66,8 @@ function check(x){
  const alles=process.argv.includes('--alles');
  const br=await chromium.launch();const pg=await br.newPage();
  await pg.goto('http://localhost:8765/index.html');await pg.waitForTimeout(800);
+ // sinds 1.56 laden de mini-oefeningen pas als ze nodig zijn (index.html VVW.laad)
+ await pg.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});await pg.evaluate(()=>window.VVW&&VVW.laad?VVW.laad('mini'):0);
  const res=await pg.evaluate(()=>D.map(d=>{const x=window.VWX[d[3]];return {id:d[3],lvl:d[0],t:d[1],c:x.c,i:x.i,b:x.b,u:x.u.map(s=>Array.isArray(s)?s.join(' '):s),a:x.a,spec:(sp=>{if(sp&&sp.form==='script'&&sp.s){const q=sp.s;sp=Object.assign({},sp);
    // eigen animatie (minis-script.js): materiaal en trainer staan in het draaiboek
    sp.objs=[...(q.o||[]),...(q.mo||[])].map(o=>({t:o[0]==='grootbal'?'bal':o[0]})).filter(o=>o.t!=='vak');

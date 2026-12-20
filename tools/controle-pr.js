@@ -18,6 +18,10 @@ const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
 const geladen=[...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!/^https?:/.test(s));
 const later=(/data-later="([^"]+)"/.exec(html)||[,''])[1].split(/\s+/).filter(Boolean);
 for(const f of geladen.concat(later))if(!fs.existsSync(path.join(ROOT,f.split('?')[0])))fout('index.html laadt '+f+', maar dat bestand bestaat niet');
+// 1.56: groepen die later laden (data-lazy) moeten ook in data-later staan: dan bewaart sw.js ze (offline) en leest de proefversie ze
+const lazy=((/data-lazy="([^"]+)"/.exec(html)||[,''])[1]).split('|').flatMap(x=>x.split(':')[1]?x.split(':')[1].trim().split(/\s+/):[]);
+if(!lazy.includes('senioren.js'))fout('index.html: senioren.js staat niet in data-lazy (laadt dan voor iedereen bij het starten)');
+for(const f of lazy)if(!later.includes(f))fout('index.html: '+f+' staat in data-lazy maar niet in data-later (dan niet offline)');
 for(const m of html.matchAll(/<link[^>]+href="([^"]+)"/g))if(!/^(https?:|data:)/.test(m[1])&&!fs.existsSync(path.join(ROOT,m[1].split('?')[0])))fout('index.html verwijst naar '+m[1]+', maar dat bestand bestaat niet');
 
 // 3. oefeningen Jeugd & Senioren: unieke id's, verplichte velden, posities, thema's
@@ -83,6 +87,9 @@ try{
 }catch(e){fout('util.js/mijn-opst.js/poster.js: '+e.message);}
 
 // sinds 1.30.1 zien alleen trainers en de beheerder de trainingen (util.js VVW.speler); de controles lopen als trainer
+// sinds 1.56 laden Mini's, Jeugd & Senioren, tekenbord en 3D/aanval pas als ze nodig zijn (index.html data-lazy, VVW.laad):
+// naar(p,v) opent een tabblad en wacht tot wat daarvoor nodig is geladen is
+const naar=(p,v)=>p.evaluate(v=>{const w=window.VVW&&VVW.laadVoor?VVW.laadVoor(v):null;window.setView(v);return w?w.then(()=>1):0;},v);
 const alsTrainer=()=>{try{localStorage.setItem('vvw.rol','trainer');}catch(e){}};
 // 6. de app openen in een browser: geen JavaScript-fouten bij het laden en bij elk scherm
 async function browser(){
@@ -100,10 +107,11 @@ async function browser(){
    const p=await b.newPage({viewport:vp});const err=[];await p.addInitScript(alsTrainer);
    p.on('pageerror',e=>err.push(e.message));
    await p.goto(url,{waitUntil:'load'});
-   await p.waitForFunction(()=>window.SEN&&window.VWX&&typeof window.setView==='function'&&typeof window.leerlijnView==='function',null,{timeout:30000});
+   await p.waitForFunction(()=>window.__appKlaar&&typeof window.setView==='function'&&typeof window.leerlijnView==='function',null,{timeout:30000});
    for(const v of ['gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy','home']){
-    try{await p.evaluate(v=>window.setView(v),v);await p.waitForTimeout(400);}catch(e){err.push('setView('+v+'): '+e.message);}
+    try{await naar(p,v);await p.waitForTimeout(400);}catch(e){err.push('setView('+v+'): '+e.message);}
    }
+   if(!await p.evaluate(()=>!!(window.SEN&&window.VWX&&window.vvwTeken&&window.aanvalView&&window.__a3)))err.push('na alle tabbladen is niet alles geladen');
    err.forEach(e=>fout('browser ('+naam+'): '+e));
    info.push('app geopend op '+naam+': '+(err.length?err.length+' fout(en)':'geen fouten'));
    await p.close();
@@ -119,13 +127,18 @@ async function handelingen(b,url){
  const stap=async(naam,fn)=>{try{await fn();info.push(naam);}catch(e){fout(naam+': '+String(e&&e.message||e).split('\n')[0]);}};
  const ctx=await b.newContext({viewport:{width:390,height:844}});await ctx.route(blok,r=>r.abort());
  const p=await ctx.newPage();const err=[];p.on('pageerror',e=>err.push(e.message));
- const klaar=()=>p.waitForFunction(()=>window.__appKlaar&&window.SEN,null,{timeout:30000});
+ const klaar=()=>p.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});
+ const js=()=>p.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name.split('/').pop().split('?')[0]).filter(n=>/\.js$/.test(n)));
  // bezoeker zonder rol en zonder eigen trainingen: geen Mini's en Jeugd & Senioren, en een trainingslink opent Home
  await stap('bezoeker zonder trainersrol ziet geen trainingen',async()=>{
   await p.goto(url);await klaar();
   await p.evaluate(()=>{setView('gen');});await p.waitForTimeout(300);
   const r=await p.evaluate(()=>({gen:document.getElementById('v_gen').style.display!=='none',knop:!!document.getElementById('t_gen').offsetParent}));
   if(r.gen||r.knop)throw new Error('Mini’s nog zichtbaar');});
+ // 1.56: een bezoeker laadt de zware delen niet (Jeugd & Senioren, Mini's, tekenbord)
+ await stap('bezoeker laadt senioren.js, data.js en teken.js niet',async()=>{
+  const L=await js(),te=['senioren.js','senioren-app.js','stappen.js','data.js','minis-extra.js','teken.js'].filter(f=>L.includes(f));
+  if(te.length||await p.evaluate(()=>!!(window.SEN||window.VWX)))throw new Error('toch geladen: '+te.join(', '));});
  // navigatie 1.54 voor een bezoeker: de knop Trainen heet Tactiek, zonder schakelaar Mini's | Jeugd & Sen | Tactiek
  await stap('bezoeker: onderbalk Home, Tactiek, Mijn, Meer; Tactiek opent 5-1 zonder schakelaar',async()=>{
   await p.evaluate(()=>setView('home'));await p.waitForTimeout(200);
@@ -133,21 +146,31 @@ async function handelingen(b,url){
   if(d!=='Home|Tactiek|Mijn|Meer')throw new Error('onderbalk is '+d);
   await p.click('#t_trainen');await p.waitForTimeout(400);
   const r=await p.evaluate(()=>({rot:document.getElementById('v_rot').style.display!=='none',balk:!!document.getElementById('nlTrn').offsetParent}));
-  if(!r.rot||r.balk)throw new Error(JSON.stringify(r));});
+  if(!r.rot||r.balk)throw new Error(JSON.stringify(r));
+  // Tactiek: 3D en aanval laden pas nu; Aanval werkt; nog steeds geen Jeugd & Senioren
+  await naar(p,'aanval');await p.waitForTimeout(300);
+  if(!await p.evaluate(()=>document.getElementById('v_aanval').innerHTML.length>100))throw new Error('aanval bleef leeg');
+  if((await js()).includes('senioren.js'))throw new Error('senioren.js toch geladen');});
  await ctx.addInitScript(alsTrainer);
  await p.goto(url);await klaar();
  await stap('venster "Training maken" opent de eerste keer en sluit bij een ander tabblad',async()=>{
-  await p.evaluate(()=>setView('sen'));await p.waitForTimeout(400);
-  if(!await p.evaluate(()=>!!document.querySelector('#stDlg[open]')))throw new Error('venster ging niet open');
+  // 1.56: Jeugd & Senioren is nog niet geladen; openen toont eerst "Even laden..." en daarna het tabblad
+  if((await js()).includes('senioren.js')||await p.evaluate(()=>!!window.SEN))throw new Error('senioren.js al geladen bij het starten');
+  await p.evaluate(()=>setView('sen'));
+  const tussen=await p.evaluate(()=>({v:document.getElementById('v_sen').style.display!=='none',t:document.getElementById('v_sen').innerText+' '+document.getElementById('toast').innerText}));
+  if(!tussen.v||!/Even laden/.test(tussen.t))throw new Error('geen "Even laden..." tijdens het laden: '+JSON.stringify(tussen));
+  await p.waitForFunction(()=>!!document.querySelector('#stDlg[open]'),null,{timeout:15000}).catch(()=>{throw new Error('venster ging niet open');});
+  if(!await p.evaluate(()=>window.SEN&&SEN.length>100&&!!document.getElementById('s_out')))throw new Error('Jeugd & Senioren niet geladen');
   await p.evaluate(()=>setView('rot'));await p.waitForTimeout(200);
   if(await p.evaluate(()=>document.querySelectorAll('dialog[open]').length))throw new Error('venster bleef open');});
  await stap('mini-training maken, bewaren, herladen en openen',async()=>{
-  await p.evaluate(()=>{setView('gen');document.getElementById('sname').value='Controle mini';saveCur();});
+  await naar(p,'gen');await p.evaluate(()=>{document.getElementById('sname').value='Controle mini';saveCur();});
   const n=await p.evaluate(()=>JSON.parse(localStorage.getItem('vvw.trainingen')||'[]').length);if(n!==1)throw new Error(n+' bewaard');
-  await p.reload();await klaar();await p.evaluate(()=>{setView('gen');loadSaved(0);});await p.waitForTimeout(300);
+  // na herladen is Mini's weer niet geladen: openen vanaf de lijst (zoals Home en Mijn trainingen) laadt eerst
+  await p.reload();await klaar();await p.evaluate(()=>vvwOpenTraining('m',0));await p.waitForTimeout(300);
   if(!await p.evaluate(()=>document.querySelectorAll('#out .dr, #out [data-oid], #out section').length))throw new Error('training niet zichtbaar');});
  await stap('training Jeugd & Senioren maken en bewaren',async()=>{
-  await p.evaluate(()=>{setView('sen');document.querySelectorAll('dialog[open]').forEach(d=>d.close());senGen();});await p.waitForTimeout(300);
+  await naar(p,'sen');await p.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());senGen();});await p.waitForTimeout(300);
   const n=await p.evaluate(()=>document.querySelectorAll('#s_out .dr').length);if(n<3)throw new Error('maar '+n+' oefeningen');
   await p.evaluate(()=>{const i=document.getElementById('s_name');if(i)i.value='Controle J&S';senSave();});
   const m=await p.evaluate(()=>JSON.parse(localStorage.getItem('vvw.senioren.bewaard')||'[]').length);if(m!==1)throw new Error(m+' bewaard');});
@@ -202,12 +225,15 @@ async function handelingen(b,url){
   if(!pst)throw new Error('posters tekenen mislukt');});
  await stap('offline: app opent zonder internet na de eerste keer',async()=>{
   await p.evaluate(()=>navigator.serviceWorker&&navigator.serviceWorker.ready);await p.waitForTimeout(2500);
-  await ctx.setOffline(true);await p.reload();await klaar();await ctx.setOffline(false);
-  if(await p.evaluate(()=>window.SEN.length)<100)throw new Error('oefeningen niet geladen');});
+  // ook de delen die pas later laden (Jeugd & Senioren, Mini's, 3D) komen offline uit de opslag
+  await ctx.setOffline(true);await p.reload();await klaar();
+  try{await p.evaluate(()=>VVW.laad(['sen','mini','tactiek']));await naar(p,'sen');await p.waitForTimeout(300);}finally{await ctx.setOffline(false);}
+  if(await p.evaluate(()=>window.SEN.length)<100)throw new Error('oefeningen niet geladen');
+  if(await p.evaluate(()=>!!document.getElementById('laadfout')))throw new Error('laadfout offline');});
  let axe=null;try{axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');}catch(e){}
  if(axe)await stap('toegankelijkheid (WCAG A en AA) op alle tabbladen',async()=>{const fouten=[];
   for(const v of ['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy']){
-   await p.evaluate(v=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());setView(v);},v);await p.waitForTimeout(400);
+   await p.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await naar(p,v);await p.waitForTimeout(400);
    // wachten tot de binnenkomst-animaties (beweging.js) klaar zijn: axe meet het contrast van de rustige pagina, niet van halfdoorzichtige kaarten
    await p.waitForFunction(()=>!document.getAnimations||document.getAnimations().every(a=>a.playState!=='running'||a.effect.getComputedTiming().iterations===Infinity),null,{timeout:4000}).catch(()=>{});
    if(!await p.evaluate(()=>!!window.axe))await p.evaluate(axe);
@@ -222,6 +248,13 @@ async function handelingen(b,url){
  const p2=await c2.newPage();await p2.goto(url);
  await stap('bij een laadfout verschijnt "Opnieuw laden"',async()=>{await p2.waitForSelector('#laadfout',{timeout:15000});});
  await c2.close();
+ // laadfout in een deel dat later laadt (senioren.js): ook dan "Opnieuw laden", geen eeuwige "Even laden..."
+ const c3=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c3.route(blok,r=>r.abort());await c3.route(/\/senioren\.js/,r=>r.abort());
+ await c3.addInitScript(alsTrainer);const p3=await c3.newPage();await p3.goto(url);
+ await stap('laadfout bij later laden (Jeugd & Senioren) geeft "Opnieuw laden"',async()=>{
+  await p3.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});await p3.evaluate(()=>setView('sen'));
+  await p3.waitForSelector('#laadfout',{timeout:15000});});
+ await c3.close();
 }
 
 (async()=>{

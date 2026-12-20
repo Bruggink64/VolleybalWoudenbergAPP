@@ -1,7 +1,12 @@
 // App: mini's, 5-1 rotaties en verdediging (stond eerst in index.html). Laadt na data.js, scenes.js en minis-extra.js.
 // D = lijst [level, titel, minuten, id, slug, leerlijn], opgebouwd uit data.js (window.VWX); stond hier eerst als dubbele kopie.
-const X=window.VWX||{};
-const D=Object.keys(X).map(id=>{const x=X[id];return [x.l,x.t,x.min,id,x.t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),x.c];});
+// Sinds 1.56 laden data.js en de mini-bestanden pas als Mini's nodig zijn (VVW.laad('mini') in index.html): D en IDX zijn dan
+// nog leeg en worden gevuld door miniData (window.vvwMiniData, na het laden). miniOk() zegt of de oefeningen er zijn.
+let X=window.VWX||{};
+const D=[];
+const miniOk=()=>!!window.VWX;
+// eerst de mini-bestanden laden en daarna fn; true als dat nodig was (de aanroeper stopt dan)
+const miniEerst=fn=>{if(miniOk()||!window.VVW||!VVW.laad)return false;VVW.laad(['mini','teken']).then(fn,()=>{});return true;};
 const li=a=>'<ul>'+a.map(x=>'<li>'+(Array.isArray(x)?'<b>'+esc(x[0])+':</b> '+esc(x[1]):esc(x))+'</li>').join('')+'</ul>';
 function detail(d,full){
  const x=X[d[3]]||(d.eigen&&window.eigenMiniX?window.eigenMiniX(d):null);if(!x)return '';
@@ -43,7 +48,7 @@ function fill(b,used,pre){
  }
  return items;
 }
-function gen(){S.later=false; // vastgezette oefeningen blijven staan, de rest wordt opnieuw gekozen
+function gen(){if(miniEerst(gen)){S.later=false;return;}S.later=false; // vastgezette oefeningen blijven staan, de rest wordt opnieuw gekozen
  const u=new Set(),keep=[0,1,2,3].map(b=>(S.slots[b]||[]).filter(d=>S.pins.has(d[3])&&(d[0]===S.lvl||d.eigen)));
  S.pins=new Set(keep.flat().map(d=>d[3]));keep.flat().forEach(d=>u.add(d[3]));
  S.slots=[0,1,2,3].map(b=>fill(b,u,keep[b]));render();
@@ -116,7 +121,12 @@ window.miniEigen={
 // ---------- opslag (alleen in deze browser) ----------
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}};
 let FLAGS=LS.get('vvw.animatiemeldingen',{});
-const IDX=new Map(D.map((d,i)=>[d[3],i]));
+const IDX=new Map();
+function miniData(){X=window.VWX||{};D.length=0;IDX.clear();
+ Object.keys(X).forEach(id=>{const x=X[id];D.push([x.l,x.t,x.min,id,x.t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),x.c]);});
+ D.forEach((d,i)=>IDX.set(d[3],i));}
+miniData();
+window.vvwMiniData=()=>{miniData();try{controls();}catch(e){}};
 function toast(t){const e=$('toast');e.textContent=t;e.className='show';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2800);}
 // ---------- zelf samenstellen ----------
 function pin(id){S.pins.has(id)?S.pins.delete(id):S.pins.add(id);render();}
@@ -149,6 +159,7 @@ function choose(id){const d=D[IDX.get(id)]||(window.eigenMini?window.eigenMini(i
 // code = t<level>-<duur>-<spelers>-<velden>-<blok1>-<blok2>-<blok3>-<blok4>; per blok 2 tekens per oefening (index in D, base36), x = leeg
 function encode(){return 't'+S.lvl+'-'+S.dur+'-'+S.n+'-'+S.courts+'-'+S.slots.map(b=>b.length?b.map(d=>d.eigen?'_'+d[3]:IDX.get(d[3]).toString(36).padStart(2,'0')).join(''):'x').join('-');}
 function decode(code){const m=/^t([1-5])-(\d{2,3})-(\d{1,2})-([1-3])-([0-9a-z_-]+)$/.exec(code||'');if(!m)return false;
+ if(miniEerst(()=>decode(code)))return true;
  const bl=m[5].split('-');if(bl.length!==4)return false;
  S.slots=bl.map(s=>s==='x'?[]:(s.match(/_[ec][0-9a-z]{5}|[0-9a-z]{2}/g)||[]).map(c=>c[0]==='_'?(window.eigenMini?window.eigenMini(c.slice(1)):null):D[parseInt(c,36)]).filter(Boolean));
  S.lvl=+m[1];S.dur=60; // mini's trainen altijd 60 minuten (oude links met een andere duur worden omgezet)S.n=Math.max(2,Math.min(18,+m[3]));S.courts=+m[4];S.ll='all';S.pins=new Set();
@@ -170,7 +181,7 @@ function saveCur(mode){if(!S.slots.flat().length){toast('Deze training is nog le
  if(mode==='over'){const j=bronIdx(a);if(j>=0){const o=a.splice(j,1)[0];if(o.tid){nw.tid=o.tid;nw.tteam=o.tteam;}over=true;}}
  a.unshift(nw);
  if(LS.set('vvw.trainingen',a.slice(0,50))){BRON={t:nw.t,name};$('sname').value=name;toast((over?'Wijzigingen opgeslagen':'Training bewaard')+(window.vvwAcc&&vvwAcc.aan()?' (ook online)':' op dit apparaat'));try{if(window.vvwTeam)vvwTeam.naBewaren('m');}catch(e){}savedUI();if(window.vvwAcc)vvwAcc.bewaard();}else toast('Bewaren lukt niet in deze browser');}
-function loadSaved(i){const t=LS.get('vvw.trainingen',[])[i];if(t&&decode(t.code)){BRON={t:t.t,name:t.name};$('sname').value=t.name;bronUI();toast('Training geopend: '+t.name);}else toast('Deze training kan niet meer geopend worden');}
+function loadSaved(i){if(miniEerst(()=>loadSaved(i)))return;const t=LS.get('vvw.trainingen',[])[i];if(t&&decode(t.code)){BRON={t:t.t,name:t.name};$('sname').value=t.name;bronUI();toast('Training geopend: '+t.name);}else toast('Deze training kan niet meer geopend worden');}
 function delSaved(i,btn){if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Zeker weten?';return;}const a=LS.get('vvw.trainingen',[]);a.splice(i,1);LS.set('vvw.trainingen',a);savedUI();toast('Training verwijderd');if(window.vvwAcc)vvwAcc.bewaard();}
 function asText(){let t0=0;return 'Training mini\'s level '+S.lvl+' ('+S.dur+' minuten, '+S.n+' spelers)\n\n'+S.slots.map((b,k)=>{const s=t0;t0+=SPL[S.dur][k];return 'Minuut '+s+': '+NAMES[k]+' ('+SPL[S.dur][k]+' min)\n'+(b.length?b.map(d=>'- '+d[1]+' (± '+d[2]+' min)').join('\n'):'- nog geen oefening');}).join('\n\n');}
 function copyOut(text,msg){const box=$('shareBox');box.value=text;box.style.display='block';const fail=()=>{box.focus();box.select();toast('Kopiëren lukt hier niet automatisch. De tekst staat geselecteerd in het vak.');};
@@ -284,7 +295,11 @@ function rotP4(n,k,lt){
 }
 const rotCap4=n=>'Fase 4: punt gescoord! Volgende serveerder: '+rotSrv(n)+'. Het team draait een positie door: '+rotSrv(n)+' (Pos 2) loopt naar Pos 1 en serveert';
 let rotN=1,rotF=0,rotPlay=true;
-function setView(v){const weg=window.VVW&&VVW.trainingWeg?VVW.trainingWeg(v):'';if(weg){v=weg;toast('Trainingen en oefeningen zijn alleen voor trainers.');}kopNaam(v==='home');if(v!=='home')document.querySelector('header h1').innerHTML=v==='sen'?'Jeugd &amp; Senioren':v==='aanval'?'Aanval':v==='leerlijn'?'Leerlijn':v==='mijn'?'Mijn team':v==='mijntr'?'Mijn trainingen':v==='mijnoef'?'Mijn oefeningen':v==='meer'?'Meer':v==='privacy'?'Privacy':v==='rot'?'5-1 rotaties':v==='def'?'Verdediging':'Mini’s';document.title=v==='home'?'Volleybalvereniging Woudenberg':'Volleybalvereniging Woudenberg: '+({gen:'Mini’s',sen:'Jeugd & Senioren',rot:'5-1 rotaties',def:'Verdediging',aanval:'Aanval',leerlijn:'Leerlijn',mijn:'Mijn team',mijntr:'Mijn trainingen',mijnoef:'Mijn oefeningen',meer:'Meer',privacy:'Privacyverklaring'}[v]||'Trainers');['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy'].forEach(k=>{const e=$('v_'+k),t=$('t_'+k);if(e)e.style.display=k===v?'':'none';if(t)t.className=k===v?'on':'';});if(v==='gen'&&S.later){S.later=false;gen();}if(v==='sen')senView();if(v==='rot')rotView();if(v==='def')defView();if(window.aanvalView)aanvalView(v==='aanval');if(window.leerlijnView)leerlijnView(v==='leerlijn');if(window.mijnView)mijnView(v==='mijn');if(window.mijnTrView)mijnTrView(v==='mijntr');if(window.mijnOefView)mijnOefView(v==='mijnoef');if(window.meerView)meerView(v==='meer');if(window.privacyView)privacyView(v==='privacy');if(v==='home'&&window.vvwHomeTeken)vvwHomeTeken();}
+function setView(v){const weg=window.VVW&&VVW.trainingWeg?VVW.trainingWeg(v):'';if(weg){v=weg;toast('Trainingen en oefeningen zijn alleen voor trainers.');}
+ // (1.56) nog niet geladen wat dit tabblad nodig heeft (index.html VVW.laadVoor): tabblad al tonen met "Even laden...", daarna opnieuw
+ S.view=v;const lz=window.VVW&&VVW.laadVoor?VVW.laadVoor(v):null;
+ if(lz){const e=$('v_'+v);if(e&&!e.children.length)e.innerHTML='<p class="note" style="padding:32px 16px;text-align:center">Even laden...</p>';
+  lz.then(()=>{if(S.view===v)setView(v);},()=>{});}kopNaam(v==='home');if(v!=='home')document.querySelector('header h1').innerHTML=v==='sen'?'Jeugd &amp; Senioren':v==='aanval'?'Aanval':v==='leerlijn'?'Leerlijn':v==='mijn'?'Mijn team':v==='mijntr'?'Mijn trainingen':v==='mijnoef'?'Mijn oefeningen':v==='meer'?'Meer':v==='privacy'?'Privacy':v==='rot'?'5-1 rotaties':v==='def'?'Verdediging':'Mini’s';document.title=v==='home'?'Volleybalvereniging Woudenberg':'Volleybalvereniging Woudenberg: '+({gen:'Mini’s',sen:'Jeugd & Senioren',rot:'5-1 rotaties',def:'Verdediging',aanval:'Aanval',leerlijn:'Leerlijn',mijn:'Mijn team',mijntr:'Mijn trainingen',mijnoef:'Mijn oefeningen',meer:'Meer',privacy:'Privacyverklaring'}[v]||'Trainers');['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy'].forEach(k=>{const e=$('v_'+k),t=$('t_'+k);if(e)e.style.display=k===v?'':'none';if(t)t.className=k===v?'on':'';});if(v==='gen'&&S.later&&!lz){S.later=false;gen();}if(v==='sen'&&!lz&&window.senView)senView();if(v==='rot')rotView();if(v==='def')defView();if(window.aanvalView)aanvalView(v==='aanval');if(window.leerlijnView)leerlijnView(v==='leerlijn');if(window.mijnView)mijnView(v==='mijn');if(window.mijnTrView)mijnTrView(v==='mijntr');if(window.mijnOefView)mijnOefView(v==='mijnoef'&&!lz);if(window.meerView)meerView(v==='meer');if(window.privacyView)privacyView(v==='privacy');if(v==='home'&&window.vvwHomeTeken)vvwHomeTeken();}
 // namen van de eigen basisopstelling (Mijn team, mijn.js): window.vvwRotNamen={team, n:{SV:'Sanne',...}}
 const rotNaam=k=>{const R=window.vvwRotNamen;return R&&R.n&&R.n[k]?String(R.n[k]).slice(0,10):'';};
 const rotNaamTxt=(x,y,k)=>{const n=rotNaam(k);return n?'<text x="'+x+'" y="'+(y+29)+'" fill="#fff" font-size="11" font-weight="800" text-anchor="middle" paint-order="stroke" stroke="#0b1220" stroke-width="3.5">'+esc(n)+'</text>':'';};
@@ -454,5 +469,5 @@ function defLoop(ts){
 }
 requestAnimationFrame(defLoop);
 // zonder link start de app op de homepagina: de mini-training wordt pas gemaakt als het tabblad Mini's opengaat (sneller starten)
-controls();savedUI();flagsUI();if(!decode(location.hash.slice(1))){if(location.hash.slice(1))gen();else S.later=true;}
+controls();savedUI();flagsUI();if(!decode(location.hash.slice(1))){if(location.hash.slice(1)&&miniOk())gen();else S.later=true;}
 if(window.VVW&&VVW.rolCheck)VVW.rolCheck(); // alleen speler/ouder: geopend met een link naar een training -> naar Home

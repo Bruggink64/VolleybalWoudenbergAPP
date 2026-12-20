@@ -1,6 +1,8 @@
 // Jeugd & Senioren: trainingsgenerator voor 90 minuten op 1 veld (6 tegen 6).
 // Gebruikt $, esc, toast en LS uit index.html. Oefeningen staan in senioren.js (window.SEN).
 (function(){
+// thema's en cooling-down (senioren-themas.js); sinds 1.56 laadt senioren.js pas na dat bestand (VVW.laad('sen'))
+if(window.senThVul)window.senThVul();
 const SEN=window.SEN||[];
 const THEMA={warming:'Warming-up',inspelen:'Inspelen',sideout:'5-1 side-out',service:'Service en pass',aanval:'Aanval',blok:'Blok en blokverdediging',verdediging:'Veldverdediging',transitie:'Transitie'};
 const BLOK=['wu','insp','tech','spel','zes','eind'];

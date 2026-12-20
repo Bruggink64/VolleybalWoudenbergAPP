@@ -102,6 +102,9 @@ document.addEventListener('visibilitychange',()=>{if(Z.tr&&!document.hidden)wake
 // ---------- openen en sluiten ----------
 function open(tr){
  if(!window.__appKlaar&&!(tr&&Array.isArray(tr.items))){toastZ('Even laden...');return false;}
+ // (1.56) Mini's of Jeugd & Senioren nog niet geladen: eerst laden (index.html VVW.laad), dan openen
+ const g=!(tr&&Array.isArray(tr.items))?((tr||{}).s==='s'?['sen']:['mini','teken']):null;
+ if(g&&window.VVW&&VVW.laad&&!VVW.geladen(g)){VVW.laad(g).then(()=>open(tr),()=>{});return true;}
  const t=maak(tr||{s:'m'});
  if(!t){toastZ('Deze training kan niet geopend worden');return false;}
  if(!t.items.length){toastZ('Zet eerst een oefening in de training');return false;}

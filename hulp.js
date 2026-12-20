@@ -106,8 +106,10 @@ function ververs(){const b=$('hp_box');const info=window.eigen&&window.eigen.hul
  const t=document.createElement('div');t.innerHTML=html(info.mini);b.replaceWith(t.firstChild);}
 function vraagTekst(){const info=window.eigen.hulpInfo()||{};return (idee.trim()||[info.t,info.tekst].filter(Boolean).join('. ')).trim();}
 
+// (1.56) de oefeningen (data.js of senioren.js) laden pas als ze nodig zijn: eerst laden, dan fn opnieuw
+function eerst(info,fn){const g=info.mini?'mini':'sen';if(!window.VVW||!VVW.laad||VVW.geladen(g))return false;VVW.laad(g).then(fn,()=>{});return true;}
 async function doeAI(){
- const info=window.eigen&&window.eigen.hulpInfo();if(!info||bezig)return;
+ const info=window.eigen&&window.eigen.hulpInfo();if(!info||bezig)return;if(eerst(info,doeAI))return;
  const vraag=vraagTekst();if(vraag.length<4){melding='Schrijf eerst kort je idee op.';ververs();return;}
  bezig=true;isAI=true;melding='';treffers=null;ververs();
  const kand=zoek(vraag,info.mini,10);
@@ -127,7 +129,7 @@ async function doeAI(){
  }
 }
 function doeZoek(){
- const info=window.eigen&&window.eigen.hulpInfo();if(!info)return;
+ const info=window.eigen&&window.eigen.hulpInfo();if(!info)return;if(eerst(info,doeZoek))return;
  const vraag=vraagTekst();if(vraag.length<3){melding='Schrijf eerst kort je idee op.';treffers=null;ververs();return;}
  treffers=zoek(vraag,info.mini,3);isAI=false;
  melding=treffers.length?'Tik op Gebruik om tekst'+(info.mini?'':' en tekening')+' over te nemen.':'Niets gevonden dat erop lijkt. Probeer andere woorden.';

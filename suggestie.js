@@ -794,7 +794,9 @@ async function bouwProef(sha,oid){
     for(var n=e;n&&n!==document.body;n=n.parentNode){Array.prototype.forEach.call(n.parentNode.children,function(c){if(c!==n&&c.tagName!=='SCRIPT'&&c.tagName!=='STYLE')c.style.display='none';});if(n!==e){n.style.display='block';n.style.maxWidth='900px';n.style.margin='0 auto';n.style.width='100%';}}
     var hd=document.querySelector('header');if(hd)hd.style.display='none';
     Array.prototype.forEach.call(e.querySelectorAll('.tools'),function(t){t.style.display='none';});},300);}catch(e){}};
-  h=h.replace('</body>',()=>'<script>window.addEventListener("load",function(){('+spring.toString()+')('+JSON.stringify(oid)+');});<\/script></body>');}
+  // (1.56) Jeugd & Senioren laadt in nieuwere versies pas als het nodig is (VVW.laad); in de proefversie staat alles al klaar
+  const wacht=function(f,id){if(window.VVW&&VVW.laad)VVW.laad('sen').then(function(){f(id);},function(){});else f(id);};
+  h=h.replace('</body>',()=>'<script>window.addEventListener("load",function(){('+wacht.toString()+')('+spring.toString()+','+JSON.stringify(oid)+');});<\/script></body>');}
  return h;
 }
 async function preview(it){

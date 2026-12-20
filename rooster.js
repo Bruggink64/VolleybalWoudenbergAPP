@@ -425,7 +425,9 @@ function koppel(v,ctx){
  const t=ctx.t,P=t?spelersVan(t,ctx.namen):[];
  on('maak',b=>{const n=+b.dataset.n||12,niv=t&&t.niv||'';
   if(/^cmv/.test(niv)){if(typeof setView==='function')setView('gen');}
-  else{if(typeof setView==='function')setView('sen');setTimeout(()=>{const s=document.getElementById('s_n');if(s){s.value=String(Math.max(+s.min||0,Math.min(+s.max||40,n)));s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));}},300);}
+  else{const zet=()=>setTimeout(()=>{const s=document.getElementById('s_n');if(s){s.value=String(Math.max(+s.min||0,Math.min(+s.max||40,n)));s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));}},300);
+   // (1.56) Jeugd & Senioren laadt misschien eerst (VVW.naView in index.html)
+   if(window.VVW&&VVW.naView)VVW.naView('sen',zet).catch(()=>{});else if(typeof setView==='function'){setView('sen');zet();}}
   scrollTo(0,0);});
  on('wed',()=>{const e=t&&komend(t.team).find(x=>x.soort==='w');if(e&&window.VVW_WED)VVW_WED.open(e.w);});
  on('aanw',b=>{const p=P[+b.dataset.i];if(!p||!t)return;const L=aanwTeam(t.team),a=statusVan(L,b.dataset.ev,p),nxt=!a?'ja':a.st==='ja'?'nee':'';
