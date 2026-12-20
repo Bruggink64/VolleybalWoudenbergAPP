@@ -407,15 +407,15 @@ function meldHtml(){
  const P=window.vvwPush;if(!P||!P.zetSoort||P.kan()==='uit'||!mijnTeams().length)return '';
  return '<div class="rs-k"><h3>Meldingen</h3>'+MELD.map(m=>'<div class="rs-meld"><div><b>'+esc(m.naam)+'</b><small>'+esc(m.uitleg)+'</small></div><label class="rs-sw2"><input type="checkbox" data-r="meld" data-m="'+m.id+'"'+(meldAan(m.id)?' checked':'')+(meldBezig===m.id?' disabled':'')+'><span aria-hidden="true"></span><i class="rs-sr">'+esc(m.naam)+'</i></label></div>').join('')+'</div>';
 }
-// in Meer (navigatie, werkstroom 1): window.vvwMeer.meldingen; vorm onbekend bij het bouwen, dus een paar vormen proberen
-const MDESC=MELD.map(m=>Object.assign({},m,{aan:()=>meldAan(m.id),zet:a=>zetMelding(m.id,a),kan:()=>{const P=window.vvwPush;return P?P.kan():'uit';}}));
-let hangGedaan=false;
+// in Meer (meer.js): window.vvwMeer.meldingen is een lijst; zie de uitleg bovenin meer.js
 function hangIn(){
- const M=window.vvwMeer;if(hangGedaan||!M||!M.meldingen)return hangGedaan;const m=M.meldingen;
- MDESC.forEach(d=>{try{if(typeof m==='function')m(d);else if(typeof m.voeg==='function')m.voeg(d);else if(typeof m.voegToe==='function')m.voegToe(d);else if(typeof m.add==='function')m.add(d);else if(typeof m.push==='function'&&!m.some(x=>x&&x.id===d.id))m.push(d);}catch(e){}});
- hangGedaan=true;return true;
+ const M=(window.vvwMeer=window.vvwMeer||{meldingen:[]});
+ MELD.forEach(m=>{if(M.meldingen.some(x=>x&&x.id===m.id))return;
+  M.meldingen.push({id:m.id,titel:m.naam,uitleg:m.uitleg,aan:()=>meldAan(m.id),zet:a=>zetMelding(m.id,a),
+   zichtbaar:()=>mijnTeams().length>0,kan:()=>{const P=window.vvwPush;return !!(P&&P.zetSoort&&P.kan()!=='uit');}});});
+ if(M.ververs)M.ververs();return true;
 }
-(function wacht(n){if(!hangIn()&&n<120)setTimeout(()=>wacht(n+1),1000);})(0);
+hangIn();
 
 // ---------- knoppen ----------
 function koppel(v,ctx){
@@ -527,6 +527,6 @@ window.addEventListener('hashchange',hash);hash();
  document.head.appendChild(s);
 })();
 
-window.vvwRooster={trainerHtml,spelerHtml,ouderHtml,koppel,eerstvolgende,komend,tijden,zetTijden,trainingGegeven,mijnTeams,meldingen:MDESC,hangIn};
+window.vvwRooster={trainerHtml,spelerHtml,ouderHtml,koppel,eerstvolgende,komend,tijden,zetTijden,trainingGegeven,mijnTeams,meldingen:MELD,hangIn};
 window.vvwTrainingGegeven=o=>trainingGegeven(o);
 })();
