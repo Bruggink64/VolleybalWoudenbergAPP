@@ -48,8 +48,8 @@ function drieweg(b,l,r){
     if(J(lv)===J(bv)){s.push(rv);return;}if(J(rv)===J(bv)){s.push(lv);return;}
     const n=new Set(rv.s.concat(lv.s));s.push(Object.assign({},rv,lv,{s:[...n]}));});
    uit[k]=s.sort((p,q)=>p.d.localeCompare(q.d)).slice(-60);}
-  else if(k==='scout'){ // scoutingnotities per tegenstander: de nieuwste notitie wint (leeg = verwijderd)
-   const m=Object.assign({},r.scout||{});Object.keys(l.scout||{}).forEach(q=>{const v=l.scout[q];if(v&&(!m[q]||(v.t||0)>(m[q].t||0)))m[q]=v;});uit[k]=m;}
+  else if(k==='scout'||k==='nab'){ // scoutingnotities per tegenstander en nabeschouwingen per wedstrijd: de nieuwste wint (leeg = verwijderd)
+   const m=Object.assign({},r[k]||{});Object.keys(l[k]||{}).forEach(q=>{const v=l[k][q];if(v&&(!m[q]||(v.t||0)>(m[q].t||0)))m[q]=v;});uit[k]=m;}
   else uit[k]=(l.t||0)>=(r.t||0)?l[k]:r[k];
  });
  return uit;
