@@ -39,15 +39,7 @@ const veld={suggestie:'s',club:'c',live:'l'};
 // docs: [{pad:'suggesties/<id>', fields:{...}}]; soort: 'suggestie' | 'club' | 'live'
 async function stuur(soort,docs){
  const k=veld[soort];if(!k)throw new Error('onbekende soort');
- try{return await viaLimiet(k,docs);}
- catch(e){
-  // overgang: zolang anoniem inloggen in Firebase nog niet aan staat of de nieuwe regels er nog niet zijn,
-  // de oude manier (zonder account). Met de nieuwe regels weigert Firebase die, dus dan telt alleen de nieuwe manier.
-  if(e&&e.status&&e.status!==400&&e.status!==403)throw e;
-  for(const d of docs){const i=d.pad.lastIndexOf('/');
-   const r=await fetch('https://firestore.googleapis.com/v1/'+ROOT+'/'+d.pad.slice(0,i)+'?key='+KEY+'&documentId='+encodeURIComponent(d.pad.slice(i+1)),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:d.fields})});
-   if(!r.ok){const f=new Error('HTTP '+r.status);f.status=r.status;throw f;}}
-  return true;}
+ return viaLimiet(k,docs);
 }
 async function viaLimiet(k,docs){
  let s=await sessie();

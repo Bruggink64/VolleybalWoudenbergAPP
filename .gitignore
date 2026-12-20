@@ -1,1 +1,4 @@
 tools/test.rules
+# logbestanden van de Firebase-emulator (tools/test-regels.mjs)
+*-debug.log
+node_modules/
