@@ -145,3 +145,40 @@ async function openVoorstellen() {
   }
   console.log('Inzenders: ' + abo.length + ' apparaten, verstuurd: ' + ok + ', opgeruimd: ' + weg);
 }
+
+// ---------- 3. teams: prikbord en aangeboden rij- en wasbeurten (1.54, rooster.js) ----------
+// Prikbord: een trainer plaatst bij Mijn een bericht met "Pushmelding sturen" aan (spelersinfo/<team>, veld prik, m = melding).
+// Rij- en wasbeurt: een ouder biedt zijn beurt aan (teamhulp, ruil = true); een andere ouder kan hem overnemen.
+// Alleen naar apparaten in pushabo die dat team volgen en die melding aan hebben (keuze prik of rij). Wat al gemeld is: pushstatus/teams.
+{
+  const [info, ruil, abo, st] = await Promise.all([lijst('spelersinfo'),
+    vraag('teamhulp', { fieldFilter: { field: { fieldPath: 'ruil' }, op: 'EQUAL', value: { booleanValue: true } } }),
+    lijst('pushabo'), fetch(FS + '/pushstatus/teams', { headers: H }).then(r => r.json())]);
+  const TZ = { timeZone: 'Europe/Amsterdam' }, vandaag = new Date().toLocaleDateString('sv-SE', TZ), grens = Date.now() - 2 * 864e5;
+  const dag = w => { const d = new Date(w + 'T12:00:00Z'); return isNaN(d) ? w : d.toLocaleDateString('nl-NL', { ...TZ, weekday: 'long', day: 'numeric', month: 'long' }); };
+  const namen = {}, nu = new Map();
+  info.forEach(d => { const team = id(d), naam = v(d.fields?.naam) || team.toUpperCase(); namen[team] = naam;
+    let P = []; try { P = JSON.parse(v(d.fields?.prik) || '[]'); } catch (e) {}
+    (Array.isArray(P) ? P : []).forEach(x => { if (!x || !x.i || !x.m || !(x.t > grens)) return;
+      nu.set('p:' + team + ':' + x.i, { team, soort: 'prik', titel: 'Bericht voor ' + naam, tekst: String(x.x || '').slice(0, 180) }); }); });
+  ruil.forEach(d => { const f = d.fields || {}, team = v(f.team), w = v(f.w), rij = v(f.soort) === 'rij'; if (!team || !w || w < vandaag) return;
+    nu.set('r:' + id(d) + ':' + hash(v(f.tijd)), { team, soort: 'rij', titel: (rij ? 'Rijden' : 'Wassen') + ' bij ' + (namen[team] || team.toUpperCase()) + ' aangeboden',
+      tekst: (v(f.naam) || 'Iemand') + ' kan ' + dag(w) + ' niet ' + (rij ? 'rijden' : 'wassen') + '. Kun jij het overnemen? Kijk bij Mijn.' }); });
+  const eerste = !st.fields?.gezien;
+  let gezien = new Set(); try { gezien = new Set(JSON.parse(v(st.fields?.gezien) || '[]')); } catch (e) {}
+  const nieuw = eerste ? [] : [...nu].filter(([k]) => !gezien.has(k)).map(([, x]) => x);
+  console.log('Teams: ' + nu.size + ' berichten/aanbiedingen, nieuw: ' + nieuw.length + (eerste ? ' (eerste run: alles als gezien gemarkeerd)' : ''));
+  let ok = 0, fout = 0, weg = 0, klaar = true;
+  if (nieuw.length) for (const d of abo) {
+    const f = d.fields || {}, teams = (f.teams?.arrayValue?.values || []).map(x => x.stringValue);
+    const keuze = f.keuze ? (f.keuze.arrayValue?.values || []).map(x => x.stringValue) : ['wed'];
+    const voor = nieuw.filter(x => teams.includes(x.team) && keuze.includes(x.soort)); if (!voor.length) continue;
+    const data = voor.length === 1 ? { titel: voor[0].titel, tekst: voor[0].tekst, url: APP + '#mijn', tag: 'team-' + voor[0].soort }
+      : { titel: 'Nieuws van je team', tekst: voor.map(x => x.titel).join(' · ').slice(0, 200), url: APP + '#mijn', tag: 'team' };
+    if (PROEF) { console.log('PROEF zou apparaat ' + id(d).slice(0, 6) + ' melden: ' + data.titel + ' - ' + data.tekst); continue; }
+    const r = await stuur(v(f.sub), data, 12 * 3600);
+    if (r === true) ok++; else if (r === 'weg') { await fetch(FS + '/pushabo/' + id(d), { method: 'DELETE', headers: H }); weg++; } else fout++;
+  }
+  if (nieuw.length) { console.log('Teams verstuurd: ' + ok + ', verlopen opgeruimd: ' + weg + ', mislukt: ' + fout); klaar = ok > 0 || fout === 0; }
+  if (!PROEF && klaar) await fetch(FS + '/pushstatus/teams', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { gezien: { stringValue: JSON.stringify([...nu.keys()].slice(-1500)) }, tijd: { timestampValue: new Date().toISOString() } } }) });
+}

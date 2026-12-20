@@ -42,12 +42,11 @@ const zichtbaar=sel=>{const el=document.querySelector(sel);if(!el)return null;co
 function stappen(){
  const S=[
   {popover:{title:'Welkom',description:'Dit is de trainersapp van VV Woudenberg. In een minuut zie je waar alles staat.'}},
-  {el:'#t_gen',title:'Mini’s',text:'Trainingen voor de mini’s, level 1 tot en met 5. Elke oefening heeft een animatie die je stap voor stap kunt bekijken.'},
-  {el:'#t_sen',title:'Jeugd & Senioren',text:'Een training van 90 minuten op één veld. Kies per onderdeel een oefening, verschuif ze met het greepje en bewaar je training. Kies bovenin Stap voor stap, Kant-en-klaar of Zelf samenstellen.'},
-  {el:'#t_sys',title:'Systeem',text:'De 5-1 rotaties, verdediging en de aanvalscodes van de club, in 3D. Draai het veld met je vinger.'},
+  (window.VVW&&VVW.speler&&VVW.speler())?{el:'#t_trainen',title:'Tactiek',text:'De 5-1 rotaties, verdediging en aanval van de club, in 3D. Draai het veld met je vinger.'}:
+  {el:'#t_trainen',title:'Trainen',text:'Kies bovenin Mini’s, Jeugd & Sen of Tactiek. Mini’s: level 1 tot en met 5. Jeugd & Senioren: een training van 90 minuten op één veld. Tactiek: de 5-1 rotaties, verdediging en aanval van de club.'},
   {el:'#t_mijn',title:'Mijn',text:'Alles van jezelf op één plek: je team, je bewaarde trainingen en je eigen oefeningen. Bovenin kies je Team, Trainingen of Oefeningen.'},
-  {el:'.nl-av',title:'Menu',text:'Instellingen (licht of donker, je account) en hulp: een plek voor ideeën, wat is nieuw en deze rondleiding.'},
-  {popover:{title:'Klaar',description:'Veel plezier met trainen! Een idee of iets dat niet goed werkt? Laat het weten via Menu > Idee of suggestie.'}}
+  {el:'#t_meer',title:'Meer',text:'Licht of donker, meldingen, een idee insturen, de privacyverklaring en wat er nieuw is.'},
+  {popover:{title:'Klaar',description:'Veel plezier met trainen! Een idee of iets dat niet goed werkt? Laat het weten via Meer > Suggestie insturen.'}}
  ];
  return S.map(s=>{if(s.popover)return s;const el=zichtbaar(s.el);return el?{element:el,popover:{title:s.title,description:s.text}}:null;}).filter(Boolean);
 }

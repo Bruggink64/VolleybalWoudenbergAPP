@@ -101,7 +101,7 @@ async function browser(){
    p.on('pageerror',e=>err.push(e.message));
    await p.goto(url,{waitUntil:'load'});
    await p.waitForFunction(()=>window.SEN&&window.VWX&&typeof window.setView==='function'&&typeof window.leerlijnView==='function',null,{timeout:30000});
-   for(const v of ['gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','home']){
+   for(const v of ['gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy','home']){
     try{await p.evaluate(v=>window.setView(v),v);await p.waitForTimeout(400);}catch(e){err.push('setView('+v+'): '+e.message);}
    }
    err.forEach(e=>fout('browser ('+naam+'): '+e));
@@ -126,6 +126,14 @@ async function handelingen(b,url){
   await p.evaluate(()=>{setView('gen');});await p.waitForTimeout(300);
   const r=await p.evaluate(()=>({gen:document.getElementById('v_gen').style.display!=='none',knop:!!document.getElementById('t_gen').offsetParent}));
   if(r.gen||r.knop)throw new Error('Mini’s nog zichtbaar');});
+ // navigatie 1.54 voor een bezoeker: de knop Trainen heet Tactiek, zonder schakelaar Mini's | Jeugd & Sen | Tactiek
+ await stap('bezoeker: onderbalk Home, Tactiek, Mijn, Meer; Tactiek opent 5-1 zonder schakelaar',async()=>{
+  await p.evaluate(()=>setView('home'));await p.waitForTimeout(200);
+  const d=await p.evaluate(()=>[...document.querySelectorAll('header .tabs>button')].filter(b=>b.offsetParent).map(b=>b.innerText.trim()).join('|'));
+  if(d!=='Home|Tactiek|Mijn|Meer')throw new Error('onderbalk is '+d);
+  await p.click('#t_trainen');await p.waitForTimeout(400);
+  const r=await p.evaluate(()=>({rot:document.getElementById('v_rot').style.display!=='none',balk:!!document.getElementById('nlTrn').offsetParent}));
+  if(!r.rot||r.balk)throw new Error(JSON.stringify(r));});
  await ctx.addInitScript(alsTrainer);
  await p.goto(url);await klaar();
  await stap('venster "Training maken" opent de eerste keer en sluit bij een ander tabblad',async()=>{
@@ -143,6 +151,42 @@ async function handelingen(b,url){
   const n=await p.evaluate(()=>document.querySelectorAll('#s_out .dr').length);if(n<3)throw new Error('maar '+n+' oefeningen');
   await p.evaluate(()=>{const i=document.getElementById('s_name');if(i)i.value='Controle J&S';senSave();});
   const m=await p.evaluate(()=>JSON.parse(localStorage.getItem('vvw.senioren.bewaard')||'[]').length);if(m!==1)throw new Error(m+' bewaard');});
+ // navigatie 1.54: 4 knoppen, Trainen met schakelaar, laatste keuze onthouden, Meer en Privacyverklaring (echte klikken)
+ await stap('onderbalk Home, Trainen, Mijn, Meer; schakelaar Mini’s | Jeugd & Sen | Tactiek; Meer en Privacyverklaring',async()=>{
+  const dicht=()=>p.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
+  const zicht=v=>p.evaluate(v=>{const e=document.getElementById('v_'+v);return !!e&&e.style.display!=='none';},v);
+  await dicht();await p.evaluate(()=>setView('home'));await p.waitForTimeout(200);
+  const d=await p.evaluate(()=>[...document.querySelectorAll('header .tabs>button')].filter(b=>b.offsetParent).map(b=>b.id).join('|'));
+  if(d!=='t_home|t_trainen|t_mijn|t_meer')throw new Error('onderbalk is '+d);
+  await p.click('#t_trainen');await p.waitForTimeout(400);await dicht();
+  if(!await p.evaluate(()=>!!document.getElementById('nlTrn').offsetParent))throw new Error('schakelaar niet zichtbaar');
+  await p.click('#nlTrn [data-v="tactiek"]');await p.waitForTimeout(400);
+  if(!await zicht('rot')&&!await zicht('def')&&!await zicht('aanval'))throw new Error('Tactiek opent niet');
+  await p.click('#nlTrn [data-v="gen"]');await p.waitForTimeout(400);await dicht();if(!await zicht('gen'))throw new Error('Mini’s opent niet');
+  await p.click('#nlTrn [data-v="sen"]');await p.waitForTimeout(400);await dicht();if(!await zicht('sen'))throw new Error('Jeugd & Sen opent niet');
+  if(await p.evaluate(()=>document.getElementById('t_trainen').className)!=='on')throw new Error('Trainen niet actief');
+  await p.click('#t_meer');await p.waitForTimeout(400);
+  if(!await zicht('meer')||!await p.evaluate(()=>/Privacyverklaring/.test(document.getElementById('v_meer').innerText)))throw new Error('Meer leeg');
+  await p.click('#v_meer [data-a="privacy"]');await p.waitForTimeout(300);
+  if(!await zicht('privacy')||await p.evaluate(()=>document.getElementById('t_meer').className)!=='on')throw new Error('Privacyverklaring opent niet');
+  await p.click('#t_trainen');await p.waitForTimeout(400);await dicht();if(!await zicht('sen'))throw new Error('laatste keuze (Jeugd & Sen) niet onthouden');
+  await p.evaluate(()=>setView('home'));});
+ await stap('zaalweergave: openen, klok loopt, volgende/vorige, pauze, training gegeven, sluiten',async()=>{
+  // mini-training (open training) in de zaal
+  await p.evaluate(()=>{setView('gen');window.__zg=[];window.vvwTrainingGegeven=x=>__zg.push(x);vvwZaal.open({s:'m'});});
+  const z=()=>p.evaluate(()=>({open:document.getElementById('hall').style.display==='block',klok:(document.getElementById('zlKlok')||{}).textContent,
+   vg:(document.getElementById('zlVoortgang')||{}).textContent,pz:(document.getElementById('zlPauze')||{}).textContent}));
+  let a=await z();if(!a.open||!/^Oefening 1 van \d+$/.test(a.vg))throw new Error('niet open: '+JSON.stringify(a));
+  await p.waitForTimeout(1300);let b=await z();if(a.klok===b.klok)throw new Error('klok loopt niet ('+a.klok+')');
+  await p.click('#zlVolgende');b=await z();if(!/^Oefening 2 /.test(b.vg))throw new Error('volgende werkt niet: '+b.vg);
+  await p.click('#zlPauze');const k1=(await z()).klok;await p.waitForTimeout(1200);const c=await z();if(c.klok!==k1||c.pz!=='Hervat')throw new Error('pauze werkt niet');
+  await p.click('#zlVorige');if(!/^Oefening 1 /.test((await z()).vg))throw new Error('vorige werkt niet');
+  await p.keyboard.press('Escape');if((await z()).open)throw new Error('sluiten werkt niet');
+  // bewaarde training Jeugd & Senioren: tot het eind, dan is hij gegeven en gaat het scherm dicht
+  if(!await p.evaluate(()=>vvwZaal.open({s:'s',i:0,team:'Controle'})))throw new Error('bewaarde J&S-training opent niet');
+  const n=+(await z()).vg.split(' van ')[1];for(let i=0;i<n;i++)await p.click('#zlVolgende');
+  const g=await p.evaluate(()=>({g:window.__zg,open:vvwZaal.isOpen()}));
+  if(g.open||g.g.length!==1||g.g[0].team!=='Controle'||!Object.keys(g.g[0].themas).length)throw new Error('afronden klopt niet: '+JSON.stringify(g));});
  await stap('rotaties, verdediging, aanval en opstelling werken zonder fouten',async()=>{
   await p.evaluate(()=>{setView('rot');if(typeof setRot==='function')setRot(3);});await p.waitForTimeout(200);
   await p.evaluate(()=>{setView('def');if(typeof setDefMode==='function')setDefMode('attack_coverage');});await p.waitForTimeout(200);
@@ -162,7 +206,7 @@ async function handelingen(b,url){
   if(await p.evaluate(()=>window.SEN.length)<100)throw new Error('oefeningen niet geladen');});
  let axe=null;try{axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');}catch(e){}
  if(axe)await stap('toegankelijkheid (WCAG A en AA) op alle tabbladen',async()=>{const fouten=[];
-  for(const v of ['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef']){
+  for(const v of ['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy']){
    await p.evaluate(v=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());setView(v);},v);await p.waitForTimeout(400);
    // wachten tot de binnenkomst-animaties (beweging.js) klaar zijn: axe meet het contrast van de rustige pagina, niet van halfdoorzichtige kaarten
    await p.waitForFunction(()=>!document.getAnimations||document.getAnimations().every(a=>a.playState!=='running'||a.effect.getComputedTiming().iterations===Infinity),null,{timeout:4000}).catch(()=>{});

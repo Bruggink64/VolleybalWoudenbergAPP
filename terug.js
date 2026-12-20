@@ -1,14 +1,14 @@
 // Terugknop binnen de app (november 2026).
 // De app is één pagina; zonder dit bestand bracht de terugknop van de browser of de telefoon je meteen uit de hele app.
 // Nu krijgt elke schermwissel een eigen stap in de geschiedenis van de browser:
-// - een ander tabblad (Home, Mini's, Jeugd & Senioren, 5-1 rotaties, Verdediging)
+// - een ander tabblad (Home, Mini's, Jeugd & Senioren, 5-1 rotaties, Verdediging, Mijn, Meer, Privacyverklaring)
 // - een venster dat opengaat: oefening kiezen, suggestie, beheer, proefversie, het instellingenpaneel op de telefoon en de zaalmodus
 // Terug sluit eerst het bovenste venster en gaat daarna naar het vorige tabblad. Op het beginscherm verlaat terug de app.
 // Het adres in de balk blijft gelijk (#beheer en de deel-links blijven werken).
 (function(){
 if(window.top!==window||!history.pushState)return; // niet in de proefversie (die draait in een venster binnen de app)
 const qa=s=>Array.from(document.querySelectorAll(s));
-const VIEWS=['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef'];
+const VIEWS=['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy'];
 const view=()=>VIEWS.find(k=>{const e=document.getElementById('v_'+k);return e&&e.style.display!=='none';})||'home';
 
 // welke vensters zijn open, in de volgorde waarin ze opengingen

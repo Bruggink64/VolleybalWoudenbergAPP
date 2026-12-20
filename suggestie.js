@@ -854,6 +854,8 @@ async function badge(){
    else if(i.status==='goedgekeurd'&&P[i.id]!=null)n++;
    else if(i.status==='aanpassen'&&P[i.id]!=null&&i.opmerking&&P[i.id].includes(i.opmerking.slice(0,60)))n++;}
   bb.textContent='\u{1F514} '+n;bb.style.display='';bb.style.background=n>0?'#ffd100':'';
+  // (1.54) aantal open punten ook voor de pagina Meer (meer.js: Clubbeheer met 'N open')
+  window.vvwBeheerOpen=n;try{window.dispatchEvent(new CustomEvent('vvwbeheeropen',{detail:n}));}catch(e){}
  }catch(e){if(e&&(e.status===401||e.status===403)&&bb)bb.style.display='none';}
 }
 badge();setInterval(()=>{if(!document.hidden)badge();},300000);

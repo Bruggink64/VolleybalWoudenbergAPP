@@ -368,3 +368,109 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('recordmelding met extra veld',(await PS(a.idToken,a.localId,{naam:str('x')})).status,403);
  t('meldingen-taak leest recordabonnement',(await fetch(FS+ROOT+'/pushspel/'+a.localId,{headers:H(pt2.idToken)})).status,200);
 }
+
+// 1.54 Mijn per rol (rooster.js): trainingstijden en prikbord (spelersinfo tt/prik), getrainde thema's (teamdata log),
+// aanwezigheid (aanwezig), focuspunt (focus), ruilen van rij- en wasbeurten (teamhulp ruil) en meldingenkeuze (pushabo keuze)
+{const ver=async(email)=>{const x=await sign({email,password:'geheim123',returnSecureToken:true});
+  await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:x.localId,emailVerified:true})});
+  return sign({email,password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');};
+ const s1=await ver('spelerrooster@test.nl');
+ await fetch(FS+ROOT+'/teamspeler/ds3_'+s1.localId,{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{team:str('ds3'),teamnaam:str('DS 3'),naam:str('Sanne'),uid:str(s1.localId),status:str('ok'),rol:str('speler'),door:str('A'),tijd:now()}})}).then(r=>t('beheerder koppelt speler aan ds3',r.status,200));
+ const pa=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
+ const mask=(col,id,tok,fields,m)=>fetch(FS+ROOT+'/'+col+'/'+id+'?'+m.map(k=>'updateMask.fieldPaths='+k).join('&'),{method:'PATCH',headers:H(tok),body:JSON.stringify({fields})}).then(r=>r.status);
+ // spelersinfo: tt en prik los schrijven
+ t('trainer zet trainingstijden (tt)',await mask('spelersinfo','ds3',tr2.idToken,{tt:str('[{"d":2,"u":"19:00"}]')},['tt']),200);
+ t('trainer zet prikbord (prik)',await mask('spelersinfo','ds3',tr2.idToken,{prik:str('[{"i":"a","x":"Veld 3"}]')},['prik']),200);
+ t('trainer maakt spelersinfo met alleen prik en tijd',await mask('spelersinfo','hs9x',adm2.idToken,{prik:str('[]'),tijd:now()},['prik','tijd']),200);
+ t('trainer maakt spelersinfo zonder tijd',await mask('spelersinfo','hs9y',adm2.idToken,{prik:str('[]')},['prik']),403);
+ t('prik te lang',await mask('spelersinfo','ds3',tr2.idToken,{prik:str('x'.repeat(8001))},['prik']),403);
+ t('tt te lang',await mask('spelersinfo','ds3',tr2.idToken,{tt:str('x'.repeat(2001))},['tt']),403);
+ t('prik als getal',await mask('spelersinfo','ds3',tr2.idToken,{prik:iv(3)},['prik']),403);
+ t('spelersinfo met onbekend veld',await mask('spelersinfo','ds3',tr2.idToken,{focus:str('x')},['focus']),403);
+ t('speler zet prikbord',await mask('spelersinfo','ds3',s1.idToken,{prik:str('[]')},['prik']),403);
+ t('trainer zet prikbord ander team',await mask('spelersinfo','hs1',tr2.idToken,{prik:str('[]'),tijd:now()},['prik','tijd']),403);
+ t('volledig bericht delen blijft werken (met mask)',await mask('spelersinfo','ds3',tr2.idToken,{naam:str('DS 3'),bericht:str('Hoi'),opst:str(''),door:str('T'),tijd:now()},['naam','bericht','opst','door','tijd','hulp']),200);
+ {const r=await fetch(FS+ROOT+'/spelersinfo/ds3',{headers:H(s1.idToken)}),j=await r.json();t('speler leest tt en prik (blijven staan na delen)',r.status===200&&j.fields&&j.fields.tt&&j.fields.prik?200:r.status,200);}
+ t('meldingen-taak leest spelersinfo (prikbord)',(await fetch(FS+ROOT+'/spelersinfo?pageSize=50',{headers:H(pa.idToken)})).status,200);
+ t('vreemde leest spelersinfo',(await fetch(FS+ROOT+'/spelersinfo/ds3',{headers:H(vr.idToken)})).status,403);
+ // teamdata log
+ t('trainer bewaart getrainde thema\'s (log)',await mask('teamdata','ds3',tr2.idToken,{log:str('[{"d":"2026-12-15","th":{"pass":20}}]'),tijd:now()},['log','tijd']),200);
+ t('log te lang',await mask('teamdata','ds3',tr2.idToken,{log:str('x'.repeat(30001)),tijd:now()},['log','tijd']),403);
+ t('speler schrijft log',await mask('teamdata','ds3',s1.idToken,{log:str('[]'),tijd:now()},['log','tijd']),403);
+ t('trainer schrijft log ander team',await mask('teamdata','hs1',tr2.idToken,{log:str('[]'),tijd:now()},['log','tijd']),403);
+ // aanwezigheid
+ const AW=(tok,team,ev,uid,extra)=>fetch(FS+ROOT+'/aanwezig/'+team+'_'+ev+'_'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),ev:str(ev),uid:str(uid),naam:str('Sanne'),st:str('ja'),door:str('Sanne'),tijd:now()},extra||{})})}).then(r=>r.status);
+ const EV='t202612221900',EV2='w202612261430';
+ t('speler meldt zich aanwezig',await AW(s1.idToken,'ds3',EV,s1.localId),200);
+ t('speler meldt zich af met reden',await AW(s1.idToken,'ds3',EV2,s1.localId,{st:str('nee'),reden:str('Werk')}),200);
+ t('speler: reden bij aanwezig',await AW(s1.idToken,'ds3',EV,s1.localId,{reden:str('Werk')}),403);
+ t('speler: onbekende reden',await AW(s1.idToken,'ds3',EV2,s1.localId,{st:str('nee'),reden:str('Zin')}),403);
+ t('speler: onbekende status',await AW(s1.idToken,'ds3',EV,s1.localId,{st:str('misschien')}),403);
+ t('speler: verkeerd ev',await AW(s1.idToken,'ds3','x2026',s1.localId),403);
+ t('speler: extra veld',await AW(s1.idToken,'ds3',EV,s1.localId,{tel:str('06')}),403);
+ t('speler: tijd van gisteren',await AW(s1.idToken,'ds3',EV,s1.localId,{tijd:{timestampValue:new Date(Date.now()-864e5).toISOString()}}),403);
+ t('speler meldt ander aan',await AW(s1.idToken,'ds3',EV,sp3.localId),403);
+ t('speler meldt zich aan bij ander team',await AW(s1.idToken,'hs1',EV,s1.localId),403);
+ t('vreemde meldt zich aanwezig',await AW(vr.idToken,'ds3',EV,vr.localId),403);
+ t('verkeerd document-id',(await fetch(FS+ROOT+'/aanwezig/ds3_'+EV+'_iemand',{method:'PATCH',headers:H(s1.idToken),body:JSON.stringify({fields:{team:str('ds3'),ev:str(EV),uid:str(s1.localId),naam:str('S'),st:str('ja'),tijd:now()}})})).status,403);
+ t('trainer zet speler aanwezig',await AW(tr2.idToken,'ds3',EV,sp3.localId,{naam:str('Eva')}),200);
+ t('trainer zet speler zonder app afwezig',await AW(tr2.idToken,'ds3',EV,'x-noa',{naam:str('Noa'),st:str('nee'),reden:str('Geblesseerd')}),200);
+ t('trainer ander team',await AW(tr2.idToken,'hs1',EV,'x-noa',{naam:str('Noa')}),403);
+ const AQ=(tok,veld,w)=>fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(tok),body:JSON.stringify({structuredQuery:{from:[{collectionId:'aanwezig'}],where:{fieldFilter:{field:{fieldPath:veld},op:'EQUAL',value:str(w)}},limit:100}})});
+ {const r=await AQ(tr2.idToken,'team','ds3'),j=await r.json();t('trainer ziet aanwezigheid van zijn team (met redenen)',r.status===200&&j.filter(x=>x.document).length===4?200:r.status,200);}
+ {const r=await AQ(s1.idToken,'uid',s1.localId),j=await r.json();t('speler ziet eigen aanwezigheid',r.status===200&&j.filter(x=>x.document).length===2?200:r.status,200);}
+ t('speler vraagt aanwezigheid van het team (reden is privé)',(await AQ(s1.idToken,'team','ds3')).status,403);
+ t('speler leest afmelding van teamgenoot',(await fetch(FS+ROOT+'/aanwezig/ds3_'+EV+'_x-noa',{headers:H(s1.idToken)})).status,403);
+ t('vreemde vraagt aanwezigheid',(await AQ(vr.idToken,'team','ds3')).status,403);
+ t('speler wist andermans aanwezigheid',(await fetch(FS+ROOT+'/aanwezig/ds3_'+EV+'_'+sp3.localId,{method:'DELETE',headers:H(s1.idToken)})).status,403);
+ t('trainer wist aanwezigheid (terug naar onbekend)',(await fetch(FS+ROOT+'/aanwezig/ds3_'+EV+'_x-noa',{method:'DELETE',headers:H(tr2.idToken)})).status,200);
+ t('speler wist eigen aanwezigheid',(await fetch(FS+ROOT+'/aanwezig/ds3_'+EV2+'_'+s1.localId,{method:'DELETE',headers:H(s1.idToken)})).status,200);
+ // focuspunt
+ const FO=(tok,team,uid,extra)=>fetch(FS+ROOT+'/focus/'+team+'_'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),uid:str(uid),naam:str('Sanne'),x:str('Hoog blijven bij het blok'),door:str('T'),tijd:now()},extra||{})})}).then(r=>r.status);
+ t('speler leest eigen focuspunt dat nog niet bestaat',(await fetch(FS+ROOT+'/focus/ds3_'+s1.localId,{headers:H(s1.idToken)})).status,404);
+ t('trainer zet focuspunt',await FO(tr2.idToken,'ds3',s1.localId),200);
+ t('trainer zet focuspunt te lang',await FO(tr2.idToken,'ds3',s1.localId,{x:str('x'.repeat(301))}),403);
+ t('trainer zet focuspunt met extra veld',await FO(tr2.idToken,'ds3',s1.localId,{st:str('x')}),403);
+ t('trainer zet focuspunt ander team',await FO(tr2.idToken,'hs1',s1.localId),403);
+ t('speler zet eigen focuspunt',await FO(s1.idToken,'ds3',s1.localId),403);
+ t('speler leest eigen focuspunt',(await fetch(FS+ROOT+'/focus/ds3_'+s1.localId,{headers:H(s1.idToken)})).status,200);
+ t('teamgenoot leest focuspunt van ander',(await fetch(FS+ROOT+'/focus/ds3_'+s1.localId,{headers:H(sp3.idToken)})).status,403);
+ t('teamgenoot vraagt niet-bestaand focuspunt van ander',(await fetch(FS+ROOT+'/focus/ds3_'+vr.localId,{headers:H(sp3.idToken)})).status,403);
+ t('trainer leest focuspunt',(await fetch(FS+ROOT+'/focus/ds3_'+s1.localId,{headers:H(tr2.idToken)})).status,200);
+ {const r=await fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(tr2.idToken),body:JSON.stringify({structuredQuery:{from:[{collectionId:'focus'}],where:{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str('ds3')}},limit:50}})});t('trainer vraagt focuspunten van zijn team',r.status,200);}
+ t('speler wist focuspunt',(await fetch(FS+ROOT+'/focus/ds3_'+s1.localId,{method:'DELETE',headers:H(s1.idToken)})).status,403);
+ // rijden en wassen ruilen (mb1: jeugd)
+ const o1=await ver('ouderruil1@test.nl'),o2r=await ver('ouderruil2@test.nl'),o3=await ver('ouderruil3@test.nl');
+ const kop=(uid,kind)=>fetch(FS+ROOT+'/teamspeler/mb1_'+uid,{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{team:str('mb1'),teamnaam:str('MB 1'),naam:str('Ouder'),uid:str(uid),status:str('ok'),rol:str('ouder'),kind:str(kind),door:str('A'),tijd:now()}})});
+ await kop(o1.localId,'Lotte');await kop(o2r.localId,'Fleur');
+ const HU=(tok,uid,id,extra)=>fetch(FS+ROOT+'/teamhulp/mb1_'+id+'?currentDocument.exists=false',{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str('mb1'),w:str('2026-12-26'),soort:str('rij'),naam:str('Kim (Lotte)'),plek:iv(3),uid:str(uid),tijd:now()},extra||{})})}).then(r=>r.status);
+ t('ouder schrijft rijden in',await HU(o1.idToken,o1.localId,'ruil001'),200);
+ t('ouder schrijft in met ruil true',await HU(o1.idToken,o1.localId,'ruil002',{ruil:{booleanValue:true}}),403);
+ t('ouder schrijft wassen in',await HU(o1.idToken,o1.localId,'ruil003',{soort:str('was'),plek:iv(0)}),200);
+ const RU=(tok,id,fields,m)=>mask('teamhulp','mb1_'+id,tok,fields,m);
+ t('andere ouder neemt beurt over die niet is aangeboden',await RU(o2r.idToken,'ruil001',{uid:str(o2r.localId),naam:str('Bas (Fleur)'),ruil:{booleanValue:false},tijd:now()},['uid','naam','ruil','tijd']),403);
+ t('andere ouder biedt beurt van ander aan',await RU(o2r.idToken,'ruil001',{ruil:{booleanValue:true},tijd:now()},['ruil','tijd']),403);
+ t('ouder biedt eigen beurt aan',await RU(o1.idToken,'ruil001',{ruil:{booleanValue:true},tijd:now()},['ruil','tijd']),200);
+ t('ouder wijzigt dag bij aanbieden',await RU(o1.idToken,'ruil001',{ruil:{booleanValue:true},w:str('2026-12-27'),tijd:now()},['ruil','w','tijd']),403);
+ t('vreemde neemt aangeboden beurt over',await RU(o3.idToken,'ruil001',{uid:str(o3.localId),naam:str('X'),plek:iv(3),ruil:{booleanValue:false},tijd:now()},['uid','naam','plek','ruil','tijd']),403);
+ t('andere ouder neemt over op naam van een ander',await RU(o2r.idToken,'ruil001',{uid:str(o3.localId),naam:str('X'),plek:iv(3),ruil:{booleanValue:false},tijd:now()},['uid','naam','plek','ruil','tijd']),403);
+ t('andere ouder neemt over en laat aanbod staan',await RU(o2r.idToken,'ruil001',{uid:str(o2r.localId),naam:str('Bas (Fleur)'),plek:iv(4),ruil:{booleanValue:true},tijd:now()},['uid','naam','plek','ruil','tijd']),403);
+ t('andere ouder neemt over en wijzigt soort',await RU(o2r.idToken,'ruil001',{uid:str(o2r.localId),naam:str('Bas (Fleur)'),soort:str('was'),ruil:{booleanValue:false},tijd:now()},['uid','naam','soort','ruil','tijd']),403);
+ t('meldingen-taak leest aangeboden beurten',(await fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(pa.idToken),body:JSON.stringify({structuredQuery:{from:[{collectionId:'teamhulp'}],limit:50}})})).status,200);
+ t('andere ouder neemt aangeboden beurt over',await RU(o2r.idToken,'ruil001',{uid:str(o2r.localId),naam:str('Bas (Fleur)'),plek:iv(4),ruil:{booleanValue:false},tijd:now()},['uid','naam','plek','ruil','tijd']),200);
+ t('oude eigenaar trekt aanbod in na overname',await RU(o1.idToken,'ruil001',{ruil:{booleanValue:false},tijd:now()},['ruil','tijd']),403);
+ t('nieuwe eigenaar haalt beurt weg',(await fetch(FS+ROOT+'/teamhulp/mb1_ruil001',{method:'DELETE',headers:H(o2r.idToken)})).status,200);
+ t('ouder biedt wasbeurt aan en trekt in',(await RU(o1.idToken,'ruil003',{ruil:{booleanValue:true},tijd:now()},['ruil','tijd']))===200&&(await RU(o1.idToken,'ruil003',{ruil:{booleanValue:false},tijd:now()},['ruil','tijd']))===200?200:403,200);
+ // ouder: aanwezigheid voor het kind (eigen uid) en focus niet
+ t('ouder meldt kind af',await AW(o1.idToken,'mb1','w202612261000',o1.localId,{naam:str('Lotte'),st:str('nee'),reden:str('Anders')}),200);
+ // pushabo keuze
+ const an=await sign({returnSecureToken:true});
+ const AB=(extra)=>fetch(FS+ROOT+'/pushabo/'+an.localId,{method:'PATCH',headers:H(an.idToken),body:JSON.stringify({fields:Object.assign({sub:str('{"endpoint":"https://x"}'),teams:{arrayValue:{values:[str('mb1')]}},tijd:now()},extra||{})})}).then(r=>r.status);
+ const lst=a=>({arrayValue:{values:a.map(str)}});
+ t('abonnement met meldingenkeuze',await AB({keuze:lst(['wed','prik','rij'])}),200);
+ t('abonnement met alleen prikbord',await AB({keuze:lst(['prik'])}),200);
+ t('abonnement met onbekende keuze',await AB({keuze:lst(['spam'])}),403);
+ t('abonnement met keuze als tekst',await AB({keuze:str('prik')}),403);
+ t('abonnement met te veel keuzes',await AB({keuze:lst(['wed','prik','rij','wed'])}),403);
+ t('abonnement zonder keuze (oude app)',await AB(),200);
+}

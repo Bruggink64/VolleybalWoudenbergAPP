@@ -90,7 +90,9 @@ async function leesInfo(team){
  const c=get(CK,{});
  if(d){const x=d.fields||{};let opst=null;try{opst=v(x.opst)?JSON.parse(v(x.opst)):null;}catch(e){}
   let hulp={};try{hulp=v(x.hulp)?JSON.parse(v(x.hulp)):{};}catch(e){}
-  c[id]={bericht:v(x.bericht),opst,hulp,door:v(x.door),tijd:v(x.tijd)};}
+  // 1.54 (rooster.js): trainingstijden (tt) en prikbord (prik), JSON-tekst; ontbreken bij de oude regels
+  const js=(k,d)=>{try{const q=v(x[k]);return q?JSON.parse(q):d;}catch(e){return d;}};
+  c[id]={bericht:v(x.bericht),opst,hulp,tt:js('tt',[]),prik:js('prik',[]),door:v(x.door),tijd:v(x.tijd),er:true};}
  else delete c[id];
  put(CK,c);return c[id]||null;
 }
@@ -140,14 +142,15 @@ async function weg(docId){
 }
 // delen met de spelers: bericht en/of opstelling (null = opstelling niet delen)
 // o.hulp (instellingen rijden & wassen, bijv. {p:8} plekken nodig) blijft staan als hij niet wordt meegegeven
+// Met updateMask (1.54): trainingstijden (tt) en prikbord (prik) van rooster.js blijven zo staan
 async function deel(team,o){
  const f=F(),id=teamId(team);if(!f||!id)return;
  const oud=info(team)||{},hulp=o.hulp||oud.hulp||{};
  const opst=o.opst?JSON.stringify(o.opst).slice(0,8000):'';
  const velden={naam:s(String(team).slice(0,40)),bericht:s(String(o.bericht||'').slice(0,1000)),opst:s(opst),door:s(naamIk().slice(0,60)),tijd:{timestampValue:new Date().toISOString()}};
  if(Object.keys(hulp).length)velden.hulp=s(JSON.stringify(hulp).slice(0,2000));
- await f.schrijf(IK,id,velden);
- const c=get(CK,{});c[id]={bericht:String(o.bericht||''),opst:o.opst||null,hulp,door:naamIk(),tijd:new Date().toISOString()};put(CK,c);ververs();
+ await f.schrijf(IK,id,velden,['naam','bericht','opst','door','tijd','hulp']);
+ const c=get(CK,{});c[id]=Object.assign({},c[id]||{},{bericht:String(o.bericht||''),opst:o.opst||null,hulp,door:naamIk(),tijd:new Date().toISOString(),er:true});put(CK,c);ververs();
 }
 // trainer: aantal plekken dat nodig is bij een uitwedstrijd (bericht en opstelling blijven zoals ze waren)
 async function zetPlekken(team,p){const i=info(team)||{};await deel(team,{bericht:i.bericht||'',opst:i.opst||null,hulp:Object.assign({},i.hulp||{},{p:Math.max(1,Math.min(30,+p||0))})});}
@@ -166,7 +169,7 @@ const HK='teamhulp';let hulpL={};
 // per speeldag (bij mini's zijn er op één toernooidag meerdere wedstrijden; rijden en wassen gaat per dag)
 const wKey=w=>{const d=new Date(w.t);return isNaN(d)?'':d.toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});};
 const hulp=team=>hulpL[teamId(team)]||null;
-const hulpDoc=d=>{const f=(d&&d.fields)||{};return {id:d.name.split('/').pop(),w:v(f.w),soort:v(f.soort),naam:v(f.naam),plek:+((f.plek&&f.plek.integerValue)||0),uid:v(f.uid),voor:v(f.voor),tijd:v(f.tijd)};};
+const hulpDoc=d=>{const f=(d&&d.fields)||{};return {id:d.name.split('/').pop(),w:v(f.w),soort:v(f.soort),naam:v(f.naam),plek:+((f.plek&&f.plek.integerValue)||0),uid:v(f.uid),voor:v(f.voor),tijd:v(f.tijd),ruil:!!(f.ruil&&f.ruil.booleanValue)};};
 async function laadHulp(team){
  const f=F(),id=teamId(team);if(!f||!f.vraag||!id)return [];
  try{const u=await f.user();const r=await f.vraag(HK,'team',id,500);hulpL[id]={l:r.map(hulpDoc).sort((a,b)=>String(a.tijd).localeCompare(String(b.tijd))),uid:u?u.uid:'',t:Date.now()};}
@@ -182,6 +185,20 @@ async function schrijfIn(team,w,soort,naam,plek){
  const L=hulpL[id]=hulpL[id]||{l:[],uid:u.uid};L.l.push({id:id+'_'+code,w:String(w),soort,naam:String(naam||'').trim(),plek:soort==='rij'?+plek||0:0,uid:u.uid,tijd:new Date().toISOString()});ververs();
 }
 async function hulpWeg(team,docId){const f=F();if(!f)return;await f.wis(HK,docId);const L=hulp(team);if(L)L.l=L.l.filter(a=>a.id!==docId);ververs();}
+// ruilen (1.54, rooster.js): je eigen beurt aanbieden of het aanbod intrekken; een aangeboden beurt van een ander overnemen
+async function hulpRuil(team,docId,aan){
+ const f=F();if(!f)throw new Error('geen verbinding');
+ await f.schrijf(HK,docId,{ruil:{booleanValue:!!aan},tijd:{timestampValue:new Date().toISOString()}},['ruil','tijd']);
+ const L=hulp(team);if(L)L.l.forEach(a=>{if(a.id===docId)a.ruil=!!aan;});ververs();
+}
+async function hulpOver(team,docId,naam,plek){
+ const f=F();if(!f)throw new Error('geen verbinding');const u=await f.user();if(!u){const e=new Error('niet ingelogd');e.status=401;throw e;}
+ const L=hulp(team),a=L&&L.l.find(x=>x.id===docId),p=a&&a.soort==='rij'?Math.max(0,Math.min(9,+plek||a.plek||0)):0;
+ await f.schrijf(HK,docId,{uid:s(u.uid),naam:s(String(naam||'').trim().slice(0,60)),plek:{integerValue:String(p)},ruil:{booleanValue:false},tijd:{timestampValue:new Date().toISOString()}},['uid','naam','plek','ruil','tijd']);
+ // een door de trainer ingeplande beurt (voor = ouder) gaat bij overnemen naar jou: voor apart, zodat het met de regels zonder voor ook lukt
+ if(a&&a.voor){try{await f.schrijf(HK,docId,{voor:s(u.uid)},['voor']);a.voor=u.uid;}catch(e){}}
+ if(a){a.uid=u.uid;a.naam=String(naam||'').trim();a.plek=p;a.ruil=false;}ververs();
+}
 
 // ---------- automatisch plannen per seizoenshelft (december 2026) ----------
 // De trainer legt met één knop rijden en wassen vast voor alle bekende speeldagen. Ouders met akkoord komen eerlijk om de beurt aan de beurt;
@@ -269,5 +286,5 @@ async function leesSpelerLink(code){
  const f=F();if(!f||!f.lees)return null;
  try{const d=await f.lees('spelerlinks',code);const x=d&&d.fields;if(!x)return null;return {team:v(x.team),teamid:v(x.teamid)};}catch(e){return null;}
 }
-window.vvwSpelers={nrSchoon,zetNr,dubbelNr,mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,zetPlekken,zetVertrek,planRW,planSchrijf,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink};
+window.vvwSpelers={nrSchoon,zetNr,dubbelNr,mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,hulpOver,hulpRuil,zetPlekken,zetVertrek,planRW,planSchrijf,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink};
 })();
