@@ -286,5 +286,5 @@ async function leesSpelerLink(code){
  const f=F();if(!f||!f.lees)return null;
  try{const d=await f.lees('spelerlinks',code);const x=d&&d.fields;if(!x)return null;return {team:v(x.team),teamid:v(x.teamid)};}catch(e){return null;}
 }
-const hulpDoc=d=>{const f=(d&&d.fields)||{};return {id:d.name.split('/').pop(),w:v(f.w),soort:v(f.soort),naam:v(f.naam),plek:+((f.plek&&f.plek.integerValue)||0),uid:v(f.uid),voor:v(f.voor),tijd:v(f.tijd),ruil:!!(f.ruil&&f.ruil.booleanValue)};};
+window.vvwSpelers={nrSchoon,zetNr,dubbelNr,mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,hulpOver,hulpRuil,zetPlekken,zetVertrek,planRW,planSchrijf,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink};
 })();
