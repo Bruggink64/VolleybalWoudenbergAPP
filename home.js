@@ -22,7 +22,7 @@ const EXTRA=[
 // -------------------
 
 const FEED='https://api.nevobo.nl/export/vereniging/'+CLUB+'/';
-const LSK='vvw_home_v2',TEAMK='vvw_home_team',STK='vvw_home_stand_v8',FAVK='vvw.favteams';
+const LSK='vvw_home_v2',TEAMK='vvw_home_team',STK='vvw_home_stand_v9',FAVK='vvw.favteams';
 // competitiestand: plek van elk team in de poules van onze teams (JSON-API van de Nevobo)
 const API='https://api.nevobo.nl';
 const $=id=>document.getElementById(id);
@@ -110,7 +110,7 @@ async function laadStand(){
  const tabel={};
  Object.keys(perPoule).forEach(p=>{const l=perPoule[p].slice().sort((a,b)=>(a.positie||99)-(b.positie||99)),i=info[p]||{naam:'',bij:0};
   l.filter(m=>isW(m.omschrijving||'')).forEach(o=>{const t=teamVan(o.omschrijving);
-   if(!tabel[t]||i.bij>=tabel[t].bij)tabel[t]={poule:p,naam:i.naam,bij:i.bij,rij:l.map(m=>[m.positie,m.omschrijving,m.gespeeld,m.punten,m.setsVoor,m.setsTegen,m.puntenVoor,m.puntenTegen])};});});
+   if(!tabel[t]||i.bij>=tabel[t].bij)tabel[t]={poule:p,naam:i.naam,bij:i.bij,rij:l.map(m=>[m.positie,m.omschrijving,m.gespeeld,m.punten,m.setsVoor,m.setsTegen,m.puntenVoor,m.puntenTegen,statusVan(m)])};});});
  // r[eigen team]["naam tegenstander"] = [plek, aantal teams]
  const r={};
  Object.keys(perPoule).forEach(p=>{
@@ -156,11 +156,23 @@ function rang(w,naam){
  return ' <span class="hm-r" title="'+p[0]+'e van '+p[1]+' in de competitie">#'+p[0]+'</span>';
 }
 
+// kampioen / promotiewedstrijden (PD) / promotie / degradatie, zoals op volleybal.nl (velden kampioen, status en virtueleStatus van de Nevobo)
+function statusVan(m){
+ if(m.buitenMededinging&&m.buitenMededinging.waarde)return 'bm';
+ const w=(m.status&&m.status.waarde)||m.virtueleStatus||'';
+ if(m.kampioen)return 'kampioen';
+ return /^(promotie|promotiewedstrijden|degradatie)$/.test(w)?w:'';
+}
+const STATUS={kampioen:['Kampioen','🏆'],promotie:['Promotie','▲'],promotiewedstrijden:['Promotiewedstrijden (PD)','PD'],degradatie:['Degradatie','▼'],bm:['Buiten mededinging','bm']};
+function legenda(rij){
+ const g=[];rij.forEach(r=>{const s=r[8];if(s&&s!=='bm'&&STATUS[s]&&g.indexOf(s)<0)g.push(s);});
+ return g.length?'<p class="hm-leg">'+g.map(s=>'<span class="hm-st-'+s+'"><i>'+STATUS[s][1]+'</i> '+STATUS[s][0]+'</span>').join('')+'</p>':'';
+}
 function stand(team){
  const t=team&&S&&S.tabel&&S.tabel[team];if(!t||!t.rij.length)return '';
  return '<section class="card hm-stand"><h3>Stand'+(t.naam?' <span>'+esc(t.naam)+'</span>':'')+'</h3><table><thead><tr><th>#</th><th class="hm-sn">Team</th><th title="gespeeld">G</th><th title="punten">P</th><th title="sets voor–tegen">Sets</th><th title="punten voor–tegen (gescoorde ballen)">Ptn</th></tr></thead><tbody>'
-  +t.rij.map(r=>'<tr'+(isW(r[1]||'')&&teamVan(r[1])===team?' class="eigen"':'')+'><td>'+esc(r[0]||'')+'</td><td class="hm-sn">'+naam(r[1]||'')+'</td><td>'+esc(r[2]??'')+'</td><td><b>'+esc(r[3]??'')+'</b></td><td>'+esc((r[4]??'')+'–'+(r[5]??''))+'</td><td>'+(r[6]==null?'':esc(r[6]+'–'+r[7]))+'</td></tr>').join('')
-  +'</tbody></table></section>';
+  +t.rij.map(r=>{const st=r[8]&&STATUS[r[8]]?r[8]:'';return '<tr class="'+(isW(r[1]||'')&&teamVan(r[1])===team?'eigen ':'')+(st&&st!=='bm'?'hm-st-'+st:'')+'"'+(st?' title="'+STATUS[st][0]+'"':'')+'><td>'+esc(r[0]||'')+'</td><td class="hm-sn">'+naam(r[1]||'')+(st&&st!=='bm'?' <i class="hm-ic" aria-hidden="true">'+STATUS[st][1]+'</i>':'')+'</td><td>'+esc(r[2]??'')+'</td><td><b>'+esc(r[3]??'')+'</b></td><td>'+esc((r[4]??'')+'–'+(r[5]??''))+'</td><td>'+(r[6]==null?'':esc(r[6]+'–'+r[7]))+'</td></tr>';}).join('')
+  +'</tbody></table>'+legenda(t.rij)+'</section>';
 }
 
 let S=null,D=null,meerP=false,meerU=false,fout='',tab='p';
