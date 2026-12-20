@@ -48,7 +48,8 @@ const H = { Authorization: 'Bearer ' + li.idToken };
 const abo = []; let pt = '';
 do { const j = await (await fetch(FS + '/pushabo?pageSize=300' + (pt ? '&pageToken=' + encodeURIComponent(pt) : ''), { headers: H })).json();
   if (j.error) { console.log('Abonnementen lezen lukt niet: ' + j.error.message); process.exit(1); }
-  (j.documents || []).forEach(d => abo.push({ id: d.name.split('/').pop(), sub: d.fields?.sub?.stringValue || '', teams: (d.fields?.teams?.arrayValue?.values || []).map(v => v.stringValue) }));
+  (j.documents || []).forEach(d => abo.push({ id: d.name.split('/').pop(), sub: d.fields?.sub?.stringValue || '', teams: (d.fields?.teams?.arrayValue?.values || []).map(v => v.stringValue),
+    keuze: d.fields?.keuze ? (d.fields.keuze.arrayValue?.values || []).map(v => v.stringValue) : null }));
   pt = j.nextPageToken || ''; } while (pt);
 console.log('Inloggen meldingen-account gelukt. Abonnementen: ' + abo.length);
 
@@ -59,6 +60,8 @@ webpush.setVapidDetails(APP, PUBLIEK, PRIV);
 const uur = t => new Date(t).toLocaleTimeString('nl-NL', { ...TZ, hour: '2-digit', minute: '2-digit' });
 let ok = 0, weg = 0, fout = 0;
 for (const a of abo) {
+  // meldingenkeuze (1.54, push.js): zonder keuze alleen deze melding; met keuze alleen als 'wed' erin staat
+  if (a.keuze && !a.keuze.includes('wed')) continue;
   const L = a.teams.flatMap(id => perTeam[id] || []).sort((x, y) => x.t - y.t); if (!L.length) continue;
   const w = L[0], thuis = /woudenberg/i.test(w.plaats), teg = /woudenberg/i.test(w.a) ? w.b : w.a;
   const data = { titel: 'Morgen: ' + w.team + ' tegen ' + kort(teg), tekst: uur(w.t) + ' · ' + (thuis ? 'thuis' : 'uit') + (w.zaal ? ' · ' + w.zaal + (w.plaats && !thuis ? ', ' + w.plaats : '') : '') + (L.length > 1 ? ' (+' + (L.length - 1) + ' andere wedstrijd)' : ''), url: APP, tag: 'wedstrijd-' + morgen };

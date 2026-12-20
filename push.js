@@ -35,31 +35,48 @@ async function fs(method,s,body,coll){
  const r=await fetch('https://firestore.googleapis.com/v1/'+ROOT+'/'+(coll||'pushabo')+'/'+s.uid+'?key='+KEY,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.tok},body:body?JSON.stringify(body):undefined});
  if(!r.ok&&!(method==='DELETE'&&r.status===404)){const e=new Error('HTTP '+r.status);e.status=r.status;throw e;}
 }
-async function aan(teams){
+// keuze (1.54): welke meldingen dit apparaat wil: wed (wedstrijd morgen), prik (teamberichten), rij (rij- en wasbeurt).
+// Zonder keuze (zoals vóór 1.54) alleen wed; dan gaat het veld ook niet mee, zodat het met de oude regels blijft werken.
+const alleenWed=k=>!k||(k.length===1&&k[0]==='wed');
+async function schrijf(teams,keuze){
  const k=kan();if(k!=='ok'){const e=new Error(k);e.code=k;throw e;}
  if(!window.vvwAnoniem||!vvwAnoniem.sessie)throw new Error('anoniem.js ontbreekt');
  const p=await Notification.requestPermission();if(p!=='granted'){const e=new Error('geweigerd');e.code='geblokkeerd';throw e;}
  const reg=await navigator.serviceWorker.ready;
  let sub=await reg.pushManager.getSubscription();
  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(SLEUTEL)});
- // teams die al aan stonden blijven aan (bijv. een ouder met kinderen in twee teams)
- const v=lees()||{},alle=(v.namen||v.teams||[]).concat(teams).filter((n,i,a)=>teamId(n)&&a.findIndex(x=>teamId(x)===teamId(n))===i).slice(-5);teams=alle;
- const ids=alle.map(teamId),s=await vvwAnoniem.sessie();
- await fs('PATCH',s,{fields:{sub:{stringValue:JSON.stringify(sub.toJSON())},teams:{arrayValue:{values:ids.map(x=>({stringValue:x}))}},tijd:{timestampValue:new Date().toISOString()}}});
- bewaar({teams:ids,namen:teams.slice(0,5),t:Date.now()});return true;
+ teams=teams.filter((n,i,a)=>teamId(n)&&a.findIndex(x=>teamId(x)===teamId(n))===i).slice(-5);
+ const ids=teams.map(teamId),s=await vvwAnoniem.sessie();
+ const fields={sub:{stringValue:JSON.stringify(sub.toJSON())},teams:{arrayValue:{values:ids.map(x=>({stringValue:x}))}},tijd:{timestampValue:new Date().toISOString()}};
+ if(!alleenWed(keuze))fields.keuze={arrayValue:{values:keuze.map(x=>({stringValue:x}))}};
+ try{await fs('PATCH',s,{fields});}catch(e){if(e.status===403&&fields.keuze)e.code='regels';throw e;}
+ bewaar(Object.assign({teams:ids,namen:teams.slice(0,5),t:Date.now()},keuze?{keuze}:{}));return true;
+}
+// melding de dag vóór een wedstrijd aan voor deze teams; teams die al aan stonden blijven aan (bijv. een ouder met kinderen in twee teams)
+async function aan(teams){
+ const v=lees()||{},k=v.keuze?v.keuze.filter(x=>x!=='wed').concat('wed'):null;
+ return schrijf((v.namen||v.teams||[]).concat(teams),k);
 }
 // uit(team): alleen dat team uit (de andere blijven aan); uit() of het laatste team: alles uit
 async function uit(team){
  const v=lees();if(team&&v&&v.teams){const rest=(v.namen||v.teams).filter(n=>teamId(n)!==teamId(team));
-  if(rest.length){bewaar({teams:[],namen:[],t:0});try{await aan(rest);}catch(e){bewaar(v);throw e;}return true;}}
+  if(rest.length){try{await schrijf(rest,v.keuze?v.keuze.filter(x=>x!=='wed').length?v.keuze:null:null);}catch(e){bewaar(v);throw e;}return true;}}
  try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();}catch(e){}
  try{const s=await vvwAnoniem.sessie();await fs('DELETE',s);}catch(e){}
  bewaar(null);return true;
 }
 // staat aan voor dit team?
-const staatAan=team=>{const v=lees();return !!(v&&v.teams&&v.teams.includes(teamId(team)));};
+const staatAan=team=>{const v=lees();return !!(v&&v.teams&&v.teams.includes(teamId(team))&&(!v.keuze||v.keuze.includes('wed')));};
+// teamberichten (prik) en rij- en wasbeurt (rij), 1.54: voor alle teams van dit apparaat (teams = de teams waarvoor het moet)
+const soortAan=s=>{const v=lees();return !!(v&&v.keuze&&v.keuze.includes(s))&&kan()==='ok'&&Notification.permission==='granted';};
+async function zetSoort(soort,aanZet,teams){
+ const v=lees(),oud=v?(v.keuze||['wed']):[];
+ const k=oud.filter(x=>x!==soort).concat(aanZet?[soort]:[]);
+ if(!k.length)return uit();
+ return schrijf(((v&&(v.namen||v.teams))||[]).concat(aanZet?(teams||[]):[]),k);
+}
 // eens per week het abonnement opnieuw bewaren (de browser kan het vervangen), alleen als meldingen nog mogen
-setTimeout(async()=>{const v=lees();if(!v||Date.now()-(v.t||0)<7*864e5||kan()!=='ok'||Notification.permission!=='granted')return;try{await aan(v.namen||v.teams);}catch(e){}},8000);
+setTimeout(async()=>{const v=lees();if(!v||Date.now()-(v.t||0)<7*864e5||kan()!=='ok'||Notification.permission!=='granted')return;try{await schrijf(v.namen||v.teams,v.keuze||null);}catch(e){}},8000);
 
 // ---- melding aan de inzender van een suggestie (pushsug/<uid>: sub, ids van suggesties, tijd) ----
 // Geen naam of account nodig: het anonieme account van dit apparaat (anoniem.js). De GitHub-taak tools/push-beheer.mjs
@@ -90,5 +107,5 @@ async function spelSchrijf(ids){
 }
 async function spelAan(team){const v=spelLees()||{},id=teamId(team);return spelSchrijf((v.teams||[]).concat(id).filter((x,i,a)=>x&&a.indexOf(x)===i).slice(-5));}
 async function spelUit(team){const v=spelLees()||{},id=teamId(team);return spelSchrijf((v.teams||[]).filter(x=>x!==id));}
-window.vvwPush={kan,aan,uit,staatAan,ios,losseApp,abonnement,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan};
+window.vvwPush={kan,aan,uit,staatAan,soortAan,zetSoort,ios,losseApp,abonnement,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan};
 })();
