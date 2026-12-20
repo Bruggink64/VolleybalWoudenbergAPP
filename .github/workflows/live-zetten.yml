@@ -9,6 +9,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  checks: read
 jobs:
   live:
     runs-on: ubuntu-latest
@@ -40,6 +41,12 @@ jobs:
                   continue
               if pr['user']['login'] != os.environ['OWNER'] or pr['head']['repo']['full_name'] != os.environ['REPO']:
                   print('overgeslagen (niet van de eigenaar):', pr['number']); continue
+              # alleen samenvoegen als de automatische controle (controle.yml: jobs controle en regels) groen is;
+              # main heeft geen branch-bescherming, dus deze taak moet dat zelf nagaan
+              runs = gh('/commits/%s/check-runs?per_page=100' % pr['head']['sha']).get('check_runs', [])
+              staat = {r['name']: (r['status'], r['conclusion']) for r in runs if r['name'] in ('controle', 'regels')}
+              if len(staat) < 2 or any(v != ('completed', 'success') for v in staat.values()):
+                  print('wacht op groene controle: #%d %s' % (pr['number'], staat)); continue
               try:
                   gh('/pulls/%d/merge' % pr['number'], 'PUT', {'merge_method': 'squash'})
                   print('samengevoegd: #%d' % pr['number'])

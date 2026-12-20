@@ -1,7 +1,8 @@
 {
-  "versie": "1.52.1",
+  "versie": "1.53.0",
   "datum": "2026-12",
   "nieuw": [
+    "Onder de motorkap opgeruimd: de lijst met mini-oefeningen staat nog maar op één plek (de app is daardoor ruim 30 KB kleiner), een oude overgangsregeling voor insturen zonder account is weg, en een voorstel gaat alleen nog automatisch live als de automatische controle helemaal groen is.",
     "Stand: ook de plek voor degradatiewedstrijden wordt nu getoond (bijvoorbeeld de 8e in een poule van 10), en de kleuren volgen per poule exact wat de Nevobo aangeeft: het aantal teams dat kampioen wordt, promotiewedstrijden speelt of degradeert verschilt per klasse en competitie.",
     "De stand toont nu net als op volleybal.nl wie kampioen is (🏆), wie promotiewedstrijden moet spelen (PD) en wie degradeert (▼), met kleur in de rij en een uitleg eronder. Waar de Nevobo promotie aangeeft, staat ▲.",
     "Netter uiterlijk op de telefoon: de kop van een pagina (zoals Jeugd & Senioren) past weer naast de knop Inloggen, lange namen van oefeningen lopen niet meer buiten de kaart, de regel Opbouw van de training staat netjes op twee regels en bij Nieuwe training snijdt geen rand meer door de kop.",
