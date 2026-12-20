@@ -1130,6 +1130,7 @@ function trPagina(){
     +'<div class="mj-trb"><button type="submit" class="mj-1">Bewaar</button><button type="button" data-a="naamstop">Annuleer</button></div></form></li>';
    return '<li data-z="'+esc(String(x.name).toLowerCase())+'"><button type="button" class="mj-open" data-tr="'+id+'"><b>'+nm+'</b><small>'+esc(x.soort)+(x.t?' · bewaard '+D(x.t):'')+'</small></button>'
     +'<div class="mj-trb">'
+    +'<button type="button" class="zl-startk" data-zaaltr="'+id+'" aria-label="Start '+nm+' in de zaalweergave">Start in zaal</button>'
     +'<button type="button" data-kopie="'+id+'" aria-label="Maak een kopie van '+nm+'">Kopie</button>'
     +'<button type="button" data-naam="'+id+'" aria-label="Wijzig de naam van '+nm+'">Naam</button>'
     +'<button type="button" class="mj-wa" data-deel="'+id+'" aria-label="Deel '+nm+' via WhatsApp">WhatsApp</button>'

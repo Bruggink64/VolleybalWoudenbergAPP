@@ -64,7 +64,7 @@ function teken(){const el=dl();if(!el)return;const a=A(),N=W.items.length;
    +'<div class="stov">'+W.items.map((x,i)=>{const s=t0;t0+=x.min;return '<button class="stol" data-naar="'+(i+1)+'"><span class="stm">'+s+'\'</span><span><small>'+esc(a.TN[x.th]||'')+' · '+x.min+' min</small><b>'+(x.d?esc(x.d.t):'nog niets gekozen')+'</b></span></button>';}).join('')+'</div>'
    +'<p class="stsub" style="margin-top:6px">Tik op een deel om het te wisselen.</p>'
    +'<div class="stbew"><input type="text" id="stNaam" maxlength="40" aria-label="Naam van de training" value="'+esc(W.naam||((W.team||'Training')+', '+DAG()))+'"><button data-st="bewaar">Bewaar</button></div>'
-   +'<div class="stbtm"><button class="stp1" data-st="aanpassen">Klaar, naar de training</button></div>';}
+   +'<div class="stbtm"><button class="stp1" data-st="aanpassen">Klaar, naar de training</button><button class="zl-startk" data-st="zaal">Start in zaal</button></div>';}
  el.innerHTML='<div class="stin">'+h+'</div>';pauze(el);el.scrollTop=0;const ib=el.querySelector('.stin');if(ib)ib.scrollTop=0;}
 // training overzetten naar het gewone scherm
 function zetOver(){const a=A();W.over=true;a.zet(W.items.filter(x=>x.d),W.n);}
@@ -108,22 +108,11 @@ window.stapOpen=open;
 // eigen oefening gemaakt terwijl stap voor stap open staat: die oefening kiezen voor dit deel
 (function(){const se=window.senEigen;if(!se||!se.plaats)return;const o=se.plaats;
  se.plaats=function(b,i,d){const el=dl();if(el&&el.open&&W.wacht!=null&&W.items[W.wacht]){const it=W.items[W.wacht];W.wacht=null;it.d=d;W.mijn=false;W.stap=W.items.indexOf(it)+1;volgende();return;}return o.apply(this,arguments);};})();
-// ---------- zaal: één oefening tegelijk groot in beeld, met een klok (zelfde scherm als bij de mini's) ----------
-const HZ={on:false,i:0};
-const zaalL=()=>A().T.items.filter(it=>it.d);
-function zaalToon(){const a=A(),L=zaalL();HZ.i=Math.max(0,Math.min(L.length-1,HZ.i));const it=L[HZ.i],d=it.d;let s=0;for(const x of a.T.items){if(x===it)break;s+=x.min;}
- $('hallTop').textContent=(a.TN[it.th]||'')+', oefening '+(HZ.i+1)+' van '+L.length;
- $('hallBody').innerHTML='<h2>'+esc(d.t)+'</h2><p class="note">Vanaf minuut '+s+', '+it.min+' minuten</p><div class="hanim">'+(d.p.length?a.stpWrap(d,a.anim(d)):'')+'</div>'+(d.geenTek?'':'<p class="plan">'+esc(a.plan(d))+'</p>')+a.detail(d,false);
- $('hallPrev').disabled=HZ.i===0;$('hallNext').textContent=HZ.i===L.length-1?'Klaar':'Volgende';$('hall').scrollTop=0;try{hallClock();}catch(e){}}
-function zaal(){if(!zaalL().length){toast('Zet eerst een oefening in de training');return;}HZ.on=true;HZ.i=0;
- try{if(!H.t0)H.t0=Date.now();clearInterval(H.tick);H.tick=setInterval(hallClock,1000);if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{H.w=w;},()=>{});}catch(e){}
- $('hall').style.display='block';document.body.style.overflow='hidden';zaalToon();}
+// ---------- zaal: de training in de zaalweergave (zaal.js, één scherm voor mini's en jeugd & senioren) ----------
+function zaal(){if(window.vvwZaal)vvwZaal.open({s:'s',team:W.team||''});}
 window.senZaal=zaal;
 window.senKlaarOpen=()=>{const k=$('s_klaar'),b=$('s_klk');if(!k)return;const o=!k.classList.contains('open');k.classList.toggle('open',o);if(b)b.setAttribute('aria-expanded',String(o));if(o)setTimeout(()=>k.scrollIntoView({behavior:'smooth',block:'start'}),30);};
 window.senZelf=()=>{const o=$('s_out');if(o)o.scrollIntoView({behavior:'smooth',block:'start'});};
-(function(){const oStep=window.hallStep,oClose=window.hallClose;if(typeof oStep!=='function'||typeof oClose!=='function')return;
- window.hallStep=n=>{if(!HZ.on)return oStep(n);const L=zaalL();if(n>0&&HZ.i>=L.length-1){window.hallClose();return;}HZ.i+=n;zaalToon();};
- window.hallClose=()=>{HZ.on=false;oClose();};})();
 // ---------- knop bovenaan het gewone scherm, en de eerste keer vanzelf openen ----------
 // alGezien wordt onthouden op dit apparaat (vvw.stapGezien), zodat het venster alleen de allereerste keer vanzelf opengaat
 let geladen=false,alGezien=(()=>{try{return localStorage.getItem('vvw.stapGezien')==='1';}catch(e){return false;}})();
