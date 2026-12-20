@@ -223,7 +223,8 @@ service cloud.firestore {
     // gedeelde teamgegevens (team.js): één document per team (document-id = teamnaam zonder spaties en hoofdletters, bijv. ds3).
     // De beheerder koppelt trainers aan teams (rollen/<uid>, veld teams). Alleen officiële trainers van dat team en de beheerder
     // mogen het lezen en wijzigen: team (spelers, aanwezigheid, opstelling), kaarten (spelervolgkaarten van het team),
-    // trainingen (met het team gedeelde trainingen), naam, door (wie het laatst iets wijzigde) en tijd.
+    // trainingen (met het team gedeelde trainingen), log (getrainde thema's per training, JSON-tekst, max 30.000, rooster.js),
+    // naam, door (wie het laatst iets wijzigde) en tijd.
     // Het veld trainers (namen van de trainers van het team) zet alleen de beheerder; wissen mag alleen de beheerder.
     function teamlid(id) {
       return request.auth != null && (beheerder()
@@ -234,7 +235,7 @@ service cloud.firestore {
       allow read: if id.matches('^[a-z0-9]{1,30}$') && teamlid(id);
       allow delete: if beheerder();
       allow create, update: if id.matches('^[a-z0-9]{1,30}$') && teamlid(id)
-        && request.resource.data.keys().hasOnly(['naam','team','kaarten','trainingen','trainers','door','tijd'])
+        && request.resource.data.keys().hasOnly(['naam','team','kaarten','trainingen','trainers','door','tijd','log'])
         && (beheerder() || (resource == null && !('trainers' in request.resource.data))
           || (resource != null && request.resource.data.get('trainers', null) == resource.data.get('trainers', null)))
         && (!('naam' in request.resource.data) || (request.resource.data.naam is string && request.resource.data.naam.size() <= 40))
@@ -243,6 +244,7 @@ service cloud.firestore {
         && (!('trainingen' in request.resource.data) || (request.resource.data.trainingen is string && request.resource.data.trainingen.size() <= 200000))
         && (!('trainers' in request.resource.data) || (request.resource.data.trainers is string && request.resource.data.trainers.size() <= 1000))
         && (!('door' in request.resource.data) || (request.resource.data.door is string && request.resource.data.door.size() <= 60))
+        && (!('log' in request.resource.data) || (request.resource.data.log is string && request.resource.data.log.size() <= 30000))
         && request.resource.data.tijd is timestamp;
     }
     // spelers (spelers.js, december 2026): een ingelogde speler met een bevestigd e-mailadres meldt zich aan bij zijn team
@@ -444,23 +446,29 @@ service cloud.firestore {
     }
     // wat de trainers van een team met hun spelers delen (spelers.js): één document per team (document-id = team-id) met
     // naam, bericht (max 1000 tekens), opst (opstelling per set als JSON-tekst, leeg = niet gedeeld), door en tijd.
-    // Schrijven: trainers van dat team en de beheerder. Lezen: zij en spelers met akkoord (teamspeler status ok).
+    // Sinds 1.54 (rooster.js) ook tt (trainingstijden, JSON-tekst, max 2000) en prik (prikbord, JSON-tekst, max 8000).
+    // Die worden los geschreven (updateMask), dus de andere velden zijn bij het aanmaken niet meer verplicht.
+    // Schrijven: trainers van dat team en de beheerder. Lezen: zij, spelers en ouders met akkoord (teamspeler status ok)
+    // en de meldingen-taak (prikbord-melding, tools/push-beheer.mjs).
     match /spelersinfo/{id} {
-      allow read: if id.matches('^[a-z0-9]{1,30}$') && (teamlid(id) || spelerOk(id));
+      allow read: if pushTaak() || (id.matches('^[a-z0-9]{1,30}$') && (teamlid(id) || spelerOk(id)));
       allow delete: if id.matches('^[a-z0-9]{1,30}$') && teamlid(id);
       allow create, update: if id.matches('^[a-z0-9]{1,30}$') && teamlid(id)
-        && request.resource.data.keys().hasOnly(['naam','bericht','opst','door','tijd','hulp'])
+        && request.resource.data.keys().hasOnly(['naam','bericht','opst','door','tijd','hulp','tt','prik'])
         && request.resource.data.get('hulp', '') is string && request.resource.data.get('hulp', '').size() <= 2000
-        && request.resource.data.naam is string && request.resource.data.naam.size() <= 40
-        && request.resource.data.bericht is string && request.resource.data.bericht.size() <= 1000
-        && request.resource.data.opst is string && request.resource.data.opst.size() <= 8000
-        && request.resource.data.door is string && request.resource.data.door.size() <= 60
+        && request.resource.data.get('naam', '') is string && request.resource.data.get('naam', '').size() <= 40
+        && request.resource.data.get('bericht', '') is string && request.resource.data.get('bericht', '').size() <= 1000
+        && request.resource.data.get('opst', '') is string && request.resource.data.get('opst', '').size() <= 8000
+        && request.resource.data.get('door', '') is string && request.resource.data.get('door', '').size() <= 60
+        && request.resource.data.get('tt', '') is string && request.resource.data.get('tt', '').size() <= 2000
+        && request.resource.data.get('prik', '') is string && request.resource.data.get('prik', '').size() <= 8000
         && request.resource.data.tijd is timestamp;
     }
     // rijden en wassen (december 2026, spelers.js): per inschrijving één document (document-id = team-id + '_' + willekeurig)
     // {team, w (speeldag jjjj-mm-dd), soort (rij | was), naam (voornaam, evt. 'ouder van ...'), plek (0-9), uid, tijd}.
     // Lezen en inschrijven: trainers van het team en spelers/ouders met akkoord (teamspeler status ok). Inschrijven alleen op
     // je eigen uid (een trainer kan zo ook iemand zonder app erbij zetten). Weghalen: je eigen inschrijving, of een trainer.
+    // Sinds 1.54: ruil (beurt aangeboden, zie hieronder); de meldingen-taak leest mee voor de melding Rij- & wasbeurt.
     // ouders en rijden/wassen alleen bij jeugd en mini's (team-id begint met ma-md, ja-jd, xa-xd, n<cijfer>, l<cijfer> (mini's, bijv. l51) of cmv)
     function jeugdTeam(team) {
       return team is string && team.matches('^(m[a-d]|j[a-d]|x[a-d]|n[0-9]|l[0-9]|cmv)[0-9]{0,3}$');
@@ -469,9 +477,9 @@ service cloud.firestore {
       return jeugdTeam(team) && (teamlid(team) || spelerOk(team));
     }
     match /teamhulp/{doc} {
-      allow read: if request.auth != null && hulpMag(resource.data.team);
+      allow read: if request.auth != null && (hulpMag(resource.data.team) || pushTaak());
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['team','w','soort','naam','plek','uid','tijd'])
+        && request.resource.data.keys().hasOnly(['team','w','soort','naam','plek','uid','tijd','ruil'])
         && hulpMag(request.resource.data.team)
         && doc.matches('^' + request.resource.data.team + '_[A-Za-z0-9]{6,30}$')
         && request.resource.data.uid == request.auth.uid
@@ -479,8 +487,68 @@ service cloud.firestore {
         && request.resource.data.w is string && request.resource.data.w.size() > 0 && request.resource.data.w.size() <= 60
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 60
         && request.resource.data.plek is int && request.resource.data.plek >= 0 && request.resource.data.plek <= 9
+        && request.resource.data.get('ruil', false) == false
+        && request.resource.data.tijd is timestamp;
+      // ruilen (1.54, rooster.js): wie ingeschreven staat, biedt zijn beurt aan (ruil true) of trekt het aanbod in (ruil false);
+      // alleen ruil en tijd veranderen
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid && hulpMag(resource.data.team)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ruil','tijd'])
+        && request.resource.data.ruil is bool && request.resource.data.tijd is timestamp;
+      // een aangeboden beurt overnemen: een ander van het team zet zijn eigen uid en naam erin; het aanbod vervalt (ruil false)
+      allow update: if request.auth != null && resource.data.get('ruil', false) == true && hulpMag(resource.data.team)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid','naam','plek','ruil','tijd'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.ruil == false
+        && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 60
+        && request.resource.data.plek is int && request.resource.data.plek >= 0 && request.resource.data.plek <= 9
+        && (resource.data.soort == 'rij' || request.resource.data.plek == 0)
         && request.resource.data.tijd is timestamp;
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team));
+    }
+    // aanwezigheid (1.54, rooster.js): per speler per training of wedstrijd één document,
+    // document-id = team-id + '_' + ev + '_' + uid. ev = t (training) of w (wedstrijd) + jjjjmmddhhmm.
+    // uid = account van de speler (of de ouder, naam = het kind) of, voor een speler zonder app, 'x-' + voornaam (alleen trainers).
+    // st = ja | nee, reden (alleen bij nee) = Geblesseerd | Werk | Anders. De reden is privé: lezen alleen de speler zelf
+    // (zijn eigen documenten) en de trainers van het team. Schrijven: de speler of ouder met akkoord voor zichzelf, of een trainer.
+    function aanwezigOk(doc) {
+      return request.resource.data.keys().hasOnly(['team','ev','uid','naam','st','reden','door','tijd'])
+        && request.resource.data.team is string && request.resource.data.team.matches('^[a-z0-9]{1,30}$')
+        && request.resource.data.ev is string && request.resource.data.ev.matches('^[tw][0-9]{12}$')
+        && request.resource.data.uid is string && request.resource.data.uid.matches('^[A-Za-z0-9-]{1,128}$')
+        && doc == request.resource.data.team + '_' + request.resource.data.ev + '_' + request.resource.data.uid
+        && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 40
+        && request.resource.data.st in ['ja','nee']
+        && request.resource.data.get('reden', '') in ['','Geblesseerd','Werk','Anders']
+        && (request.resource.data.st == 'nee' || request.resource.data.get('reden', '') == '')
+        && request.resource.data.get('door', '') is string && request.resource.data.get('door', '').size() <= 60
+        && request.resource.data.tijd is timestamp
+        && request.resource.data.tijd > request.time - duration.value(1, 'h')
+        && request.resource.data.tijd < request.time + duration.value(1, 'h')
+        && (resource == null || (resource.data.team == request.resource.data.team && resource.data.uid == request.resource.data.uid));
+    }
+    match /aanwezig/{doc} {
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team));
+      allow create, update: if request.auth != null && aanwezigOk(doc)
+        && ((request.resource.data.uid == request.auth.uid && spelerOk(request.resource.data.team)) || teamlid(request.resource.data.team));
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team));
+    }
+    // focuspunt van de trainer voor één speler (1.54, rooster.js): document-id = team-id + '_' + uid van de speler.
+    // Alleen de trainers van het team schrijven; lezen: zij en die ene speler zelf (een nog niet bestaand eigen document opvragen mag).
+    match /focus/{doc} {
+      allow get: if request.auth != null && (resource == null ? doc.matches('^[a-z0-9]{1,30}_' + request.auth.uid + '$')
+        : (resource.data.uid == request.auth.uid || teamlid(resource.data.team)));
+      allow list: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team));
+      allow create, update: if teamlid(request.resource.data.team)
+        && request.resource.data.keys().hasOnly(['team','uid','naam','x','door','tijd'])
+        && request.resource.data.team is string && request.resource.data.team.matches('^[a-z0-9]{1,30}$')
+        && request.resource.data.uid is string && request.resource.data.uid.matches('^[A-Za-z0-9]{1,128}$')
+        && doc == request.resource.data.team + '_' + request.resource.data.uid
+        && request.resource.data.naam is string && request.resource.data.naam.size() <= 40
+        && request.resource.data.x is string && request.resource.data.x.size() <= 300
+        && request.resource.data.door is string && request.resource.data.door.size() <= 60
+        && request.resource.data.tijd is timestamp
+        && (resource == null || resource.data.team == request.resource.data.team);
+      allow delete: if teamlid(resource.data.team);
     }
     // verwijderd door de beheerder (december 2026, suggestie.js trainerWeg + account.js verwijderdCheck): signaal zodat de app
     // van dat account vanzelf uitlogt. Alleen de beheerder zet het; het account zelf leest en wist het (eenmalig).
@@ -491,10 +559,13 @@ service cloud.firestore {
     // meldingen de dag vóór een wedstrijd (december 2026, push.js + tools/push-wedstrijd.mjs): per apparaat één document
     // (document-id = uid van het apparaat, ook een anoniem account) met het push-abonnement van de browser (sub, JSON-tekst)
     // en de teams (team-id's). Alleen het apparaat zelf en de meldingen-taak (vast account PUSH_EMAIL) lezen of wissen het.
+    // Sinds 1.54: keuze (welke meldingen: wed = wedstrijd morgen, prik = teamberichten, rij = rij- en wasbeurt); zonder keuze alleen wed.
     match /pushabo/{uid} {
       allow read, delete: if request.auth != null && (request.auth.uid == uid || request.auth.token.get('email', '') == 'PUSH_EMAIL');
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['sub','teams','tijd'])
+        && request.resource.data.keys().hasOnly(['sub','teams','keuze','tijd'])
+        && (!('keuze' in request.resource.data) || (request.resource.data.keuze is list && request.resource.data.keuze.size() <= 3
+          && request.resource.data.keuze.hasOnly(['wed','prik','rij'])))
         && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000
         && request.resource.data.teams is list && request.resource.data.teams.size() <= 5
         && request.resource.data.tijd is timestamp;
