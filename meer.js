@@ -156,7 +156,8 @@ const PRIV=[
  ['Andere diensten',
   '<ul><li>Wedstrijden en standen komen van de Nevobo. Daarvoor sturen we geen gegevens van jou.</li>'
   +'<li>Een suggestie gaat ook als e-mail naar de beheerder (via Web3Forms).</li>'
-  +'<li>Vraagt een trainer zelf een AI-voorstel voor een oefening, dan gaat alleen de tekst van dat idee naar Google Gemini.</li></ul>'],
+  +'<li>Vraagt een trainer zelf een AI-voorstel voor een oefening, dan gaat alleen de tekst van dat idee naar Google Gemini.</li>'
+  +'<li>Haalt de app gegevens op, dan controleert Google (reCAPTCHA) af en toe of het verzoek echt uit deze app komt. Dat is tegen misbruik. Google ziet daarbij technische gegevens, zoals je internetadres en browser, en kan er een cookie voor plaatsen.</li></ul>'],
  ['Hoe lang?',
   '<ul><li>Spelervolgkaarten: dit seizoen en het vorige seizoen. Daarna halen we ze weg.</li>'
   +'<li>Je account: zolang je de app gebruikt. Stop je, dan halen we het op verzoek weg.</li></ul>'],
@@ -170,7 +171,7 @@ function privTeken(){
   +'<section class="nl-mkaart"><h2>Privacyverklaring</h2><p class="nl-plead">In deze app bewaren we zo weinig mogelijk over jou. Hier lees je welke gegevens dat zijn, waar ze staan en wie ze ziet.</p>'
   +PRIV.map(([k,t])=>'<h3>'+k+'</h3>'+t).join('')
   +'<div class="nl-pknop">'+knop('idee2','Vraag of verzoek insturen',true)+'</div>'
-  +'<p class="nl-pdat">Bijgewerkt op 20 december 2026.</p></section></div>';
+  +'<p class="nl-pdat">Bijgewerkt op 21 december 2026.</p></section></div>';
 }
 window.privacyView=on=>{if(on)privTeken();};
 // link naar de privacyverklaring of Meer: #privacy, #meer
