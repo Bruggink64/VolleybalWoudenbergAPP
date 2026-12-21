@@ -1,7 +1,8 @@
 {
-  "versie": "1.61.0",
+  "versie": "1.61.1",
   "datum": "2026-12",
   "nieuw": [
+    "Veiligheid: een gedeelde training met een ongeldig aantal spelers per positie kan geen code meer in de app uitvoeren, en links naar wedstrijden openen alleen nog echte https-adressen.",
     "Indelen: op Home en bij Mijn staat een knop Indelen. Daarmee zet je blokken aan of uit en schuif je ze met de pijltjes omhoog of omlaag, zodat je alleen ziet wat jij gebruikt. Wacht op jou blijft altijd bovenaan staan. Je indeling staat alleen op je eigen toestel en met Standaard terugzetten is alles weer zoals het was.",
     "Opgelost: in het blok Wacht op jou op Home stond een trainer-verzoek van de beheerder zelf. Eigen verzoeken tellen nu niet meer mee.",
     "Account in het menu en de kop: een nette kaart met je beginletter, naam en e-mailadres (of Inloggen als je niet bent aangemeld), en de Weergave-knop in dezelfde stijl.",

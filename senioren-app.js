@@ -374,7 +374,7 @@ function vanOud(s){const sl=s.slots.slice(),th=Array.isArray(s.th)?s.th.slice():
   out.push({th:pref||t[0]||OBDEF[b]||'tech',d,min:rond(d.min),pin:false});}));return out;}
 window.senLoad=i=>{const s=LS.get(KEY,[])[i];if(!s)return;
  T.items=Array.isArray(s.items)?s.items.map(x=>({th:TN[x.th]?x.th:'tech',d:byId.get(x.id)||null,min:rond(x.min),pin:false})):vanOud(s);
- T.n=Math.max(NMIN,Math.min(NMAX,s.n||12));T.pm=!!s.pm&&!!s.R;if(T.pm){T.R=Object.assign({sv:0,dia:0,pl:0,mid:0,lib:0},s.R);T.n=Math.max(NMIN,Math.min(NMAX,rsum(T.R)));}
+ T.n=Math.max(NMIN,Math.min(NMAX,s.n||12));T.pm=!!s.pm&&!!s.R;if(T.pm){T.R={};ROLV.forEach(k=>{T.R[k]=Math.max(0,Math.min(ROLMAX[k],(s.R&&+s.R[k])|0));});T.n=Math.max(NMIN,Math.min(NMAX,rsum(T.R)));}
  BRON={t:s.t,name:s.name};$('s_name').value=s.name||'';bronUI();controls();render();toast('Training geopend: '+s.name);};
 window.senForget=i=>{const L=LS.get(KEY,[]);L.splice(i,1);LS.set(KEY,L);savedUI();if(window.vvwAcc)vvwAcc.bewaard();};
 // ---------- opbouw als sjabloon (alleen thema's en minuten), op dit apparaat en ingelogd ook in het account (account.js) ----------
@@ -552,7 +552,7 @@ function stpWrap(d,svg){const {l,h}=stpLabels(d);
 // plan en animatie gaan uit van het aantal spelers van die training: even T.n/T.pm/T.R omzetten en daarna terug
 window.senZaalItems=s=>{const n0=T.n,pm0=T.pm,R0=T.R;let L=T.items;
  if(s){L=Array.isArray(s.items)?s.items.map(x=>({th:TN[x.th]?x.th:'tech',d:byId.get(x.id)||null,min:rond(x.min)})):vanOud(s);
-  T.n=Math.max(NMIN,Math.min(NMAX,s.n||12));T.pm=!!s.pm&&!!s.R;if(T.pm)T.R=Object.assign({sv:0,dia:0,pl:0,mid:0,lib:0},s.R);}
+  T.n=Math.max(NMIN,Math.min(NMAX,s.n||12));T.pm=!!s.pm&&!!s.R;if(T.pm){T.R={};ROLV.forEach(k=>{T.R[k]=Math.max(0,Math.min(ROLMAX[k],(s.R&&+s.R[k])|0));});}}
  try{return {soort:'s',n:T.n,items:L.filter(it=>it.d).map(it=>{const d=it.d;
   return {naam:d.t,min:it.min||rond(d.min),thema:TN[it.th]||'',uitleg:d.opzet||'',anim:d.p&&d.p.length?stpWrap(d,anim(d)):'',plan:d.geenTek?'':plan(d),detail:detail(d,false)};})};}
  finally{T.n=n0;T.pm=pm0;T.R=R0;}};
