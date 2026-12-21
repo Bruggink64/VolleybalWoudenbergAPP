@@ -65,31 +65,48 @@ let prompt=null;
 const losseApp=()=>window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const iPhone=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;home();});
-window.addEventListener('appinstalled',()=>{prompt=null;LS.set('vvw.pwa.weg','1');home();});
+window.addEventListener('appinstalled',()=>{prompt=null;LS.set('vvw.pwa.weg',String(Date.now()+3650*864e5));home();});
 
 // ---------- blokjes onderaan Home ----------
 // home.js tekent Home steeds opnieuw; daarom kijkt dit of het blok er nog staat
 function blok(){
- const weg=LS.get('vvw.pwa.weg')==='1';
+ // "Niet nu" verbergt het blokje 14 dagen (daarna vragen we het nog eens); oude waarde '1' telt als verborgen sinds nu-14d
+ let w=LS.get('vvw.pwa.weg');if(w==='1'){w=String(Date.now()-13*864e5);LS.set('vvw.pwa.weg',w);}
+ const verborgen=w&&Date.now()-Number(w)<14*864e5;
  let h='';
- if(!losseApp()&&!weg&&(prompt||iPhone)){
-  h+='<div class="vvw-pwa"><div><b>Zet de app op je beginscherm</b><span>'+(prompt?'Dan opent hij als een gewone app met een eigen icoon, en werkt hij ook zonder internet in de zaal.'
-   :'Tik onderin Safari op <b>Deel</b> (vierkantje met pijl omhoog) en kies <b>Zet op beginscherm</b>. Dan opent hij als een gewone app en werkt hij ook zonder internet in de zaal.')+'</span></div>'
-   +(prompt?'<button type="button" data-p="in" class="vvw-pwa-ok">Zet op beginscherm</button>':'')+'<button type="button" data-p="weg" title="Niet meer tonen">Niet nu</button></div>';
+ if(!losseApp()&&!verborgen){
+  const ua=navigator.userAgent,android=/android/i.test(ua),windows=/windows/i.test(ua),inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger/i.test(ua);
+  const edge=/edg\//i.test(ua),ff=/firefox|fxios/i.test(ua),mac=/Macintosh/.test(ua)&&!iPhone;
+  let uitleg,knop='';
+  const dl='Dan opent hij als een gewone app met een eigen icoon, en werkt hij ook zonder internet in de zaal.';
+  if(prompt){uitleg=dl+' Op '+(iPhone?'iPhone':android?'Android':windows?'Windows':'je apparaat')+' gaat dat met één tik.';knop='<button type="button" data-p="in" class="vvw-pwa-ok">Installeer als app</button>';}
+  else if(inApp)uitleg='Open deze pagina eerst in je gewone browser (Chrome of Safari, via het menu met de drie puntjes of <b>Open in browser</b>). Daarna kun je de app installeren.';
+  else if(iPhone)uitleg='Tik onderin (of rechtsboven) op <b>Deel</b> (vierkantje met pijl omhoog), scroll en kies <b>Zet op beginscherm</b>, daarna <b>Voeg toe</b>. '+dl;
+  else if(android)uitleg=ff?'Tik op het menu <b>⋮</b> en kies <b>Installeren</b>. ':'Tik op het menu <b>⋮</b> en kies <b>App installeren</b> (of <b>Toevoegen aan startscherm</b>). ';
+  else if(windows&&(edge||/chrome/i.test(ua)))uitleg='Klik rechts in de adresbalk op het icoon <b>App installeren</b>, of open het menu <b>⋮</b> en kies <b>'+(edge?'Apps &gt; Deze site als app installeren':'Opslaan en delen &gt; Installeren')+'</b>. '+dl;
+  else if(mac)uitleg='Kies in Safari <b>Bestand &gt; Zet in Dock</b>, of installeer de app via het menu van Chrome of Edge. '+dl;
+  else uitleg='Open het menu van je browser en kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>. '+dl;
+  if(android&&!prompt)uitleg+=dl;
+  h+='<div class="vvw-pwa"><div><b>Zet de app op je beginscherm</b><span>'+uitleg+'</span></div>'+knop+'<button type="button" data-p="weg" title="14 dagen niet meer tonen">Niet nu</button></div>';
  }
- h+='<p class="note vvw-versie">Versie '+esc(V?V.versie:'1.0')+' · <button type="button" data-p="nieuw" class="linkbtn">Wat is nieuw</button></p>';
  return h;
 }
+const versieRegel=()=>'<p class="note vvw-versie">Versie '+esc(V?V.versie:'1.0')+' · <button type="button" data-p="nieuw" class="linkbtn">Wat is nieuw</button></p>';
 function home(){
  const v=$('v_home');if(!v)return;
- let el=$('vvwPwa');
+ let el=$('vvwPwa'),ins=$('vvwInst');
  if(!el){el=document.createElement('div');el.id='vvwPwa';el.className='noprint';}
- el.innerHTML=blok();
+ if(!ins){ins=document.createElement('div');ins.id='vvwInst';ins.className='noprint';}
+ el.innerHTML=versieRegel();
+ const h=blok();if(ins.innerHTML!==h)ins.innerHTML=h;
+ if(!h){if(ins.parentNode)ins.remove();}
+ else{const top=v.querySelector(':scope>.nl-top');const na=top?top.nextSibling:null;
+  if(ins.parentNode!==v||(top&&ins.previousSibling!==top)||(!top&&v.firstChild!==ins))v.insertBefore(ins,top?na:v.firstChild);}
  if(el.parentNode!==v||v.lastElementChild!==el)v.appendChild(el);
- el.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{const a=b.dataset.p;
+ [el,ins].forEach(x=>x.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{const a=b.dataset.p;
   if(a==='in'&&prompt){prompt.prompt();try{await prompt.userChoice;}catch(e){}prompt=null;home();}
-  else if(a==='weg'){LS.set('vvw.pwa.weg','1');home();}
-  else if(a==='nieuw')watNieuw();});
+  else if(a==='weg'){LS.set('vvw.pwa.weg',String(Date.now()));home();}
+  else if(a==='nieuw')watNieuw();}));
 }
 // (1.54) ook voor de pagina Meer (meer.js): versie en Wat is nieuw
 window.vvwAppVersie=()=>V;window.vvwWatNieuw=()=>watNieuw();
@@ -103,7 +120,7 @@ function watNieuw(){
  try{d.showModal();}catch(e){d.setAttribute('open','');}
 }
 const css=document.createElement('style');
-css.textContent='.vvw-pwa{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card,#fff);border-radius:var(--r,16px);box-shadow:var(--shadow);padding:12px 14px;margin:14px 0 0;border-left:5px solid var(--acc,#ffd100)}'
+css.textContent='.vvw-pwa{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card,#fff);border-radius:var(--r,16px);box-shadow:var(--shadow);padding:12px 14px;margin:14px 0 14px;border-left:5px solid var(--acc,#ffd100)}'
  +'.vvw-pwa>div{flex:1 1 100%;min-width:0}.vvw-pwa b{display:block;font:800 16px var(--disp,inherit)}.vvw-pwa span{display:block;font-size:13.5px;color:var(--mut,#555)}.vvw-pwa span b{display:inline;font:inherit;font-weight:700}'
  +'.vvw-pwa button{flex:1 1 140px;min-height:42px;border-radius:12px;font-weight:700;padding:8px 14px}.vvw-pwa-ok{background:var(--blue,#1d4ed8)!important;color:#fff!important;border-color:var(--blue,#1d4ed8)!important}'
  +'.vvw-versie{text-align:center;margin:14px 0 4px}.vvw-versie .linkbtn{background:none;border:0;padding:0;min-height:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}'
@@ -111,6 +128,6 @@ css.textContent='.vvw-pwa{display:flex;flex-wrap:wrap;gap:10px;align-items:cente
  +'.vvw-nd{padding:18px 20px}.vvw-nd h2{margin:0 0 10px;font:800 20px var(--disp,inherit)}.vvw-nd li{margin:0 0 8px}.vvw-nd button{width:100%;min-height:44px;border-radius:12px;font-weight:700;margin-top:8px}';
 document.head.appendChild(css);
 const v=$('v_home');
-if(v)new MutationObserver(()=>{const el=$('vvwPwa');if(!el||el.parentNode!==v||v.lastElementChild!==el)home();}).observe(v,{childList:true});
+if(v)new MutationObserver(()=>{const el=$('vvwPwa'),ins=$('vvwInst'),top=v.querySelector(':scope>.nl-top');if(!el||el.parentNode!==v||v.lastElementChild!==el||(blok()&&(!ins||ins.parentNode!==v||(top&&ins.previousSibling!==top))))home();}).observe(v,{childList:true});
 home();
 })();
