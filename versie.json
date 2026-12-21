@@ -1,7 +1,8 @@
 {
-  "versie": "1.59.2",
+  "versie": "1.59.3",
   "datum": "2026-12",
   "nieuw": [
+    "Home: onder de kop staat nu een blokje Zet de app op je beginscherm voor iedereen die de app nog niet heeft. Op Android en Windows (Chrome of Edge) installeer je met één tik op Installeer als app; op een iPhone staat er korte uitleg (Deel, dan Zet op beginscherm). Met Niet nu verdwijnt het blokje 14 dagen.",
     "Home: de kaart Ik sta nu in de zaal is weg. De zaalweergave open je bij een training met Start in zaal, of bij Mijn trainingen met de knop Zaal.",
     "Net-duik: er staat nu een Pauze-knop linksboven in het veld, naast de knop voor volledig scherm. Tik erop om tussendoor te pauzeren; tik op de knop of op het veld om verder te gaan. Je punten blijven staan.",
     "Home: op speeldagen staat bovenaan Vandaag in De Camp, met alle thuiswedstrijden op een tijdlijn (straks, live met stand, of afgelopen met uitslag). Verder de Kraker van het weekend (de spannendste clubwedstrijd volgens de stand), op maandag Stunt & Team van de week, en de Club-seizoensteller met gewonnen wedstrijden, sets, punten en teams op kampioenskoers.",
