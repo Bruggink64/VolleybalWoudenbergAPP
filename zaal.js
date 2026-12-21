@@ -8,7 +8,6 @@
 //   {s:'m'|'s', i:3} of {s, t:tijd}  een bewaarde training (vvw.trainingen / vvw.senioren.bewaard), op plek of op bewaartijd
 //   {naam, team, items:[{naam,min,thema,uitleg,anim,plan,detail}]}  een kant-en-klare lijst
 //   team (optioneel) gaat mee naar vvwTrainingGegeven.
-// Home-kaart "Ik sta nu in de zaal" (alleen trainers): vvwZaal.homeKaart() geeft de HTML, home.js zet hem op de pagina.
 // De klok loopt alleen als de zaalweergave open is; de tekst van de klok staat in een vak met data-anim, zodat de
 // MutationObservers van de rest van de app (ontwerp.js, suggestie.js, team.js) er niets mee hoeven te doen.
 (function(){
@@ -133,7 +132,7 @@ document.addEventListener('keydown',e=>{if(!Z.tr)return;
 // oude namen: Terug-knop (terug.js) en oude knoppen
 window.hallClose=sluit;window.hallStep=n=>{if(Z.tr)stap(n);};window.hallReset=()=>{if(!Z.tr)return;Z.gebruikt=0;Z.t0=nu();klok();};
 
-// ---------- Home: "Ik sta nu in de zaal" ----------
+// ---------- Welke training opent de zaal? ----------
 // Welke training? Met trainingstijden (werkstroom 3, vvwRooster) de nieuwste bewaarde training van het team van de
 // eerstvolgende training; anders de laatst in de zaal geopende training, anders de nieuwste bewaarde training.
 const lijst=()=>{try{return window.vvwMijnLijst?vvwMijnLijst():[];}catch(e){return [];}};
@@ -148,17 +147,8 @@ function keuze(){
   if(!k&&L[0])k=zoek(L[0]);if(k)return Object.assign(k,{team:r.team,wanneer:tijdTekst(r.wanneer)});}
  const lt=get(LAATST,null);if(lt&&lt.t&&bewaard(lt.s,lt))return {s:lt.s,t:lt.t,naam:lt.naam,team:lt.team||''};
  return L[0]?zoek(L[0]):null;}
-function homeKaart(){if(!trainer())return '';const k=keuze();if(!k)return '';
- const wie=k.team?'training '+k.team:'je training';
- return '<section class="card zl-home noprint"><div class="zl-home-t"><span class="zl-home-eb">Snelstart trainer</span><h3>Ik sta nu in de zaal</h3>'
-  +'<p>Open '+esc(wie)+(k.wanneer?' ('+esc(k.wanneer)+')':'')+' direct in de grote zaalweergave met klok.<br><small>'+esc(k.naam||'')+'</small></p></div>'
-  +'<button type="button" class="zl-startk zl-home-b" data-zaalhome="1">Open '+esc(k.team?'training '+k.team:'training')+' &rarr;</button></section>';}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-zaalhome]');if(!b)return;e.preventDefault();const k=keuze();
- if(!k){toastZ('Bewaar eerst een training');return;}open(k.t?{s:k.s,t:k.t,team:k.team||''}:{s:k.s,i:k.i,team:k.team||''});});
 // Mijn trainingen (mijn.js): knop "Zaal" per training (data-zaaltr="m3" / "s0")
 document.addEventListener('click',e=>{const b=e.target.closest('[data-zaaltr]');if(!b)return;e.preventDefault();const s=b.dataset.zaaltr;open({s:s[0],i:+s.slice(1)});});
 
-window.vvwZaal={open,sluit,isOpen,homeKaart,keuze};
-// Home staat al open (dit bestand laadt na home.js): opnieuw tekenen zodat de kaart erbij komt
-try{const h=$('v_home');if(h&&h.style.display!=='none'&&window.vvwHomeTeken)window.vvwHomeTeken();}catch(e){}
+window.vvwZaal={open,sluit,isOpen,keuze};
 })();
