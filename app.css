@@ -338,7 +338,6 @@ header .tabs #t_gen,header .tabs #t_sen,header .tabs #t_sys{display:none!importa
 header .thm{display:block!important}
 @media (max-width:700px),(max-height:520px) and (pointer:coarse){header .tabs button.on .ic,header .tabs button.nl-tik .ic{filter:none}}
 @media (min-width:1100px) and (pointer:fine){
- header .acc-kop.ingelogd::before{content:"Account · ";color:var(--mut)}
  header .thm .thm-b::after{content:"Weergave";font:600 14px var(--f-tekst)}
 }
 
@@ -2440,3 +2439,23 @@ header .acc-kop:not(.ingelogd){border:1px solid var(--line)}
 .hm-act li b{display:block;font-weight:700}
 .hm-act li small{display:block;opacity:.7}
 .hm-act li i{font-style:normal;font-size:22px;opacity:.6}
+
+/* (1.61) accountblok: kaart met avatar, naam en e-mail; in de kop (telefoon/tablet) alleen avatar of 'Inloggen' */
+header .acc-kop .acc-tx,header .acc-kop .acc-chev{display:none}
+header .acc-kop .acc-av{display:inline-grid;place-items:center}
+header .acc-kop:not(.ingelogd) .acc-av{display:none}
+header .acc-kop:not(.ingelogd)::after{content:"Inloggen"}
+header .acc-kop.ingelogd .acc-av{font:800 15px var(--disp,inherit)}
+@media (min-width:1100px) and (pointer:fine){
+ header .acc-kop,header .acc-kop.ingelogd{display:flex!important;align-items:center;gap:12px;height:auto!important;min-height:58px;padding:9px 12px!important;border-radius:var(--r-m)!important;font:inherit!important}
+ header .acc-kop:not(.ingelogd)::after{content:none}
+ header .acc-kop .acc-av,header .acc-kop:not(.ingelogd) .acc-av{display:grid;flex:none;width:38px;height:38px;border-radius:50%;background:var(--acc);color:var(--op-geel);font:800 16px var(--f-tekst)}
+ header .acc-kop:not(.ingelogd) .acc-av{background:var(--card);color:var(--mut);border:1px solid var(--line)}
+ header .acc-kop .acc-tx{display:block;flex:1;min-width:0;text-align:left}
+ header .acc-kop .acc-tx b{display:block;font:700 14px/1.25 var(--f-tekst);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ header .acc-kop .acc-tx small{display:block;font:500 12px/1.3 var(--f-tekst);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ header .acc-kop .acc-chev{display:block;flex:none;width:8px;height:8px;margin-right:4px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg)}
+ header .acc-kop:hover,header .thm .thm-b:hover{border-color:var(--mut)!important}
+ header .thm .thm-b{min-height:50px;gap:12px!important;padding:0 12px!important}
+ header .thm .thm-b svg{flex:none;width:38px;height:38px;padding:10px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-sizing:border-box}
+}

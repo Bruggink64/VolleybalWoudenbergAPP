@@ -346,8 +346,12 @@ function kopKnop(){
  const hd=document.querySelector('header');if(!hd)return;
  if(!kopB){kopB=document.createElement('button');kopB.type='button';kopB.className='acc-kop noprint';kopB.onclick=dlgOpen;
   const t=hd.querySelector('.thm');if(t)hd.insertBefore(kopB,t);else hd.appendChild(kopB);}
- if(user){const n=voornaam(user)||'?';kopB.className='acc-kop noprint ingelogd';kopB.textContent=n.charAt(0).toUpperCase();kopB.title='Mijn account ('+(user.email||'')+')';kopB.setAttribute('aria-label','Mijn account');}
- else{kopB.className='acc-kop noprint';kopB.textContent='Inloggen';kopB.title='Inloggen of account maken';kopB.setAttribute('aria-label','Inloggen of account maken');}
+ if(user){const n=voornaam(user)||'?';kopB.className='acc-kop noprint ingelogd';
+  kopB.innerHTML='<span class="acc-av" aria-hidden="true">'+esc(n.charAt(0).toUpperCase())+'</span><span class="acc-tx"><b>'+esc(n)+'</b><small>'+esc(user.email||'Mijn account')+'</small></span><span class="acc-chev" aria-hidden="true"></span>';
+  kopB.title='Mijn account ('+(user.email||'')+')';kopB.setAttribute('aria-label','Mijn account');}
+ else{kopB.className='acc-kop noprint';
+  kopB.innerHTML='<span class="acc-av" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor"/></svg></span><span class="acc-tx"><b>Inloggen</b><small>Online bewaren</small></span><span class="acc-chev" aria-hidden="true"></span>';
+  kopB.title='Inloggen of account maken';kopB.setAttribute('aria-label','Inloggen of account maken');}
  if(dlgEl&&!dlgBegin&&user)dlgDicht(); // net ingelogd: scherm sluiten
 }
 
