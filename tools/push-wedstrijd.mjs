@@ -1,6 +1,6 @@
 // Melding de dag vóór een wedstrijd (december 2026). Draait elke avond via .github/workflows/push-wedstrijd.yml.
 // 1. Haalt het programma van de club op (Nevobo-RSS, zelfde bron als de homepagina) en kijkt welke teams MORGEN spelen.
-// 2. Logt in met het vaste meldingen-account (PUSH_EMAIL / geheim PUSH_WACHTWOORD) en leest de abonnementen (pushabo).
+// 2. Logt in met het vaste meldingen-account (geheim PUSH_WACHTWOORD; in de regels herkend aan PUSH_UID) en leest de abonnementen (pushabo).
 // 3. Stuurt elk apparaat dat een van die teams volgt een melding (webpush met de geheime sleutel PUSH_VAPID_PRIVATE).
 //    Verlopen abonnementen (404/410) worden opgeruimd.
 // Zonder de geheimen doet de taak niets (en meldt dat in het logboek).

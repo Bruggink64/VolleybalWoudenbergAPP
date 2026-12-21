@@ -1,6 +1,6 @@
 // Test van tools/firestore.rules in de Firebase-emulator. Draait automatisch bij elke pull request (.github/workflows/controle.yml, job regels).
 // Lokaal: npx firebase emulators:exec --config tools/firebase-test.json --only firestore,auth --project vv-woudenberg-trainersapp "node tools/test-regels.mjs"
-// (met tools/test.rules = tools/firestore.rules waarin BEHEERDER_EMAIL vervangen is door admin@test.nl)
+// (met tools/test.rules = tools/firestore.rules waarin BEHEERDER_EMAIL vervangen is door admin@test.nl en PUSH_UID door pushtaaktest)
 const P='vv-woudenberg-trainersapp',ROOT=`projects/${P}/databases/(default)/documents`;
 const FS='http://127.0.0.1:8080/v1/',AU='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
 const ADM='accounts:signUp',TR='accounts:signUp';const sign=async(body,ep='accounts:signUp')=>{const r=await fetch(AU+ep+'?key=x',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json();};
@@ -13,6 +13,9 @@ async function commit(tok,uid,k,docs,extraLimiet){
 const sug=()=>({pad:'suggesties/s'+Math.random().toString(36).slice(2,12),fields:{oefening:str('x'),soort:str('Anders'),tekst:str('hoi'),naam:str(''),status:str('nieuw'),tijd:now()}});
 const live=(a)=>({pad:'liveverloop/_competitie_wedstrijden_x_1_0_'+a+'_0',fields:{w:str('/competitie/wedstrijden/x/1'),s:iv(0),a:iv(a),b:iv(0),t:now()}});
 const club=()=>({pad:'cluboefeningen/c'+Math.random().toString(36).slice(2,7).padEnd(5,'a'),fields:{naam:str('x'),soort:str('sen'),data:str('d'),door:str('Jan'),status:str('nieuw'),tijd:now()}});
+// meldingen-taak: vast account-id (in tools/test.rules staat PUSH_UID = pushtaaktest)
+const EIG={'Content-Type':'application/json',Authorization:'Bearer owner'};
+await fetch(AU+'projects/'+P+'/accounts',{method:'POST',headers:EIG,body:JSON.stringify({localId:'pushtaaktest',email:'push@test.nl',password:'geheim123'})});
 let fouten=0;process.on('exit',()=>{console.log(fouten?fouten+' regel-test(s) fout':'Alle regel-tests goed');if(fouten)process.exitCode=1;});
 const t=(n,got,exp)=>{if(got!==exp)fouten++;console.log((got===exp?'OK  ':'FOUT')+' '+n+' -> '+got+' (verwacht '+exp+')');};
 const ad=await sign({email:'x'+Date.now()+'@t.nl',password:'xxxxxx',returnSecureToken:true});
@@ -190,7 +193,7 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('abonnement voor ander apparaat',(await ab(an.idToken,an2.localId)).status,403);
  t('ander apparaat leest abonnement',(await fetch(FS+ROOT+'/pushabo/'+an.localId,{headers:H(an2.idToken)})).status,403);
  t('ander apparaat vraagt lijst abonnementen',(await fetch(FS+ROOT+'/pushabo?pageSize=10',{headers:H(an2.idToken)})).status,403);
- const pb=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true});
+ const pb=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
  t('meldingen-taak leest lijst abonnementen',(await fetch(FS+ROOT+'/pushabo?pageSize=10',{headers:H(pb.idToken)})).status,200);
  t('meldingen-taak wist verlopen abonnement',(await fetch(FS+ROOT+'/pushabo/'+an.localId,{method:'DELETE',headers:H(pb.idToken)})).status,200);
  t('meldingen-taak schrijft abonnement',(await ab(pb.idToken,an2.localId)).status,403);}
@@ -338,7 +341,7 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  const ts=(tok,f)=>fetch(FS+ROOT+'/spelteams/ds3',{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:f})});
  t('speler schrijft teamscore',(await ts(g2.idToken,TS)).status,403);
  t('beheerder schrijft teamscore',(await ts(adm2.idToken,TS)).status,403);
- const pt=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true});
+ const pt=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
  await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:pt.localId,emailVerified:true})});
  const pt2=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
  t('meldingen-taak schrijft teamscore',(await ts(pt2.idToken,TS)).status,200);
@@ -590,3 +593,9 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('challenge: speler haalt andermans vinkje weg',(await fetch(FS+ROOT+'/challenge/mb1_'+wkNu+'_'+cO.localId,{method:'DELETE',headers:H(cK.idToken)})).status,403);
  t('challenge: speler haalt eigen vinkje weg (zelfde week)',(await fetch(FS+ROOT+'/challenge/mb1_'+wkNu+'_'+cK.localId,{method:'DELETE',headers:H(cK.idToken)})).status,200);
 }
+// iemand die hetzelfde e-mailadres krijgt (vast account weg) is niet de meldingen-taak: het account-id telt
+{await fetch(AU+'projects/'+P+'/accounts:delete',{method:'POST',headers:EIG,body:JSON.stringify({localId:'pushtaaktest'})});
+ const nep=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true});
+ t('nieuw account met e-mail van de meldingen-taak heeft een ander id',nep.localId&&nep.localId!=='pushtaaktest'?1:0,1);
+ t('nieuw account met e-mail van de meldingen-taak leest abonnementen',(await fetch(FS+ROOT+'/pushabo?pageSize=10',{headers:H(nep.idToken)})).status,403);
+ t('nieuw account met e-mail van de meldingen-taak leest aanmeldingen',(await fetch(FS+ROOT+'/aanmeldingen?pageSize=10',{headers:H(nep.idToken)})).status,403);}

@@ -118,7 +118,7 @@ async function laadStand(){
   l.filter(m=>isW(m.omschrijving||'')).forEach(o=>{
    const t=teamVan(o.omschrijving),k=r[t]=r[t]||{};
    l.forEach(m=>{const n=sleutel(m.omschrijving||''),oud=k[n];
-    if(m.positie&&!oud)k[n]=[m.positie,l.length];});
+    if(+m.positie&&!oud)k[n]=[+m.positie,l.length];});
   });
  });
  // bekerwedstrijden van onze teams herkennen: "tijdstip|team", bijv. "1794756600000|DS 3"
@@ -373,7 +373,8 @@ async function checkLive(){
     const team=m.teams.map(id=>S.eigenId[id]).find(Boolean);if(!team)return;
     const r=await fetch(API+m.id+'/live',{cache:'no-cache'}).catch(()=>null);if(!r||r.status!==200)return;
     const d=await r.json().catch(()=>null);if(!d||!d.stand)return;
-    const k=m.t+'|'+team,sets=(d.sets||[]).filter(x=>x&&(x[0]||x[1]));
+    d.stand=[+d.stand[0]||0,+d.stand[1]||0]; // van buiten: alleen getallen verder de pagina in
+    const k=m.t+'|'+team,sets=(d.sets||[]).map(x=>[+(x&&x[0])||0,+(x&&x[1])||0]).filter(x=>x[0]||x[1]);
     const v=bewaarVerloop(k,d);
     if(v.veranderd)deelStand(m.id,v.set,v.cur[0],v.cur[1]);
     nieuw[k]={stand:d.stand,sets,v:{set:v.set,sets:v.sets}};
