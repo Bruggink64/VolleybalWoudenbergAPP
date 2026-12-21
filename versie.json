@@ -2,6 +2,7 @@
   "versie": "1.60.1",
   "datum": "2026-12",
   "nieuw": [
+    "Opgelost: in het blok Wacht op jou op Home stond een trainer-verzoek van de beheerder zelf. Eigen verzoeken tellen nu niet meer mee.",
     "Account in het menu en de kop: een nette kaart met je beginletter, naam en e-mailadres (of Inloggen als je niet bent aangemeld), en de Weergave-knop in dezelfde stijl.",
     "Home: bovenaan staat nu het blok Wacht op jou als er iets op jou wacht. De beheerder ziet nieuwe suggesties, voorstellen die klaarstaan, trainer-verzoeken, aanmeldingen en met de club gedeelde oefeningen; een trainer ziet aanmeldingen van spelers en ouders voor zijn team. Tik op een regel om direct naar die lijst te gaan. Het belletje in de kop telt nu ook al deze dingen mee.",
     "Home: onder de kop staat nu een blokje Zet de app op je beginscherm voor iedereen die de app nog niet heeft. Op Android en Windows (Chrome of Edge) installeer je met één tik op Installeer als app; op een iPhone staat er korte uitleg (Deel, dan Zet op beginscherm). Met Niet nu verdwijnt het blokje 14 dagen.",
