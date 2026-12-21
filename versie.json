@@ -1,7 +1,8 @@
 {
-  "versie": "1.56.0",
+  "versie": "1.57.0",
   "datum": "2026-12",
   "nieuw": [
+    "Onder de motorkap: de 13 losse opmaakbestanden zijn samengevoegd tot één bestand met vaste kleuren en maten. Je ziet geen verschil, maar de app laadt minder losse bestanden en toekomstige aanpassingen aan het uiterlijk worden eenvoudiger en veiliger.",
     "Sneller openen: bezoekers, spelers en ouders laden de trainingen (Mini's, Jeugd & Senioren en het tekenbord) niet meer mee. Ze laden zo ongeveer een derde van wat het eerst was, en op 4G opent de app bijna een seconde sneller. Trainers merken niets: bij hen komt alles kort na het openen op de achtergrond binnen.",
     "Nieuwe onderbalk met vier knoppen: Home, Trainen, Mijn en Meer. Onder Trainen kies je bovenin Mini's, Jeugd & Sen of Tactiek (5-1, verdediging en aanval). Spelers en ouders zien daar alleen Tactiek.",
     "Nieuw tabblad Meer: donker of licht, meldingen aan of uit, suggestie insturen, beheer, rondleiding, hulp, wat is nieuw en de nieuwe Privacyverklaring.",

@@ -1,4 +1,4 @@
-// nl.js – "next level" ontwerp (december 2026), hoort bij nl.css.
+// nl.js – "next level" ontwerp (december 2026), de stijlen staan in app.css.
 // - (1.54) onderbalk en pc-zijbalk met 4 knoppen: Home | Trainen | Mijn | Meer. Trainen heeft bovenin de schakelaar
 //   Mini's | Jeugd & Sen | Tactiek; Tactiek is het oude Systeem (5-1, Verdediging, Aanval met hun eigen keuzebalk).
 //   Het menu achter het rondje rechtsboven is weg: alles daaruit staat op de pagina Meer (meer.js).

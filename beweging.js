@@ -1,4 +1,4 @@
-// beweging.js – beweging en micro-animaties (versie 1.3.1, december 2026). Hoort bij beweging.css.
+// beweging.js – beweging en micro-animaties (versie 1.3.1, december 2026). De stijlen staan in app.css (onderdeel Beweging en animaties).
 // - Tabblad binnenkomen: kaarten schuiven één voor één omhoog; wat lager staat komt pas als je ernaartoe scrolt.
 // - Home: de zaal zoomt in en drijft langzaam, de begroeting verschijnt woord voor woord.
 // - Cijfers tellen op (Home, Mijn team, dagen tot de wedstrijd); de vorm-staafjes groeien.
@@ -102,7 +102,7 @@ function sysMark(){document.querySelectorAll('.nl-sys').forEach(n=>{if(!n.offset
  const van=vorigSys!=null&&vorigSys!==i?bs[vorigSys]:null;markeer(n,a,van);vorigSys=i;});}
 let mRaf=0;function marks(){if(mRaf)return;mRaf=requestAnimationFrame(()=>{mRaf=0;tabsMark();sysMark();});}
 
-// (1.7) geen golf meer bij tikken: indrukken (scale in beweging.css) blijft als feedback.
+// (1.7) geen golf meer bij tikken: indrukken (scale in app.css) blijft als feedback.
 
 // ---------- licht/donker met een cirkel ----------
 window.vvwWissel=function(fn,x,y){

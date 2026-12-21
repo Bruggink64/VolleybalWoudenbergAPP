@@ -2,7 +2,7 @@
 // donkere vrije zone, blauwgrijs veld met witte lijnen, net met gele band en zwarte palen met geel,
 // spelers als zwarte schijf met een gloeiende ring en code in de rolkleur (libero geel), geel-blauwe bal.
 // Wordt gebruikt door Jeugd & Senioren, 5-1 rotaties, Verdediging en Aanval. De mini's krijgen dezelfde
-// kleuren via stijl2d.css (de 3D leest de mini-tekening uit, daarom blijven die kleurcodes in de SVG staan).
+// kleuren via app.css (de 3D leest de mini-tekening uit, daarom blijven die kleurcodes in de SVG staan).
 (function(){
 'use strict';
 const K={bg:'#1b1f28',apron:'#2b303b',court:'#4b5a7a',line:'#ffffff',band:'#ffd100',post:'#11131a',
