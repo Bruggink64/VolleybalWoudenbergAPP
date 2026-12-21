@@ -102,7 +102,6 @@ function teken(){
   +'<details class="nl-mr nl-hulp"><summary><span class="nl-mt"><b>Hulp</b><small>Antwoord op de meest gestelde vragen.</small></span></summary>'
   +HULP.map(([q,a])=>'<p><b>'+esc(q)+'</b><br>'+esc(a)+'</p>').join('')+'</details>'
   +rij('Privacyverklaring','Welke gegevens de app bewaart en wie ze ziet.',knop('privacy','Lees'))
-  +rij('Bronnen','Wedstrijden en standen: Nevobo (volleybal.nl). Foto van de aanvaller op Home: © John Haket.','')
   +rij('Volleybalvereniging Woudenberg App','Versie '+(Vs&&Vs.versie?Vs.versie:'onbekend'),knop('nieuw','Wat is nieuw'))
   +rij(inl?'Account':'Inloggen',inl?'Ingelogd'+(acc.voornaam&&acc.voornaam()?' als '+acc.voornaam():'')+'. Hier log je ook uit.':'Log in of maak een account. Nodig voor je team en om trainingen te bewaren op al je apparaten.',knop('acc',inl?'Account':'Inloggen',!inl))
   +'</section></div>';
