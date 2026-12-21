@@ -54,7 +54,7 @@ function parse(xml,soort){
  return Array.from(d.querySelectorAll('item')).map(it=>{
   const t=(it.querySelector('title')||{}).textContent||'',ds=(it.querySelector('description')||{}).textContent||'';
   const st=(it.getElementsByTagName('nevobo:status')[0]||{}).textContent||'';
-  const w={t:Date.parse((it.querySelector('pubDate')||{}).textContent||''),url:(it.querySelector('link')||{}).textContent||'',status:st.trim()};
+  const w={t:Date.parse((it.querySelector('pubDate')||{}).textContent||''),url:(u=>/^https:\/\//i.test(u)?u:'')(((it.querySelector('link')||{}).textContent||'').trim()),status:st.trim()};
   if(soort==='p'){
    const m=/^[^:]+:\d\d:\s*(.+?)\s+-\s+(.+)$/.exec(t)||/^(.+?)\s+-\s+(.+)$/.exec(t);
    if(!m)return null;w.a=m[1].trim();w.b=m[2].replace(/,\s*Uitslag:.*$/,'').trim(); // net gespeeld: uitslag staat al in de titel
