@@ -1,10 +1,13 @@
 // poster.js – Deelbare clubposters (Matchday, Uitslag en Opstelling) in VV Woudenberg zwart-gele stijl (december 2026).
-// Tekent op een <canvas> (1080×1350, 4:5 voor WhatsApp en Instagram) met het clublogo uit de kop en Barlow Condensed / Poppins.
+// Tekent op een <canvas> (1080×1350, 4:5 voor WhatsApp en Instagram; Matchday en Uitslag ook als story 1080×1920, 9:16) met het clublogo uit de kop en Barlow Condensed / Poppins.
 // Opent eerst een voorbeeldvenster met "Deel afbeelding" (Web Share API met bestand) en "Download PNG".
 (function(){
 'use strict';
 const esc=VVW.esc;
-const W=1080,H=1350,GEEL='#ffd100',ZWART='#0b0c0e',KAART='#14171d';
+const W=1080,GEEL='#ffd100',ZWART='#0b0c0e',KAART='#14171d';
+// hoogte en marge boven: 4:5 = 1350 / 72; story 9:16 = 1920 / 230 (Instagram en WhatsApp leggen boven en onder ~250 px eigen knoppen over de story)
+let H=1350,TOP=72,STORY=false;
+function formaat(f){STORY=f==='story';H=STORY?1920:1350;TOP=STORY?230:72;}
 const RKLEUR={SV:'#38bdf8',DIA:'#fb7185',PL1:'#ffd100',PL2:'#fbbf24',MID1:'#c084fc',MID2:'#a78bfa',LIB:'#34d399'};
 const RNAAM={SV:'Spelverdeler',DIA:'Diagonaal',PL1:'Passer-loper',PL2:'Passer-loper',MID1:'Midden',MID2:'Midden',LIB:'Libero'};
 
@@ -70,7 +73,7 @@ function achtergrond(g,logo,label,sub){
  g.restore();
 
  // logo + clubnaam bovenaan
- let y=72;
+ let y=TOP;
  if(logo&&logo.naturalWidth){
   const lh=92,lw=lh*(logo.naturalWidth/logo.naturalHeight);
   g.drawImage(logo,(W-lw)/2,y,lw,lh);y+=lh+22;
@@ -89,7 +92,7 @@ function achtergrond(g,logo,label,sub){
  }
  // voettekst
  g.fillStyle='rgba(255,255,255,.45)';g.font='600 22px Inter,system-ui,sans-serif';g.textAlign='center';
- g.fillText('VOLLEYBALVERENIGING WOUDENBERG  ·  VOLLEYBALWOUDENBERG.NL',W/2,H-48);
+ g.fillText('VOLLEYBALVERENIGING WOUDENBERG  ·  VOLLEYBALWOUDENBERG.NL',W/2,H-(STORY?300:48));
  return y;
 }
 
@@ -108,6 +111,7 @@ function tekenWapen(g,cx,cy,r,tekst,eigen){
 }
 
 async function maakWedstrijdCanvas(opts){
+ formaat(opts&&opts.formaat);
  await wachtFonts();const logo=await laadLogo();
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
  const HM=window.HM,w=opts.w,isUitslag=opts.soort==='uitslag'||typeof w.sa==='number';
@@ -201,6 +205,20 @@ async function maakWedstrijdCanvas(opts){
   g.fillStyle=GEEL;g.font='800 34px "Barlow Condensed",sans-serif';
   g.fillText(isUitslag?'SAMEN GEEL & ZWART!':thuis?'KOM AANMOEDIGEN IN DE CAMP!':'SUCCES ONDERWEG, WOUDENBERG!',W/2,by+64);
  }
+ // story: extra ruimte onder de balk voor de speler van de wedstrijd (MVP) of een uitnodiging
+ if(STORY){
+  const my=by+bh+40;
+  if(opts.mvp){
+   g.fillStyle=KAART;rr(g,bx,my,bw,200,30);g.fill();g.strokeStyle=GEEL;g.lineWidth=3;g.stroke();
+   g.fillStyle=GEEL;g.font='800 30px "Barlow Condensed",sans-serif';g.textAlign='center';g.fillText('🏆  SPELER VAN DE WEDSTRIJD',W/2,my+56);
+   g.fillStyle='#fff';g.font='800 72px "Barlow Condensed",Poppins,sans-serif';g.fillText(String(opts.mvp).toUpperCase().slice(0,22),W/2,my+130);
+   if(opts.mvpTekst){g.fillStyle='#9ba1ab';g.font='600 24px Inter,sans-serif';g.fillText(String(opts.mvpTekst).slice(0,50),W/2,my+178);}
+  }else{
+   g.fillStyle='#f3f4f6';g.font='800 46px "Barlow Condensed",Poppins,sans-serif';g.textAlign='center';
+   g.fillText(isUitslag?'DANK VOOR DE STEUN!':'WE ZIEN JE IN DE ZAAL',W/2,my+70);
+   g.fillStyle='#9ba1ab';g.font='600 26px Inter,sans-serif';g.fillText('Programma, uitslagen en stand in de VV Woudenberg-app',W/2,my+120);
+  }
+ }
  return cv;
 }
 
@@ -212,6 +230,7 @@ function posVan(r){
 function startPos(r){const p=Object.assign({},posVan(r));if('LIB' in p&&!('MID2' in p)){p.MID2=p.LIB;delete p.LIB;}return p;}
 
 async function maakOpstellingCanvas(t,setNr){
+ formaat('post');
  await wachtFonts();const logo=await laadLogo();
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
  const O=window.vvwMijnOpst,n=setNr||1,o=O?O.opVan(t,n):(t.opst||{}),r=O?O.opRot(t,n):1;
@@ -281,7 +300,7 @@ async function maakOpstellingCanvas(t,setNr){
  return cv;
 }
 
-function toonPoster(cv,bestandsnaam,titelTekst){
+function toonPoster(cv,bestandsnaam,titelTekst,opnieuw,fmt){
  if(!dlg){
   dlg=document.createElement('dialog');dlg.id='vvwPosterDlg';dlg.className='noprint';dlg.setAttribute('aria-label','Deelbare poster');
   const st=document.createElement('style');
@@ -292,17 +311,21 @@ function toonPoster(cv,bestandsnaam,titelTekst){
    +'.pst-b{padding:14px 16px;overflow:auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:12px}'
    +'.pst-b img{width:100%;max-width:360px;height:auto;border-radius:16px;box-shadow:0 12px 34px rgba(0,0,0,.45);border:1px solid rgba(255,209,0,.3);display:block}'
    +'.pst-a{display:flex;gap:8px;width:100%;flex-wrap:wrap}.pst-a button{flex:1 1 150px;min-height:46px;border-radius:14px;font-weight:700;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}'
-   +'.pst-a .pst-1{background:var(--acc,#ffd100);color:#111;border:0}';
+   +'.pst-a .pst-1{background:var(--acc,#ffd100);color:#111;border:0}'
+   +'.pst-f{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--chip);width:100%}.pst-f button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-weight:700;cursor:pointer}'
+   +'.pst-f button[aria-pressed=true]{background:var(--acc,#ffd100);color:#111}.pst-b img.st{max-width:270px}';
   document.head.appendChild(st);document.body.appendChild(dlg);
   dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
  }
  const url=cv.toDataURL('image/png');
  dlg.innerHTML='<div class="pst-h"><b>'+esc(titelTekst||'Clubposter')+'</b><button type="button" class="pst-x" data-px>Sluiten</button></div>'
-  +'<div class="pst-b"><img alt="'+esc(titelTekst||'Clubposter')+'" src="'+url+'">'
+  +'<div class="pst-b">'+(opnieuw?'<div class="pst-f" role="group" aria-label="Formaat"><button type="button" data-pf="post" aria-pressed="'+(fmt!=='story')+'">Bericht 4:5</button><button type="button" data-pf="story" aria-pressed="'+(fmt==='story')+'">Story 9:16</button></div>':'')
+  +'<img'+(fmt==='story'?' class="st"':'')+' alt="'+esc(titelTekst||'Clubposter')+'" src="'+url+'">'
   +'<div class="pst-a"><button type="button" class="pst-1" data-pdeel>Deel afbeelding</button><button type="button" data-pdown>Download PNG</button></div>'
-  +'<p class="note" style="margin:0;text-align:center">Klaar voor WhatsApp of Instagram (1080×1350).</p>'
+  +'<p class="note" style="margin:0;text-align:center">'+(fmt==='story'?'Klaar voor je WhatsApp-status of Instagram-story (1080×1920).':'Klaar voor WhatsApp of Instagram (1080×1350).')+'</p>'
   +'<p class="note pst-tip" style="margin:0;text-align:center;opacity:.8">Lukt delen of downloaden niet? Houd de afbeelding ingedrukt en kies Afbeelding downloaden of Delen.</p></div>';
  dlg.querySelector('[data-px]').onclick=()=>dlg.close();
+ if(opnieuw)dlg.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{if(b.dataset.pf!==(fmt||'post'))opnieuw(b.dataset.pf);});
  const melding=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};
  // het bestand alvast maken: iPhone/Safari staat delen alleen toe direct na de tik, niet na het wachten op toBlob
  let blob=null,file=null;
@@ -340,13 +363,14 @@ function toonPoster(cv,bestandsnaam,titelTekst){
  if(!dlg.open){if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');}
 }
 
-async function wedstrijd(w,extra){
+async function wedstrijd(w,extra,fmt){
  if(!w)return;
- const o=Object.assign({w},extra||{});
+ fmt=fmt||(extra&&extra.formaat)||'post';
+ const o=Object.assign({w},extra||{},{formaat:fmt});
  const cv=await maakWedstrijdCanvas(o);
  const isU=o.soort==='uitslag'||typeof w.sa==='number';
  const sl=String(w.team||'woudenberg').toLowerCase().replace(/[^a-z0-9]+/g,'-');
- toonPoster(cv,(isU?'uitslag-':'matchday-')+sl+'.png',isU?'Uitslag-poster':'Matchday-poster');
+ toonPoster(cv,(isU?'uitslag-':'matchday-')+sl+(fmt==='story'?'-story':'')+'.png',isU?'Uitslag-poster':'Matchday-poster',f=>wedstrijd(w,extra,f),fmt);
 }
 
 async function opstelling(t,setNr){
