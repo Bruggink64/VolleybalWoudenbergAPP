@@ -1,4 +1,4 @@
-// minis-extra.js – extra mini-oefeningen (m1-m57), in eigen woorden geschreven met yoursportplanner.com
+// minis-extra.js – extra mini-oefeningen (m1-m60), in eigen woorden geschreven met yoursportplanner.com
 // (niveaus CMV 1-5) als inspiratie. Gecontroleerd tegen de VolleyWijzer-oefeningen in data.js: geen dubbelen.
 // Wordt na data.js en scenes.js geladen; de app voegt elk item uit window.VWX vanzelf toe aan de lijst.
 (function(){
@@ -303,7 +303,22 @@ const E=[
  ['Maak tweetallen die verspreid in de zaal zitten. Eén kind is de tikker, één kind het slachtoffer.','Het slachtoffer rent weg en sluit aan bij een tweetal. De buitenste van dat drietal wordt het nieuwe slachtoffer en rent weg.','De tikker probeert het slachtoffer te tikken. Lukt dat, dan wordt het slachtoffer de nieuwe tikker en de tikker het nieuwe slachtoffer.','Houd ongeveer 2 minuten vol en begin dan opnieuw met nieuwe tweetallen.'],
  ['Eén tikker en twee slachtoffers, zodat het minder snel afloopt.','Het slachtoffer mag blijven staan als het naast een tweetal staat.'],
  ['Twee tikkers tegelijk.','Slachtoffers moeten hinkelen of achterwaarts lopen.'],
- ['Kijk om je heen en ontwijk elkaar.','Roep "ja" of "tik" zodat iedereen weet wie het nu is.']]
+ ['Kijk om je heen en ontwijk elkaar.','Roep "ja" of "tik" zodat iedereen weet wie het nu is.']],
+['m58','verdedigen',2,10,STAP.verdedigen[2],'Watjes duiken',[['Watjes (watten of pluisjes)','1 per team'],['Tape of lijnen','2']],
+ ['Leg de watjes op een startlijn. Twee teams staan in een rij achter hun eigen watje, de overkant van het veld is de achterlijn.','Het eerste kind duikt naar voren (op de buik of knieën) en blaast het watje zo ver mogelijk voorwaarts.','Het volgende kind tikt af, duikt verder en blaast het watje weer een stuk door.','Het eerste team dat het watje over de achterlijn heeft geblazen, wint de ronde.'],
+ ['Een korter veld en een zachte, gladde ondergrond.','Eerst alleen kruipen en blazen, geen duik.'],
+ ['Elk kind mag maar drie keer blazen.','Het watje moet eerst door een hoepel of tussen twee pionnen door.'],
+ ['Laat je zacht zakken: handen, dan schouder.','Blijf laag en blaas rustig, anders vliegt het watje van je weg.']],
+['m59','warming',1,10,BMO,'Cirkel-warming-up met duiken',[['Pionnen of palen','8-10'],['Pion','1 in het midden']],
+ ['Zet pionnen of palen in een grote cirkel en leg één pion in het midden. Alle kinderen staan in de cirkel.','Loop eerst rustig rond de palen en doe verschillende bewegingsoefeningen: huppelen, zijwaarts, achteruit en knieheffen.','Klapt de trainer, dan duiken alle kinderen naar de pion in het midden.','Het eerste kind dat de pion raakt, krijgt een punt. Daarna begint de volgende ronde.'],
+ ['Een kleinere cirkel en alleen rustig lopen.','De trainer roept eerst hardop "klap" voordat hij klapt.'],
+ ['Elke keer een andere beweging naar het midden: kruipen, hinkelen of achteruit.','Twee pionnen in het midden, dus meer kinderen scoren.'],
+ ['Kijk om je heen en ontwijk elkaar in de cirkel.','Duik zacht: eerst de handen en dan de schouder.']],
+['m60','verdedigen',2,10,STAP.verdedigen[2],'Duiken en je eigen bal ophalen',[['Volleyballen','6-8']],
+ ['De kinderen staan in een rij achter de achterlijn. De trainer staat aan de andere kant van het veld met de ballen.','De trainer gooit een bal aan, kort of ver van het kind.','Het kind verdedigt de bal met een duik of laag naar de grond en komt daarna weer overeind.','Het kind haalt zijn eigen bal op, brengt hem terug naar de trainer en sluit achter aan in de rij.'],
+ ['De trainer gooit de bal dichtbij en laag.','Eerst op een mat duiken en op de knieën beginnen.'],
+ ['De trainer gooit verder uit de buurt, zodat een echte duik nodig is.','Twee kinderen tegelijk, die om en om duiken.'],
+ ['Blijf laag en kijk naar de bal.','Sta snel weer op en kijk wie er klaarstaat.']]
 ];
 const V=window.VWX||(window.VWX={});
 E.forEach(e=>{const [id,c,l,min,i,t,b,u,m,h,a]=e;V[id]={c,t,l,min,i,b,u,m,h,a,bron:'yoursportplanner'};});
@@ -367,6 +382,9 @@ Object.assign(O,{
  m54:{form:'feed',over:true,trainer:true,action:'forearm',recv:3,objs:[]},
  m55:{form:'vs',teams:[4,4],action:'throw',net:true,trainer:false,objs:[{t:'hoepel',at:[[0.25,0.7],[0.5,0.85],[0.75,0.7],[0.35,0.25],[0.65,0.2]]}]},
  m56:{form:'vs',teams:[4,4],action:'run',net:false,trainer:true,objs:[{t:'mat',at:[[0.5,0.5]]}]},
- m57:{trainer:false,form:'tag',action:'run',net:false,objs:[]}
+ m57:{trainer:false,form:'tag',action:'run',net:false,objs:[]},
+ m58:{form:'vs',teams:[4,4],action:'run',net:false,trainer:false,objs:[]},
+ m59:{trainer:true,form:'circle',action:'run',net:false,objs:[{t:'pylon',at:[[0.5,0.5]]}]},
+ m60:{form:'feed',over:false,net:false,trainer:true,action:'throw',recv:3,objs:[]}
 });
 })();
