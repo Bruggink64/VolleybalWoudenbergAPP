@@ -616,15 +616,16 @@ function stuntBlok(){
 function tellerBlok(){
  if(!D)return '';const t=seizoenTeller(D,S);if(!t)return '';const f=new Intl.NumberFormat('nl-NL');
  const kpi=(b,s,x)=>'<div><b data-tel="'+b+'">'+f.format(b)+'</b><span>'+s+'</span>'+(x?'<small>'+x+'</small>':'')+'</div>';
- return '<section class="card hm-kpis" aria-label="Club-seizoensteller"><div class="hm-ck"><h3>Club-seizoensteller</h3><span class="hm-ck-s">Seizoen '+esc(seizoen())+' · heel VV Woudenberg</span></div><div class="hm-kpi">'
+ return B('teller','Club-seizoensteller','<section class="card hm-kpis" aria-label="Club-seizoensteller"><div class="hm-ck"><h3>Club-seizoensteller</h3><span class="hm-ck-s">Seizoen '+esc(seizoen())+' · heel VV Woudenberg</span></div><div class="hm-kpi">'
   +kpi(t.winst,'wedstrijden gewonnen','van '+t.n)+kpi(t.sets,'sets gewonnen')+(t.metSets?kpi(t.punten,'punten gescoord'):'')
-  +(t.kamp?kpi(t.kamp.length,t.kamp.length===1?'team op kampioenskoers':'teams op kampioenskoers',t.kamp.length?esc(t.kamp.slice(0,4).join(', ')+(t.kamp.length>4?' …':'')):''):'')+'</div><p class="hm-uitleg">Zonder de mini’s. Kampioenskoers: nu eerste in de stand of al kampioen.</p></section>';
+  +(t.kamp?kpi(t.kamp.length,t.kamp.length===1?'team op kampioenskoers':'teams op kampioenskoers',t.kamp.length?esc(t.kamp.slice(0,4).join(', ')+(t.kamp.length>4?' …':'')):''):'')+'</div><p class="hm-uitleg">Zonder de mini’s. Kampioenskoers: nu eerste in de stand of al kampioen.</p></section>');
 }
 // volgorde: Vandaag in De Camp (op speeldagen) bovenaan, dan Stunt & Team van de week en de Kraker; op de pc twee naast elkaar
 // (bij drie blokken staat De Camp over de hele breedte)
+const B=(id,n,h)=>window.VVW&&VVW.indeling?VVW.indeling.blok('home',id,n,h):h; // Indelen (1.61, indeling.js)
 function clubBlok(){
  if(!D)return '';const l=[campBlok(),stuntBlok(),krakerBlok()].filter(Boolean);if(!l.length)return '';
- return '<div class="hm-club n'+l.length+'">'+l.join('')+'</div>';
+ return B('club','Vandaag in De Camp, Kraker en Stunt','<div class="hm-club n'+l.length+'">'+l.join('')+'</div>');
 }
 
 // ---- statistieken per team ----
@@ -774,9 +775,9 @@ function laadSpTop(){
 }
 function topBlok(){
  laadSpTop();
- const toto=window.vvwToto?vvwToto.homeKaart():''; // Club-Toto (1.59, club.js): blok met link naar de Toto
+ const toto=B('toto','Club-Toto',window.vvwToto?vvwToto.homeKaart():''); // Club-Toto (1.59, club.js): blok met link naar de Toto
  if(!spTop||!spTop.length)return toto;
- return toto+'<section class="card hm-top noprint"><div class="hm-top-k"><h4>Top 3 van de club</h4></div><ol>'+spTop.map((x,i)=>'<li><span aria-hidden="true">'+['&#129351;','&#129352;','&#129353;'][i]+'</span><b>'+esc(x.n)+'</b><small>'+esc(x.t)+(x.r?' &middot; '+esc(x.r):'')+'</small><i>'+(+x.s||0)+'</i></li>').join('')+'</ol></section>';
+ return toto+B('top3','Top 3 van de club','<section class="card hm-top noprint"><div class="hm-top-k"><h4>Top 3 van de club</h4></div><ol>'+spTop.map((x,i)=>'<li><span aria-hidden="true">'+['&#129351;','&#129352;','&#129353;'][i]+'</span><b>'+esc(x.n)+'</b><small>'+esc(x.t)+(x.r?' &middot; '+esc(x.r):'')+'</small><i>'+(+x.s||0)+'</i></li>').join('')+'</ol></section>');
 }
 function mijnBlok(llOk){
  const L=mijnLijst(),T=mijnTeams(),nE=(()=>{const a=get('vvw.eigen',[]);return Array.isArray(a)?a.filter(x=>x&&x.id).length:0;})();
@@ -845,18 +846,18 @@ function teken(){
  let llOk=false;try{llOk=!!localStorage.getItem('vvw.rol');}catch(e){}
  const bij=D?'Bijgewerkt '+new Date(D.bij).toLocaleString('nl-NL',{...TZ,weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
  const hb=heldBlok(naam),oudH=el.querySelector(':scope>.nl-top>.nl-held');
- const html='<div class="nl-top">'+hb+spotBlok(team)+'</div><div id="hm_acties" class="noprint"></div>'+clubBlok()+tellerBlok()+topBlok()+'<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
+ const html='<div class="nl-top">'+hb+spotBlok(team)+'</div><div id="hm_acties" class="noprint"></div>'+(window.VVW&&VVW.indeling?VVW.indeling.knop('home'):'')+clubBlok()+tellerBlok()+topBlok()+B('welkom','Welkom en snelknoppen','<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
   +'<div class="hm-snel"><button type="button" data-v="gen">Training mini’s</button><button type="button" data-v="sen">Training jeugd &amp; senioren</button>'+(window.VVW&&VVW.speler&&VVW.speler()?'<button type="button" data-v="mijn">Mijn team</button>':'<button type="button" data-v="mijntr">Mijn trainingen</button><button type="button" data-v="mijnoef">Mijn oefeningen</button>')
-  +'<button type="button" data-v="rot">5-1 rotaties</button><button type="button" data-v="def">Verdediging</button><button type="button" data-v="aanval">Aanval</button>'+(llOk?'<button type="button" data-v="leerlijn">Leerlijn</button>':'')+'</div>'+(llOk?'<button type="button" class="hm-llk" data-v="leerlijn">Leerlijn per niveau &#8250;</button>':'')+'</section>'
-  +'<div class="hm-kop"><label for="hm_team">Team</label><select id="hm_team" aria-label="Team">'+opt+'</select><button type="button" id="hm_ver" class="hm-ver" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span>Vernieuwen</span></button>'
+  +'<button type="button" data-v="rot">5-1 rotaties</button><button type="button" data-v="def">Verdediging</button><button type="button" data-v="aanval">Aanval</button>'+(llOk?'<button type="button" data-v="leerlijn">Leerlijn</button>':'')+'</div>'+(llOk?'<button type="button" class="hm-llk" data-v="leerlijn">Leerlijn per niveau &#8250;</button>':'')+'</section>')
+  +B('wedstrijden','Team, programma en uitslagen','<div class="hm-kop"><label for="hm_team">Team</label><select id="hm_team" aria-label="Team">'+opt+'</select><button type="button" id="hm_ver" class="hm-ver" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span>Vernieuwen</span></button>'
   +(team?'<button type="button" id="hm_fav" class="hm-ver hm-favknop'+(fav.includes(team)?' aan':'')+'" aria-pressed="'+fav.includes(team)+'" title="'+(fav.includes(team)?'Geen favoriet meer':'Markeer als favoriet')+'" aria-label="'+(fav.includes(team)?'Geen favoriet meer':'Markeer als favoriet')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg><span>Favoriet</span></button>':'')+'</div>'
   +(fav.length?'<div class="hm-favs" aria-label="Favoriete teams">'+fav.map(t=>'<button type="button" data-fav="'+esc(t)+'" aria-pressed="'+(t===team)+'">&#9733; '+esc(t)+'</button>').join('')+'<button type="button" data-fav="" aria-pressed="'+(!team)+'">Alle teams</button>'+'</div>':'')
   +weekStat(team)
   +(D?liveBlok(f(D.p)):'')
   +'<div class="hm-seg" role="tablist"><button type="button" role="tab" data-t="p" aria-selected="'+(tab==='p')+'">Programma</button><button type="button" role="tab" data-t="u" aria-selected="'+(tab==='u')+'">Uitslagen</button></div>'
   +'<div class="hm-cols" data-tab="'+tab+'"><section class="card hm-lijst hm-p"><h3>Programma</h3>'+(D?programma(f(D.p)):'<p class="hm-leeg">Wedstrijden laden…</p>')+'</section>'
-  +'<section class="card hm-lijst hm-u"><h3>Uitslagen</h3>'+(D?uitslagen(f(D.u)):'<p class="hm-leeg">Uitslagen laden…</p>')+'</section></div>'
-  +stand(team)
+  +'<section class="card hm-lijst hm-u"><h3>Uitslagen</h3>'+(D?uitslagen(f(D.u)):'<p class="hm-leeg">Uitslagen laden…</p>')+'</section></div>')
+  +B('stand','Stand',stand(team))
   +'<section class="card hm-acc noprint" id="hm_acc" style="display:none"></section>'
   +'<p class="note hm-bron">'+((fout||bij)?esc(fout||bij)+'. ':'')+(S?'#3 = huidige plek in de competitiestand. ':'')+'Wedstrijdgegevens: Nevobo (volleybal.nl). Foto aanvaller bovenaan: &copy; John Haket. Tik op een wedstrijd voor alle details. Meer over de club op <a href="https://www.volleybalwoudenberg.nl" target="_blank" rel="noopener">volleybalwoudenberg.nl</a>.</p>';
  // De grote zaal bovenaan blijft staan als hij niet verandert: opnieuw tekenen (elke keer dat de wedstrijden of
@@ -870,6 +871,7 @@ function teken(){
   [...top.children].forEach(c=>{if(c!==oudH)c.remove();});[...nTop.children].forEach(c=>{if(!c.classList.contains('nl-held'))top.appendChild(c);});
   [...el.children].forEach(c=>{if(c!==top)c.remove();});nTop.remove();el.append(...t.childNodes);
  }else{el.innerHTML=html;const h=el.querySelector('.nl-held');if(h)h.dataset.k=hb;}
+ try{if(window.VVW&&VVW.indeling)VVW.indeling.toepas(el);}catch(e){}
  {const lg=el.querySelector('.nl-logo:not([src])'),bl=document.querySelector('header .logo');if(lg&&bl)lg.src=bl.src;}
  if(zichtbaar&&Math.abs(window.scrollY-y0)>1)window.scrollTo(0,y0);
  el.querySelectorAll('.hm-mijn [data-tr]').forEach(b=>b.onclick=()=>openTraining(b.dataset.tr[0],+b.dataset.tr.slice(1)));

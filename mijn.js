@@ -845,14 +845,17 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  h+=aanmeldHtml(naam,st);
  // Mijn per rol (1.54, rooster.js): ouder = wedstrijdpas, gezinsagenda en rij- & wasrooster; speler = aanwezig, basisrol, focuspunt, taken
  // Club (1.59, club.js): MVP-stemronde, thuis-challenge (jeugd) en Club-Toto; daarna Mijn per rol (rooster.js)
- try{if(window.vvwClub&&st.status==='ok')h+=vvwClub.spelerHtml(naam,{ouder:ou,kind:st.kind||''});}catch(e){}
- try{const R=window.vvwRooster;if(R&&st.status==='ok')h+=ou?R.ouderHtml(spAanm()):R.spelerHtml(naam);}catch(e){}
- h+=wedHtml(t)+(st.status==='ok'?rwKort(naam):'')+aftelHtml(t)+(st.status==='ok'&&window.vvwSpel?vvwSpel.kaart(naam):'')+meldingHtml(naam);
+ // Indelen (1.61): elk blok kan aan of uit en omhoog of omlaag (indeling.js, alleen op dit toestel)
+ const SC=ou?'mijn-ou':'mijn-sp',ok=st.status==='ok';if(ok)h+=IK(SC);
+ try{if(window.vvwClub&&ok)h+=IB(SC,'club','MVP, challenge en Toto',vvwClub.spelerHtml(naam,{ouder:ou,kind:st.kind||''}));}catch(e){}
+ try{const R=window.vvwRooster;if(R&&ok)h+=IB(SC,'rooster',ou?'Wedstrijdpas en gezinsagenda':'Aanwezigheid en jouw rol',ou?R.ouderHtml(spAanm()):R.spelerHtml(naam));}catch(e){}
+ h+=IB(SC,'wed','Volgende wedstrijd',wedHtml(t))+(ok?IB(SC,'rw','Rijden & wassen',rwKort(naam)):'')+IB(SC,'aftel','Aftellen naar de wedstrijd',aftelHtml(t))
+  +(ok&&window.vvwSpel?IB(SC,'spel','Spel',vvwSpel.kaart(naam)):'')+IB(SC,'melding','Melding de dag ervoor',meldingHtml(naam));
  const U=spUitslagen(t).slice(0,2);
- if(U.length)h+='<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>';
- h+='<div class="mj-act"><button type="button" class="mj-2" data-tab="prog">Programma en uitslagen</button><button type="button" class="mj-2" data-tab="stand">Stand</button><button type="button" class="mj-2" data-a="agenda">Wedstrijden in je agenda</button></div>';
+ if(U.length)h+=IB(SC,'uitslagen','Laatste uitslagen','<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>');
+ h+=IB(SC,'snel','Snelknoppen','<div class="mj-act"><button type="button" class="mj-2" data-tab="prog">Programma en uitslagen</button><button type="button" class="mj-2" data-tab="stand">Stand</button><button type="button" class="mj-2" data-a="agenda">Wedstrijden in je agenda</button></div>');
  if(ou)return h; // ouders: geen positie, doelen of trainersuitleg
- h+=doelenHtml();
+ h+=IB(SC,'doelen','Mijn positie en doelen',doelenHtml());
  return h+(alsTrainer()?'':spTrainer());
 }
 // trainer die zelf ook speelt: wisselen tussen de trainersweergave en de spelersweergave (alleen op dit apparaat)
@@ -915,6 +918,8 @@ function kiesTeamRol(T,n,r){
  else{spModus=true;try{localStorage.setItem(SPK,n);}catch(e){}if(SV())SV().zetRol(r==='ou'?'ouder':'speler');}
  teken();scrollTo(0,0);
 }
+const IB=(sc,id,n,h)=>window.VVW&&VVW.indeling?VVW.indeling.blok(sc,id,n,h):h; // Indelen (1.61, indeling.js)
+const IK=sc=>window.VVW&&VVW.indeling?VVW.indeling.knop(sc):'';
 function teamHtml(){
  const l=LL();
  if(!l||!l.mag())return spelerPagina(); // rolwisselaar zit in spelerPagina (rolSeg)
@@ -945,17 +950,19 @@ function teamHtml(){
  if(tab==='spel'&&window.vvwSpel)return h+vvwSpel.paneel(t.team,{trainer:true,beheerder:isBeheerder()});
  if(tab==='rw')return h+rwHtml(t.team,true);
  // Mijn per rol (1.54, rooster.js): eerstvolgende actie, aanwezigheid, wisselhelper, prikbord, getrainde thema's, trainingstijden
- try{if(window.vvwRooster)h+=vvwRooster.trainerHtml(t,P.map(p=>p.naam));}catch(e){}
- try{if(window.vvwClub)h+=vvwClub.trainerHtml(t,P.map(p=>p.naam));}catch(e){} // Club (1.59, club.js)
- h+=t.gid?gedeeldHtml(t):'<p class="note mj-ged">&#128274; Persoonlijk team: alleen jij ziet wat je hier invult. Een gedeeld team met de andere trainers koppelt de beheerder.</p>';
- h+=wedHtml(t)+aftelHtml(t);
+ // Indelen (1.61): elk blok kan aan of uit en omhoog of omlaag (indeling.js, alleen op dit toestel)
+ const SC='mijn-tr';h+=IK(SC);
+ try{if(window.vvwRooster)h+=IB(SC,'rooster','Eerstvolgende training en aanwezigheid',vvwRooster.trainerHtml(t,P.map(p=>p.naam)));}catch(e){}
+ try{if(window.vvwClub)h+=IB(SC,'club','MVP, challenge en Toto',vvwClub.trainerHtml(t,P.map(p=>p.naam)));}catch(e){} // Club (1.59, club.js)
+ h+=IB(SC,'team','Gedeeld team',t.gid?gedeeldHtml(t):'<p class="note mj-ged">&#128274; Persoonlijk team: alleen jij ziet wat je hier invult. Een gedeeld team met de andere trainers koppelt de beheerder.</p>');
+ h+=IB(SC,'wed','Volgende wedstrijd',wedHtml(t)+aftelHtml(t));
  const U=spUitslagen(t).slice(0,3);
- if(U.length)h+='<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>';
- if(t.gid||isBeheerder())h+=rwKort(t.team);
- h+='<div class="mj-act"><button type="button" data-a="training">Training maken</button>'
+ if(U.length)h+=IB(SC,'uitslagen','Laatste uitslagen','<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>');
+ if(t.gid||isBeheerder())h+=IB(SC,'rw','Rijden & wassen',rwKort(t.team));
+ h+=IB(SC,'snel','Snelknoppen','<div class="mj-act"><button type="button" data-a="training">Training maken</button>'
   +'<button type="button" class="mj-2" data-a="leerlijn">Leerlijn'+(t.niv?' '+esc(nivNaam(t.niv)):'')+'</button>'
   +(club?'<button type="button" class="mj-2" data-a="wedstrijden">Programma en stand</button>':'')
-  +'<button type="button" class="mj-2" data-tab="kaar">Kaarten bekijken &#8250;</button></div>';
+  +'<button type="button" class="mj-2" data-tab="kaar">Kaarten bekijken &#8250;</button></div>');
  if(!spTeam()&&!spAanm().length)h+='<p class="note">Speel je zelf ook in een team? <button type="button" class="mj-lnk" data-a="modsp">Kies je team als speler</button>: dan zie je ook je eigen wedstrijden, stand en doelen.</p>';
  return h;
 }
@@ -997,12 +1004,14 @@ function teken(){
  const ae=document.activeElement,sf=ae&&v.contains(ae)&&ae.closest&&ae.closest('#mjScout')&&ae.name==='x'?[ae.selectionStart,ae.selectionEnd]:null;
  const otb=v.querySelector('.mj-tabs'),sx=otb?otb.scrollLeft:0;
  v.innerHTML='<div class="mj"><section class="card mj-team">'+slBlok()+teamHtml()+(ingelogdNu()&&window.vvwWieBen?'<div class="mj-act mj-rollen"><button type="button" class="mj-2" data-a="rollen">Mijn rollen</button></div>':'')+'</section></div>'; // trainingen staan onder het tabblad Trainingen (nl.js)
+ try{if(window.VVW&&VVW.indeling)VVW.indeling.toepas(v);}catch(e){}
  koppel(v);if(f&&$('mjAdd'))$('mjAdd').n.focus();
  // telefoon: tabbalk schuift zijwaarts; positie houden en het gekozen tabblad helemaal in beeld
  const ntb=v.querySelector('.mj-tabs');if(ntb&&ntb.scrollWidth>ntb.clientWidth){ntb.scrollLeft=sx;const a=ntb.querySelector('[aria-selected=true]');
   if(a){const r=a.getBoundingClientRect(),q=ntb.getBoundingClientRect();if(r.left<q.left+10||r.right>q.right-24)ntb.scrollLeft+=r.left-q.left-(q.width-r.width)/2;}}
  if(sf&&$('mjScout')){const x=$('mjScout').x;x.focus();try{x.setSelectionRange(sf[0],sf[1]);}catch(e){}}
 }
+window.vvwMijnTeken=()=>{try{teken();}catch(e){}}; // voor Indelen (indeling.js): standaardvolgorde terugzetten
 function koppel(v){
  const T=teamsL(),t=T[keuze],l=LL(),P=t?spelers(t):[];
  try{if(t&&t.gid&&!spModus&&window.vvwSpelers)autoSpelers(t);}catch(e){}

@@ -1,7 +1,8 @@
 {
-  "versie": "1.60.1",
+  "versie": "1.61.0",
   "datum": "2026-12",
   "nieuw": [
+    "Indelen: op Home en bij Mijn staat een knop Indelen. Daarmee zet je blokken aan of uit en schuif je ze met de pijltjes omhoog of omlaag, zodat je alleen ziet wat jij gebruikt. Wacht op jou blijft altijd bovenaan staan. Je indeling staat alleen op je eigen toestel en met Standaard terugzetten is alles weer zoals het was.",
     "Opgelost: in het blok Wacht op jou op Home stond een trainer-verzoek van de beheerder zelf. Eigen verzoeken tellen nu niet meer mee.",
     "Account in het menu en de kop: een nette kaart met je beginletter, naam en e-mailadres (of Inloggen als je niet bent aangemeld), en de Weergave-knop in dezelfde stijl.",
     "Home: bovenaan staat nu het blok Wacht op jou als er iets op jou wacht. De beheerder ziet nieuwe suggesties, voorstellen die klaarstaan, trainer-verzoeken, aanmeldingen en met de club gedeelde oefeningen; een trainer ziet aanmeldingen van spelers en ouders voor zijn team. Tik op een regel om direct naar die lijst te gaan. Het belletje in de kop telt nu ook al deze dingen mee.",
