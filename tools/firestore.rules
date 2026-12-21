@@ -625,6 +625,128 @@ service cloud.firestore {
         && request.resource.data.lijst is string && request.resource.data.lijst.size() <= 50000
         && request.resource.data.tijd is timestamp;
     }
+    // ---------- Club (1.59, club.js): MVP-stemronde, Club-Toto en wekelijkse thuis-challenge ----------
+    // Een wedstrijd heet hier w = aanvangstijd in milliseconden (uit de Nevobo-gegevens) als tekst; t = dezelfde tijd als timestamp.
+    // Het document-id bevat team + w + uid, en w moet precies gelijk zijn aan t. Wie een verkeerde tijd invult, maakt dus een
+    // document voor een "wedstrijd" die de app nooit opvraagt; de tijdvensters hieronder gelden altijd voor de tijd in het document.
+    function clubWed(team) {
+      return team is string && team.matches('^[a-z0-9]{1,30}$')
+        && request.resource.data.t is timestamp
+        && request.resource.data.w is string && request.resource.data.w == string(request.resource.data.t.toMillis());
+    }
+    // voornaam (of naam van het kind bij een ouder) zoals die in teamspeler staat; '' als je geen aanmelding bij dat team hebt
+    function lidNaam(team, veld) {
+      return exists(/databases/$(database)/documents/teamspeler/$(team + '_' + request.auth.uid))
+        ? get(/databases/$(database)/documents/teamspeler/$(team + '_' + request.auth.uid)).data.get(veld, '') : '';
+    }
+    // MVP-stemronde: per persoon per wedstrijd één stem (document-id = team + '_' + w + '_' + uid), alleen spelers met akkoord
+    // (geen ouders) en trainers van dat team, alleen tussen de aanvang en 26 uur erna (een wedstrijd duurt ongeveer 2 uur,
+    // dus tot 24 uur na het laatste fluitsignaal). s = voornaam van de speler van de wedstrijd, b = fun-badge (optioneel)
+    // met bs = voornaam die de badge krijgt. Nooit op jezelf. Een stem wijzigen of intrekken kan niet.
+    // Lezen: alleen het team (spelers met akkoord en trainers); je eigen nog niet bestaande stem mag je opvragen.
+    match /mvp/{doc} {
+      allow get: if request.auth != null && (resource == null ? doc.matches('^[a-z0-9]{1,30}_[0-9]{10,14}_' + request.auth.uid + '$')
+        : (resource.data.uid == request.auth.uid || spelerLid(resource.data.team) || teamlid(resource.data.team)));
+      allow list: if request.auth != null && (spelerLid(resource.data.team) || teamlid(resource.data.team));
+      allow create: if bevestigd()
+        && request.resource.data.keys().hasOnly(['team','w','t','uid','s','b','bs','tijd'])
+        && clubWed(request.resource.data.team)
+        && request.resource.data.uid == request.auth.uid
+        && doc == request.resource.data.team + '_' + request.resource.data.w + '_' + request.auth.uid
+        && (spelerLid(request.resource.data.team) || teamlid(request.resource.data.team))
+        && request.time > request.resource.data.t
+        && request.time < request.resource.data.t + duration.value(26, 'h')
+        && request.resource.data.s is string && request.resource.data.s.size() > 0 && request.resource.data.s.size() <= 40
+        && request.resource.data.get('b', '') in ['', 'redding', 'netfout', 'service', 'teamspeler']
+        && request.resource.data.get('bs', '') is string && request.resource.data.get('bs', '').size() <= 40
+        && (request.resource.data.get('b', '') == '') == (request.resource.data.get('bs', '') == '')
+        && request.resource.data.s != lidNaam(request.resource.data.team, 'naam')
+        && (request.resource.data.get('bs', '') == '' || request.resource.data.get('bs', '') != lidNaam(request.resource.data.team, 'naam'))
+        && request.resource.data.tijd is timestamp
+        && request.resource.data.tijd > request.time - duration.value(1, 'h')
+        && request.resource.data.tijd < request.time + duration.value(1, 'h');
+      allow delete: if beheerder();
+    }
+    // Club-Toto (alleen voor de lol): per persoon per wedstrijd één voorspelling (document-id = team + '_' + w + '_' + uid) van de
+    // setstand (v, in de volgorde thuis-uit zoals de wedstrijd heet). Alleen vóór de aanvang (t) maken, wijzigen of weghalen,
+    // hooguit 14 dagen vooruit. Meedoen: ingelogde clubleden; mt/mtn = je eigen team (speler of ouder met akkoord, of trainer).
+    // Bij een speler of ouder moeten naam en mtn gelijk zijn aan je aanmelding (teamspeler), zodat de ranglijst klopt.
+    // Lezen: alleen je eigen voorspellingen en de meldingen-taak (tools/toto.mjs), die na de uitslag alleen p (punten 0-3) zet.
+    function totoOk(doc) {
+      return bevestigd()
+        && request.resource.data.keys().hasOnly(['team','tn','w','t','uid','naam','mt','mtn','v','tijd','p'])
+        && clubWed(request.resource.data.team)
+        && request.resource.data.uid == request.auth.uid
+        && doc == request.resource.data.team + '_' + request.resource.data.w + '_' + request.auth.uid
+        && request.time < request.resource.data.t
+        && request.resource.data.t < request.time + duration.value(14, 'd')
+        && !('p' in request.resource.data)
+        && request.resource.data.v in ['3-0', '3-1', '3-2', '2-3', '1-3', '0-3']
+        && request.resource.data.tn is string && request.resource.data.tn.size() > 0 && request.resource.data.tn.size() <= 40
+        && request.resource.data.mt is string && request.resource.data.mt.matches('^[a-z0-9]{1,30}$')
+        && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30
+        && request.resource.data.mtn is string && request.resource.data.mtn.size() > 0 && request.resource.data.mtn.size() <= 40
+        && (teamlid(request.resource.data.mt)
+          || (spelerOk(request.resource.data.mt)
+            && request.resource.data.naam == lidNaam(request.resource.data.mt, 'naam')
+            && request.resource.data.mtn == lidNaam(request.resource.data.mt, 'teamnaam')))
+        && request.resource.data.tijd is timestamp
+        && request.resource.data.tijd > request.time - duration.value(1, 'h')
+        && request.resource.data.tijd < request.time + duration.value(1, 'h');
+    }
+    match /toto/{doc} {
+      allow get: if request.auth != null && (resource == null ? doc.matches('^[a-z0-9]{1,30}_[0-9]{10,14}_' + request.auth.uid + '$')
+        : (resource.data.uid == request.auth.uid || pushTaak()));
+      allow list: if request.auth != null && (resource.data.uid == request.auth.uid || pushTaak());
+      allow create: if totoOk(doc);
+      allow update: if totoOk(doc) && resource.data.uid == request.auth.uid && request.time < resource.data.t;
+      allow update: if pushTaak() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['p'])
+        && request.resource.data.p is int && request.resource.data.p >= 0 && request.resource.data.p <= 3;
+      allow delete: if request.auth != null && ((resource.data.uid == request.auth.uid && request.time < resource.data.t) || beheerder());
+    }
+    // ranglijst van de Club-Toto (tools/toto.mjs, elk uur): per seizoen één document met JSON-lijsten van alleen voornaam, team en punten.
+    // Alleen de meldingen-taak schrijft; elk ingelogd lid met een bevestigd e-mailadres leest.
+    match /totostand/{id} {
+      allow read: if request.auth != null && (bevestigd() || pushTaak());
+      allow create, update: if pushTaak() && id.matches('^[0-9]{4}-[0-9]{4}$')
+        && request.resource.data.keys().hasOnly(['szn','wk','week','vorige','seizoen','tijd'])
+        && request.resource.data.szn == id
+        && request.resource.data.wk is string && request.resource.data.wk.size() <= 10
+        && request.resource.data.week is string && request.resource.data.week.size() <= 30000
+        && request.resource.data.vorige is string && request.resource.data.vorige.size() <= 30000
+        && request.resource.data.seizoen is string && request.resource.data.seizoen.size() <= 60000
+        && request.resource.data.tijd is timestamp;
+      allow delete: if pushTaak() || beheerder();
+    }
+    // wekelijkse thuis-challenge (jeugd en mini's): per speler per week één afvinkdocument (document-id = team + '_' + wk + '_' + uid).
+    // wk = hele weken sinds maandag 5 januari 1970 volgens de klok in Nederland (een week begint maandag 00:00 Europe/Amsterdam;
+    // omdat de regels de zomertijd niet kennen, mag zowel UTC+1 als UTC+2). Een speler met akkoord vinkt voor zichzelf af
+    // (naam = zijn voornaam), een ouder met akkoord voor zijn kind (naam = het kind uit de aanmelding). Weghalen (per ongeluk
+    // afgevinkt) alleen in dezelfde week. Lezen: het team (spelers en ouders met akkoord) en de trainers.
+    function chWeek(off) {
+      return math.floor((request.time.toMillis() + off - 345600000) / 604800000);
+    }
+    match /challenge/{doc} {
+      allow get: if request.auth != null && (resource == null ? doc.matches('^[a-z0-9]{1,30}_[0-9]{1,6}_' + request.auth.uid + '$')
+        : (resource.data.uid == request.auth.uid || spelerOk(resource.data.team) || teamlid(resource.data.team)));
+      allow list: if request.auth != null && (resource.data.uid == request.auth.uid || spelerOk(resource.data.team) || teamlid(resource.data.team));
+      allow create: if bevestigd()
+        && request.resource.data.keys().hasOnly(['team','wk','uid','naam','door','tijd'])
+        && jeugdTeam(request.resource.data.team)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.wk is int && (request.resource.data.wk == chWeek(3600000) || request.resource.data.wk == chWeek(7200000))
+        && doc == request.resource.data.team + '_' + string(request.resource.data.wk) + '_' + request.auth.uid
+        && ((request.resource.data.door == 'speler' && spelerLid(request.resource.data.team)
+             && request.resource.data.naam == lidNaam(request.resource.data.team, 'naam'))
+          || (request.resource.data.door == 'ouder' && ouderLid(request.resource.data.team)
+             && request.resource.data.naam == lidNaam(request.resource.data.team, 'kind')))
+        && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 40
+        && request.resource.data.tijd is timestamp
+        && request.resource.data.tijd > request.time - duration.value(1, 'h')
+        && request.resource.data.tijd < request.time + duration.value(1, 'h');
+      allow delete: if request.auth != null && ((resource.data.uid == request.auth.uid
+        && (resource.data.wk == chWeek(3600000) || resource.data.wk == chWeek(7200000))) || beheerder());
+    }
     // puntenverloop van live wedstrijden (homepagina): iedereen mag een stand toevoegen (via een anoniem account, één per 2 seconden) en alles lezen,
     // nooit wijzigen of verwijderen. Document-id = wedstrijd-id (/ wordt _) + _set_a_b, zodat elke stand maar één keer bestaat.
     match /liveverloop/{id} {

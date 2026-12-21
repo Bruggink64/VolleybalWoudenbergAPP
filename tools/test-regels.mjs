@@ -474,3 +474,111 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('abonnement met te veel keuzes',await AB({keuze:lst(['wed','prik','rij','wed'])}),403);
  t('abonnement zonder keuze (oude app)',await AB(),200);
 }
+
+// 1.59 Club (club.js): MVP-stemronde (mvp), Club-Toto (toto, totostand) en wekelijkse thuis-challenge (challenge)
+{const ver=async(email)=>{const x=await sign({email,password:'geheim123',returnSecureToken:true});
+  await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:x.localId,emailVerified:true})});
+  return sign({email,password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');};
+ const koppel=(uid,team,teamnaam,naam,rol,kind)=>fetch(FS+ROOT+'/teamspeler/'+team+'_'+uid,{method:'PATCH',headers:H(adm2.idToken),body:JSON.stringify({fields:{team:str(team),teamnaam:str(teamnaam),naam:str(naam),uid:str(uid),status:str('ok'),rol:str(rol||'speler'),kind:str(kind||''),door:str('A'),tijd:now()}})}).then(r=>r.status);
+ const cA=await ver('clubspelera@test.nl'),cB=await ver('clubspelerb@test.nl'),cO=await ver('clubouder@test.nl'),cV=await ver('clubvreemd@test.nl'),cK=await ver('clubmini@test.nl');
+ const cN=await sign({email:'clubonbevestigd@test.nl',password:'geheim123',returnSecureToken:true});
+ t('beheerder koppelt clubspelers',(await koppel(cA.localId,'ds3','DS 3','Lotte'))===200&&(await koppel(cB.localId,'ds3','DS 3','Fleur'))===200&&(await koppel(cO.localId,'ds3x','DS 3X','Olga','speler'))===200?200:403,200);
+ t('beheerder koppelt ouder en mini',(await koppel(cO.localId,'mb1','MB 1','Olga','ouder','Bram'))===200&&(await koppel(cK.localId,'mb1','MB 1','Mila'))===200?200:403,200);
+ const pc=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
+ const ts=ms=>({timestampValue:new Date(ms).toISOString()});
+ const rond=ms=>Math.floor(ms/1000)*1000;
+ const tGespeeld=rond(Date.now()-3*36e5),tOud=rond(Date.now()-27*36e5),tLater=rond(Date.now()+36e5),tVer=rond(Date.now()+20*864e5);
+ // ---- MVP ----
+ const MV=(tok,uid,team,tm,extra,w)=>fetch(FS+ROOT+'/mvp/'+team+'_'+(w||String(tm))+'_'+uid+'?currentDocument.exists=false',{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),w:str(w||String(tm)),t:ts(tm),uid:str(uid),s:str('Fleur'),b:str(''),bs:str(''),tijd:now()},extra||{})})}).then(r=>r.status);
+ t('mvp: eigen stem die nog niet bestaat opvragen',(await fetch(FS+ROOT+'/mvp/ds3_'+tGespeeld+'_'+cA.localId,{headers:H(cA.idToken)})).status,404);
+ t('mvp: speler stemt op teamgenoot',await MV(cA.idToken,cA.localId,'ds3',tGespeeld),200);
+ t('mvp: tweede stem voor dezelfde wedstrijd',await MV(cA.idToken,cA.localId,'ds3',tGespeeld,{s:str('Sanne')}),409);
+ t('mvp: stem wijzigen',(await fetch(FS+ROOT+'/mvp/ds3_'+tGespeeld+'_'+cA.localId+'?updateMask.fieldPaths=s',{method:'PATCH',headers:H(cA.idToken),body:JSON.stringify({fields:{s:str('Sanne')}})})).status,403);
+ t('mvp: stem intrekken',(await fetch(FS+ROOT+'/mvp/ds3_'+tGespeeld+'_'+cA.localId,{method:'DELETE',headers:H(cA.idToken)})).status,403);
+ t('mvp: op jezelf stemmen',await MV(cB.idToken,cB.localId,'ds3',tGespeeld),403);
+ t('mvp: badge aan jezelf geven',await MV(cB.idToken,cB.localId,'ds3',tGespeeld,{s:str('Lotte'),b:str('redding'),bs:str('Fleur')}),403);
+ t('mvp: onbekende badge',await MV(cB.idToken,cB.localId,'ds3',tGespeeld,{s:str('Lotte'),b:str('sukkel'),bs:str('Sanne')}),403);
+ t('mvp: badge zonder naam',await MV(cB.idToken,cB.localId,'ds3',tGespeeld,{s:str('Lotte'),b:str('redding')}),403);
+ t('mvp: naam zonder badge',await MV(cB.idToken,cB.localId,'ds3',tGespeeld,{s:str('Lotte'),bs:str('Sanne')}),403);
+ t('mvp: te lange naam',await MV(cB.idToken,cB.localId,'ds3',tGespeeld,{s:str('x'.repeat(41))}),403);
+ t('mvp: extra veld',await MV(cB.idToken,cB.localId,'ds3',tGespeeld,{s:str('Lotte'),x:str('1')}),403);
+ t('mvp: stem op naam van een ander (uid)',await MV(cB.idToken,cA.localId,'ds3',tGespeeld+1000,{s:str('Lotte')}),403);
+ t('mvp: w past niet bij t',await MV(cB.idToken,cB.localId,'ds3',tGespeeld,{s:str('Lotte')},String(tGespeeld+60000)),403);
+ t('mvp: stem vóór de aanvang',await MV(cB.idToken,cB.localId,'ds3',tLater,{s:str('Lotte')}),403);
+ t('mvp: stem na 26 uur',await MV(cB.idToken,cB.localId,'ds3',tOud,{s:str('Lotte')}),403);
+ t('mvp: speler stemt met badge',await MV(cB.idToken,cB.localId,'ds3',tGespeeld,{s:str('Lotte'),b:str('netfout'),bs:str('Sanne')}),200);
+ t('mvp: trainer stemt',await MV(tr2.idToken,tr2.localId,'ds3',tGespeeld,{s:str('Lotte'),b:str('teamspeler'),bs:str('Fleur')}),200);
+ t('mvp: speler van ander team stemt',await MV(cO.idToken,cO.localId,'ds3',tGespeeld,{s:str('Lotte')}),403);
+ t('mvp: ouder stemt',await MV(cO.idToken,cO.localId,'mb1',tGespeeld,{s:str('Mila')}),403);
+ t('mvp: vreemde stemt',await MV(cV.idToken,cV.localId,'ds3',tGespeeld,{s:str('Lotte')}),403);
+ t('mvp: onbevestigd account stemt',await MV(cN.idToken,cN.localId,'ds3',tGespeeld,{s:str('Lotte')}),403);
+ const MQ=(tok,team,w)=>fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(tok),body:JSON.stringify({structuredQuery:{from:[{collectionId:'mvp'}],where:{compositeFilter:{op:'AND',filters:[{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str(team)}},{fieldFilter:{field:{fieldPath:'w'},op:'EQUAL',value:str(w)}}]}},limit:100}})});
+ {const r=await MQ(cA.idToken,'ds3',String(tGespeeld)),j=await r.json();t('mvp: teamgenoot ziet alle stemmen',r.status===200&&j.filter(x=>x.document).length===3?200:r.status,200);}
+ {const r=await MQ(tr2.idToken,'ds3',String(tGespeeld));t('mvp: trainer ziet de stemmen',r.status,200);}
+ t('mvp: speler van ander team ziet de stemmen',(await MQ(cO.idToken,'ds3',String(tGespeeld))).status,403);
+ t('mvp: ouder ziet de stemmen',(await MQ(cO.idToken,'mb1',String(tGespeeld))).status,403);
+ t('mvp: vreemde leest een stem',(await fetch(FS+ROOT+'/mvp/ds3_'+tGespeeld+'_'+cA.localId,{headers:H(cV.idToken)})).status,403);
+ // ---- Toto ----
+ const TO=(tok,uid,team,tm,extra,metod)=>fetch(FS+ROOT+'/toto/'+team+'_'+tm+'_'+uid+(metod==='nieuw'?'?currentDocument.exists=false':''),{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),tn:str('DS 1'),w:str(String(tm)),t:ts(tm),uid:str(uid),naam:str('Lotte'),mt:str('ds3'),mtn:str('DS 3'),v:str('3-1'),tijd:now()},extra||{})})}).then(r=>r.status);
+ t('toto: eigen voorspelling die nog niet bestaat opvragen',(await fetch(FS+ROOT+'/toto/ds1_'+tLater+'_'+cA.localId,{headers:H(cA.idToken)})).status,404);
+ t('toto: speler voorspelt (ander team van de club)',await TO(cA.idToken,cA.localId,'ds1',tLater,{},'nieuw'),200);
+ t('toto: speler wijzigt voorspelling voor aanvang',await TO(cA.idToken,cA.localId,'ds1',tLater,{v:str('0-3')}),200);
+ t('toto: ongeldige setstand',await TO(cA.idToken,cA.localId,'ds1',tLater,{v:str('3-3')}),403);
+ t('toto: voorspellen na de aanvang',await TO(cA.idToken,cA.localId,'ds1',tGespeeld,{},'nieuw'),403);
+ t('toto: meer dan 14 dagen vooruit',await TO(cA.idToken,cA.localId,'ds1',tVer,{},'nieuw'),403);
+ t('toto: met een verzonnen naam',await TO(cA.idToken,cA.localId,'ds2',tLater,{naam:str('Messi')},'nieuw'),403);
+ t('toto: met een verzonnen eigen team',await TO(cA.idToken,cA.localId,'ds2',tLater,{mtn:str('HS 1')},'nieuw'),403);
+ t('toto: voor een team waar je geen lid van bent',await TO(cA.idToken,cA.localId,'ds2',tLater,{mt:str('hs1'),mtn:str('HS 1')},'nieuw'),403);
+ t('toto: punten zelf invullen',await TO(cA.idToken,cA.localId,'ds2',tLater,{p:iv(3)},'nieuw'),403);
+ t('toto: op uid van een ander',await TO(cA.idToken,cB.localId,'ds2',tLater,{},'nieuw'),403);
+ t('toto: ouder doet mee (naam ouder, team van kind)',await TO(cO.idToken,cO.localId,'ds1',tLater,{naam:str('Olga'),mt:str('mb1'),mtn:str('MB 1')},'nieuw'),200);
+ t('toto: trainer doet mee',await TO(tr2.idToken,tr2.localId,'ds1',tLater,{naam:str('Tom'),mt:str('ds3'),mtn:str('DS 3')},'nieuw'),200);
+ t('toto: vreemde (geen clublid) doet mee',await TO(cV.idToken,cV.localId,'ds1',tLater,{naam:str('Vera')},'nieuw'),403);
+ t('toto: onbevestigd account doet mee',await TO(cN.idToken,cN.localId,'ds1',tLater,{naam:str('Nina')},'nieuw'),403);
+ const TQ=(tok,veld,w)=>fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(tok),body:JSON.stringify({structuredQuery:{from:[{collectionId:'toto'}],where:{fieldFilter:{field:{fieldPath:veld},op:'EQUAL',value:str(w)}},limit:100}})});
+ {const r=await TQ(cA.idToken,'uid',cA.localId),j=await r.json();t('toto: eigen voorspellingen opvragen',r.status===200&&j.filter(x=>x.document).length===1?200:r.status,200);}
+ t('toto: voorspellingen van het team opvragen',(await TQ(cA.idToken,'team','ds1')).status,403);
+ t('toto: voorspelling van een ander lezen',(await fetch(FS+ROOT+'/toto/ds1_'+tLater+'_'+cA.localId,{headers:H(cB.idToken)})).status,403);
+ {const r=await fetch(FS+ROOT+'/toto?pageSize=50',{headers:H(pc.idToken)}),j=await r.json();t('toto: meldingen-taak leest alle voorspellingen',r.status===200&&(j.documents||[]).length>=3?200:r.status,200);}
+ // de taak zet punten; daarvoor een voorspelling in het verleden (alleen via de beheerder/emulator: hier met de eigenaar-sleutel)
+ await fetch(FS+ROOT+'/toto/ds1_'+tGespeeld+'_'+cA.localId,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({fields:{team:str('ds1'),tn:str('DS 1'),w:str(String(tGespeeld)),t:ts(tGespeeld),uid:str(cA.localId),naam:str('Lotte'),mt:str('ds3'),mtn:str('DS 3'),v:str('3-1'),tijd:now()}})});
+ const TP=(tok,id,fields,m)=>fetch(FS+ROOT+'/toto/'+id+'?'+m.map(k=>'updateMask.fieldPaths='+k).join('&'),{method:'PATCH',headers:H(tok),body:JSON.stringify({fields})}).then(r=>r.status);
+ t('toto: meldingen-taak zet punten',await TP(pc.idToken,'ds1_'+tGespeeld+'_'+cA.localId,{p:iv(3)},['p']),200);
+ t('toto: meldingen-taak zet te veel punten',await TP(pc.idToken,'ds1_'+tGespeeld+'_'+cA.localId,{p:iv(4)},['p']),403);
+ t('toto: meldingen-taak wijzigt voorspelling',await TP(pc.idToken,'ds1_'+tGespeeld+'_'+cA.localId,{v:str('3-0')},['v']),403);
+ t('toto: speler zet eigen punten',await TP(cA.idToken,'ds1_'+tGespeeld+'_'+cA.localId,{p:iv(3)},['p']),403);
+ t('toto: speler wijzigt na de aanvang',await TP(cA.idToken,'ds1_'+tGespeeld+'_'+cA.localId,{v:str('3-0'),tijd:now()},['v','tijd']),403);
+ t('toto: speler haalt voorspelling weg na de aanvang',(await fetch(FS+ROOT+'/toto/ds1_'+tGespeeld+'_'+cA.localId,{method:'DELETE',headers:H(cA.idToken)})).status,403);
+ t('toto: speler haalt voorspelling weg vóór de aanvang',(await fetch(FS+ROOT+'/toto/ds1_'+tLater+'_'+cO.localId,{method:'DELETE',headers:H(cO.idToken)})).status,200);
+ // ranglijst
+ const ST=(tok,id,extra)=>fetch(FS+ROOT+'/totostand/'+id,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({szn:str(id),wk:str('2026-12-21'),week:str('[]'),vorige:str('[]'),seizoen:str('[{"n":"Lotte","t":"DS 3","p":3}]'),tijd:now()},extra||{})})}).then(r=>r.status);
+ t('totostand: meldingen-taak schrijft ranglijst',await ST(pc.idToken,'2026-2027'),200);
+ t('totostand: meldingen-taak met extra veld',await ST(pc.idToken,'2026-2027',{uids:str('x')}),403);
+ t('totostand: speler schrijft ranglijst',await ST(cA.idToken,'2026-2027'),403);
+ t('totostand: clublid leest ranglijst',(await fetch(FS+ROOT+'/totostand/2026-2027',{headers:H(cV.idToken)})).status,200);
+ t('totostand: onbevestigd account leest ranglijst',(await fetch(FS+ROOT+'/totostand/2026-2027',{headers:H(cN.idToken)})).status,403);
+ t('totostand: zonder inloggen',(await fetch(FS+ROOT+'/totostand/2026-2027')).status,403);
+ // ---- challenge (week volgens de klok in Nederland) ----
+ const wkNu=(()=>{const d=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}).split('-').map(Number);return Math.floor((Date.UTC(d[0],d[1]-1,d[2])-345600000)/604800000);})();
+ const CH=(tok,uid,team,wk,extra)=>fetch(FS+ROOT+'/challenge/'+team+'_'+wk+'_'+uid+'?currentDocument.exists=false',{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),wk:iv(wk),uid:str(uid),naam:str('Mila'),door:str('speler'),tijd:now()},extra||{})})}).then(r=>r.status);
+ t('challenge: eigen vinkje dat nog niet bestaat opvragen',(await fetch(FS+ROOT+'/challenge/mb1_'+wkNu+'_'+cK.localId,{headers:H(cK.idToken)})).status,404);
+ t('challenge: jeugdspeler vinkt af',await CH(cK.idToken,cK.localId,'mb1',wkNu),200);
+ t('challenge: tweede keer in dezelfde week',await CH(cK.idToken,cK.localId,'mb1',wkNu),409);
+ t('challenge: vorige week afvinken',await CH(cK.idToken,cK.localId,'mb1',wkNu-1),403);
+ t('challenge: volgende week afvinken',await CH(cK.idToken,cK.localId,'mb1',wkNu+1),403);
+ t('challenge: met andere naam',await CH(cB.idToken,cB.localId,'mb1',wkNu,{naam:str('Fleur')}),403);
+ t('challenge: ouder vinkt af met eigen naam in plaats van kind',await CH(cO.idToken,cO.localId,'mb1',wkNu,{naam:str('Olga'),door:str('ouder')}),403);
+ t('challenge: ouder vinkt af als speler',await CH(cO.idToken,cO.localId,'mb1',wkNu,{naam:str('Bram'),door:str('speler')}),403);
+ t('challenge: ouder vinkt af voor kind',await CH(cO.idToken,cO.localId,'mb1',wkNu,{naam:str('Bram'),door:str('ouder')}),200);
+ t('challenge: ouder doet alsof hij speler is',await CH(cO.idToken,cO.localId,'ds3x',wkNu,{naam:str('Olga'),door:str('ouder')}),403);
+ t('challenge: seniorenteam',await CH(cA.idToken,cA.localId,'ds3',wkNu,{naam:str('Lotte')}),403);
+ t('challenge: vreemde vinkt af',await CH(cV.idToken,cV.localId,'mb1',wkNu,{naam:str('Mila')}),403);
+ t('challenge: wk als tekst',await CH(cK.idToken,cK.localId,'mb1',wkNu,{wk:str(String(wkNu))}),403);
+ t('challenge: extra veld',await CH(cV.idToken,cV.localId,'mb1',wkNu,{x:str('1')}),403);
+ const CQ=tok=>fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(tok),body:JSON.stringify({structuredQuery:{from:[{collectionId:'challenge'}],where:{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str('mb1')}},limit:100}})});
+ {const r=await CQ(cK.idToken),j=await r.json();t('challenge: teamgenoot ziet wie het deed',r.status===200&&j.filter(x=>x.document).length===2?200:r.status,200);}
+ {const r=await CQ(cO.idToken);t('challenge: ouder ziet het team',r.status,200);}
+ t('challenge: vreemde ziet het team',(await CQ(cV.idToken)).status,403);
+ t('challenge: speler haalt andermans vinkje weg',(await fetch(FS+ROOT+'/challenge/mb1_'+wkNu+'_'+cO.localId,{method:'DELETE',headers:H(cK.idToken)})).status,403);
+ t('challenge: speler haalt eigen vinkje weg (zelfde week)',(await fetch(FS+ROOT+'/challenge/mb1_'+wkNu+'_'+cK.localId,{method:'DELETE',headers:H(cK.idToken)})).status,200);
+}

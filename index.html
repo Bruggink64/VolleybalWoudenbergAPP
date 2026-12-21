@@ -188,6 +188,7 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
 <div id="v_mijnoef" role="main" style="display:none"></div>
 <div id="v_meer" role="main" style="display:none"></div>
 <div id="v_privacy" role="main" style="display:none"></div>
+<div id="v_toto" role="main" style="display:none"></div>
 <dialog id="pick"><div class="pkh"><h2>Kies een oefening <button onclick="pickClose()">Sluiten</button></h2><div class="row"><input type="search" id="pq" placeholder="Zoek op woord, bijv. bal of onderhands" oninput="pickList()" aria-label="Zoek op woord" autocomplete="off"><select id="pl" onchange="pickList()" aria-label="Leerlijn"></select></div></div><div id="plist"></div></dialog>
 <div id="hall" role="dialog" aria-modal="true" aria-label="Zaalweergave"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -216,7 +217,7 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
 <!-- De rest van de app laadt op de achtergrond, in deze volgorde (de proefversie op de beheerpagina leest deze lijst ook).
      data-lazy: groepen die pas laden als ze nodig zijn (Mini's, Jeugd & Senioren, tekenbord, 3D en aanval); ze staan wel in
      data-later, zodat sw.js ze ook bewaart (offline) en de volgorde klopt als een groep bij het starten al nodig is. -->
-<script data-later="wedstrijd.js poster.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-klaar.js senioren-app.js stappen.js zaal.js teken.js hulp.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js mijn-opst.js spel.js mijn.js team.js spelers.js rooster.js teambeheer.js wieben.js push.js meer.js terug.js pwa.js rondleiding.js" data-lazy="mini:data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js|sen:senioren.js senioren-klaar.js senioren-app.js stappen.js|teken:teken.js|tactiek:3d.js aanval.js">
+<script data-later="wedstrijd.js poster.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-klaar.js senioren-app.js stappen.js zaal.js teken.js hulp.js eigen.js suggestie.js account.js 3d.js aanval.js leerlijn.js mijn-opst.js spel.js mijn.js team.js spelers.js rooster.js uitdagingen.js club.js teambeheer.js wieben.js push.js meer.js terug.js pwa.js rondleiding.js" data-lazy="mini:data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js|sen:senioren.js senioren-klaar.js senioren-app.js stappen.js|teken:teken.js|tactiek:3d.js aanval.js">
 (function(){var me=document.currentScript,F=me.getAttribute('data-later').split(' '),T=window.LAAD_TXT,last=null,fout=false;
  // ---- groepen die pas laden als ze nodig zijn (1.56, echte lazy-loading per tabblad) ----
  // VVW.laad('sen') of VVW.laad(['mini','teken']) geeft een Promise; een groep laadt maar één keer (idempotent).

@@ -774,8 +774,9 @@ function laadSpTop(){
 }
 function topBlok(){
  laadSpTop();
- if(!spTop||!spTop.length)return '';
- return '<section class="card hm-top noprint"><div class="hm-top-k"><h4>Top 3 van de club</h4></div><ol>'+spTop.map((x,i)=>'<li><span aria-hidden="true">'+['&#129351;','&#129352;','&#129353;'][i]+'</span><b>'+esc(x.n)+'</b><small>'+esc(x.t)+(x.r?' &middot; '+esc(x.r):'')+'</small><i>'+(+x.s||0)+'</i></li>').join('')+'</ol></section>';
+ const toto=window.vvwToto?vvwToto.homeKaart():''; // Club-Toto (1.59, club.js): blok met link naar de Toto
+ if(!spTop||!spTop.length)return toto;
+ return toto+'<section class="card hm-top noprint"><div class="hm-top-k"><h4>Top 3 van de club</h4></div><ol>'+spTop.map((x,i)=>'<li><span aria-hidden="true">'+['&#129351;','&#129352;','&#129353;'][i]+'</span><b>'+esc(x.n)+'</b><small>'+esc(x.t)+(x.r?' &middot; '+esc(x.r):'')+'</small><i>'+(+x.s||0)+'</i></li>').join('')+'</ol></section>';
 }
 function mijnBlok(llOk){
  const L=mijnLijst(),T=mijnTeams(),nE=(()=>{const a=get('vvw.eigen',[]);return Array.isArray(a)?a.filter(x=>x&&x.id).length:0;})();

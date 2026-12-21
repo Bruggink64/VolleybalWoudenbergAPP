@@ -844,6 +844,8 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  if(tab==='rw')return h+rwHtml(naam,false);
  h+=aanmeldHtml(naam,st);
  // Mijn per rol (1.54, rooster.js): ouder = wedstrijdpas, gezinsagenda en rij- & wasrooster; speler = aanwezig, basisrol, focuspunt, taken
+ // Club (1.59, club.js): MVP-stemronde, thuis-challenge (jeugd) en Club-Toto; daarna Mijn per rol (rooster.js)
+ try{if(window.vvwClub&&st.status==='ok')h+=vvwClub.spelerHtml(naam,{ouder:ou,kind:st.kind||''});}catch(e){}
  try{const R=window.vvwRooster;if(R&&st.status==='ok')h+=ou?R.ouderHtml(spAanm()):R.spelerHtml(naam);}catch(e){}
  h+=wedHtml(t)+(st.status==='ok'?rwKort(naam):'')+aftelHtml(t)+(st.status==='ok'&&window.vvwSpel?vvwSpel.kaart(naam):'')+meldingHtml(naam);
  const U=spUitslagen(t).slice(0,2);
@@ -944,6 +946,7 @@ function teamHtml(){
  if(tab==='rw')return h+rwHtml(t.team,true);
  // Mijn per rol (1.54, rooster.js): eerstvolgende actie, aanwezigheid, wisselhelper, prikbord, getrainde thema's, trainingstijden
  try{if(window.vvwRooster)h+=vvwRooster.trainerHtml(t,P.map(p=>p.naam));}catch(e){}
+ try{if(window.vvwClub)h+=vvwClub.trainerHtml(t,P.map(p=>p.naam));}catch(e){} // Club (1.59, club.js)
  h+=t.gid?gedeeldHtml(t):'<p class="note mj-ged">&#128274; Persoonlijk team: alleen jij ziet wat je hier invult. Een gedeeld team met de andere trainers koppelt de beheerder.</p>';
  h+=wedHtml(t)+aftelHtml(t);
  const U=spUitslagen(t).slice(0,3);
@@ -1015,6 +1018,7 @@ function koppel(v){
   kiesTeamRol(TT,n,r);});
  try{if(window.vvwRooster)vvwRooster.koppel(v,{t:!spModus&&alsTrainer()?t:null,namen:P.map(p=>p.naam),team:spTeam(),ouders:spAanm(),
   naarRw:n=>{try{localStorage.setItem(SPK,n);}catch(e){}const a=spAanm().find(x=>x.team===n);if(a&&SV())SV().zetRol(a.rol);if(alsTrainer())spModus=true;spForm=false;tab='rw';teken();scrollTo(0,0);}});}catch(e){}
+ try{if(window.vvwClub)vvwClub.koppel(v);}catch(e){} // Club (1.59): knoppen van MVP, challenge en Toto (luistert één keer op v)
  on('[data-rl]',b=>kiesTeamRol(teamsL(),(!spModus&&teamsL().length?(teamsL()[keuze]||teamsL()[0]).team:spTeam()),b.dataset.rl));
  // naar de speler- of ouderweergave: een team met die rol kiezen als het huidige team een andere rol heeft
  const naarRol=r=>{spModus=true;tab='over';const A=spAanm(),n=spTeam();
