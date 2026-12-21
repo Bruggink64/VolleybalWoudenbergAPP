@@ -1,7 +1,8 @@
 {
-  "versie": "1.59.0",
+  "versie": "1.59.1",
   "datum": "2026-12",
   "nieuw": [
+    "Net-duik: er staat nu een Pauze-knop linksboven in het veld, naast de knop voor volledig scherm. Tik erop om tussendoor te pauzeren; tik op de knop of op het veld om verder te gaan. Je punten blijven staan.",
     "Home: op speeldagen staat bovenaan Vandaag in De Camp, met alle thuiswedstrijden op een tijdlijn (straks, live met stand, of afgelopen met uitslag). Verder de Kraker van het weekend (de spannendste clubwedstrijd volgens de stand), op maandag Stunt & Team van de week, en de Club-seizoensteller met gewonnen wedstrijden, sets, punten en teams op kampioenskoers.",
     "Speler van de wedstrijd: na een wedstrijd kunnen spelers en trainers van het team een dag lang stemmen, met een fun-badge als je wilt (bijvoorbeeld Mooiste redding of Koning Netfout). Daarna deel je de uitslag met de MVP als story.",
     "Club-Toto: voorspel voor de lol de uitslagen van de Woudenberg-teams van deze week (zonder inzet). Er is een clubranglijst per week en per seizoen, en een kantinescherm met grote letters.",
