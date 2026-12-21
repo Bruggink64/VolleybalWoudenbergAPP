@@ -2,6 +2,7 @@
   "versie": "1.62.1",
   "datum": "2026-12",
   "nieuw": [
+    "Home is rustiger: de regel met kleine tekst helemaal onderaan is weg. De bronvermelding staat nu bij Meer.",
     "Nieuwe wedstrijdposters in een eigen clubstijl: een getekende haan in geel en zwart tegenover een beeld van de plaats van de tegenstander, soms met een clubfoto, en grote letters. Elke wedstrijd krijgt een eigen poster en met 'Andere poster' maak je steeds een nieuwe.",
     "Veiligheid: de app meet voortaan of verzoeken aan de database echt uit de app komen, met een controle van Google. Er wordt nog niets geblokkeerd. De privacyverklaring is bijgewerkt.",
     "Veiligheid onder de motorkap: standen van de Nevobo komen alleen nog als getal in de pagina, en de hulptaken op GitHub staan op vaste versies.",
