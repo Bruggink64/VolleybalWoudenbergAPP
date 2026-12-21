@@ -852,12 +852,24 @@ async function badge(){
   const its=await openList();let P={};
   try{const L=await fetch('https://api.github.com/repos/'+REPO+'/pulls?state=open&per_page=60').then(r=>r.ok?r.json():[]);
    L.forEach(p=>{const m=/<!--\s*suggestie:\s*([\w-]+)\s*-->/.exec(p.body||'');if(m)P[m[1]]=p.body||'';});}catch(e){}
-  let n=0;for(const i of its){if(i.status==='nieuw')n++;
-   else if(i.status==='goedgekeurd'&&P[i.id]!=null)n++;
-   else if(i.status==='aanpassen'&&P[i.id]!=null&&i.opmerking&&P[i.id].includes(i.opmerking.slice(0,60)))n++;}
+  const nw=[],vs=[];for(const i of its){if(i.status==='nieuw')nw.push(i);
+   else if(i.status==='goedgekeurd'&&P[i.id]!=null)vs.push(i);
+   else if(i.status==='aanpassen'&&P[i.id]!=null&&i.opmerking&&P[i.id].includes(i.opmerking.slice(0,60)))vs.push(i);}
+  // wat er nog meer op de beheerder wacht (voor Home, 1.60): trainer-verzoeken, aanmeldingen, club-oefeningen
+  const ac=[],mv=(n,e,m)=>n+' '+(n===1?e:m);
+  if(vs.length)ac.push({t:mv(vs.length,'voorstel klaar','voorstellen klaar')+' om te bekijken',s:'Live zetten of Aanpassing doorgeven',n:vs.length,ga:'sugg',sf:'bezig'});
+  if(nw.length)ac.push({t:mv(nw.length,'nieuwe suggestie','nieuwe suggesties'),s:'wacht op Goedkeuren of Afwijzen',n:nw.length,ga:'sugg',sf:'nieuw'});
+  try{const tr=(await trainers()).filter(t=>(t.verzoek||[]).length);
+   if(tr.length)ac.push({t:mv(tr.length,'trainer-verzoek','trainer-verzoeken'),s:tr.slice(0,3).map(t=>t.naam||t.email||'?').join(', '),n:tr.length,ga:'overzicht'});}catch(e){}
+  try{const sp=(await spelerLijst()).filter(x=>x.status==='nieuw');
+   if(sp.length)ac.push({t:mv(sp.length,'aanmelding wacht','aanmeldingen wachten')+' op akkoord',s:[...new Set(sp.map(spTeam))].slice(0,3).join(', '),n:sp.length,ga:'spelers'});}catch(e){}
+  try{const cl=(await clubLijst()).filter(c=>c.status==='nieuw');
+   if(cl.length)ac.push({t:mv(cl.length,'oefening gedeeld','oefeningen gedeeld')+' met de club',s:'wacht op goedkeuren',n:cl.length,ga:'club'});}catch(e){}
+  const n=ac.reduce((a,x)=>a+x.n,0);
+  (window.vvwActies=window.vvwActies||{}).beheer=ac;
   bb.textContent='\u{1F514} '+n;bb.style.display='';bb.style.background=n>0?'#ffd100':'';
   // (1.54) aantal open punten ook voor de pagina Meer (meer.js: Clubbeheer met 'N open')
-  window.vvwBeheerOpen=n;try{window.dispatchEvent(new CustomEvent('vvwbeheeropen',{detail:n}));}catch(e){}
+  window.vvwBeheerOpen=n;try{window.dispatchEvent(new CustomEvent('vvwbeheeropen',{detail:n}));window.dispatchEvent(new Event('vvwacties'));}catch(e){}
  }catch(e){if(e&&(e.status===401||e.status===403)&&bb)bb.style.display='none';}
 }
 badge();setInterval(()=>{if(!document.hidden)badge();},300000);
@@ -906,5 +918,5 @@ const hash=()=>{if(ON&&location.hash==='#beheer')admin();};
 window.addEventListener('hashchange',hash);hash();
 // knop Beheer in het menu (nl.js): direct openen, zonder #beheer in het adres. Met location.hash kwam er een extra stap in de
 // geschiedenis; terug.js gaat bij Sluiten een stap terug, kwam dan weer op #beheer uit en opende het venster opnieuw.
-window.vvwBeheer=()=>{if(ON)admin();};
+window.vvwBeheer=(ga,sfk)=>{if(!ON)return;if(ga){filt=ga;if(sfk)sf=sfk;}admin();};
 })();

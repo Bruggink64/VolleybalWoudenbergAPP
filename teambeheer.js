@@ -127,10 +127,22 @@ function teken(){
   try{await s.trekIn(b.dataset.ut2,b.dataset.ux);if(nieuw&&nieuw.u.code===b.dataset.ux)nieuw=null;teken();msg('Uitnodiging ingetrokken');}catch(e){msg('Intrekken lukte niet');}});
 }
 // openen vanuit het menu (nl.js): de beheerder krijgt de grote beheerpagina, een trainer deze
-window.vvwTeamBeheer=()=>{const d=box();tab='overzicht';nieuw=null;if(!d.open){d.showModal?d.showModal():d.setAttribute('open','');}teken();laad();};
+window.vvwTeamBeheer=(t)=>{const d=box();tab=t==='spelers'?'spelers':'overzicht';nieuw=null;if(!d.open){d.showModal?d.showModal():d.setAttribute('open','');}teken();laad();};
 // melding aangetikt: #teambeheer opent Teambeheer (alleen voor trainers met een team)
 const hashOpen=()=>{if(location.hash==='#teambeheer'&&teams().length){history.replaceState(null,'',location.pathname+location.search);window.vvwTeamBeheer();}};
 window.addEventListener('hashchange',hashOpen);setTimeout(hashOpen,2500);
+// Home (1.60, blok Wacht op jou): aanmeldingen die op deze trainer wachten, elke 5 minuten bijgewerkt zolang de app zichtbaar is
+let tBezig=false,tLaatst=0;
+async function telOpen(){
+ const s=S(),T=teams();if(tBezig||!s||!T.length||(LS('vvw.rol')||'')==='')return;tBezig=true;tLaatst=Date.now();
+ try{await Promise.all(T.map(t=>s.laadLijst(t).catch(()=>{})));
+  const w=[].concat(...T.map(t=>(L(t).l||[]).filter(a=>a.status==='nieuw').map(a=>({tn:t,naam:a.naam}))));
+  const ac=w.length?[{t:w.length+(w.length===1?' aanmelding wacht':' aanmeldingen wachten')+' op jouw akkoord',s:[...new Set(w.map(a=>a.tn))].slice(0,3).join(', '),n:w.length,ga:'spelers'}]:[];
+  (window.vvwActies=window.vvwActies||{}).trainer=ac;window.dispatchEvent(new Event('vvwacties'));
+ }catch(e){}finally{tBezig=false;}
+}
+setTimeout(telOpen,4000);setInterval(()=>{if(!document.hidden)telOpen();},300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-tLaatst>300000)telOpen();});
 // lijsten van spelers.js veranderen (akkoord, intrekken): opnieuw tekenen als het venster openstaat
 const oud=window.mijnVerversen;
 window.mijnVerversen=function(){try{if(oud)oud.apply(this,arguments);}catch(e){}try{if(dlg&&dlg.open)teken();}catch(e){}};

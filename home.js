@@ -845,7 +845,7 @@ function teken(){
  let llOk=false;try{llOk=!!localStorage.getItem('vvw.rol');}catch(e){}
  const bij=D?'Bijgewerkt '+new Date(D.bij).toLocaleString('nl-NL',{...TZ,weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
  const hb=heldBlok(naam),oudH=el.querySelector(':scope>.nl-top>.nl-held');
- const html='<div class="nl-top">'+hb+spotBlok(team)+'</div>'+clubBlok()+tellerBlok()+topBlok()+'<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
+ const html='<div class="nl-top">'+hb+spotBlok(team)+'</div><div id="hm_acties" class="noprint"></div>'+clubBlok()+tellerBlok()+topBlok()+'<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
   +'<div class="hm-snel"><button type="button" data-v="gen">Training mini’s</button><button type="button" data-v="sen">Training jeugd &amp; senioren</button>'+(window.VVW&&VVW.speler&&VVW.speler()?'<button type="button" data-v="mijn">Mijn team</button>':'<button type="button" data-v="mijntr">Mijn trainingen</button><button type="button" data-v="mijnoef">Mijn oefeningen</button>')
   +'<button type="button" data-v="rot">5-1 rotaties</button><button type="button" data-v="def">Verdediging</button><button type="button" data-v="aanval">Aanval</button>'+(llOk?'<button type="button" data-v="leerlijn">Leerlijn</button>':'')+'</div>'+(llOk?'<button type="button" class="hm-llk" data-v="leerlijn">Leerlijn per niveau &#8250;</button>':'')+'</section>'
   +'<div class="hm-kop"><label for="hm_team">Team</label><select id="hm_team" aria-label="Team">'+opt+'</select><button type="button" id="hm_ver" class="hm-ver" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span>Vernieuwen</span></button>'
@@ -900,7 +900,20 @@ function teken(){
  el.querySelectorAll('.hm-w[data-wk]').forEach(a=>a.onclick=e=>{const w=D&&D.p.find(x=>liveKey(x)===a.dataset.wk);
   if(w&&window.VVW_WED){e.preventDefault();window.VVW_WED.open(w);}});
  if(window.VVW_WED)window.VVW_WED.ververs();
+ vulActies();
 }
+// Wacht op jou (1.60): wat voor de beheerder (suggestie.js) of de trainer (teambeheer.js) openstaat, bovenaan Home.
+// De lijsten komen uit window.vvwActies (zelf gezet door die bestanden, alleen voor wie ze mag zien).
+function vulActies(){
+ const el=$('hm_acties');if(!el)return;
+ const A=window.vvwActies||{},L=[].concat((A.beheer||[]).map(x=>({...x,w:'b'})),(A.beheer||[]).some(x=>x.ga==='spelers')?[]:(A.trainer||[]).map(x=>({...x,w:'t'})));
+ if(!L.length){el.innerHTML='';return;}
+ el.innerHTML='<section class="card hm-act" aria-label="Wacht op jou"><div class="hm-act-k"><h3>&#128276; Wacht op jou <span>'+L.reduce((n,x)=>n+(x.n||1),0)+'</span></h3></div><ul>'
+  +L.map((x,i)=>'<li><button type="button" data-ac="'+i+'"><span><b>'+esc(x.t)+'</b><small>'+esc(x.s||'')+'</small></span><i aria-hidden="true">&#8250;</i></button></li>').join('')+'</ul></section>';
+ el.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.ac];
+  try{if(x.w==='b'&&window.vvwBeheer)vvwBeheer(x.ga,x.sf);else if(x.w==='t'&&window.vvwTeamBeheer)vvwTeamBeheer(x.ga);}catch(e){}});
+}
+window.addEventListener('vvwacties',()=>{try{vulActies();}catch(e){}});
 let bezig=false;
 async function ververs(){
  if(bezig)return;bezig=true;fout='';const b=$('hm_ver');if(b){b.disabled=true;b.classList.add('laadt');}
