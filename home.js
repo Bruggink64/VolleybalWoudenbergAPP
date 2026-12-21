@@ -143,14 +143,17 @@ async function laadStand(){
  }catch(e){}
  const data={r,tabel,beker,eigenId,vorm,bij:Date.now()};put(STK,data);return data;
 }
-const isBeker=w=>!!(S&&S.beker&&S.beker.indexOf(w.t+'|'+w.team)>=0);
-const bekerTag=w=>isBeker(w)?'<em class="hm-beker">Beker</em>':'';
-function plek(team,naam){
- const k=S&&S.r&&S.r[team];if(!k)return null;const n=sleutel(naam);
+// (1.59) losse versies met de stand als invoer, zodat het rekenwerk voor Home zonder de pagina te testen is
+const isBekerIn=(St,w)=>!!(St&&St.beker&&St.beker.indexOf(w.t+'|'+w.team)>=0);
+const isBeker=w=>isBekerIn(S,w);
+function plekIn(St,team,naam){
+ const k=St&&St.r&&St.r[team];if(!k)return null;const n=sleutel(naam);
  if(k[n])return k[n];
- // naam net anders geschreven (bijv. met of zonder sponsor)
  const alt=Object.keys(k).find(x=>x.endsWith(n)||n.endsWith(x));return alt?k[alt]:null;
 }
+const bekerTag=w=>isBeker(w)?'<em class="hm-beker">Beker</em>':'';
+// naam net anders geschreven (bijv. met of zonder sponsor): plekIn zoekt ook op het eind van de naam
+function plek(team,naam){return plekIn(S,team,naam);}
 function rang(w,naam){
  const p=plek(w.team,naam);if(!p)return '';
  return ' <span class="hm-r" title="'+p[0]+'e van '+p[1]+' in de competitie">#'+p[0]+'</span>';
@@ -198,7 +201,8 @@ async function wedstrijdenVandaag(){
  const l=(await allePaginas('/competitie/wedstrijden?vereniging=/relatiebeheer/verenigingen/'+CLUB.toLowerCase()+dt))
   .concat(...(await Promise.all(EXTRA.map(e=>allePaginas('/competitie/wedstrijden?team='+teamPad(e)+dt).catch(()=>[])))));
  // alleen wedstrijden met een digitaal wedstrijdformulier (mini's hebben dat niet, hun .../live geeft altijd 404) die nog niet gespeeld zijn
- vandaag={dag:dk,bij:Date.now(),w:l.filter(m=>m.urlDwf&&!(m.status&&m.status.waarde==='gespeeld')).map(m=>({id:m['@id'],t:Date.parse(m.tijdstip||''),teams:m.teams||[]}))};return vandaag.w;
+ // (1.59) alle wedstrijden van vandaag ook bewaren (met sporthal en veld als de Nevobo dat geeft), voor "Vandaag in De Camp"
+ vandaag={dag:dk,bij:Date.now(),alle:l.map(m=>({t:Date.parse(m.tijdstip||''),teams:m.teams||[],hal:m.sporthal||'',veld:veldVan(m)})),w:l.filter(m=>m.urlDwf&&!(m.status&&m.status.waarde==='gespeeld')).map(m=>({id:m['@id'],t:Date.parse(m.tijdstip||''),teams:m.teams||[]}))};return vandaag.w;
 }
 // ---- puntenverloop ----
 // De Nevobo geeft alleen de huidige stand, geen lijst met punten. Daarom bouwt de app het verloop zelf op:
@@ -442,6 +446,187 @@ function weekStat(team){
  return teamKaart(team);
 }
 
+// ---- Home 1.59: club op Home (Vandaag in De Camp, Kraker van het weekend, Stunt & Team van de week, Club-seizoensteller) ----
+// Alles komt uit de gegevens die Home al heeft: programma en uitslagen (D), de stand (S) en de live standen (LIVE).
+// Het rekenwerk staat in kleine functies zonder pagina (D, S en de tijd als invoer); tools/controle-pr.js test ze met nep-gegevens.
+const CAMP='/accommodatie/sporthallen/de-camp';
+const FMTWD=new Intl.DateTimeFormat('en-US',{...TZ,weekday:'short'});
+// dag van de week in Nederland: 0 = zondag ... 6 = zaterdag
+const wdag=t=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(FMTWD.format(new Date(t)));
+// dagen rond een tijdstip, steeds om 12:00 UTC gerekend (dan valt zomer- en wintertijd nooit op een andere dag)
+const middag=nu=>Date.parse(dagKey(new Date(nu))+'T12:00:00Z');
+// komend weekend (vrijdag, zaterdag, zondag) als dagsleutels "jjjj-mm-dd"; op zaterdag en zondag het weekend van nu
+function weekendDagen(nu){
+ const m=middag(nu),uit=[];
+ for(let i=0;i<7;i++){const t=m+i*864e5,w=wdag(t);if(w===5||w===6||w===0)uit.push(dagKey(new Date(t)));if(w===0)break;}
+ return uit;
+}
+// de afgelopen week: maandag t/m zondag vóór vandaag (op maandag dus het weekend van gisteren)
+function vorigeWeek(nu){
+ const m=middag(nu);let i=1;while(i<8&&wdag(m-i*864e5)!==0)i++;
+ const uit=[];for(let j=i;j<i+7;j++)uit.push(dagKey(new Date(m-j*864e5)));return uit.reverse();
+}
+// veld uit de Nevobo-gegevens van een wedstrijd, als dat er is ("1", "Veld 2", of een link die op het nummer eindigt)
+function veldVan(m){
+ let v=m&&(m.veld!=null?m.veld:m.speelveld!=null?m.speelveld:m.veldnummer);
+ if(v&&typeof v==='object')v=v.naam||v.omschrijving||v.nummer||'';
+ v=String(v==null?'':v).trim();if(v.includes('/'))v=v.split('/').filter(Boolean).pop()||'';
+ if(/^\d{1,2}$/.test(v))return 'Veld '+v;
+ return v.length&&v.length<=12?v.replace(/^veld[-\s_]*/i,'Veld '):'';
+}
+const onsVan=w=>isW(w.a)?w.a:w.b,tegenVan=w=>isW(w.a)?w.b:w.a;
+// thuis in De Camp: Woudenberg speelt thuis (programma: plaats Woudenberg; uitslag: als eerste genoemd), geen gevolgd team van een andere club
+function inCamp(w){
+ if(extraTeam(w.team))return false;
+ if(w.zaal&&!/camp/i.test(w.zaal))return false;
+ return w.plaats!=null?/woudenberg/i.test(w.plaats||''):isWb(w.a);
+}
+// tijdlijn van vandaag: alle thuiswedstrijden in De Camp met hun status
+// status: 'klaar' (uitslag bekend of al lang begonnen), 'live' (stand van de teller), 'bezig' (begonnen, geen live stand), 'straks'
+function campLijst(D,nu,live,info){
+ if(!D)return [];const dk=dagKey(new Date(nu)),vandaagIs=w=>dagKey(new Date(w.t))===dk;live=live||{};
+ const per={};
+ D.p.filter(w=>vandaagIs(w)&&inCamp(w)).forEach(w=>{per[liveKey(w)]={w};});
+ D.u.filter(w=>vandaagIs(w)&&inCamp(w)).forEach(w=>{const k=liveKey(w);per[k]={w:per[k]?{...per[k].w,...w}:w,u:w};});
+ return Object.keys(per).map(k=>{const x=per[k],w=x.w,lv=live[k],i=info?info(w):null;
+  if(i&&i.hal&&i.hal!==CAMP)return null; // toch in een andere zaal
+  const r={w,k,veld:i&&i.veld||''};
+  if(x.u){r.st='klaar';r.uit=[x.u.sa,x.u.sb];r.res=uitkomst(x.u);}
+  else if(lv){r.st='live';r.stand=lv.stand;const s=lv.sets&&lv.sets[lv.sets.length-1];r.set=s||null;}
+  else if(w.t>nu)r.st='straks';
+  else if(nu-w.t<2.5*3600e3)r.st='bezig';
+  else r.st='klaar';
+  return r;}).filter(Boolean).sort((a,b)=>a.w.t-b.w.t||String(a.w.team).localeCompare(b.w.team));
+}
+// stand en punten van een team in de poule van een eigen team: {plek, n, punten}
+function standVan(St,team,naam){
+ const p=plekIn(St,team,naam);if(!p)return null;
+ const t=St&&St.tabel&&St.tabel[team],n=sleutel(naam);
+ const r=t&&(t.rij.find(r=>sleutel(r[1]||'')===n)||t.rij.find(r=>{const x=sleutel(r[1]||'');return x&&(x.endsWith(n)||n.endsWith(x));}));
+ return {plek:p[0],n:p[1],punten:r&&r[3]!=null?+r[3]:null};
+}
+// Kraker van het weekend: de spannendste competitiewedstrijd van komend weekend volgens de stand
+function kraker(D,S,nu){
+ if(!D||!S)return null;const dagen=weekendDagen(nu);let best=null;
+ D.p.forEach(w=>{
+  if(w.t<=nu||dagen.indexOf(dagKey(new Date(w.t)))<0||mini(w.team)||extraTeam(w.team)||isBekerIn(S,w)||(isW(w.a)&&isW(w.b)))return;
+  const a=standVan(S,w.team,onsVan(w)),b=standVan(S,w.team,tegenVan(w));if(!a||!b||a.plek===b.plek)return;
+  const n=Math.max(a.n,b.n),hoog=Math.min(a.plek,b.plek),laag=Math.max(a.plek,b.plek),d=laag-hoog;
+  let soort,uitleg,score;
+  if(hoog===1&&laag===2){soort='Topper';uitleg='Nummer 1 tegen nummer 2 van de poule.';score=100;}
+  else if(n>=5&&hoog>=n-1){soort='Degradatiekraker';uitleg='De onderste twee van de poule spelen tegen elkaar.';score=92;}
+  else if(laag<=3&&d===1){soort='Duel om de top';uitleg='Nummer '+hoog+' tegen nummer '+laag+'. Wie blijft bij de top?';score=86;}
+  else if(n>=6&&hoog>=n-2&&d<=2){soort='Degradatiekraker';uitleg='Nummer '+hoog+' tegen nummer '+laag+' van '+n+'. Belangrijk onderin.';score=78;}
+  else if(d<=2){soort='Spannend duel';uitleg='Nummer '+hoog+' tegen nummer '+laag+'. Ze staan dicht bij elkaar.';score=60-10*d-2*hoog;}
+  else return;
+  if(a.punten!=null&&b.punten!=null){const dp=Math.abs(a.punten-b.punten);
+   if(dp<=6){score+=6-dp;uitleg+=dp===0?' Ze hebben evenveel punten.':' Het verschil is '+dp+(dp===1?' punt.':' punten.');}}
+  if(!best||score>best.score||(score===best.score&&w.t<best.w.t))best={w,ons:a,zij:b,soort,uitleg,score};
+ });
+ return best;
+}
+// Stunt & Team van de week (over de afgelopen week): grootste verrassing, krapste 5-setter, langst ongeslagen
+function weekStunts(D,S,nu){
+ if(!D)return null;const dagen=vorigeWeek(nu);
+ const wk=D.u.filter(w=>dagen.indexOf(dagKey(new Date(w.t)))>=0&&!mini(w.team)&&!extraTeam(w.team)&&uitkomst(w));
+ let stunt=null,krap=null,reeks=null;
+ wk.forEach(w=>{
+  if(uitkomst(w)!=='win'||isBekerIn(S,w))return;
+  const a=plekIn(S,w.team,onsVan(w)),b=plekIn(S,w.team,tegenVan(w));if(!a||!b)return;
+  const d=a[0]-b[0];if(d<=0)return;
+  const sm=Math.abs(w.sa-w.sb);
+  if(!stunt||d>stunt.verschil||(d===stunt.verschil&&sm>stunt.sm))stunt={w,verschil:d,ons:a[0],zij:b[0],n:b[1],sm};
+ });
+ wk.forEach(w=>{
+  const ss=setsVan(w);if(ss.length<5)return;
+  const tot=Math.abs(ss.reduce((s,x)=>s+x[0]-x[1],0)),l=ss[ss.length-1],laatst=Math.abs(l[0]-l[1]),win=uitkomst(w)==='win';
+  if(!krap||tot<krap.tot||(tot===krap.tot&&(laatst<krap.laatst||(laatst===krap.laatst&&win&&!krap.win))))krap={w,tot,laatst,win,sets:ss};
+ });
+ // langst ongeslagen: per team de huidige reeks zonder verlies in de competitie (minstens 3), het team moet afgelopen week gespeeld hebben
+ const teams={};wk.forEach(w=>{teams[w.team]=1;});
+ Object.keys(teams).forEach(t=>{
+  const g=D.u.filter(w=>w.team===t&&uitkomst(w)&&!isBekerIn(S,w)).sort((a,b)=>a.t-b.t);
+  let n=0,W=0;for(let i=g.length-1;i>=0&&uitkomst(g[i])!=='verlies';i--){n++;if(uitkomst(g[i])==='win')W++;}
+  if(n>=3&&(!reeks||n>reeks.n||(n===reeks.n&&W>reeks.W)))reeks={team:t,n,W};
+ });
+ return stunt||krap||reeks?{stunt,krap,reeks,dagen}:null;
+}
+// Club-seizoensteller: alle uitslagen van het seizoen samen, zonder de mini's en de gevolgde teams van andere clubs
+function seizoenTeller(D,S){
+ if(!D||!D.u.length)return null;let sets=0,punten=0,winst=0,n=0,metSets=0;
+ D.u.forEach(w=>{if(mini(w.team)||extraTeam(w.team))return;n++;
+  const wa=isW(w.a),wb=isW(w.b),ss=(w.sets||'').split(',').map(x=>/(\d+)\s*-\s*(\d+)/.exec(x)).filter(Boolean).map(m=>[+m[1],+m[2]]);
+  if(ss.length)metSets++;
+  // onderling duel: beide teams zijn van ons
+  if(wa&&wb){sets+=w.sa+w.sb;winst++;ss.forEach(x=>{punten+=x[0]+x[1];});return;}
+  const ons=wa?w.sa:w.sb,zij=wa?w.sb:w.sa;sets+=ons;if(ons>zij)winst++;
+  ss.forEach(x=>{punten+=wa?x[0]:x[1];});
+ });
+ if(!n)return null;
+ const kamp=S&&S.tabel?Object.keys(S.tabel).filter(t=>!mini(t)&&!extraTeam(t)).filter(t=>{
+  const r=S.tabel[t].rij.find(r=>isW(r[1]||'')&&teamVan(r[1])===t);return r&&(+r[0]===1||r[8]==='kampioen');}).sort():null;
+ return {sets,punten,winst,n,metSets,kamp};
+}
+// ---- weergave ----
+const dagNaam=t=>{const s=dag(new Date(t)).split(' ')[0];return s.charAt(0).toUpperCase()+s.slice(1);};
+const kortN=s=>esc(isX(s)?s:isWb(s)?teamVan(s):s);
+function campVeld(w){
+ if(!vandaag||vandaag.dag!==dagKey(new Date())||!S||!S.eigenId)return null;
+ const m=vandaag.alle&&vandaag.alle.find(m=>m.t===w.t&&m.teams.some(id=>S.eigenId[id]===w.team));
+ return m?{veld:m.veld,hal:m.hal}:null;
+}
+// veld en zaal van vandaag één keer per half uur ophalen, alleen op dagen met thuiswedstrijden
+let campHaal=0;
+function haalCamp(l){
+ if(!l.length||!S||!S.eigenId||Date.now()-campHaal<30*60e3)return;campHaal=Date.now();
+ wedstrijdenVandaag().then(()=>teken()).catch(()=>{});
+}
+function campBlok(){
+ const nu=Date.now(),l=campLijst(D,nu,LIVE,campVeld);haalCamp(l);if(!l.length)return '';
+ const nLive=l.filter(x=>x.st==='live'||x.st==='bezig').length,volg=l.find(x=>x.st==='straks');
+ const stat=x=>x.st==='live'?'<span class="hm-tl-st tl-live"><span><i class="hm-puls" aria-hidden="true"></i>Live '+x.stand.join('–')+'</span>'+(x.set?'<small>set '+x.set[0]+'-'+x.set[1]+'</small>':'')+'</span>'
+  :x.st==='bezig'?'<span class="hm-tl-st tl-bezig">Bezig</span>'
+  :x.st==='straks'?'<span class="hm-tl-st">Straks</span>'
+  :x.uit?'<span class="hm-tl-st tl-klaar tl-'+(x.res||'')+'">'+x.uit[0]+'–'+x.uit[1]+'</span>':'<span class="hm-tl-st tl-klaar">Afgelopen</span>';
+ return '<section class="card hm-camp" aria-label="Vandaag in De Camp"><div class="hm-ck"><h3>Vandaag in De Camp</h3><span class="hm-ck-s">'+l.length+(l.length===1?' thuiswedstrijd':' thuiswedstrijden')+(nLive?' · <b>'+nLive+' nu bezig</b>':'')+'</span></div>'
+  +'<ol class="hm-tl">'+l.map(x=>{const w=x.w;
+   return '<li class="hm-tl-i tl-'+x.st+'"><button type="button" data-cw="'+esc(x.k)+'"><span class="hm-tl-t">'+esc(tijd(new Date(w.t)))+'</span><span class="hm-tl-d" aria-hidden="true"></span>'
+    +'<span class="hm-tl-m"><span class="hm-tl-ts">'+naam(w.a)+' <i>–</i> '+naam(w.b)+'</span>'+(x.veld?'<small>'+esc(x.veld)+'</small>':'')+'</span>'+stat(x)+'</button></li>';}).join('')+'</ol>'
+  +(volg?'<p class="hm-camp-tip">Blijf na je eigen wedstrijd en moedig <b>'+esc(volg.w.team)+'</b> aan om '+esc(tijd(new Date(volg.w.t)))+'.</p>':'')+'</section>';
+}
+function krakerBlok(){
+ const k=kraker(D,S,Date.now());if(!k)return '';const w=k.w,thuis=isThuis(w),wijA=isW(w.a);
+ const kant=(nm,s,wij)=>'<div class="hm-kr-team'+(wij?' wij':'')+'"><span class="hm-kr-p">#'+s.plek+'</span><b>'+kortN(nm)+'</b><small>'+(s.punten!=null?s.punten+' punten':s.plek+'e van '+s.n)+'</small></div>';
+ return '<section class="card hm-kr" aria-label="Kraker van het weekend"><div class="hm-ck"><h3>Kraker van het weekend</h3><span class="hm-kr-soort">'+esc(k.soort)+'</span></div>'
+  +'<div class="hm-kr-vs">'+(wijA?kant(w.a,k.ons,true)+'<span class="hm-kr-x">–</span>'+kant(w.b,k.zij):kant(w.a,k.zij)+'<span class="hm-kr-x">–</span>'+kant(w.b,k.ons,true))+'</div>'
+  +'<p class="hm-kr-u">'+esc(k.uitleg)+'</p>'
+  +'<div class="hm-kr-b"><span>'+esc(dagNaam(w.t))+' '+esc(tijd(new Date(w.t)))+' · '+(thuis?'thuis':'uit')+(w.zaal?' · '+esc(w.zaal):'')+'</span><button type="button" class="hm-kr-k" data-cw="'+esc(liveKey(w))+'">Naar de wedstrijd</button></div></section>';
+}
+function stuntBlok(){
+ const nu=Date.now(),wd=wdag(nu);if(wd<1||wd>5)return ''; // maandag t/m vrijdag, over de week ervoor
+ const s=weekStunts(D,S,nu);if(!s)return '';
+ const rij=(ic,kop,tekst,w)=>'<li>'+(w?'<button type="button" data-cw="'+esc(liveKey(w))+'">':'<div>')+'<span class="hm-sw-ic" aria-hidden="true">'+ic+'</span><span class="hm-sw-t"><small>'+kop+'</small><b>'+tekst+'</b></span>'+(w?'<i aria-hidden="true">&#8250;</i></button>':'</div>')+'</li>';
+ let h='';
+ if(s.stunt){const w=s.stunt.w;h+=rij('&#9889;','Stunt van de week',esc(w.team)+' won met '+(isW(w.a)?w.sa+'-'+w.sb:w.sb+'-'+w.sa)+' van '+esc(tegenVan(w))+' <em>#'+s.stunt.zij+' tegen #'+s.stunt.ons+', '+s.stunt.verschil+(s.stunt.verschil===1?' plek':' plekken')+' hoger</em>',w);}
+ if(s.krap){const w=s.krap.w,l=s.krap.sets[s.krap.sets.length-1];h+=rij('&#9201;','Krapste 5-setter',esc(w.team)+' '+(s.krap.win?'won':'verloor')+' met '+(isW(w.a)?w.sa+'-'+w.sb:w.sb+'-'+w.sa)+' van '+esc(tegenVan(w))+' <em>vijfde set '+l[0]+'-'+l[1]+', '+(s.krap.tot===0?'evenveel punten':'maar '+s.krap.tot+(s.krap.tot===1?' punt':' punten')+' verschil')+' in de hele wedstrijd</em>',w);}
+ if(s.reeks)h+=rij('&#128293;','Team van de week',esc(s.reeks.team)+' is al '+s.reeks.n+' wedstrijden ongeslagen'+(s.reeks.W===s.reeks.n?' <em>allemaal gewonnen</em>':''));
+ const van=s.dagen[0],tot=s.dagen[6],dm=k=>{const d=new Date(k+'T12:00:00Z');return d.getUTCDate()+' '+KORTMND[d.getUTCMonth()];};
+ return '<section class="card hm-sw" aria-label="Stunt en Team van de week"><div class="hm-ck"><h3>Stunt &amp; Team van de week</h3><span class="hm-ck-s">'+dm(van)+' – '+dm(tot)+'</span></div><ul>'+h+'</ul></section>';
+}
+function tellerBlok(){
+ if(!D)return '';const t=seizoenTeller(D,S);if(!t)return '';const f=new Intl.NumberFormat('nl-NL');
+ const kpi=(b,s,x)=>'<div><b data-tel="'+b+'">'+f.format(b)+'</b><span>'+s+'</span>'+(x?'<small>'+x+'</small>':'')+'</div>';
+ return '<section class="card hm-kpis" aria-label="Club-seizoensteller"><div class="hm-ck"><h3>Club-seizoensteller</h3><span class="hm-ck-s">Seizoen '+esc(seizoen())+' · heel VV Woudenberg</span></div><div class="hm-kpi">'
+  +kpi(t.winst,'wedstrijden gewonnen','van '+t.n)+kpi(t.sets,'sets gewonnen')+(t.metSets?kpi(t.punten,'punten gescoord'):'')
+  +(t.kamp?kpi(t.kamp.length,t.kamp.length===1?'team op kampioenskoers':'teams op kampioenskoers',t.kamp.length?esc(t.kamp.slice(0,4).join(', ')+(t.kamp.length>4?' …':'')):''):'')+'</div><p class="hm-uitleg">Zonder de mini’s. Kampioenskoers: nu eerste in de stand of al kampioen.</p></section>';
+}
+// volgorde: Vandaag in De Camp (op speeldagen) bovenaan, dan Stunt & Team van de week en de Kraker; op de pc twee naast elkaar
+// (bij drie blokken staat De Camp over de hele breedte)
+function clubBlok(){
+ if(!D)return '';const l=[campBlok(),stuntBlok(),krakerBlok()].filter(Boolean);if(!l.length)return '';
+ return '<div class="hm-club n'+l.length+'">'+l.join('')+'</div>';
+}
+
 // ---- statistieken per team ----
 // Alles wordt bij elke weergave opnieuw berekend uit de uitslagen (D) en de stand (S): niets staat vast in de code.
 const pct=(a,b)=>b?Math.round(100*a/b)+'%':'–';
@@ -659,7 +844,7 @@ function teken(){
  let llOk=false;try{llOk=!!localStorage.getItem('vvw.rol');}catch(e){}
  const bij=D?'Bijgewerkt '+new Date(D.bij).toLocaleString('nl-NL',{...TZ,weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
  const hb=heldBlok(naam),oudH=el.querySelector(':scope>.nl-top>.nl-held');
- const html='<div class="nl-top">'+hb+spotBlok(team)+'</div>'+(window.vvwZaal?vvwZaal.homeKaart():'')+topBlok()+'<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
+ const html='<div class="nl-top">'+hb+spotBlok(team)+'</div>'+clubBlok()+(window.vvwZaal?vvwZaal.homeKaart():'')+tellerBlok()+topBlok()+'<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
   +'<div class="hm-snel"><button type="button" data-v="gen">Training mini’s</button><button type="button" data-v="sen">Training jeugd &amp; senioren</button>'+(window.VVW&&VVW.speler&&VVW.speler()?'<button type="button" data-v="mijn">Mijn team</button>':'<button type="button" data-v="mijntr">Mijn trainingen</button><button type="button" data-v="mijnoef">Mijn oefeningen</button>')
   +'<button type="button" data-v="rot">5-1 rotaties</button><button type="button" data-v="def">Verdediging</button><button type="button" data-v="aanval">Aanval</button>'+(llOk?'<button type="button" data-v="leerlijn">Leerlijn</button>':'')+'</div>'+(llOk?'<button type="button" class="hm-llk" data-v="leerlijn">Leerlijn per niveau &#8250;</button>':'')+'</section>'
   +'<div class="hm-kop"><label for="hm_team">Team</label><select id="hm_team" aria-label="Team">'+opt+'</select><button type="button" id="hm_ver" class="hm-ver" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span>Vernieuwen</span></button>'
@@ -706,6 +891,10 @@ function teken(){
  koppelVerloop(el);
  el.querySelectorAll('.hm-seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;teken();});
  el.querySelectorAll('.hm-meer').forEach(b=>b.onclick=()=>{if(b.dataset.m==='p')meerP=!meerP;else meerU=!meerU;teken();});
+ // (1.59) Vandaag in De Camp, Kraker en Stunt: tik opent de wedstrijdpagina (programma of uitslag)
+ el.querySelectorAll('[data-cw]').forEach(b=>b.onclick=()=>{const k=b.dataset.cw,w=D&&(D.u.find(x=>liveKey(x)===k)||D.p.find(x=>liveKey(x)===k));if(!w)return;
+  const p=D.p.find(x=>liveKey(x)===k),v=p&&w!==p?{...p,...w}:w;
+  if(window.VVW_WED)window.VVW_WED.open(v);else if(v.url)window.open(v.url,'_blank','noopener');});
  // tik op een wedstrijd uit het programma: de wedstrijdpagina (wedstrijd.js) openen; is die er (nog) niet, dan de Nevobo-site
  el.querySelectorAll('.hm-w[data-wk]').forEach(a=>a.onclick=e=>{const w=D&&D.p.find(x=>liveKey(x)===a.dataset.wk);
   if(w&&window.VVW_WED){e.preventDefault();window.VVW_WED.open(w);}});
@@ -721,7 +910,8 @@ async function ververs(){
 }
 
 // voor de wedstrijdpagina (wedstrijd.js)
-window.HM={teams,extraTeam,volgBlok,stand,kiesTeam:t=>{put(TEAMK,t);meerP=meerU=false;teken();},mijnDatum,get D(){return D;},get S(){return S;},get LIVE(){return LIVE;},API,CLUB,EXTRA,allePaginas,teamPad,isW,isWb,isX,teamVan,naam,esc,dag,tijd,dagKey,isThuis,isBeker,bekerTag,liveKey,plek,sleutel,verloopBlok,bolL,mini,seizoen,uitslagVerloop,koppelVerloop,VERLOOP_SINDS};
+window.HM={teams,extraTeam,volgBlok,stand,kiesTeam:t=>{put(TEAMK,t);meerP=meerU=false;teken();},mijnDatum,get D(){return D;},get S(){return S;},get LIVE(){return LIVE;},API,CLUB,EXTRA,allePaginas,teamPad,isW,isWb,isX,teamVan,naam,esc,dag,tijd,dagKey,isThuis,isBeker,bekerTag,liveKey,plek,sleutel,verloopBlok,bolL,mini,seizoen,uitslagVerloop,koppelVerloop,VERLOOP_SINDS,
+ club:{campLijst,kraker,weekStunts,seizoenTeller,weekendDagen,vorigeWeek,veldVan,wdag}};
 D=get(LSK,null);S=get(STK,null);teken();ververs().then(checkLive);
 setInterval(checkLive,10000);
 // uitslagen elke 5 minuten opnieuw ophalen zolang de homepagina open staat; de statistieken worden daarna vanzelf opnieuw berekend

@@ -68,11 +68,17 @@ function zaalAltijd(){document.querySelectorAll('.nl-held:not(.bw-in)').forEach(
 // (1.7) geen lichtvlek meer onder de muis: Yannick vond de gloed niet strak.
 
 // ---------- cijfers tellen op ----------
-const TEL='.nl-tel,.mj-stats b,.hm-stats b,.mj-kpi b';
+const TEL='.nl-tel,.mj-stats b,.hm-stats b,.mj-kpi b,.hm-kpi b';
+const NLG=new Intl.NumberFormat('nl-NL');
 function telOp(root){
  if(licht)return;
  const L=root.matches&&root.matches(TEL)?[root]:[...root.querySelectorAll(TEL)];
  L.forEach(b=>{if(b.dataset.bwTel)return;
+  // (1.59) grote getallen met een punt (18.245): het doel staat in data-tel, de tekst telt op in Nederlandse opmaak
+  if(b.dataset.tel){const doel=+b.dataset.tel;if(!(doel>=2)||b.children.length)return;
+   const t0=performance.now(),d=Math.min(1100,500+Math.log10(doel)*150);b.dataset.bwTel='1';b.classList.add('bw-tel');let vorig=-1;
+   const stap=nu=>{const p=Math.min(1,(nu-t0)/d),x=Math.round(doel*(1-Math.pow(1-p,3)));if(x!==vorig){vorig=x;b.textContent=NLG.format(x);}if(p<1)requestAnimationFrame(stap);};
+   b.textContent='0';requestAnimationFrame(stap);return;}
   const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())&&!/\d/.test(t.textContent));
   if(!t)return;const m=/^(\D*)(\d{1,4})(?![\d:.,])(.*)$/s.exec(t.textContent);if(!m||+m[2]<2)return;
   const doel=+m[2],t0=performance.now(),d=Math.min(900,400+doel*20);b.dataset.bwTel='1';b.classList.add('bw-tel');
