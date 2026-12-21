@@ -1,7 +1,8 @@
 {
-  "versie": "1.61.1",
+  "versie": "1.61.2",
   "datum": "2026-12",
   "nieuw": [
+    "Veiligheid: een uitnodigingslink voor een trainer werkt nog maar één keer. Daarna is hij op, ook als de link is doorgestuurd. Dit gaat in zodra de beheerder de nieuwe regels heeft aangezet.",
     "Veiligheid: een gedeelde training met een ongeldig aantal spelers per positie kan geen code meer in de app uitvoeren, en links naar wedstrijden openen alleen nog echte https-adressen.",
     "Indelen: op Home en bij Mijn staat een knop Indelen. Daarmee zet je blokken aan of uit en schuif je ze met de pijltjes omhoog of omlaag, zodat je alleen ziet wat jij gebruikt. Wacht op jou blijft altijd bovenaan staan. Je indeling staat alleen op je eigen toestel en met Standaard terugzetten is alles weer zoals het was.",
     "Opgelost: in het blok Wacht op jou op Home stond een trainer-verzoek van de beheerder zelf. Eigen verzoeken tellen nu niet meer mee.",

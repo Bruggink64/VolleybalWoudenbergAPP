@@ -887,6 +887,9 @@ if(ON)window.vvwFire={
  // mask: alleen deze velden wijzigen (de rest van het document blijft staan), bijv. bij de gedeelde teamgegevens (team.js)
  schrijf:(col,id,fields,mask)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY+(mask||[]).map(k=>'&updateMask.fieldPaths='+k).join(''),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})}),
  wis:(col,id)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY,{method:'DELETE'}),
+ // meerdere wijzigingen in één schrijfactie (alles of niets), bijv. uitnodiging inwisselen (account.js): w = [{update:{name,fields}} | {delete:name}]
+ pad:(col,id)=>'projects/'+FB.projectId+'/databases/(default)/documents/'+col+'/'+id,
+ commit:w=>authed(DB+':commit'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:w})}),
  lijst:(col,n)=>authed(DB+'/'+col+KEY+'&pageSize='+(n||300)),
  // documenten waarvan veld = waarde (bijv. aanmeldingen van spelers voor één team, spelers.js)
  // documenten waarvan alle velden gelijk zijn aan de waarden ({team:'ds3',status:'ok'}), bijv. teamgenoten (spelers.js)
