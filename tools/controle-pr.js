@@ -210,6 +210,77 @@ async function handelingen(b,url){
   const n=+(await z()).vg.split(' van ')[1];for(let i=0;i<n;i++)await p.click('#zlVolgende');
   const g=await p.evaluate(()=>({g:window.__zg,open:vvwZaal.isOpen()}));
   if(g.open||g.g.length!==1||g.g[0].team!=='Controle'||!Object.keys(g.g[0].themas).length)throw new Error('afronden klopt niet: '+JSON.stringify(g));});
+ // 1.59: rekenwerk van Home (Vandaag in De Camp, Kraker, Stunt & Team van de week, seizoensteller) met nep-gegevens
+ await stap('Home 1.59: rekenwerk Camp, Kraker, Stunt en seizoensteller klopt',async()=>{
+  const r=await p.evaluate(()=>{const C=HM.club,at=s=>Date.parse(s+':00+01:00'),f=[];const is=(n,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))f.push(n+': '+JSON.stringify(a)+' i.p.v. '+JSON.stringify(b));};
+   is('weekend vanaf maandag',C.weekendDagen(at('2026-12-21T19:00')),['2026-12-25','2026-12-26','2026-12-27']);
+   is('weekend op zaterdag',C.weekendDagen(at('2026-12-19T14:20')),['2026-12-19','2026-12-20']);
+   is('weekend op zondag',C.weekendDagen(at('2026-12-20T23:30')),['2026-12-20']);
+   is('vorige week op maandag',C.vorigeWeek(at('2026-12-21T00:30')),['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-19','2026-12-20']);
+   is('vorige week op donderdag (zomertijd-overgang)',C.vorigeWeek(at('2026-04-02T10:00')),['2026-03-23','2026-03-24','2026-03-25','2026-03-26','2026-03-27','2026-03-28','2026-03-29']);
+   is('veld',[C.veldVan({veld:'2'}),C.veldVan({speelveld:'/accommodatie/sporthallen/de-camp/velden/3'}),C.veldVan({veld:'0b4c2f5e-1d2a-4c8e-9f00-123456789abc'}),C.veldVan({})],['Veld 2','Veld 3','','']);
+   const camp='Sporthal De Camp',pw=(s,a,b,o)=>({t:at(s),a,b,zaal:camp,plaats:'Woudenberg',team:/Woudenberg (.+)$/.exec(/Woudenberg/.test(a)?a:b)[1],url:'#',...o});
+   const uw=(s,a,b,sa,sb,sets)=>({t:at(s),a,b,sa,sb,sets,team:/Woudenberg (.+)$/.exec(/Woudenberg/.test(a)?a:b)[1],url:'#'});
+   const D={p:[pw('2026-12-19T14:00','Woudenberg DS 3','VC X DS 4'),pw('2026-12-19T19:30','Woudenberg DS 1','Pellikaan DS 2'),pw('2026-12-19T15:00','Club Z MB 1','Woudenberg MB 1',{zaal:'Rumelaar',plaats:'Veenendaal'}),
+     pw('2026-12-20T13:00','Woudenberg HS 1','Kinheim HS 1'),pw('2026-12-26T14:00','Atalante HS 4','Woudenberg HS 2',{zaal:'Atalante',plaats:'Vriezenveen'}),pw('2026-12-26T11:00','Woudenberg MB 1','Spivo MB 1')],
+    u:[uw('2026-12-19T10:00','Woudenberg MC 1','VC V MC 2',3,1,'25-18, 22-25, 25-20, 25-16'),uw('2026-12-16T20:30','Sliedrecht HS 2','Woudenberg HS 1',2,3,'25-21, 20-25, 25-23, 22-25, 12-15'),
+     uw('2026-12-19T14:00','Woudenberg DS 3','VC X DS 4',2,3,'25-23, 23-25, 25-22, 24-26, 13-15'),uw('2026-12-12T13:00','Woudenberg MC 1','Spivo MC 1',3,0,'25-10, 25-12, 25-14'),
+     uw('2026-12-05T13:00','Woudenberg MC 1','Huizen MC 1',3,2,'25-10, 20-25, 25-14, 23-25, 15-9'),uw('2026-12-19T09:00','Woudenberg L5 1','Club Y L5 1',2,1,'15-10, 12-15, 15-11')]};
+   const L=C.campLijst({p:D.p,u:D.u.filter(w=>w.team!=='DS 3')},at('2026-12-19T14:20'),{[at('2026-12-19T14:00')+'|DS 3']:{stand:[1,0],sets:[[25,23],[14,11]]}});
+   is('camp: tijdlijn',L.map(x=>x.w.team+':'+x.st+(x.uit?' '+x.uit.join('-'):'')+(x.stand?' '+x.stand.join('-'):'')),['L5 1:klaar 2-1','MC 1:klaar 3-1','DS 3:live 1-0','DS 1:straks']);
+   is('camp: geen thuiswedstrijden op maandag',C.campLijst(D,at('2026-12-21T19:00'),{}).length,0);
+   is('camp: andere zaal (Nevobo) valt af',C.campLijst({p:D.p,u:D.u.filter(w=>w.team!=='DS 3')},at('2026-12-19T14:20'),{},w=>w.team==='DS 1'?{hal:'/accommodatie/sporthallen/elders',veld:''}:{hal:'/accommodatie/sporthallen/de-camp',veld:'Veld 1'}).map(x=>x.w.team+' '+x.veld),['L5 1 Veld 1','MC 1 Veld 1','DS 3 Veld 1']);
+   const sl=s=>s.toLowerCase().replace(/[^a-z0-9]/g,''),poule=(team,l)=>{const r={},rij=l.map((x,i)=>[i+1,x[0],10,x[1],0,0,0,0,x[2]||'']);l.forEach((x,i)=>{r[sl(x[0])]=[i+1,l.length];});return {r,tabel:{team,naam:'',bij:1,rij}};};
+   const P={'DS 1':poule('DS 1',[['Woudenberg DS 1',40],['Pellikaan DS 2',37],['A',30],['B',20],['C',10]]),'HS 1':poule('HS 1',[['Sliedrecht HS 2',40],['B HS',30],['C HS',28],['D HS',25],['E HS',20],['F HS',18],['G HS',15],['Woudenberg HS 1',12],['Kinheim HS 1',11],['H HS',5]]),
+    'HS 2':poule('HS 2',[['A2',30],['B2',25],['C2',20],['D2',18],['E2',15],['F2',14],['Woudenberg HS 2',12],['Atalante HS 4',10]]),'MB 1':poule('MB 1',[['Spivo MB 1',30],['Woudenberg MB 1',28],['X',10],['Y',5],['Z',2],['Q',1]]),
+    'MC 1':poule('MC 1',[['Woudenberg MC 1',30,'kampioen'],['VC V MC 2',20],['Spivo MC 1',10],['Huizen MC 1',5],['R',3],['T',1]])};
+   const S={r:{},tabel:{},beker:[],eigenId:{}};Object.keys(P).forEach(t=>{S.r[t]=P[t].r;S.tabel[t]=P[t].tabel;});
+   let k=C.kraker(D,S,at('2026-12-19T14:20'));is('kraker zaterdag',k&&[k.w.team,k.soort,k.ons.plek,k.zij.plek],['DS 1','Topper',1,2]);
+   k=C.kraker(D,S,at('2026-12-21T19:00'));is('kraker maandag (komend weekend)',k&&[k.w.team,k.soort],['MB 1','Topper']);
+   D.p.pop();k=C.kraker(D,S,at('2026-12-21T19:00'));is('degradatiekraker',k&&[k.w.team,k.soort,k.uitleg],['HS 2','Degradatiekraker','De onderste twee van de poule spelen tegen elkaar. Het verschil is 2 punten.']);
+   is('geen kraker zonder stand',C.kraker(D,null,at('2026-12-21T19:00')),null);
+   const s=C.weekStunts(D,S,at('2026-12-21T19:00'));
+   is('stunt',s&&s.stunt&&[s.stunt.w.team,s.stunt.verschil],['HS 1',7]);
+   is('krapste 5-setter',s&&s.krap&&[s.krap.w.team,s.krap.tot,s.krap.win],['DS 3',1,false]);
+   is('langst ongeslagen',s&&s.reeks,{team:'MC 1',n:3,W:3});
+   is('niets in een lege week',C.weekStunts(D,S,at('2027-03-01T19:00')),null);
+   const t=C.seizoenTeller(D,S);
+   is('seizoensteller',t&&[t.n,t.winst,t.sets,t.punten,t.kamp],[5,4,14,(25+22+25+25)+(21+25+23+25+15)+(25+23+25+24+13)+75+(25+20+25+23+15),['DS 1','MC 1']]);
+   return f;});
+  if(r.length)throw new Error(r.join('; '));});
+ // 1.59: Home met nep-gegevens van de Nevobo op een speeldag (thuiswedstrijden) en op een maandag
+ await stap('Home 1.59: Vandaag in De Camp op een speeldag, Stunt & Team van de week op maandag, geen zijwaarts scrollen',async()=>{
+  const at=s=>Date.parse(s+':00+01:00'),rfc=t=>new Date(t).toUTCString();
+  const rss=l=>'<?xml version="1.0"?><rss version="2.0"><channel>'+l.map(x=>'<item><title>'+x[1]+'</title><link>https://api.nevobo.nl/competitie/wedstrijden/'+x[0]+'</link><description>'+x[2]+'</description><pubDate>'+rfc(at(x[0]))+'</pubDate></item>').join('')+'</channel></rss>';
+  const camp='Speellocatie: Sporthal De Camp, Camp 1, 3931AB Woudenberg';
+  const PROG=rss([['2026-12-19T14:00','za 19 dec. 14:00: Woudenberg DS 3 - VC X DS 4',camp],['2026-12-19T16:00','za 19 dec. 16:00: Woudenberg HS 2 - Spirit HS 3',camp],
+   ['2026-12-19T15:00','za 19 dec. 15:00: Club Z MB 1 - Woudenberg MB 1','Speellocatie: Sporthal Rumelaar, Rumelaarweg 1, 3906AB Veenendaal'],['2026-12-26T11:00','za 26 dec. 11:00: Woudenberg MB 1 - Spivo MB 1',camp]]);
+  const RES=rss([['2026-12-19T10:00','Woudenberg MC 1 - VC V MC 2, Uitslag: 3-1','Setstanden: 25-18, 22-25, 25-20, 25-16'],['2026-12-16T20:30','Sliedrecht HS 2 - Woudenberg HS 1, Uitslag: 2-3','Setstanden: 25-21, 20-25, 25-23, 22-25, 12-15']]);
+  for(const [naam,nu,vp] of [['speeldag',at('2026-12-19T14:20'),{width:390,height:844}],['maandag',at('2026-12-21T19:00'),{width:390,height:844}],['speeldag pc',at('2026-12-19T14:20'),{width:1440,height:900}]]){
+   const c=await b.newContext({viewport:vp,serviceWorkers:'block',timezoneId:'Europe/Amsterdam',locale:'nl-NL',reducedMotion:'reduce'});
+   await c.route(blok,r=>{const u=r.request().url();
+    if(/nevobo\.nl\/export\/vereniging\/.*programma\.rss/.test(u))return r.fulfill({body:PROG,contentType:'application/rss+xml'});
+    if(/nevobo\.nl\/export\/vereniging\/.*resultaten\.rss/.test(u))return r.fulfill({body:RES,contentType:'application/rss+xml'});
+    return r.abort();});
+   const q=await c.newPage();const fo=[];q.on('pageerror',e=>fo.push(e.message));await q.clock.install({time:nu});
+   await q.goto(url);await q.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});
+   await q.waitForFunction(()=>document.querySelector('#v_home .hm-kpis'),null,{timeout:15000}).catch(()=>{});
+   const r=await q.evaluate(()=>({camp:[...document.querySelectorAll('#v_home .hm-tl-i')].map(x=>x.className.replace('hm-tl-i tl-','')+' '+x.querySelector('.hm-tl-t').textContent),
+    tip:(document.querySelector('.hm-camp-tip')||{}).textContent||'',stunt:(document.querySelector('.hm-sw')||{}).textContent||'',kpi:(document.querySelector('.hm-kpis')||{}).textContent||'',
+    breed:document.documentElement.scrollWidth>innerWidth+1}));
+   await c.close();
+   if(fo.length)throw new Error(naam+': '+fo.join(', '));
+   if(r.breed)throw new Error(naam+': pagina is breder dan het scherm');
+   if(!/wedstrijden gewonnen/.test(r.kpi)||!/^2/.test(r.kpi.replace(/^.*?heel VV Woudenberg/,'')))throw new Error(naam+': seizoensteller klopt niet: '+r.kpi);
+   if(naam!=='maandag'){
+    if(r.camp.join('|')!=='klaar 10:00|bezig 14:00|straks 16:00')throw new Error(naam+': tijdlijn De Camp is '+r.camp.join('|'));
+    if(!/HS 2/.test(r.tip))throw new Error(naam+': tip "moedig aan" ontbreekt');
+    if(r.stunt)throw new Error(naam+': Stunt van de week hoort niet op zaterdag');
+   }else{
+    if(r.camp.length)throw new Error('maandag: Vandaag in De Camp hoort er niet te staan');
+    if(!/Krapste 5-setter/.test(r.stunt)||!/HS 1 won met 3-2/.test(r.stunt))throw new Error('maandag: Stunt & Team van de week klopt niet: '+r.stunt);
+   }
+  }});
  await stap('rotaties, verdediging, aanval en opstelling werken zonder fouten',async()=>{
   await p.evaluate(()=>{setView('rot');if(typeof setRot==='function')setRot(3);});await p.waitForTimeout(200);
   await p.evaluate(()=>{setView('def');if(typeof setDefMode==='function')setDefMode('attack_coverage');});await p.waitForTimeout(200);
