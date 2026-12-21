@@ -199,9 +199,13 @@ async function rol(u,inloggen){
   else{const g=inv.fields||{},tid=(g.teamid&&g.teamid.stringValue)||'',tn=(g.team&&g.team.stringValue)||'';
    if(tid&&!ids.includes(tid)){
     const nIds=ids.concat(tid).slice(0,10),nT=teams.concat(tn).slice(0,10);
-    try{await F.schrijf('rollen',u.uid,{officieel:{booleanValue:true},naam:{stringValue:String(u.naam||voornaam(u)).slice(0,80)},teams:{arrayValue:{values:nIds.map(x=>({stringValue:x}))}},
-      teamnamen:{stringValue:JSON.stringify(nT)},code:{stringValue:code},tijd:{timestampValue:new Date().toISOString()}});
-     off=true;ids=nIds;teams=nT;try{await F.wis('uitnodigingen',code);}catch(e){}localStorage.removeItem(UK);
+    const rv={officieel:{booleanValue:true},naam:{stringValue:String(u.naam||voornaam(u)).slice(0,80)},teams:{arrayValue:{values:nIds.map(x=>({stringValue:x}))}},
+      teamnamen:{stringValue:JSON.stringify(nT)},code:{stringValue:code},tijd:{timestampValue:new Date().toISOString()}};
+    // rol zetten en uitnodiging wissen in één schrijfactie (regels: een uitnodiging werkt maar één keer);
+    // lukt dat niet (oudere regels in de console), dan zoals vroeger in twee stappen
+    try{let een=false;if(F.commit)try{await F.commit([{update:{name:F.pad('rollen',u.uid),fields:rv}},{delete:F.pad('uitnodigingen',code)}]);een=true;}catch(e){}
+     if(!een){await F.schrijf('rollen',u.uid,rv);try{await F.wis('uitnodigingen',code);}catch(e){}}
+     off=true;ids=nIds;teams=nT;localStorage.removeItem(UK);
      setTimeout(()=>{try{if(typeof toast==='function')toast('Welkom! Je bent nu trainer van '+tn+'. Je vindt je team bij Mijn team.');}catch(e){}},300);
     }catch(e){} // lukt het niet (bijv. te oud), dan blijft de uitnodiging staan en ziet de beheerder je met de code
    }else if(tid){try{await F.wis('uitnodigingen',code);}catch(e){}localStorage.removeItem(UK);}
@@ -265,7 +269,7 @@ async function wissen(btn){
 
 // inloggen met e-mail en wachtwoord: foutmeldingen van Firebase in gewone woorden
 const MAILFOUT={'auth/invalid-email':'Dat e-mailadres klopt niet.','auth/missing-password':'Vul een wachtwoord in.',
- 'auth/weak-password':'Kies een wachtwoord van minstens 6 tekens.','auth/email-already-in-use':'Er bestaat al een account met dit e-mailadres. Kies Inloggen (of Inloggen met Google als je zo begonnen bent).',
+ 'auth/password-does-not-meet-requirements':'Kies een wachtwoord van minstens 8 tekens.','auth/weak-password':'Kies een wachtwoord van minstens 8 tekens.','auth/email-already-in-use':'Er bestaat al een account met dit e-mailadres. Kies Inloggen (of Inloggen met Google als je zo begonnen bent).',
  'auth/invalid-credential':'E-mailadres of wachtwoord klopt niet.','auth/wrong-password':'E-mailadres of wachtwoord klopt niet.','auth/user-not-found':'E-mailadres of wachtwoord klopt niet.',
  'auth/too-many-requests':'Te vaak geprobeerd. Wacht even en probeer het opnieuw.','auth/operation-not-allowed':'Inloggen met e-mail staat nog niet aan. Gebruik voorlopig Google.',
  'auth/network-request-failed':'Geen internet. Probeer het opnieuw als je verbinding hebt.'};
@@ -277,7 +281,7 @@ async function mailActie(m,adres,ww){
   catch(e){mailMsg=MAILFOUT[e&&e.code]||'Versturen lukt nu niet, probeer het later opnieuw.';}
   ui();return;
  }
- if(m==='nieuw'&&ww.length<6){mailMsg='Kies een wachtwoord van minstens 6 tekens.';ui();return;}
+ if(m==='nieuw'&&ww.length<8){mailMsg='Kies een wachtwoord van minstens 8 tekens.';ui();return;}
  let mis='';
  await start(async()=>{try{await F.mail(adres,ww,m==='nieuw');}catch(e){mis=MAILFOUT[e&&e.code]||'Inloggen lukt nu niet, probeer het opnieuw.';throw Object.assign(new Error('popup'),{code:'auth/popup-mail'});}});
  if(mis)mailMsg=mis;else{mailMsg='';mailWw='';}
@@ -303,7 +307,7 @@ function html(home){
   h+='<p class="acc-kies"><b>Inloggen of account maken</b><br><span>Kies hoe je wilt inloggen. Heb je geen Google-account? Maak gewoon een account met je e-mailadres en een wachtwoord.</span></p>'
    +'<div class="row"><button type="button" class="acc-g" data-a="in">Doorgaan met Google</button></div><p class="acc-of">of met e-mail</p>'
    +('<form class="acc-mail" novalidate><input type="email" name="m" autocomplete="username" placeholder="E-mailadres" aria-label="E-mailadres" maxlength="120" value="'+esc(mailAdres)+'">'
-    +'<input type="password" name="w" autocomplete="current-password" placeholder="Wachtwoord (minstens 6 tekens)" aria-label="Wachtwoord" maxlength="100" value="'+esc(mailWw)+'">'
+    +'<input type="password" name="w" autocomplete="current-password" placeholder="Wachtwoord (nieuw: minstens 8 tekens)" aria-label="Wachtwoord" maxlength="100" value="'+esc(mailWw)+'">'
     +'<div class="row"><button type="submit" data-m="in">Inloggen</button><button type="button" data-m="nieuw">Account maken</button><button type="button" class="lnk" data-m="reset">Wachtwoord vergeten</button></div>'
     +(mailMsg?'<p class="note">'+esc(mailMsg)+'</p>':'')+'<p class="note acc-hint">Nieuw hier? Vul je e-mailadres en een wachtwoord in en tik op Account maken. Daarna kun je altijd Inloggen.</p></form>')
    +'<p class="note">'+(home?(window.VVW&&VVW.speler&&VVW.speler()?'Trainer? Log in om de trainingen en oefeningen te zien. ':'')+'Log in om je favoriete teams en bewaarde trainingen op je telefoon, tablet en computer te hebben. Zonder inloggen blijft alles op dit apparaat.':'Zonder inloggen staan je bewaarde trainingen alleen op dit apparaat. Met inloggen heb je ze op je telefoon, tablet en computer.')+'</p>';

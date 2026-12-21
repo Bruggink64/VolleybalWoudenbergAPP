@@ -159,6 +159,8 @@ service cloud.firestore {
         && request.resource.data.code is string && request.resource.data.code.matches('^[A-Za-z0-9]{16,32}$')
         && exists(/databases/$(database)/documents/uitnodigingen/$(request.resource.data.code))
         && uitDoc().data.tijd > request.time - duration.value(14, 'd')
+        // eenmalig (december 2026): de uitnodiging moet in dezelfde schrijfactie gewist worden, zodat een doorgestuurde link niet nog eens werkt
+        && !existsAfter(/databases/$(database)/documents/uitnodigingen/$(request.resource.data.code))
         && request.resource.data.keys().hasOnly(['officieel','naam','teams','teamnamen','code','tijd'])
         && request.resource.data.officieel == true
         && request.resource.data.naam is string && request.resource.data.naam.size() <= 80
@@ -169,7 +171,11 @@ service cloud.firestore {
     match /uitnodigingen/{code} {
       allow get: if request.auth != null && code.matches('^[A-Za-z0-9]{16,32}$');
       allow list: if request.auth != null && (beheerder() || teamlid(resource.data.teamid));
-      allow delete: if request.auth != null && (beheerder() || teamlid(resource.data.teamid));
+      // de nieuwe trainer wist de uitnodiging in dezelfde schrijfactie als zijn rol (zie rollen): een link werkt maar één keer
+      allow delete: if request.auth != null && (beheerder() || teamlid(resource.data.teamid)
+        || (existsAfter(/databases/$(database)/documents/rollen/$(request.auth.uid))
+          && getAfter(/databases/$(database)/documents/rollen/$(request.auth.uid)).data.get('code', '') == code
+          && resource.data.teamid in getAfter(/databases/$(database)/documents/rollen/$(request.auth.uid)).data.get('teams', [])));
       allow create: if code.matches('^[A-Za-z0-9]{16,32}$')
         && request.resource.data.teamid is string && request.resource.data.teamid.matches('^[a-z0-9]{1,30}$')
         && (beheerder() || teamlid(request.resource.data.teamid))

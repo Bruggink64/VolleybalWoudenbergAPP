@@ -110,11 +110,19 @@ t('zonder uitnodiging zelf trainer worden',(await rolZelf(nw2.idToken,nw2.localI
 t('met uitnodiging ds3 een ander team kiezen',(await rolZelf(nw2.idToken,nw2.localId,['hs1'],C1)).status,403);
 t('met uitnodiging twee teams',(await rolZelf(nw2.idToken,nw2.localId,['ds3','hs1'],C1)).status,403);
 t('met uitnodiging andermans rol zetten',(await rolZelf(nw2.idToken,sp2.localId,['ds3'],C1)).status,403);
-t('met uitnodiging zichzelf aan ds3 koppelen',(await rolZelf(nw2.idToken,nw2.localId,['ds3'],C1)).status,200);
+// eenmalig: rol zetten en uitnodiging wissen in één commit (account.js)
+const inlos=(tok,uid,teams,code)=>fetch(FS+ROOT+':commit',{method:'POST',headers:H(tok),body:JSON.stringify({writes:[
+ {update:{name:ROOT+'/rollen/'+uid,fields:{officieel:{booleanValue:true},naam:str('Kim'),teams:{arrayValue:{values:teams.map(str)}},teamnamen:str('["DS 3"]'),code:str(code),tijd:now()}}},
+ {delete:ROOT+'/uitnodigingen/'+code}]})});
+t('met uitnodiging koppelen zonder de uitnodiging te wissen',(await rolZelf(nw2.idToken,nw2.localId,['ds3'],C1)).status,403);
+t('uitnodiging wissen zonder rol (niet van het team)',(await fetch(FS+ROOT+'/uitnodigingen/'+C1,{method:'DELETE',headers:H(nw2.idToken)})).status,403);
+t('met uitnodiging zichzelf aan ds3 koppelen en uitnodiging wissen',(await inlos(nw2.idToken,nw2.localId,['ds3'],C1)).status,200);
 t('nieuwe trainer leest teamdata ds3',(await fetch(FS+ROOT+'/teamdata/ds3',{headers:H(nw2.idToken)})).status,200);
-t('nieuwe trainer haalt gebruikte uitnodiging weg',(await fetch(FS+ROOT+'/uitnodigingen/'+C1,{method:'DELETE',headers:H(nw2.idToken)})).status,200);
-t('gebruikte (weg) uitnodiging nog eens gebruiken',(await rolZelf(sp2.idToken,sp2.localId,['ds3'],C1)).status,403);
-t('met uitnodiging hs1 tweede team toevoegen',(await rolZelf(nw2.idToken,nw2.localId,['ds3','hs1'],C2)).status,200);
+t('gebruikte uitnodiging is weg',(await fetch(FS+ROOT+'/uitnodigingen/'+C1,{headers:H(nw2.idToken)})).status,404);
+t('gebruikte (weg) uitnodiging nog eens gebruiken',(await inlos(sp2.idToken,sp2.localId,['ds3'],C1)).status,403);
+t('met uitnodiging hs1 tweede team toevoegen',(await inlos(nw2.idToken,nw2.localId,['ds3','hs1'],C2)).status,200);
+t('tweede persoon met dezelfde (gebruikte) link hs1',(await inlos(sp2.idToken,sp2.localId,['hs1'],C2)).status,403);
+await uitn(adm2.idToken,C2,'hs1');
 t('met uitnodiging hs1 ds3 weghalen en hs1 + mb1',(await rolZelf(nw2.idToken,nw2.localId,['hs1','mb1'],C2)).status,403);
 t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.localId,{method:'PATCH',headers:H(nw2.idToken),body:JSON.stringify({fields:{naam:str('Kim'),email:str('nieuw@test.nl'),bevestigd:{booleanValue:true},code:str(C1),tijd:now()}})})).status,200);
 
