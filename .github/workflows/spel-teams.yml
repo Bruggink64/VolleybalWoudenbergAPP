@@ -1,4 +1,5 @@
 # Teamscores en melding bij een nieuw teamrecord van het minispel Net-duik (tools/spel-teams.mjs, zie spel.js en push.js).
+# Sinds 1.59 ook de Club-Toto: punten tellen uit de Nevobo-uitslagen en de ranglijst maken (tools/toto.mjs, zie club.js).
 # Elk uur; GitHub kan een geplande taak een paar minuten later starten. Gratis voor openbare repo's.
 # Geheimen: dezelfde als bij 'Melding dag voor wedstrijd' (PUSH_VAPID_PUBLIC, PUSH_VAPID_PRIVATE, PUSH_WACHTWOORD).
 name: Teamscores en recordmelding spel
@@ -30,4 +31,10 @@ jobs:
           PUSH_VAPID_PRIVATE: ${{ secrets.PUSH_VAPID_PRIVATE }}
           PUSH_WACHTWOORD: ${{ secrets.PUSH_WACHTWOORD }}
           PUSH_VAPID_PUBLIC: ${{ secrets.PUSH_VAPID_PUBLIC }}
+          PROEF: ${{ github.event.inputs.proef || '0' }}
+      # Club-Toto (1.59): faalt nooit de hele taak; zonder de nieuwe regels in de console doet hij niets
+      - run: node tools/toto.mjs
+        continue-on-error: true
+        env:
+          PUSH_WACHTWOORD: ${{ secrets.PUSH_WACHTWOORD }}
           PROEF: ${{ github.event.inputs.proef || '0' }}

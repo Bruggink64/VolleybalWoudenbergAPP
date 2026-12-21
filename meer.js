@@ -97,6 +97,7 @@ function teken(){
   +rij('Suggestie insturen','Idee voor een oefening of iets dat beter kan?',knop('idee','Stuur in'));
  if(isBeheerder())h+=rij('Clubbeheer (TC)','Suggesties, mensen, teams en oefeningen van de club goedkeuren.',(n>0?'<span class="nl-mbadge">'+n+' open</span>':'')+knop('beheer','Open'));
  if(isTrainer())h+=rij('Teambeheer','Spelers akkoord geven en trainers uitnodigen voor je team.',knop('team','Open'));
+ if(window.vvwToto&&window.vvwAcc&&vvwAcc.aan&&vvwAcc.aan())h+=rij('Club-Toto','Voorspel de uitslagen van de club en bekijk de ranglijst. Alleen voor de lol.',knop('toto','Open'));
  h+=rij('Rondleiding','Waar staat alles? In een minuut weet je de weg.',knop('tour','Start'))
   +'<details class="nl-mr nl-hulp"><summary><span class="nl-mt"><b>Hulp</b><small>Antwoord op de meest gestelde vragen.</small></span></summary>'
   +HULP.map(([q,a])=>'<p><b>'+esc(q)+'</b><br>'+esc(a)+'</p>').join('')+'</details>'
@@ -122,6 +123,7 @@ function klik(e){
  else if(w==='team'){if(window.vvwTeamBeheer)vvwTeamBeheer();}
  else if(w==='tour'){if(window.vvwRondleiding)vvwRondleiding();}
  else if(w==='privacy')naar('privacy');
+ else if(w==='toto')naar('toto');
  else if(w==='nieuw'){if(window.vvwWatNieuw)vvwWatNieuw();}
  else if(w==='acc'){if(window.vvwAcc&&vvwAcc.dlg)vvwAcc.dlg();}
  else if(w==='terug')naar('meer');
