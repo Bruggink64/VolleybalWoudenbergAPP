@@ -62,11 +62,11 @@ const PATROON={
 };
 const PATRONEN=Object.keys(PATROON).filter(k=>k!=='snippers');
 // foto's van de club: personen blijven precies zoals ze zijn, alleen bijgesneden. f = middelpunt van de uitsnede
-const FOTO={smash:{src:'img/poster-smash.webp',f:[.5,.42],z:[1,1.04],c:'Foto: John Haket'},klaar:{src:'img/club-klaar.webp',f:[.74,.42],z:[1,1.12]},feest:{src:'img/club-feest.webp',f:[.47,.5],z:[1,1.06]}};
+const FOTO={klaar:{src:'img/club-klaar.webp',f:[.74,.42],z:[1,1.12]},feest:{src:'img/club-feest.webp',f:[.47,.5],z:[1,1.06]}};
 const fotoP={};
 function laadFoto(k){return fotoP[k]||(fotoP[k]=new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>{delete fotoP[k];ok(null);};im.src=FOTO[k].src;}));}
 // alleen bij teams die op de foto passen (klaar is te breed voor de smalle story): heren bij HS, dames bij DS en dan bij winst
-function fotosVoor(team,ctx){const t=String(team||'');if(/^HS\b/i.test(t))return STORY?['smash']:['smash','klaar'];if(/^DS\b/i.test(t)&&ctx==='win')return ['feest'];return [];}
+function fotosVoor(team,ctx){const t=String(team||'');if(/^HS\b/i.test(t))return STORY?[]:['klaar'];if(/^DS\b/i.test(t)&&ctx==='win')return ['feest'];return [];}
 function ontwerp(sleutel,ctx,team,schud){
  const zaad=hash(sleutel+'#'+schud),r=rng(zaad),f=fotosVoor(team,ctx),beurt=(hash(sleutel)+schud)%4;
  // om en om geel, zwart en (als die er is) foto, zodat opeenvolgende posters altijd duidelijk verschillen
@@ -263,7 +263,7 @@ async function maakWedstrijdCanvas(opts){
  if(mvp){y+=58;g.fillStyle=t1;pas(g,mvp,B,54,34);g.fillText(mvp,M,y);}
  // onderregel
  g.fillStyle=sg?'rgba(0,0,0,.72)':'rgba(255,255,255,.7)';g.font=TXT(24);const vy=H-onder-40;
- const cr=o.basis==='foto'&&FOTO[o.foto].c;g.fillText('volleybalwoudenberg.nl'+(cr?'     '+cr:''),M,vy);
+ g.fillText('volleybalwoudenberg.nl',M,vy);
  if(logo&&logo.naturalWidth){const lh=100,lw=lh*logo.naturalWidth/logo.naturalHeight;g.drawImage(logo,W-M-lw,vy+8-lh,lw,lh);}
 
  // de zin aan de kant van de tegenstander
