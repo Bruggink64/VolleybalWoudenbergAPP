@@ -30,6 +30,8 @@ function css(){
  const s=document.createElement('style');s.id='spel-css';
  s.textContent='.sp-wrap{position:relative;margin:8px 0;max-width:440px;border-radius:14px;overflow:hidden;border:1px solid var(--line,#2a3340);background:#0b121b}'
  +'.sp-fsb{position:absolute;top:8px;left:8px;z-index:3;width:36px;height:36px;padding:0;border:0;border-radius:10px;background:rgba(6,10,16,.55);color:#fff;font:700 18px system-ui,sans-serif;line-height:36px;cursor:pointer}'
+ +'.sp-stopb{position:absolute;top:8px;left:52px;z-index:3;height:36px;padding:0 12px;border:0;border-radius:10px;background:rgba(6,10,16,.55);color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}'
+ +'.sp-wrap.sp-fs .sp-stopb{top:max(8px,env(safe-area-inset-top));left:calc(max(8px,env(safe-area-inset-left)) + 44px)}'
  +'.sp-wrap.sp-fs{position:fixed;inset:0;z-index:100000;max-width:none;width:auto;height:100dvh;margin:0;border:0;border-radius:0;background:#06090e;display:flex;justify-content:center;align-items:center}.sp-wrap.sp-fs canvas{width:auto}.sp-wrap.sp-fs .sp-fsb{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}'
  +'.sp-wrap canvas{display:block;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}'
  +'.sp-ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(6,10,16,.72);text-align:center;padding:16px;color:#fff}'
@@ -163,7 +165,7 @@ function paneel(team,opt){
  return '<h3 style="margin-top:4px">Net-duik</h3>'
   +'<p class="note">Vlieg met de Woudenberg-bal door de volleybalnetten: tik om omhoog te vliegen. Elk net is 1 punt, een gouden bal is 3 punten. Raak je een net of de vloer, dan is het klaar. Het geluid zet je uit met het luidsprekertje rechtsboven in het veld.</p>'
   +'<div class="sp-top"><b id="sp-sc">0</b><span>Jouw beste: <b style="font:inherit;color:var(--ink)" id="sp-best">'+b+'</b></span></div>'
-  +'<div class="sp-wrap" data-team="'+esc(team)+'" data-spdeel="'+(deel?1:0)+'" data-col="'+col+'"><canvas id="sp-cv" width="400" height="500"></canvas><button type="button" class="sp-fsb" data-spel="fs" aria-label="Volledig scherm" title="Volledig scherm">&#9974;</button>'
+  +'<div class="sp-wrap" data-team="'+esc(team)+'" data-spdeel="'+(deel?1:0)+'" data-col="'+col+'"><canvas id="sp-cv" width="400" height="500"></canvas><button type="button" class="sp-fsb" data-spel="fs" aria-label="Volledig scherm" title="Volledig scherm">&#9974;</button><button type="button" class="sp-stopb" data-spel="stop" aria-label="Stop het spel" title="Stop het spel" style="display:none">&#9632; Stop</button>'
   +'<div class="sp-ov" id="sp-ov"><b>Klaar voor de duik?</b><p>Vlieg tussen de netten door.</p><button type="button" data-spel="start">Speel</button></div></div>'
   +(deel?'':'<p class="note">Je score telt pas mee voor het team als je bent aangemeld en je trainer akkoord heeft gegeven. Je beste score staat op dit apparaat.</p>')
   +modusHtml()+'<h3>'+(col===OCOL?'Ranglijst ouders':'Teamranglijst')+'</h3><div id="'+(col===OCOL?'sp-rang-o':'sp-rang')+'">'+rangHtml(team,opt.beheerder,col)+'</div>'
@@ -226,6 +228,7 @@ function start(wrap){
  const b={x:bx,y:PH*0.45,vy:0,r:19,hr:14.5,a:0,sp:0};
  const S={st:'klaar',score:0,sx:0,px:0,shake:0,flash:0,nets:[],gold:[],deeltjes:[],teksten:[],n:0,t0:0,pauze:false,rec:false};
  spel=S;S.b=b;spelCv=cv;bezig=true;
+ const sb=wrap.querySelector('.sp-stopb');if(sb)sb.style.display='none'; // stopknop: alleen zichtbaar tijdens het vliegen
  const best0=Math.max(best(id),ikScore(id));
  {const im=balPlaat();if(!im.complete)im.addEventListener('load',()=>{if(S.st==='klaar'&&cv.isConnected)teken();});}
  klank.wek();if(ov)ov.style.display='none';scEl.textContent='0'; // geluid alvast opwarmen: de eerste tik hapert anders even door het starten van de audio
@@ -323,15 +326,15 @@ function start(wrap){
   if(S.st==='bezig'||(S.st==='over'&&(S.shake>0.2||S.deeltjes.length||S.teksten.length||S.flash>0.01))){raf=requestAnimationFrame(lus);}else{raf=0;}
  };
  const loop=()=>{if(raf)return;vorig=0;raf=requestAnimationFrame(lus);};
- function eind(){
-  if(S.st==='over')return;S.st='over';S.shake=13;klank.fout();deel2(b.x,b.y,'#FFD100',16);deel2(b.x,b.y,'#FFFFFF',10);bezig=false;
+ function eind(stopt){
+  if(S.st==='over')return;S.st='over';S.pauze=false;if(sb)sb.style.display='none';if(!stopt){S.shake=13;klank.fout();}deel2(b.x,b.y,'#FFD100',16);deel2(b.x,b.y,'#FFFFFF',10);bezig=false;
   const sc=S.score,dur=Math.max(0,Math.round(performance.now()-S.t0)),oud=Math.max(best(id),ikScore(id)),wOud=weekBest(id),nieuw=sc>oud&&sc>0,nwk=!nieuw&&sc>wOud&&sc>0;
   if(sc>best(id))zetBest(id,sc);if(nieuw)S.flash=0.55;
   const be=document.getElementById('sp-best');if(be)be.textContent=String(Math.max(oud,sc));
   const doel=doelTekst(id,sc);
   setTimeout(async()=>{
    if(!cv.isConnected)return;
-   if(ov){ov.style.display='flex';ov.innerHTML='<b>Netfout! '+sc+(sc===1?' punt':' punten')+'</b><p>'+medaille(sc)+'</p><p class="sp-rec">'+(nieuw?'Nieuw persoonlijk record!':nwk?'Nieuw weekrecord!':'Je beste: '+oud)+(doel?' &middot; '+esc(doel):'')+'</p><button type="button" data-spel="start">Nog een keer</button>';}
+   if(ov){ov.style.display='flex';ov.innerHTML='<b>'+(stopt?'Gestopt! ':'Netfout! ')+sc+(sc===1?' punt':' punten')+'</b><p>'+medaille(sc)+'</p><p class="sp-rec">'+(nieuw?'Nieuw persoonlijk record!':nwk?'Nieuw weekrecord!':'Je beste: '+oud)+(doel?' &middot; '+esc(doel):'')+'</p><button type="button" data-spel="start">Nog een keer</button>';}
    if(sc>0&&(sc>ikScore(id)||sc>wOud)&&deel){const ok=await bewaar(team,sc,dur,col);const p=ov&&ov.querySelector('.sp-rec');if(p&&ok!=null)p.textContent+=ok?' · op de teamranglijst':' · delen met je team lukte niet';if(ok)spreid(sc,sc,dur,team,col);}
   },260);
   loop();
@@ -339,7 +342,7 @@ function start(wrap){
  const vlieg=()=>{
   klank.wek();
   if(S.st==='over')return;
-  if(S.st==='klaar'){S.st='bezig';S.t0=performance.now();bezig=true;spawn(W+130);loop();}
+  if(S.st==='klaar'){S.st='bezig';S.t0=performance.now();bezig=true;if(sb)sb.style.display='';spawn(W+130);loop();}
   b.vy=FLAP;klank.flap();deel2(b.x-10,b.y+8,'rgba(255,255,255,.85)',6,true);deel2(b.x-8,b.y+10,'#FFD100',4,true);
  };
  cv.onpointerdown=e=>{
@@ -349,6 +352,7 @@ function start(wrap){
   if(S.pauze){S.pauze=false;vorig=0;bezig=true;loop();return;}
   vlieg();
  };
+ S.beeindig=()=>{if(S.st==='bezig')eind(true);};
  S.stop=()=>{S.pauze=true;if(raf)cancelAnimationFrame(raf);raf=0;bezig=false;teken();};
  teken();
 }
@@ -415,6 +419,7 @@ async function inhaal(team,col){
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-spel]');if(!b)return;
  if(b.dataset.spel==='start'){const w=b.closest('.sp-wrap');if(w)start(w);}
+ else if(b.dataset.spel==='stop'){if(spel&&spel.beeindig)spel.beeindig();}
  else if(b.dataset.spel==='fs'){const w=b.closest('.sp-wrap');if(w)schermWissel(w);}
  else if(b.dataset.spel==='modus'){modus=b.dataset.m==='ooit'?'ooit':'week';lijstenNieuw();}
  else if(b.dataset.spel==='pm'){const P=window.vvwPush,tm=b.dataset.team,aan=meldAan(tm);b.disabled=true;
