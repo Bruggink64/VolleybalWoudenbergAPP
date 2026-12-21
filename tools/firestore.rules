@@ -6,9 +6,10 @@ service cloud.firestore {
     function beheerder() {
       return request.auth != null && request.auth.token.email == 'BEHEERDER_EMAIL' && request.auth.token.email_verified == true;
     }
-    // de meldingen-taak (GitHub, tools/push-beheer.mjs en push-wedstrijd.mjs) logt in met een vast account (e-mail PUSH_EMAIL, alleen in de console invullen)
+    // de meldingen-taak (GitHub, tools/push-beheer.mjs en push-wedstrijd.mjs) logt in met een vast account (PUSH_UID = het account-id,
+    // Firebase console > Authentication > Users; alleen in de console invullen). Op account-id en niet op e-mail: dat kan niemand overnemen
     function pushTaak() {
-      return request.auth != null && request.auth.token.get('email', '') == 'PUSH_EMAIL';
+      return request.auth != null && request.auth.uid == 'PUSH_UID';
     }
     // officiële trainer: aangewezen door de beheerder in rollen/<uid> (beheerpagina, tabblad Trainers)
     // bevestigd e-mailadres: Google-accounts altijd; e-mail en wachtwoord pas na de link in de bevestigingsmail (december 2026)
@@ -568,10 +569,10 @@ service cloud.firestore {
     }
     // meldingen de dag vóór een wedstrijd (december 2026, push.js + tools/push-wedstrijd.mjs): per apparaat één document
     // (document-id = uid van het apparaat, ook een anoniem account) met het push-abonnement van de browser (sub, JSON-tekst)
-    // en de teams (team-id's). Alleen het apparaat zelf en de meldingen-taak (vast account PUSH_EMAIL) lezen of wissen het.
+    // en de teams (team-id's). Alleen het apparaat zelf en de meldingen-taak (vast account PUSH_UID) lezen of wissen het.
     // Sinds 1.54: keuze (welke meldingen: wed = wedstrijd morgen, prik = teamberichten, rij = rij- en wasbeurt); zonder keuze alleen wed.
     match /pushabo/{uid} {
-      allow read, delete: if request.auth != null && (request.auth.uid == uid || request.auth.token.get('email', '') == 'PUSH_EMAIL');
+      allow read, delete: if request.auth != null && (request.auth.uid == uid || pushTaak());
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['sub','teams','keuze','tijd'])
         && (!('keuze' in request.resource.data) || (request.resource.data.keuze is list && request.resource.data.keuze.size() <= 3

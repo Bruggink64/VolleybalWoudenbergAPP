@@ -70,7 +70,7 @@ const TELLING={
 };
 function analyse(c){
  const P=c.poule;if(!P)return null;const w=c.w,S=H.S;
- const T={};P.leden.forEach(m=>{T[m['@id']]={id:m['@id'],naam:m.omschrijving||'',pos:m.positie||99,g:m.gespeeld||0,p:m.punten||0,sv:m.setsVoor||0,st:m.setsTegen||0,bv:0,bt:0,bv0:m.puntenVoor||0,bt0:m.puntenTegen||0,W:0,V:0,G:0,res:[]};});
+ const T={};P.leden.forEach(m=>{T[m['@id']]={id:m['@id'],naam:m.omschrijving||'',pos:+m.positie||99,g:+m.gespeeld||0,p:+m.punten||0,sv:+m.setsVoor||0,st:+m.setsTegen||0,bv:0,bt:0,bv0:+m.puntenVoor||0,bt0:+m.puntenTegen||0,W:0,V:0,G:0,res:[]};});
  // eigen team en tegenstander
  let wij=null,zij=null;
  if(c.m&&(c.m.teams||[]).length===2){const t=c.m.teams;const i=t.findIndex(id=>(S&&S.eigenId&&S.eigenId[id]===w.team)||(T[id]&&H.isW(T[id].naam)&&H.teamVan(T[id].naam)===w.team));if(i>=0){wij=T[t[i]];zij=T[t[1-i]];}}
@@ -78,7 +78,7 @@ function analyse(c){
   const opp=H.sleutel(H.isW(w.a)&&H.teamVan(w.a)===w.team?w.b:w.a);zij=T[ids.find(id=>{const n=H.sleutel(T[id].naam);return n===opp||n.endsWith(opp)||opp.endsWith(n);})];}
  if(!wij||!zij)return null;
  const gesp=P.wed.filter(m=>Array.isArray(m.eindstand)&&(m.teams||[]).length===2&&T[m.teams[0]]&&T[m.teams[1]]).sort((a,b)=>Date.parse(a.tijdstip)-Date.parse(b.tijdstip));
- gesp.forEach(m=>{const e=m.eindstand,ss=(m.setstanden||[]).slice().sort((a,b)=>a.set-b.set);
+ gesp.forEach(m=>{const e=m.eindstand=m.eindstand.map(x=>+x||0),ss=(m.setstanden||[]).map(s=>({set:+s.set||0,puntenA:+s.puntenA||0,puntenB:+s.puntenB||0})).sort((a,b)=>a.set-b.set);
   [0,1].forEach(i=>{const t=T[m.teams[i]],a=e[i],b=e[1-i],u=a>b?'W':a<b?'V':'G';t[u]++;
    ss.forEach(s=>{t.bv+=i?s.puntenB:s.puntenA;t.bt+=i?s.puntenA:s.puntenB;});
    t.res.push({m,teg:m.teams[1-i],a,b,u,sets:ss.map(s=>i?s.puntenB+'-'+s.puntenA:s.puntenA+'-'+s.puntenB),t:Date.parse(m.tijdstip)});});});
