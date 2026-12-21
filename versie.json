@@ -1,7 +1,8 @@
 {
-  "versie": "1.61.3",
+  "versie": "1.61.4",
   "datum": "2026-12",
   "nieuw": [
+    "Veiligheid: de app meet voortaan of verzoeken aan de database echt uit de app komen, met een controle van Google. Er wordt nog niets geblokkeerd. De privacyverklaring is bijgewerkt.",
     "Veiligheid onder de motorkap: standen van de Nevobo komen alleen nog als getal in de pagina, en de hulptaken op GitHub staan op vaste versies.",
     "Veiligheid: een nieuw wachtwoord heeft voortaan minstens 8 tekens. Bestaande wachtwoorden blijven werken.",
     "Veiligheid: een uitnodigingslink voor een trainer werkt nog maar één keer. Daarna is hij op, ook als de link is doorgestuurd. Dit gaat in zodra de beheerder de nieuwe regels heeft aangezet.",
