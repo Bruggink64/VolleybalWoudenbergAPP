@@ -2459,3 +2459,26 @@ header .acc-kop.ingelogd .acc-av{font:800 15px var(--disp,inherit)}
  header .thm .thm-b{min-height:50px;gap:12px!important;padding:0 12px!important}
  header .thm .thm-b svg{flex:none;width:38px;height:38px;padding:10px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-sizing:border-box}
 }
+
+/* ==================== Indelen 1.61 ==================== */
+/* Knop Indelen op Home en Mijn en het venster om blokken aan of uit te zetten en te verschuiven (indeling.js). */
+.vv-blok{display:contents}
+.vv-blok.vv-weg{display:none}
+.vv-ind-rij{display:flex;justify-content:flex-end;margin:0 0 10px}
+.vv-ind-knop{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-weight:700;font-size:13.5px;cursor:pointer}
+.vv-ind-knop svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.vv-ind-knop:hover{color:var(--ink)}
+#vvwIndDlg{padding:0;width:min(480px,94vw);max-height:86vh;color:var(--ink);overflow:auto}
+#vvwIndDlg::backdrop{background:rgba(0,0,0,.5)}
+.vv-ind{padding:18px 18px 16px}
+.vv-ind h2{margin:0 0 8px;font-size:20px}
+.vv-ind ul{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.vv-ind li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:14px;padding:4px 6px 4px 12px;background:var(--chip,transparent)}
+.vv-ind li label{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;cursor:pointer}
+.vv-ind li input{width:20px;height:20px;flex:none}
+.vv-ind li button{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;cursor:pointer}
+.vv-ind li button:disabled{opacity:.3;cursor:default}
+.vv-ind li.vv-leeg{padding:12px;color:var(--mut)}
+.vv-ind-act{display:flex;flex-wrap:wrap;gap:10px}
+.vv-ind-act button{flex:1 1 150px;min-height:44px;border-radius:12px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.vv-ind-act .vv-ind-klaar{background:var(--acc,#ffd100);color:#111;border-color:transparent}
