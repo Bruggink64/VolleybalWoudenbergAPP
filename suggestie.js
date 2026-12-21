@@ -859,7 +859,8 @@ async function badge(){
   const ac=[],mv=(n,e,m)=>n+' '+(n===1?e:m);
   if(vs.length)ac.push({t:mv(vs.length,'voorstel klaar','voorstellen klaar')+' om te bekijken',s:'Live zetten of Aanpassing doorgeven',n:vs.length,ga:'sugg',sf:'bezig'});
   if(nw.length)ac.push({t:mv(nw.length,'nieuwe suggestie','nieuwe suggesties'),s:'wacht op Goedkeuren of Afwijzen',n:nw.length,ga:'sugg',sf:'nieuw'});
-  try{const tr=(await trainers()).filter(t=>(t.verzoek||[]).length);
+  try{if(!ikUid){const {auth}=await fb();ikUid=(auth.currentUser&&auth.currentUser.uid)||'';}}catch(e){}
+  try{const tr=(await trainers()).filter(t=>t.id!==ikUid&&(t.verzoek||[]).length);
    if(tr.length)ac.push({t:mv(tr.length,'trainer-verzoek','trainer-verzoeken'),s:tr.slice(0,3).map(t=>t.naam||t.email||'?').join(', '),n:tr.length,ga:'overzicht'});}catch(e){}
   try{const sp=(await spelerLijst()).filter(x=>x.status==='nieuw');
    if(sp.length)ac.push({t:mv(sp.length,'aanmelding wacht','aanmeldingen wachten')+' op akkoord',s:[...new Set(sp.map(spTeam))].slice(0,3).join(', '),n:sp.length,ga:'spelers'});}catch(e){}
