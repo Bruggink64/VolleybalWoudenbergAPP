@@ -126,7 +126,7 @@ window.stapBanner=()=>{const el=$('s_stap');if(!el)return;
   +'<button type="button" class="stbk" onclick="senZelf()"><span class="stbi">&#9998;</span><span><b>Zelf samenstellen</b><small>Kies per deel een thema en oefening</small></span></button>'
   +'</div></div>';
  // eerste keer Jeugd & Senioren openen: meteen stap voor stap (niet als er net een bewaarde training of oefening geopend wordt)
- setTimeout(()=>{if(!geladen&&!alGezien&&$('v_sen').style.display!=='none'){alGezien=true;try{localStorage.setItem('vvw.stapGezien','1');}catch(e){}open();}},60);};
+ setTimeout(()=>{if(!geladen&&!alGezien&&!window.vvwRondleidingBezig&&$('v_sen').style.display!=='none'){alGezien=true;try{localStorage.setItem('vvw.stapGezien','1');}catch(e){}open();}},60);};
 const CSS='.stban{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:var(--r,16px);box-shadow:var(--shadow);padding:12px 14px;margin:0 0 14px;border-left:5px solid var(--acc)}'
  +'.stban>div{flex:1 1 100%;min-width:0}.stban button{flex:1 1 140px}.stban b{display:block;font:800 16px var(--disp)}.stban span{display:block;font-size:13.5px;color:var(--mut)}.stban button{min-height:42px;border-radius:12px;font-weight:700;padding:8px 14px}'
  +'.stp1{background:var(--blue)!important;color:#fff!important;border-color:var(--blue)!important}'
