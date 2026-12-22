@@ -1,4 +1,4 @@
-# Melding "Kom je naar de training?" (tools/push-opkomst.mjs): spelers en ouders met de melding Opkomst invullen aan krijgen hem een
+# Melding "Kom je naar de training?" (tools/push-opkomst.mjs): spelers met de melding Opkomst invullen aan krijgen hem een
 # door de trainer ingestelde tijd voor een training (Mijn > Trainingstijden). Elk kwartier; GitHub kan een geplande taak een paar
 # minuten later starten, de taak vangt dat op. Tijden gaan in Nederlandse tijd, dus zomer- en wintertijd lopen vanzelf goed.
 # Geheimen: dezelfde als bij 'Melding dag voor wedstrijd'.

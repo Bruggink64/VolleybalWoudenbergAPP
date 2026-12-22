@@ -296,7 +296,7 @@ function ttHtml(team){
   +'<input type="time" name="u" value="19:00" aria-label="Begintijd"><select name="m" aria-label="Duur">'+[60,75,90,105,120].map(m=>'<option value="'+m+'"'+(m===90?' selected':'')+'>'+m+' min</option>').join('')+'</select>'
   +'<input name="z" maxlength="60" placeholder="Zaal (bijv. De Camp)" aria-label="Zaal"><input name="v" maxlength="30" placeholder="Veld (bijv. Veld 3)" aria-label="Veld"><button type="submit">Toevoegen</button></form>';
  if(A&&A.hier&&ttFout)h+='<p class="rs-mut rs-rood">'+esc(ttFout)+'</p>';
- return h+'<p class="rs-mut">Spelers'+(jeugd(team)?' en ouders':'')+' zien de trainingen bij Mijn en kunnen zich aan- of afmelden. Met Opkomstmelding krijgen spelers'+(jeugd(team)?' en ouders':'')+' die meldingen aan hebben automatisch een melding om dat te doen (Meer > Meldingen > Opkomst invullen). De melding komt binnen ongeveer een kwartier na het gekozen moment.</p></details>';
+ return h+'<p class="rs-mut">Spelers'+(jeugd(team)?' en ouders':'')+' zien de trainingen bij Mijn en kunnen zich aan- of afmelden. Met Opkomstmelding krijgen spelers die meldingen aan hebben automatisch een melding om dat te doen (Meer > Meldingen > Opkomst invullen). De melding komt binnen ongeveer een kwartier na het gekozen moment.</p></details>';
 }
 
 // ---------- speler: kaarten ----------
@@ -396,13 +396,13 @@ function mijnTeams(){
  const S=SV(),A=(S&&S.mijnAanm&&S.mijnAanm())||[],T=trainerTeams().map(x=>x.team);
  return A.filter(a=>a.status==='ok').map(a=>a.team).concat(T).filter((n,i,a)=>n&&a.indexOf(n)===i);
 }
-const spelerTeams=()=>{const S=SV(),A=(S&&S.mijnAanm&&S.mijnAanm())||[];return A.filter(a=>a.status==='ok').map(a=>a.team);};
+const spelerTeams=()=>{const S=SV(),A=(S&&S.mijnAanm&&S.mijnAanm())||[];return A.filter(a=>a.status==='ok'&&a.rol!=='ouder').map(a=>a.team);};
 const meldZicht=id=>id==='opk'?spelerTeams().length>0:mijnTeams().length>0;
 let meldBezig='';
 async function zetMelding(id,aan){
  const P=window.vvwPush;if(!P||!P.zetSoort)throw new Error('geen push');
  meldBezig=id;ververs();
- try{await P.zetSoort(id,aan,mijnTeams());melding((MELD.find(m=>m.id===id)||{}).naam+(aan?' staat aan':' staat uit'));}
+ try{await P.zetSoort(id,aan,id==='opk'?spelerTeams():mijnTeams());melding((MELD.find(m=>m.id===id)||{}).naam+(aan?' staat aan':' staat uit'));}
  catch(e){melding(e&&e.code==='regels'?'Deze melding is nog niet beschikbaar':e&&e.code==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon.':e&&e.code==='ios-beginscherm'?'Zet de app eerst op je beginscherm (Deel > Zet op beginscherm)':'Aanzetten lukte niet, probeer het opnieuw');throw e;}
  finally{meldBezig='';ververs();}
 }
