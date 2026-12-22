@@ -1,0 +1,36 @@
+# Melding "Kom je naar de training?" (tools/push-opkomst.mjs): spelers en ouders met de melding Opkomst invullen aan krijgen hem een
+# door de trainer ingestelde tijd voor een training (Mijn > Trainingstijden). Elk kwartier; GitHub kan een geplande taak een paar
+# minuten later starten, de taak vangt dat op. Tijden gaan in Nederlandse tijd, dus zomer- en wintertijd lopen vanzelf goed.
+# Geheimen: dezelfde als bij 'Melding dag voor wedstrijd'.
+name: Melding opkomst invullen
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+    inputs:
+      proef:
+        description: 'Alleen tonen wat er verstuurd zou worden (1 = ja)'
+        default: '1'
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: push-opkomst
+  cancel-in-progress: false
+jobs:
+  melding:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-package-lock web-push@3
+      - run: node tools/push-opkomst.mjs
+        env:
+          PUSH_VAPID_PRIVATE: ${{ secrets.PUSH_VAPID_PRIVATE }}
+          PUSH_WACHTWOORD: ${{ secrets.PUSH_WACHTWOORD }}
+          PUSH_VAPID_PUBLIC: ${{ secrets.PUSH_VAPID_PUBLIC }}
+          PROEF: ${{ github.event.inputs.proef || '0' }}
+          GITHUB_TOKEN: ${{ github.token }}

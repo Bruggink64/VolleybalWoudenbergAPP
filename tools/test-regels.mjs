@@ -482,7 +482,8 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('abonnement met alleen prikbord',await AB({keuze:lst(['prik'])}),200);
  t('abonnement met onbekende keuze',await AB({keuze:lst(['spam'])}),403);
  t('abonnement met keuze als tekst',await AB({keuze:str('prik')}),403);
- t('abonnement met te veel keuzes',await AB({keuze:lst(['wed','prik','rij','wed'])}),403);
+ t('abonnement met opkomstmelding',await AB({keuze:lst(['wed','prik','rij','opk'])}),200);
+ t('abonnement met te veel keuzes',await AB({keuze:lst(['wed','prik','rij','opk','wed'])}),403);
  t('abonnement zonder keuze (oude app)',await AB(),200);
 }
 
