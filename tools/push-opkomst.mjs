@@ -8,6 +8,7 @@
 // deze taak wachten als er binnen WACHT een melding aankomt, en verstuurt hij een gemist moment alsnog, tot het begin van de training.
 // Zonder de geheimen doet de taak niets. Met PROEF=1 wordt alleen getoond wat er verstuurd zou worden.
 import webpush from 'web-push';
+import { stuurNaar, teamsVan, isNacht } from './push-hulp.mjs';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const FS = 'https://firestore.googleapis.com/v1/projects/vv-woudenberg-trainersapp/databases/(default)/documents';
 const APPSLEUTEL = 'BE8cDM-_8_U_7GdVPNiNZHdyRiXRxMQN7eDxSiXLHmJK-sYoIwpMJvRqJ2OP8N2CgUrAJfQk5hRcMBvddPmhps0'; // zelfde als in push.js
@@ -64,6 +65,8 @@ for (const d of info) {
 const nieuw = [...aanDeBeurt].filter(([k]) => !gezien.has(k));
 console.log('Opkomstmelding: ' + aanDeBeurt.size + ' aan de beurt, nog niet verstuurd: ' + nieuw.length + (PROEF ? ' (PROEF)' : ''));
 if (!nieuw.length) return volgende;
+// een gemist moment niet midden in de nacht inhalen, maar vanaf 7:00
+if (isNacht(nu) && !PROEF) { let m = nu; while (isNacht(m)) m += 5 * 60e3; console.log('Nacht: wacht met versturen tot 7:00'); return m; }
 
 if (PUBLIEK !== APPSLEUTEL) console.log('LET OP: PUSH_VAPID_PUBLIC is niet gelijk aan de sleutel in push.js; meldingen zullen mislukken.');
 webpush.setVapidDetails(APP, PUBLIEK, PRIV);
@@ -73,7 +76,7 @@ const ingevuld = new Map();
 const heeftIngevuld = async (team, ev, acc) => { const k = team + '_' + ev + '_' + acc; if (!ingevuld.has(k)) { const r = await fetch(FS + '/aanwezig/' + encodeURIComponent(k), { headers: H }); ingevuld.set(k, r.status === 200); if (r.status !== 200 && r.status !== 404) console.log('Aanwezig lezen mislukt: HTTP ' + r.status + ' (dan krijgt de speler de melding)'); } return ingevuld.get(k); };
 let ok = 0, weg = 0, fout = 0, klaar = true;
 for (const d of abo) {
-  const f = d.fields || {}, teams = (f.teams?.arrayValue?.values || []).map(x => x.stringValue);
+  const f = d.fields || {}, teams = teamsVan((f.teams?.arrayValue?.values || []).map(x => x.stringValue));
   const keuze = f.keuze ? (f.keuze.arrayValue?.values || []).map(x => x.stringValue) : ['wed'];
   if (!keuze.includes('opk')) continue;
   const acc = v(f.acc);
@@ -84,8 +87,8 @@ for (const d of abo) {
   const e = voor[0], dagTxt = delen(e.start).day === nuP.day && delen(e.start).month === nuP.month ? 'Vandaag' : dagNaam[e.dag][0].toUpperCase() + dagNaam[e.dag].slice(1);
   const data = { titel: 'Kom je naar de training?', tekst: dagTxt + ' ' + uur(e.start) + ' · ' + e.naam + (e.zaal ? ' · ' + e.zaal : '') + (e.veld ? ' · ' + e.veld : '') + (voor.length > 1 ? ' (+' + (voor.length - 1) + ' andere)' : '') + '. Laat het even weten in de app.', url: APP + '#mijn', tag: 'opkomst-' + e.team };
   if (PROEF) { console.log('PROEF zou apparaat ' + id(d).slice(0, 6) + ' melden: ' + data.titel + ' - ' + data.tekst); continue; }
-  try { await webpush.sendNotification(JSON.parse(v(f.sub)), JSON.stringify(data), { TTL: Math.max(60, Math.round((e.start - Date.now()) / 1000)) }); ok++; }
-  catch (er) { if (er.statusCode === 404 || er.statusCode === 410) { await fetch(FS + '/pushabo/' + id(d), { method: 'DELETE', headers: H }); weg++; } else { fout++; console.log('Versturen mislukt (' + id(d).slice(0, 6) + '): ' + (er.statusCode || er.message)); } }
+  const r = await stuurNaar(webpush, v(f.sub), data, Math.max(60, Math.round((e.start - Date.now()) / 1000)));
+  if (r === true) ok++; else if (r === 'weg') { await fetch(FS + '/pushabo/' + id(d), { method: 'DELETE', headers: H }); weg++; } else fout++;
 }
 console.log('Verstuurd: ' + ok + ', verlopen opgeruimd: ' + weg + ', mislukt: ' + fout);
 if (ok === 0 && fout > 0) klaar = false; // alles mislukt: volgende ronde opnieuw proberen

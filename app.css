@@ -2216,6 +2216,7 @@ header .acc-kop:not(.ingelogd){border:1px solid var(--line)}
 .nl-mk.geel{background:var(--acc);border-color:var(--acc);color:var(--op-geel);font-weight:700}
 .nl-mbadge{flex:none;font:700 13px var(--f-tekst);padding:5px 10px;border-radius:99px;background:rgba(245,158,11,.16);color:#f5a524}
 :root[data-theme="light"] .nl-mbadge{color:#8a5a00}
+#t_meer{position:relative}#t_meer .nl-tel{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:#dc2626;color:#fff;font:700 11px/18px var(--f-tekst);font-style:normal;text-align:center;pointer-events:none}
 /* Hulp: uitklappen */
 .nl-hulp{display:block}
 .nl-hulp summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px}

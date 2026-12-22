@@ -28,28 +28,23 @@ async function laad(){
 const fout=x=>x&&x.fout?'<p class="err">'+(x.fout==='regels'?'Dit mag (nog) niet met dit account. Ben je trainer van dit team?':'Laden lukte niet. Geen internet?')+'</p>':'';
 
 // ---------- pushmelding voor trainers (december 2026) ----------
-// Dit apparaat meldt zich aan in pushtrainer/<uid>. De GitHub-taak tools/push-beheer.mjs (elk half uur) stuurt een melding als een speler of
+// Dit apparaat meldt zich aan in pushtrainer/<uid>. De GitHub-taak tools/push-beheer.mjs stuurt een melding als een speler of
 // ouder zich aanmeldt bij een van jouw teams en jouw akkoord nodig heeft. Je krijgt alleen meldingen van de teams waar je trainer van bent.
-const PTK='vvw.pushtrainer';
 function pushHtml(){
  const P=window.vvwPush;if(!P)return '';const k=P.kan();if(k==='uit')return '';
- const aan=LS(PTK)==='1'&&k==='ok'&&typeof Notification!=='undefined'&&Notification.permission==='granted';
+ const aan=P.apparaatStaatAan('pushtrainer');
  let t;
  if(k==='ios-beginscherm')t='Op een iPhone kan dit alleen als de app op je beginscherm staat: tik in Safari op Deel en kies Zet op beginscherm. Open de app daarna vanaf je beginscherm en zet de melding daar aan.';
  else if(k==='nee')t='Deze browser kan geen meldingen ontvangen. Probeer Chrome (Android) of zet de app op je beginscherm (iPhone).';
  else if(k==='geblokkeerd'&&!aan)t='Meldingen staan uit voor deze app. Zet ze aan in de instellingen van je telefoon of browser.';
- else t=aan?'Aan op dit apparaat: je krijgt een melding (binnen een half uur) als een speler of ouder zich aanmeldt bij jouw team en jouw akkoord nodig heeft.':'Krijg een melding op dit apparaat als een speler of ouder zich aanmeldt bij jouw team en jouw akkoord nodig heeft. Alleen van jouw eigen team(s).';
+ else t=aan?'Aan op dit apparaat: je krijgt een melding als een speler of ouder zich aanmeldt bij jouw team en jouw akkoord nodig heeft. Dat kan een paar uur duren.':'Krijg een melding op dit apparaat als een speler of ouder zich aanmeldt bij jouw team en jouw akkoord nodig heeft. Alleen van jouw eigen team(s).';
  const knop=(k==='ok'||(k==='geblokkeerd'&&aan))?'<div class="sgr"><button type="button" class="'+(aan?'':'sgo')+'" data-pt>'+(aan?'Zet uit':'Toestaan')+'</button></div>':'';
  return '<section class="bhvak" style="margin-top:14px"><h2>&#128276; Meldingen op dit apparaat</h2><p class="sgsub">'+esc(t)+'</p>'+knop+'<p class="sgsub" data-ptm></p></section>';
 }
 function pushKoppel(d){
  const b=d.querySelector('[data-pt]');if(!b)return;const m=d.querySelector('[data-ptm]');const zeg=x=>{if(m)m.textContent=x;};
  b.onclick=async()=>{b.disabled=true;const aan=b.textContent==='Zet uit';
-  try{const F=window.vvwFire,u=F&&await F.user();if(!u)throw Object.assign(new Error('niet ingelogd'),{status:401});
-   if(aan){await F.wis('pushtrainer',u.uid);try{const reg=await navigator.serviceWorker.ready,s=await reg.pushManager.getSubscription();if(s)await s.unsubscribe();}catch(e){}try{localStorage.removeItem(PTK);}catch(e){}}
-   else{const sub=await window.vvwPush.abonnement();
-    await F.schrijf('pushtrainer',u.uid,{sub:{stringValue:JSON.stringify(sub.toJSON())},tijd:{timestampValue:new Date().toISOString()}});
-    try{localStorage.setItem(PTK,'1');}catch(e){}}
+  try{await window.vvwPush[aan?'apparaatUit':'apparaatAan']('pushtrainer');
    teken();
   }catch(e){b.disabled=false;zeg(e&&e.code==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon of browser.':e&&e.status===403?'Opslaan mag niet: alleen voor officiële trainers (en de regels voor meldingen moeten aan staan).':'Lukte niet: '+(e&&e.message||'onbekende fout'));}};
 }

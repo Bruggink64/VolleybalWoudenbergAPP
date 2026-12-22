@@ -786,7 +786,7 @@ function meldingHtml(naam){
  if(k==='ios-beginscherm')return h+'Op een iPhone kan dit alleen als de app op je beginscherm staat: tik in Safari op Deel en kies Zet op beginscherm. Open de app daarna vanaf je beginscherm.</small></div></div>';
  if(k==='nee')return h+'Deze browser kan geen meldingen ontvangen. Probeer Chrome (Android) of zet de app op je beginscherm (iPhone).</small></div></div>';
  if(k==='geblokkeerd'&&!aanNu)return h+'Meldingen staan uit voor deze app. Zet ze aan in de instellingen van je telefoon of browser.</small></div></div>';
- return h+(aanNu?'Aan: de avond vóór elke wedstrijd van '+esc(naam)+' (rond 18:00) krijg je een melding met tijd en zaal.':'Krijg de avond vóór elke wedstrijd van '+esc(naam)+' een melding met tijd en zaal.')+'</small></div>'
+ return h+(aanNu?'Aan: de avond vóór elke wedstrijd van '+esc(naam)+' krijg je een melding met tijd en zaal.':'Krijg de avond vóór elke wedstrijd van '+esc(naam)+' een melding met tijd en zaal.')+'</small></div>'
   +'<label class="mj-sw"><input type="checkbox" data-a="push"'+(aanNu?' checked':'')+(pushBezig?' disabled':'')+'><span aria-hidden="true"></span><i class="sr">Melding de dag ervoor</i></label></div>';
 }
 function spCss(){
