@@ -216,9 +216,10 @@ service cloud.firestore {
       allow create: if uitnodigingOk(uid) && request.resource.data.teams == [uitTeam()];
       allow update: if uitnodigingOk(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['officieel','naam','teams','teamnamen','code','tijd'])
-        && request.resource.data.teams.hasAll(resource.data.get('teams', []))
-        && request.resource.data.teams.size() == resource.data.get('teams', []).size() + 1
-        && uitTeam() in request.resource.data.teams;
+        // precies de oude teams plus het team van de uitnodiging, en dat team mocht er nog niet bij (22-12: anders kon een trainer met
+        // een eigen uitnodiging voor zijn eigen team er een willekeurig ander team bij zetten)
+        && !(uitTeam() in resource.data.get('teams', []))
+        && request.resource.data.teams == resource.data.get('teams', []).concat([uitTeam()]);
       allow create, update: if beheerder()
         && request.resource.data.keys().hasOnly(['officieel','naam','teams','teamnamen','code','tijd'])
         && request.resource.data.officieel is bool
