@@ -369,7 +369,7 @@ function slHtml(t){
  if(!L&&!slGehaald['l'+t.team]){slGehaald['l'+t.team]=1;S.laadSpelerLinks(t.team);}
  const dt=x=>{const d=new Date(x);return isNaN(d)?'':d.toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short'});};
  const jg=jeugdT(t.team),dg=S.LINKDAGEN||30;
- let h='<h3>Uitnodigingslink (meteen erbij, zonder akkoord)</h3><p class="note" style="margin-top:0">Wie deze link opent, inlogt en zijn voornaam invult, hoort meteen bij '+esc(t.team)+(jg?' als speler, of met een ouder-link als ouder (met de naam van het kind)':' als speler')+'. Jij hoeft niets goed te keuren. Een link werkt '+dg+' dagen. Zet hem alleen in de besloten team- of oudergroep; wie er niet hoort haal je hieronder weg met Toegang intrekken.</p>';
+ let h='<h3>Uitnodigingslink (meteen erbij, zonder akkoord)</h3><p class="note" style="margin-top:0">Wie deze link opent, inlogt en zijn voornaam invult, hoort meteen bij '+esc(t.team)+(jg?' als speler, of met een ouder-link als ouder (met de naam van het kind)':' als speler')+'. Jij hoeft niets goed te keuren. Een link werkt '+dg+' dagen. Zet hem alleen in de besloten team- of oudergroep; hoort iemand er niet bij, trek dan de link in én haal hem weg met Toegang intrekken (anders kan hij met de link terug).</p>';
  if(L&&L.fout==='regels')return h+'<p class="note" style="color:#c0392b">Uitnodigingslinks staan nog niet aan.</p>';
  const lijst=L&&L.l?L.l:[];
  if(lijst.length)h+='<ul class="mj-tg-l mj-spl">'+lijst.map(u=>{const oud=S.linkVerlopen&&S.linkVerlopen(u.tijd),tot=S.linkTot?S.linkTot(u.tijd):0;
@@ -391,7 +391,7 @@ function slBlok(){
  const kop='<div class="mj-spa"><b>Uitnodiging voor je team</b>';
  if(!ingelogdNu())return kop+'<p>Log in op Home bij <b>Mijn account</b> om je uitnodiging te gebruiken.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="home">Naar Home</button></div></div>';
  const i=slInfo[c];
- if(i===undefined){slInfo[c]=null;S.leesSpelerLink(c).then(r=>{slInfo[c]=r||false;ververs();});return kop+'<p class="mj-geen">Even kijken&hellip;</p></div>';}
+ if(i===undefined){slInfo[c]=null;S.leesSpelerLink(c).then(r=>{slInfo[c]=r||false;teken();});return kop+'<p class="mj-geen">Even kijken&hellip;</p></div>';}
  if(i===null)return kop+'<p class="mj-geen">Even kijken&hellip;</p></div>';
  if(i===false||(S.linkVerlopen&&S.linkVerlopen(i.tijd)))return kop+'<p>Deze link werkt niet meer ('+(i&&i.tijd?'verlopen':'ingetrokken of verkeerd gekopieerd')+'). Vraag de trainer om een nieuwe.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="slweg">Sluiten</button></div></div>';
  let vn='';try{vn=(localStorage.getItem('vvw.account.naam')||'').trim().split(/\s+/)[0]||'';}catch(e){}

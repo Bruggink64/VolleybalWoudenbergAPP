@@ -125,15 +125,13 @@ t('gebruikte uitnodiging is weg',(await fetch(FS+ROOT+'/uitnodigingen/'+C1,{head
 t('gebruikte (weg) uitnodiging nog eens gebruiken',(await inlos(sp2.idToken,sp2.localId,['ds3'],C1)).status,403);
 t('met uitnodiging hs1 tweede team toevoegen',(await inlos(nw2.idToken,nw2.localId,['ds3','hs1'],C2)).status,200);
 t('tweede persoon met dezelfde (gebruikte) link hs1',(await inlos(sp2.idToken,sp2.localId,['hs1'],C2)).status,403);
+// 22-12: een trainer maakt een uitnodiging voor zijn eigen team en zet er een willekeurig ander team bij (mb1)
+const C3='Abcdefghijklmnop9999';
+t('trainer nodigt uit voor eigen team ds3 (C3)',(await uitn(nw2.idToken,C3,'ds3')).status,200);
+t('met eigen uitnodiging voor ds3 stiekem ook mb1 erbij zetten',(await inlos(nw2.idToken,nw2.localId,['ds3','hs1','mb1'],C3)).status,403);
+t('met eigen uitnodiging voor ds3 een team dat al in de lijst staat nog eens toevoegen',(await inlos(nw2.idToken,nw2.localId,['ds3','hs1','ds3'],C3)).status,403);
 await uitn(adm2.idToken,C2,'hs1');
 t('met uitnodiging hs1 ds3 weghalen en hs1 + mb1',(await rolZelf(nw2.idToken,nw2.localId,['hs1','mb1'],C2)).status,403);
-// lek 22-12: trainer van ds3 maakt zelf een uitnodiging voor ds3 en zet daarmee een ander team (hs1) in zijn rol
-{const C3='Abcdefghijklmnop9999';await uitn(tr2.idToken,C3,'ds3');
- const r0=await (await fetch(FS+ROOT+'/rollen/'+tr2.localId,{headers:H(tr2.idToken)})).json();
- const oud=((r0.fields&&r0.fields.teams&&r0.fields.teams.arrayValue.values)||[]).map(x=>x.stringValue);
- t('trainer koppelt zich via eigen uitnodiging aan ander team',(await inlos(tr2.idToken,tr2.localId,[...oud,'zz9'],C3)).status,403);
- t('trainer gebruikt uitnodiging voor team waar hij al in zit',(await inlos(tr2.idToken,tr2.localId,[...oud,'ds3'],C3)).status,403);
- await fetch(FS+ROOT+'/uitnodigingen/'+C3,{method:'DELETE',headers:H(tr2.idToken)});}
 t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.localId,{method:'PATCH',headers:H(nw2.idToken),body:JSON.stringify({fields:{naam:str('Kim'),email:str('nieuw@test.nl'),bevestigd:{booleanValue:true},code:str(C1),tijd:now()}})})).status,200);
 
 // ouders (alleen jeugd/mini's) en rijden & wassen (teamhulp)

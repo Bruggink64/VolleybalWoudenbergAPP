@@ -2482,3 +2482,17 @@ header .acc-kop.ingelogd .acc-av{font:800 15px var(--disp,inherit)}
 .vv-ind-act{display:flex;flex-wrap:wrap;gap:10px}
 .vv-ind-act button{flex:1 1 150px;min-height:44px;border-radius:12px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .vv-ind-act .vv-ind-klaar{background:var(--acc,#ffd100);color:#111;border-color:transparent}
+
+/* uitnodiging account maken (1.66) */
+.hm-uitn{padding:16px;margin:14px 0;border-left:4px solid var(--acc,#facc15)}
+.hm-uitn h3{margin:0 0 4px;font:700 17px var(--disp)}
+.acc-sub{margin:0 0 8px;font-size:14px;color:var(--mut,#55637c)}
+.acc-waarom{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px;font-size:14px}
+.acc-waarom li{display:flex;gap:10px;align-items:flex-start;line-height:1.35}
+.acc-waarom li>span:first-child{flex:0 0 auto;font-size:18px;line-height:1.2}
+.hm-uitn .row{display:flex;flex-wrap:wrap;gap:8px}
+.hm-uitn .acc-g{width:auto;flex:1 1 200px;font-weight:700}
+.hm-uitn .acc-priv{margin:10px 0 0;font-size:12px}
+.acc-box .acc-waarom{margin:0 0 12px;font-size:13px}
+.acc-priv .lnk{border:0;background:none;color:var(--link,#2563eb);text-decoration:underline;padding:0 0 0 6px;font:inherit;cursor:pointer}
+.hm-uitn .row>button{flex:1 1 100%}
