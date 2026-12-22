@@ -17,7 +17,7 @@ const APP = 'https://bruggink64.github.io/VolleybalWoudenbergAPP/';
 const schoon = v => String(v || '').replace(/^\s*PUSH_[A-Z_]+\s*[:=]\s*/, '').replace(/\s+/g, '');
 const PUBLIEK = schoon(process.env.PUSH_VAPID_PUBLIC), PRIV = schoon(process.env.PUSH_VAPID_PRIVATE), WW = process.env.PUSH_WACHTWOORD;
 const PROEF = process.env.PROEF === '1';
-const TZ = 'Europe/Amsterdam', WACHT = 5.25 * 3600e3, RONDE = 30 * 60e3;
+const TZ = 'Europe/Amsterdam', WACHT = process.env.WACHTEN === '0' ? 0 : 5.25 * 3600e3, RONDE = 30 * 60e3;
 if (!PRIV || !WW || !PUBLIEK) { console.log('Geheimen PUSH_VAPID_PRIVATE, PUSH_VAPID_PUBLIC en/of PUSH_WACHTWOORD ontbreken: niets verstuurd.'); process.exit(0); }
 
 // Nederlandse wandkloktijd (jaar, maand, dag, uur, minuut) -> milliseconden; werkt over zomer- en wintertijd heen
