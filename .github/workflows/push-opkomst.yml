@@ -1,6 +1,6 @@
 # Melding "Kom je naar de training?" (tools/push-opkomst.mjs): spelers met de melding Opkomst invullen aan krijgen hem een
-# door de trainer ingestelde tijd voor een training (Mijn > Trainingstijden). Elk kwartier; GitHub kan een geplande taak een paar
-# minuten later starten, de taak vangt dat op. Tijden gaan in Nederlandse tijd, dus zomer- en wintertijd lopen vanzelf goed.
+# door de trainer ingestelde tijd voor een training (Mijn > Trainingstijden). GitHub start een geplande taak
+# in de praktijk maar eens per 3 tot 9 uur. Daarom wacht de taak zelf (tot ruim 5 uur) als er een melding aankomt. Nederlandse tijd.
 # Geheimen: dezelfde als bij 'Melding dag voor wedstrijd'.
 name: Melding opkomst invullen
 on:
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   melding:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
