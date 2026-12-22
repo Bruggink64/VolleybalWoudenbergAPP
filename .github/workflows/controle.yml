@@ -23,7 +23,9 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.48.2 axe-core@4
           npx playwright install --with-deps chromium
       - name: Controleren
-        run: node tools/controle-pr.js
+        run: |
+          node tools/test-push.mjs
+          node tools/controle-pr.js
   # de Firestore-regels testen in de Firebase-emulator (gratis, draait alleen op GitHub; verandert niets aan de echte database)
   regels:
     runs-on: ubuntu-latest

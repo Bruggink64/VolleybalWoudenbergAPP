@@ -40,7 +40,6 @@ M.ververs=ververs;
 M.meldingen.push=function(){const r=Array.prototype.push.apply(this,arguments);ververs();return r;};
 
 // ---------- ingebouwde melding: wedstrijd de dag vooraf (push.js, dezelfde als bij Mijn team) ----------
-const pushLees=()=>{try{return JSON.parse(LS.get('vvw.push')||'null');}catch(e){return null;}};
 // welk team? je eigen team bij Mijn (speler/ouder), anders je eerste team als trainer, anders je team op Home
 function mijnTeam(){
  const t=LS.get('vvw.spelerteam');if(t)return t;
@@ -52,21 +51,46 @@ const P=()=>window.vvwPush;
 M.meldingen.unshift({
  id:'wedstrijd',titel:'Wedstrijd dag vooraf',
  zichtbaar:()=>!!P()&&P().kan()!=='uit',
- aan:()=>{const v=pushLees();return !!(v&&v.teams&&v.teams.length);},
- kan:()=>{const k=P()&&P().kan();return k==='ok'||(k==='geblokkeerd'&&!!(pushLees()||{}).teams);},
- uitleg:()=>{const k=P()?P().kan():'nee',v=pushLees();
+ aan:()=>!!P()&&P().wedTeams().length>0,
+ kan:()=>!!P()&&P().kan()==='ok',
+ uitleg:()=>{const k=P()?P().kan():'nee',aan=P()?P().wedTeams():[];
   if(k==='ios-beginscherm')return 'Op een iPhone kan dit alleen als de app op je beginscherm staat (Safari: Deel, Zet op beginscherm).';
   if(k==='nee')return 'Deze browser kan geen meldingen ontvangen. Probeer Chrome op Android of zet de app op je beginscherm.';
-  if(k==='geblokkeerd'&&!(v&&v.teams&&v.teams.length))return 'Meldingen staan uit voor deze app. Zet ze aan in de instellingen van je telefoon.';
-  if(v&&v.namen&&v.namen.length)return 'Aan voor '+v.namen.join(', ')+'. De avond ervoor rond 18:00, met tijd en zaal.';
-  const t=mijnTeam();
-  return t?'De avond voor een wedstrijd van '+t+' een melding met tijd en zaal.':'Kies eerst je team bij Mijn. Daarna krijg je de avond ervoor een melding.';},
+  if(k==='geblokkeerd')return 'Meldingen staan uit voor deze app. Zet ze aan in de instellingen van je telefoon.';
+  if(aan.length)return 'Aan voor '+aan.join(', ')+'. De avond ervoor, met tijd en zaal.';
+  const t=mijneTeams();
+  return t.length?'De avond voor een wedstrijd van '+t.join(', ')+' een melding met tijd en zaal.':'Kies eerst je team bij Mijn. Daarna krijg je de avond ervoor een melding.';},
  zet:async aan=>{const p=P();if(!p)return;
   if(!aan){await p.uit();melding('Melding de dag vooraf staat uit');return;}
-  const t=mijnTeam();if(!t){naar('mijn');melding('Kies eerst je team bij Mijn');return;}
-  try{await p.aan([t]);}catch(e){const f=new Error('push');f.melding=e&&e.code==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon.':'Aanzetten lukte niet. Probeer het opnieuw.';throw f;}
-  melding('Melding staat aan: de avond voor elke wedstrijd van '+t);}
+  const t=mijneTeams();if(!t.length){naar('mijn');melding('Kies eerst je team bij Mijn');return;}
+  await zetPush(()=>p.aan(t));
+  melding('Melding staat aan: de avond voor elke wedstrijd van '+t.join(', '));}
 });
+// alle teams waar je bij hoort (rooster.js), anders het ene team van hierboven
+function mijneTeams(){let L=[];try{L=window.vvwRooster?vvwRooster.mijnTeams():[];}catch(e){}if(L.length)return L.slice(0,5);const t=mijnTeam();return t?[t]:[];}
+async function zetPush(f){try{await f();}catch(e){const c=e&&e.code,x=new Error('push');
+ x.melding=c==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon.':c==='ios-beginscherm'?'Zet de app eerst op je beginscherm (Deel > Zet op beginscherm)':e&&e.status===401?'Log eerst in':'Dat lukte niet. Controleer je internet en probeer het opnieuw.';throw x;}}
+// dezelfde schakelaars als bij Teambeheer en Clubbeheer, zodat alle meldingen op één plek staan
+M.meldingen.splice(1,0,...[['pushtrainer','Aanmeldingen voor je team','Melding als een speler of ouder op jouw akkoord wacht.',isTrainer],
+ ['pushbeheer','Clubbeheer','Melding bij een nieuwe suggestie, aanmelding, trainer-verzoek, nieuw account of klaar voorstel.',isBeheerder]].map(([c,titel,uitleg,wie])=>({
+ id:c,titel,uitleg,zichtbaar:()=>wie()&&!!P()&&P().kan()!=='uit',aan:()=>!!P()&&P().apparaatStaatAan(c),kan:()=>!!P()&&P().kan()==='ok',
+ zet:async aan=>{await zetPush(()=>aan?P().apparaatAan(c):P().apparaatUit(c));melding(titel+(aan?' staat aan':' staat uit'));}})));
+
+// ---------- ontvangen meldingen (push.js inbox) en het getal op de knop Meer ----------
+const wanneer=t=>{const d=new Date(t),n=new Date(),u=d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'Vandaag '+u:d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'})+' '+u;};
+function inboxHtml(){
+ const L=P()&&P().inbox?P().inbox():[];if(!L.length)return '';
+ return '<section class="nl-mkaart" aria-labelledby="nlMeerO"><h2 id="nlMeerO">Ontvangen meldingen</h2>'
+  +L.slice(0,8).map((x,i)=>rij(x.titel,(x.tekst?x.tekst+' · ':'')+wanneer(x.t),(x.g&&!vers.has(x.i)?'':'<span class="nl-mbadge">nieuw</span>')+(/#/.test(x.url||'')?'<button type="button" class="nl-mk" data-a="open" data-i="'+i+'">Open</button>':''))).join('')+'</section>';
+}
+const vers=new Set(); // net gelezen: blijft "nieuw" heten zolang je op de pagina bent
+function teller(){
+ const b=$('t_meer');if(!b)return;const n=P()&&P().ongelezen?P().ongelezen():0;let e=b.querySelector('.nl-tel');
+ if(!n){if(e)e.remove();return;}
+ if(!e){e=document.createElement('i');e.className='nl-tel';b.appendChild(e);}
+ e.textContent=n>9?'9+':n;e.setAttribute('aria-label',n+(n===1?' ongelezen melding':' ongelezen meldingen'));
+}
+function lijstGezien(){if(document.hidden||!open()||!P()||!P().ongelezen||!P().ongelezen())return;P().inbox().forEach(x=>{if(!x.g)vers.add(x.i);});P().gelezen();}
 
 // ---------- tekenen ----------
 const open=()=>{const v=$('v_meer');return !!v&&v.style.display!=='none';};
@@ -84,7 +108,7 @@ const HULP=[
 function teken(){
  const v=$('v_meer');if(!v)return;
  const lijst=M.meldingen.filter(m=>{if(!m||!m.id)return false;if(!m.zichtbaar)return true;try{return m.zichtbaar()!==false;}catch(e){return false;}});
- let h='<div class="nl-meer">';
+ let h='<div class="nl-meer">'+inboxHtml();
  // kaart 1: weergave en meldingen
  h+='<section class="nl-mkaart" aria-labelledby="nlMeerW"><h2 id="nlMeerW">Weergave &amp; meldingen</h2>'
   +rij('Donker','Zaalvriendelijk. Uit is licht. Rechtsboven kun je ook Automatisch kiezen.',schakel('thema','Donker',isDonker()));
@@ -124,13 +148,15 @@ function klik(e){
  else if(w==='tour'){if(window.vvwRondleiding)vvwRondleiding();}
  else if(w==='privacy')naar('privacy');
  else if(w==='toto')naar('toto');
+ else if(w==='open'){const x=P().inbox()[+a.dataset.i];if(x){const u=new URL(x.url,document.baseURI);if(u.origin===location.origin){if(location.hash===u.hash)history.replaceState(null,'',location.pathname+location.search);location.hash=u.hash;}}}
  else if(w==='nieuw'){if(window.vvwWatNieuw)vvwWatNieuw();}
  else if(w==='acc'){if(window.vvwAcc&&vvwAcc.dlg)vvwAcc.dlg();}
  else if(w==='terug')naar('meer');
  else if(w==='idee2'){const g=[...document.querySelectorAll('header .sugg')].find(b=>/idee/i.test(b.textContent));if(g)g.click();}
 }
 ['v_meer','v_privacy'].forEach(id=>{const v=$(id);if(v)v.addEventListener('click',klik);});
-window.meerView=on=>{if(on)teken();};
+window.meerView=on=>{if(on){lijstGezien();teken();}else vers.clear();};
+window.addEventListener('vvwmeldingen',()=>{lijstGezien();teller();ververs();});teller();
 // opnieuw tekenen als er iets verandert dat op de pagina staat
 ['vvwthema','vvwbeheeropen','vvwversie','storage'].forEach(n=>window.addEventListener(n,ververs));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ververs();});
@@ -144,7 +170,7 @@ const PRIV=[
   +'<li><b>Spelersgegevens:</b> rugnummer en positie, als de trainer die invult.</li>'
   +'<li><b>Aanwezigheid:</b> of je er bent bij een training of wedstrijd.</li>'
   +'<li><b>Spelervolgkaarten:</b> notities van de trainer over hoe een speler groeit. Alleen trainers van dat team zien ze.</li>'
-  +'<li><b>Meldingen:</b> zet je ze aan, dan bewaren we een code van je apparaat en je teams. Geen naam.</li></ul>'
+  +'<li><b>Meldingen:</b> zet je ze aan, dan bewaren we een code van je apparaat en je teams. Geen naam. De laatste 20 ontvangen meldingen staan alleen op je eigen apparaat.</li></ul>'
   +'<p>Zonder account blijft alles op je eigen apparaat, zoals bewaarde trainingen en je favoriete teams. Dat sturen we nergens heen.</p>'],
  ['Waar staan ze?',
   '<p>In Google Firebase, in een datacentrum in Nederland (europe-west4). De verbinding is altijd versleuteld.</p>'],

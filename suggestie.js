@@ -441,33 +441,28 @@ function alleTeams(){const m=new Map();clubTeams().concat(...TR.map(t=>t.teams||
 // wie de laatste 14 dagen een account maakte en nog geen rol heeft (geen trainer, niet bij een team aangemeld)
 const nieuwAcc=()=>TR.filter(t=>t.id!==ikUid&&rolVan(t)==='geen'&&!(t.verzoek||[]).length&&t.tijd&&Date.now()-new Date(t.tijd).getTime()<14*864e5);
 // ---------- pushmelding voor de beheerder (december 2026) ----------
-// Dit apparaat meldt zich aan in pushbeheer/<uid van de beheerder>. De GitHub-taak tools/push-beheer.mjs (elk half uur) stuurt
+// Dit apparaat meldt zich aan in pushbeheer/<uid van de beheerder>. De GitHub-taak tools/push-beheer.mjs stuurt
 // een melding bij een nieuwe suggestie, een trainer-verzoek, een nieuw account of een met de club gedeelde oefening.
-const PBK='vvw.pushbeheer';
 function pushBeheerHtml(){
  const P=window.vvwPush;if(!P)return '';const k=P.kan();if(k==='uit')return '';
- const aan=(()=>{try{return localStorage.getItem(PBK)==='1';}catch(e){return false;}})()&&k==='ok'&&Notification.permission==='granted';
+ const aan=P.apparaatStaatAan('pushbeheer');
  let t;
  if(k==='ios-beginscherm')t='Op een iPhone kan dit alleen als de app op je beginscherm staat: tik in Safari op Deel en kies Zet op beginscherm. Open de app daarna vanaf je beginscherm en zet de melding daar aan.';
  else if(k==='nee')t='Deze browser kan geen meldingen ontvangen. Probeer Chrome (Android) of zet de app op je beginscherm (iPhone).';
  else if(k==='geblokkeerd'&&!aan)t='Meldingen staan uit voor deze app. Zet ze aan in de instellingen van je telefoon of browser.';
- else t=aan?'Aan op dit apparaat: je krijgt een melding bij een nieuwe suggestie, trainer-verzoek, nieuw account, aanmelding van een speler of ouder, klaar voorstel of gedeelde oefening (binnen een half uur).':'Krijg een melding op dit apparaat bij een nieuwe suggestie, trainer-verzoek, nieuw account, aanmelding van een speler of ouder, klaar voorstel of een met de club gedeelde oefening.';
+ else t=aan?'Aan op dit apparaat: je krijgt een melding bij een nieuwe suggestie, trainer-verzoek, nieuw account, aanmelding van een speler of ouder, klaar voorstel of gedeelde oefening. Dat kan een paar uur duren.':'Krijg een melding op dit apparaat bij een nieuwe suggestie, trainer-verzoek, nieuw account, aanmelding van een speler of ouder, klaar voorstel of een met de club gedeelde oefening.';
  const knop=(k==='ok'||(k==='geblokkeerd'&&aan))?'<button type="button" class="'+(aan?'':'sgo')+'" data-pb>'+(aan?'Zet uit':'Toestaan')+'</button>'+(aan?' <button type="button" data-pbt>Proefmelding</button>':''):'';
  return '<section class="bhvak"><h2>&#128276; Meldingen op dit apparaat</h2><p class="sgsub">'+esc(t)+'</p>'+(knop?'<div class="sgr">'+knop+'</div>':'')+'<p class="sgsub" data-pbm></p></section>';
 }
 function pushBeheerKoppel(d){
  const b=d.querySelector('[data-pb]');if(!b)return;const m=d.querySelector('[data-pbm]');const zeg=x=>{if(m)m.textContent=x;};
- const doc=async()=>{const {auth}=await fb();const u=auth.currentUser;if(!u)throw new Error('niet ingelogd');return DB+'/pushbeheer/'+u.uid+KEY;};
  b.onclick=async()=>{b.disabled=true;const aan=b.textContent==='Zet uit';
   try{
-   if(aan){await authed(await doc(),{method:'DELETE'});try{const reg=await navigator.serviceWorker.ready,s=await reg.pushManager.getSubscription();if(s)await s.unsubscribe();}catch(e){}localStorage.removeItem(PBK);}
-   else{const sub=await window.vvwPush.abonnement();
-    await authed(await doc(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{sub:{stringValue:JSON.stringify(sub.toJSON())},tijd:{timestampValue:new Date().toISOString()}}})});
-    localStorage.setItem(PBK,'1');}
+   await window.vvwPush[aan?'apparaatUit':'apparaatAan']('pushbeheer');
    draw();
   }catch(e){b.disabled=false;zeg(e&&e.code==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon of browser.':e&&e.status===403?'Opslaan mag nog niet: de Firestore-regels voor meldingen staan nog niet aan.':'Lukte niet: '+(e&&e.message||'onbekende fout'));}};
  const t=d.querySelector('[data-pbt]');
- if(t)t.onclick=async()=>{try{const reg=await navigator.serviceWorker.ready;await reg.showNotification('Proefmelding',{body:'Zo ziet een melding van de VolleybalApp eruit.',icon:'icon-192.png',tag:'proef'});zeg('Proefmelding getoond. De echte meldingen komen via de GitHub-taak.');}catch(e){zeg('Proefmelding lukte niet.');}};
+ if(t)t.onclick=async()=>{try{const reg=await navigator.serviceWorker.ready;await reg.showNotification('Proefmelding',{body:'Zo ziet een melding van de VolleybalApp eruit.',icon:'icon-192.png',badge:'badge-96.png',tag:'proef'});zeg('Proefmelding getoond. De echte meldingen komen via de GitHub-taak.');}catch(e){zeg('Proefmelding lukte niet.');}};
 }
 function ovHtml(){
  const wacht=SPL.filter(x=>x.status==='nieuw'),nw=items.filter(i=>i.status==='nieuw'),vs=items.filter(i=>BEZIG.includes(i.status)&&PR[i.id]&&PR[i.id].open),

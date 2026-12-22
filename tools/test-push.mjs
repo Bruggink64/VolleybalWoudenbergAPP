@@ -1,0 +1,26 @@
+// Test van de meldingen-taken zonder internet: node tools/test-push.mjs (draait mee in .github/workflows/controle.yml)
+import assert from 'node:assert/strict';
+import { stuurNaar, teamsVan, wedAanDeBeurt, isNacht } from './push-hulp.mjs';
+const id = x => x.toLowerCase().replace(/\W/g, ''), at = s => Date.parse(s), gezien = new Set();
+const W = [{ t: at('2026-12-19T14:00+01:00'), team: 'DS 1' }, { t: at('2026-12-20T13:00+01:00'), team: 'HS 1' }];
+const beurt = (s, g = gezien) => wedAanDeBeurt(W, at(s), g, id).map(w => w.team).join();
+assert.equal(beurt('2026-12-18T17:00+01:00'), '', 'voor 17:30 nog niet');
+assert.equal(beurt('2026-12-18T18:24+01:00'), 'DS 1', 'de avond ervoor');
+assert.equal(beurt('2026-12-18T23:10+01:00'), '', 'niet laat op de avond');
+assert.equal(beurt('2026-12-19T00:22+01:00'), '', 'na middernacht: niet in de nacht, en niet de wedstrijd van een dag later');
+assert.equal(beurt('2026-12-19T08:37+01:00'), 'DS 1', 'gemist: de ochtend zelf');
+assert.equal(beurt('2026-12-19T08:37+01:00', new Set(['2026-12-19:ds1'])), '', 'niet dubbel');
+assert.equal(beurt('2026-12-19T13:45+01:00'), '', 'niet vlak voor of na het begin');
+assert.equal(beurt('2026-12-19T19:00+01:00'), 'HS 1');
+assert.ok(isNacht(at('2026-07-01T23:30+02:00')) && !isNacht(at('2026-07-01T22:30+02:00')), 'zomertijd');
+assert.deepEqual(teamsVan(['ds1', 'mb1~'], 'wed'), ['ds1']); assert.deepEqual(teamsVan(['ds1', 'mb1~']), ['ds1', 'mb1']);
+const a = e => ({ endpoint: e, keys: { p256dh: 'x', auth: 'y' }, t: 1 });
+const nep = codes => { const n = []; return { n, async sendNotification(s, b, o) { n.push(s.endpoint); assert.equal(o.urgency, 'high'); assert.ok(!('t' in s)); const c = codes[s.endpoint].shift(); if (c) throw Object.assign(new Error('x'), { statusCode: c }); } }; };
+const stuur = async (sub, codes) => { const w = nep(codes); return [await stuurNaar(w, JSON.stringify(sub), {}, 60, { wacht: 1 }), w.n.join()]; };
+assert.deepEqual(await stuur(a('a'), { a: [0] }), [true, 'a'], 'oude vorm: één abonnement');
+assert.deepEqual(await stuur([a('a'), a('b')], { a: [410], b: [0] }), [true, 'a,b'], 'telefoon verlopen, pc krijgt hem');
+assert.deepEqual(await stuur([a('a'), a('b')], { a: [410], b: [404] }), ['weg', 'a,b']);
+assert.deepEqual(await stuur(a('a'), { a: [503, 0] }), [true, 'a,a'], 'storing: opnieuw');
+assert.deepEqual(await stuur(a('a'), { a: [500, 500, 500] }), [false, 'a,a,a']);
+assert.deepEqual(await stuur(a('a'), { a: [400] }), [false, 'a'], 'fout verzoek: niet herhalen');
+console.log('Meldingen-taken: alle tests goed');

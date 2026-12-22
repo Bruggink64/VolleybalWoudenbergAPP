@@ -14,7 +14,8 @@
 'use strict';
 const CACHE='vvw-app-2';
 const EXTERN='vvw-extern-1';
-const VAST=['./','index.html','manifest.webmanifest','versie.json','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png'];
+const MELD='vvw-meldingen'; // ontvangen meldingen op dit apparaat (push.js, Meer)
+const VAST=['./','index.html','manifest.webmanifest','versie.json','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png','badge-96.png'];
 const LIJST='__lijst'; // in de opslag: welke bestanden bij de app horen (die worden alleen samen ververst)
 function lijstUit(h){const s=new Set(VAST);
  for(const m of h.matchAll(/<script[^>]+src="([^"]+)"/g))s.add(m[1]);
@@ -34,7 +35,7 @@ self.addEventListener('install',e=>{
   await self.skipWaiting();})());
 });
 self.addEventListener('activate',e=>{
- e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE&&k!==EXTERN)await caches.delete(k);await self.clients.claim();})());
+ e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE&&k!==EXTERN&&k!==MELD)await caches.delete(k);await self.clients.claim();})());
 });
 // ---------- op de achtergrond verversen ----------
 let bezig=null,laatst=0;
@@ -61,6 +62,8 @@ function ververs(nu){
 }
 self.addEventListener('message',e=>{const d=e.data||{};
  if(d.type==='vvw-ververs'){const p=ververs(!!d.nu).then(r=>{if(e.ports&&e.ports[0])e.ports[0].postMessage({klaar:true,nieuw:r});});e.waitUntil(p);}
+ if(d.type==='vvw-meldingen-gelezen')e.waitUntil(gelezen());
+ if(d.type==='vvw-meldingen-wis')e.waitUntil(gelezen(null,true));
 });
 // ---------- bestanden leveren ----------
 const metTijd=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('te traag')),ms);p.then(v=>{clearTimeout(t);res(v);},err=>{clearTimeout(t);rej(err);});});
@@ -107,14 +110,39 @@ self.addEventListener('fetch',e=>{
  // al het andere (Nevobo, Firebase, kaarten): gewoon het netwerk
 });
 
-// meldingen de dag vóór een wedstrijd (push.js, tools/push-wedstrijd.mjs)
+// ---------- meldingen (push.js, tools/push-*.mjs) ----------
+// Elke melding komt ook in een lijstje op dit apparaat (laatste 20). Het aantal ongelezen staat op het app-icoon: iPhone (app op het
+// beginscherm), Windows en Mac via setAppBadge; Android zet zelf een stip of getal zolang de melding er staat.
+let rij=Promise.resolve(); // één tegelijk, anders overschrijven twee meldingen vlak na elkaar elkaars lijst
+function metMeldingen(f){
+ const p=rij.then(async()=>{const c=await caches.open(MELD),k=abs('__meldingen'),r=await c.match(k);let L=[];try{L=r?await r.json():[];}catch(e){}
+  L=f(Array.isArray(L)?L:[]).slice(0,20);await c.put(k,new Response(JSON.stringify(L),{headers:{'content-type':'application/json'}}));
+  const n=L.filter(x=>!x.g).length;
+  try{if(self.navigator.setAppBadge)await (n?self.navigator.setAppBadge(n):self.navigator.clearAppBadge());}catch(e){}
+  (await self.clients.matchAll({type:'window'})).forEach(w=>w.postMessage({type:'vvw-melding',n}));});
+ rij=p.catch(()=>{});return rij;
+}
+// gelezen: één melding (id) of allemaal; wis = de hele lijst weg (uitloggen)
+async function gelezen(id,wis){
+ await metMeldingen(L=>wis?[]:L.map(x=>!id||x.i===id?Object.assign(x,{g:1}):x));
+ if(!id)try{(await self.registration.getNotifications()).forEach(n=>n.close());}catch(e){}
+}
 self.addEventListener('push',e=>{
  let d={};try{d=e.data?e.data.json():{};}catch(err){d={tekst:e.data?e.data.text():''};}
- e.waitUntil(self.registration.showNotification(d.titel||'Volleybal Woudenberg',{body:d.tekst||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'wedstrijd',data:{url:d.url||'./'}}));
+ const titel=d.titel||'Volleybal Woudenberg',url=d.url||'./',i=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ // eerst tonen (verplicht bij elke push), het lijstje mag dat nooit tegenhouden. renotify: ook geluid als er nog een oudere van dezelfde soort staat
+ e.waitUntil(Promise.all([
+  self.registration.showNotification(titel,{body:d.tekst||'',icon:'icon-192.png',badge:'badge-96.png',tag:d.tag||'wedstrijd',renotify:true,timestamp:Date.now(),data:{url,i}}),
+  metMeldingen(L=>[{i,titel,tekst:d.tekst||'',url,t:Date.now()}].concat(L))]));
 });
 self.addEventListener('notificationclick',e=>{
- e.notification.close();const url=new URL((e.notification.data&&e.notification.data.url)||'./',self.registration.scope).href;
- e.waitUntil((async()=>{const L=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+ e.notification.close();const D=e.notification.data||{},url=new URL(D.url||'./',self.registration.scope).href;
+ e.waitUntil(Promise.all([D.i?gelezen(D.i):null,(async()=>{const L=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   for(const c of L){if(c.url.startsWith(self.registration.scope)&&'focus' in c){try{await c.navigate(url);}catch(err){}return c.focus();}}
-  return self.clients.openWindow(url);})());
+  return self.clients.openWindow(url);})()]));
+});
+// de browser vervangt het abonnement: meteen een nieuw nemen; push.js bewaart het bij de volgende keer openen
+self.addEventListener('pushsubscriptionchange',e=>{
+ const o=e.oldSubscription&&e.oldSubscription.options;if(e.newSubscription||!o||!o.applicationServerKey)return;
+ e.waitUntil(self.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:o.applicationServerKey}).catch(()=>{}));
 });

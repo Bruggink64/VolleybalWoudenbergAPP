@@ -254,6 +254,7 @@ async function schrijf(netGelezen){
   vuil.set(true);melding('Online bewaren lukt nu niet; de training staat wel op dit apparaat');return false;}
 }
 async function uitloggen(stil){
+ try{if(window.vvwPush&&vvwPush.wisInbox)vvwPush.wisInbox();}catch(e){} // ontvangen meldingen kunnen namen bevatten
  try{await window.vvwFire.logout();}catch(e){}
  user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);localStorage.removeItem(BASISK);localStorage.removeItem(TVK);UITK.forEach(k=>localStorage.removeItem(k));}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
  if(!stil)melding('Uitgelogd. De trainingen blijven op dit apparaat staan');

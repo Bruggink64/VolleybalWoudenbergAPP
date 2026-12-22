@@ -1,10 +1,11 @@
-// Pushmeldingen voor de beheerder en de inzenders van suggesties (december 2026). Draait elk half uur via .github/workflows/push-beheer.yml.
+// Pushmeldingen voor de beheerder en de inzenders van suggesties (december 2026). Draait via .github/workflows/push-beheer.yml.
 // 1. Beheerder: kijkt wat er nieuw is (suggestie, trainer-verzoek, nieuw account, met de club gedeelde oefening) en stuurt dat naar de
 //    apparaten die in pushbeheer staan (Beheer > Overzicht > Meldingen > Toestaan). Wat al gemeld is, staat in pushstatus/beheer.
 // 2. Inzender: als een suggestie van een apparaat in pushsug op Verwerkt (live) staat, krijgt dat apparaat één melding.
 // Zelfde account en geheimen als tools/push-wedstrijd.mjs. Zonder de geheimen doet de taak niets.
 import webpush from 'web-push';
 import { createHash } from 'node:crypto';
+import { stuurNaar, teamsVan, isNacht } from './push-hulp.mjs';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const ROOT = 'projects/vv-woudenberg-trainersapp/databases/(default)/documents';
 const FS = 'https://firestore.googleapis.com/v1/' + ROOT;
@@ -33,9 +34,18 @@ const vraag = async (verz, waar) => { const r = await fetch(FS.replace(/\/docume
   if (!Array.isArray(j)) throw new Error(verz + ': ' + JSON.stringify(j).slice(0, 200)); return j.filter(x => x.document).map(x => x.document); };
 const gelijk = (veld, w) => ({ fieldFilter: { field: { fieldPath: veld }, op: 'EQUAL', value: { stringValue: w } } });
 const hash = s => createHash('sha1').update(String(s)).digest('hex').slice(0, 8);
-const stuur = async (sub, data, ttl) => { // true = gelukt, 'weg' = abonnement verlopen, false = mislukt
-  try { await webpush.sendNotification(JSON.parse(sub), JSON.stringify(data), { TTL: ttl }); return true; }
-  catch (e) { if (e.statusCode === 404 || e.statusCode === 410) return 'weg'; console.log('Versturen mislukt: ' + (e.statusCode || e.message)); return false; } };
+const stuur = (sub, data, ttl) => stuurNaar(webpush, sub, data, ttl);
+// wat gemeld is bewaren; lukt dat niet, dan zichtbaar maken (rode run), want dan komt dezelfde melding steeds opnieuw
+const bewaar = async (naam, sleutels) => { const r = await fetch(FS + '/pushstatus/' + naam, { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { gezien: { stringValue: JSON.stringify(sleutels.slice(-1500)) }, tijd: { timestampValue: new Date().toISOString() } } }) });
+  if (!r.ok) throw new Error('pushstatus/' + naam + ' bewaren: HTTP ' + r.status); };
+// elk deel apart: een fout in het ene deel houdt de andere meldingen niet tegen (de run wordt wel rood)
+const deel = async (naam, f) => { try { await f(); } catch (e) { console.log(naam + ' mislukt: ' + e.message); process.exitCode = 1; } };
+
+// TEST=1 (handmatig te starten): alleen een testmelding naar de apparaten van de beheerder, langs dezelfde weg als de echte
+if (process.env.TEST === '1') {
+  const uit = []; for (const d of await lijst('pushbeheer')) uit.push(await stuur(v(d.fields?.sub), { titel: 'Testmelding', tekst: 'Deze melding kwam via de echte weg. Zie je hem, dan werken de meldingen op dit toestel.', url: APP + '#meer', tag: 'test' }, 3600));
+  console.log('Testmelding, resultaat per account: ' + (uit.join(', ') || 'geen apparaten')); process.exit(0);
+}
 
 // voorstellen van Claude: open pull requests met '<!-- suggestie: id -->' in de beschrijving (zie suggestie.js, Voorstel klaar)
 async function openVoorstellen() {
@@ -48,7 +58,7 @@ async function openVoorstellen() {
 }
 
 // ---------- 1. beheerder ----------
-{
+await deel('Beheer', async () => {
   const [sug, club, aanm, abo, st, spl, tra, rollen, voorstellen] = await Promise.all([
     vraag('suggesties', gelijk('status', 'nieuw')), vraag('cluboefeningen', gelijk('status', 'nieuw')), lijst('aanmeldingen'), lijst('pushbeheer'),
     fetch(FS + '/pushstatus/beheer', { headers: H }).then(r => r.json()),
@@ -115,12 +125,11 @@ async function openVoorstellen() {
     console.log('Trainers verstuurd: ' + ok + ', mislukt: ' + fout);
   }
   // wat bekend is bewaren; alleen sleutels van nu (afgehandelde suggesties verdwijnen vanzelf), accounts blijven staan zolang ze bestaan
-  if (!PROEF && klaar) { const nieuweLijst = JSON.stringify([...nu.keys()].slice(-1500));
-    await fetch(FS + '/pushstatus/beheer', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { gezien: { stringValue: nieuweLijst }, tijd: { timestampValue: new Date().toISOString() } } }) }); }
-}
+  if (!PROEF && klaar) await bewaar('beheer', [...nu.keys()]);
+});
 
 // ---------- 2. inzenders van suggesties ----------
-{
+await deel('Inzenders', async () => {
   const abo = await lijst('pushsug'); let ok = 0, weg = 0;
   for (const d of abo) {
     const sub = v(d.fields?.sub), ids = (d.fields?.ids?.arrayValue?.values || []).map(x => x.stringValue), rest = [], klaar = [];
@@ -144,13 +153,14 @@ async function openVoorstellen() {
     else if (rest.length !== ids.length || !gelukt) await fetch(FS + '/pushsug/' + id(d) + '?updateMask.fieldPaths=ids', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { ids: { arrayValue: { values: rest.map(x => ({ stringValue: x })) } } } }) });
   }
   console.log('Inzenders: ' + abo.length + ' apparaten, verstuurd: ' + ok + ', opgeruimd: ' + weg);
-}
+});
 
 // ---------- 3. teams: prikbord en aangeboden rij- en wasbeurten (1.54, rooster.js) ----------
 // Prikbord: een trainer plaatst bij Mijn een bericht met "Pushmelding sturen" aan (spelersinfo/<team>, veld prik, m = melding).
 // Rij- en wasbeurt: een ouder biedt zijn beurt aan (teamhulp, ruil = true); een andere ouder kan hem overnemen.
 // Alleen naar apparaten in pushabo die dat team volgen en die melding aan hebben (keuze prik of rij). Wat al gemeld is: pushstatus/teams.
-{
+// 's Nachts (23:00-7:00) niet: de eerste start daarna haalt het in.
+if (!isNacht(Date.now()) || PROEF) await deel('Teams', async () => {
   const [info, ruil, abo, st] = await Promise.all([lijst('spelersinfo'),
     vraag('teamhulp', { fieldFilter: { field: { fieldPath: 'ruil' }, op: 'EQUAL', value: { booleanValue: true } } }),
     lijst('pushabo'), fetch(FS + '/pushstatus/teams', { headers: H }).then(r => r.json())]);
@@ -170,7 +180,7 @@ async function openVoorstellen() {
   console.log('Teams: ' + nu.size + ' berichten/aanbiedingen, nieuw: ' + nieuw.length + (eerste ? ' (eerste run: alles als gezien gemarkeerd)' : ''));
   let ok = 0, fout = 0, weg = 0, klaar = true;
   if (nieuw.length) for (const d of abo) {
-    const f = d.fields || {}, teams = (f.teams?.arrayValue?.values || []).map(x => x.stringValue);
+    const f = d.fields || {}, teams = teamsVan((f.teams?.arrayValue?.values || []).map(x => x.stringValue));
     const keuze = f.keuze ? (f.keuze.arrayValue?.values || []).map(x => x.stringValue) : ['wed'];
     const voor = nieuw.filter(x => teams.includes(x.team) && keuze.includes(x.soort)); if (!voor.length) continue;
     const data = voor.length === 1 ? { titel: voor[0].titel, tekst: voor[0].tekst, url: APP + '#mijn', tag: 'team-' + voor[0].soort }
@@ -180,5 +190,5 @@ async function openVoorstellen() {
     if (r === true) ok++; else if (r === 'weg') { await fetch(FS + '/pushabo/' + id(d), { method: 'DELETE', headers: H }); weg++; } else fout++;
   }
   if (nieuw.length) { console.log('Teams verstuurd: ' + ok + ', verlopen opgeruimd: ' + weg + ', mislukt: ' + fout); klaar = ok > 0 || fout === 0; }
-  if (!PROEF && klaar) await fetch(FS + '/pushstatus/teams', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { gezien: { stringValue: JSON.stringify([...nu.keys()].slice(-1500)) }, tijd: { timestampValue: new Date().toISOString() } } }) });
-}
+  if (!PROEF && klaar) await bewaar('teams', [...nu.keys()]);
+});

@@ -5,6 +5,7 @@
 //    pushspel dat team volgt één lichte melding. Alleen de voornaam van de recordhouder gaat mee, nooit een e-mail.
 // Zelfde account en geheimen als tools/push-wedstrijd.mjs. Zonder de geheimen doet de taak niets. PROEF=1: alleen tonen, niets schrijven of sturen.
 import webpush from 'web-push';
+import { stuurNaar } from './push-hulp.mjs';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const ROOT = 'projects/vv-woudenberg-trainersapp/databases/(default)/documents';
 const FS = 'https://firestore.googleapis.com/v1/' + ROOT;
@@ -64,7 +65,7 @@ for (const a of abo) {
   const R = records.filter(x => a.teams.includes(x.team)); if (!R.length) continue;
   const x = R[0], data = { titel: 'Nieuw teamrecord bij ' + x.naam + '!', tekst: x.recnaam + ' haalde ' + x.rec + ' punten bij Net-duik. Kun jij dat verbreken?', tag: 'spelrecord', url: './' };
   if (PROEF) { console.log('PROEF zou melden aan ' + a.id.slice(0, 6) + ': ' + data.titel); continue; }
-  try { await webpush.sendNotification(JSON.parse(a.sub), JSON.stringify(data), { TTL: 3600 }); ok++; }
-  catch (e) { if (e.statusCode === 404 || e.statusCode === 410) { await fetch(FS + '/pushspel/' + a.id, { method: 'DELETE', headers: H }); weg++; } else { fout++; console.log('Versturen mislukt (' + a.id.slice(0, 6) + '): ' + (e.statusCode || e.message)); } }
+  const r = await stuurNaar(webpush, a.sub, data, 3600, { urgency: 'normal' });
+  if (r === true) ok++; else if (r === 'weg') { await fetch(FS + '/pushspel/' + a.id, { method: 'DELETE', headers: H }); weg++; } else fout++;
 }
 console.log('Verstuurd: ' + ok + ', verlopen opgeruimd: ' + weg + ', mislukt: ' + fout);
