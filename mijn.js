@@ -368,10 +368,13 @@ function slHtml(t){
  const L=S.spelerLinks(t.team);
  if(!L&&!slGehaald['l'+t.team]){slGehaald['l'+t.team]=1;S.laadSpelerLinks(t.team);}
  const dt=x=>{const d=new Date(x);return isNaN(d)?'':d.toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short'});};
- let h='<h3>Speler-link (meteen speler, zonder akkoord)</h3><p class="note" style="margin-top:0">Voor mensen die als speler bij '+esc(t.team)+' horen, bijvoorbeeld een trainer van een ander team die hier meespeelt. Wie de link opent, inlogt en zijn voornaam invult, staat meteen als speler in je lijst. Zet hem dus alleen in een besloten groep en trek hem in als het team compleet is.</p>';
- if(L&&L.fout==='regels')return h+'<p class="note" style="color:#c0392b">Speler-links staan nog niet aan.</p>';
- if(L&&L.l.length)h+='<ul class="mj-tg-l mj-spl">'+L.l.map(u=>'<li><span><b>Speler-link</b><small>gemaakt '+esc(dt(u.tijd))+(u.door?' door '+esc(u.door):'')+'</small></span><span class="mj-spk"><button type="button" class="mj-klein mj-ok" data-slw="'+esc(u.code)+'">Delen</button><button type="button" class="mj-klein" data-slx="'+esc(u.code)+'">'+(splZeker==='sl'+u.code?'Zeker weten?':'Intrekken')+'</button></span></li>').join('')+'</ul>';
- return h+'<div class="mj-act" style="margin-top:0"><button type="button" class="mj-2" data-a="slmaak">Nieuwe speler-link maken</button></div>';
+ const jg=jeugdT(t.team),dg=S.LINKDAGEN||30;
+ let h='<h3>Uitnodigingslink (meteen erbij, zonder akkoord)</h3><p class="note" style="margin-top:0">Wie deze link opent, inlogt en zijn voornaam invult, hoort meteen bij '+esc(t.team)+(jg?' als speler, of met een ouder-link als ouder (met de naam van het kind)':' als speler')+'. Jij hoeft niets goed te keuren. Een link werkt '+dg+' dagen. Zet hem alleen in de besloten team- of oudergroep; hoort iemand er niet bij, trek dan de link in én haal hem weg met Toegang intrekken (anders kan hij met de link terug).</p>';
+ if(L&&L.fout==='regels')return h+'<p class="note" style="color:#c0392b">Uitnodigingslinks staan nog niet aan.</p>';
+ const lijst=L&&L.l?L.l:[];
+ if(lijst.length)h+='<ul class="mj-tg-l mj-spl">'+lijst.map(u=>{const oud=S.linkVerlopen&&S.linkVerlopen(u.tijd),tot=S.linkTot?S.linkTot(u.tijd):0;
+  return '<li><span><b>'+(u.rol==='ouder'?'Ouder-link':'Speler-link')+'</b><small>'+(oud?'verlopen':'werkt tot '+esc(dt(tot)))+' · gemaakt '+esc(dt(u.tijd))+(u.door?' door '+esc(u.door):'')+'</small></span><span class="mj-spk">'+(oud?'':'<button type="button" class="mj-klein mj-ok" data-slw="'+esc(u.code)+'" data-slr="'+esc(u.rol||'speler')+'">Delen</button>')+'<button type="button" class="mj-klein" data-slx="'+esc(u.code)+'">'+(splZeker==='sl'+u.code?'Zeker weten?':oud?'Weghalen':'Intrekken')+'</button></span></li>';}).join('')+'</ul>';
+ return h+'<div class="mj-act" style="margin-top:0"><button type="button" class="mj-2" data-a="slmaak">Nieuwe speler-link</button>'+(jg?'<button type="button" class="mj-2" data-a="olmaak">Nieuwe ouder-link</button>':'')+'</div>';
 }
 // de speler: link geopend (#speler=<code>); nog niet gebruikt = blok bovenaan Mijn om je voornaam in te vullen
 const SLK='vvw.spelerlink';
@@ -379,19 +382,23 @@ function slOnthoud(){
  const m=/^#speler=([A-Za-z0-9]{16,32})$/.exec(location.hash||'');if(!m)return false;
  try{history.replaceState(null,'',location.pathname+location.search);localStorage.setItem(SLK,m[1]);}catch(e){}
  slInfo={};spGehaald={};
- setTimeout(()=>{try{setView('mijn');scrollTo(0,0);melding(ingelogdNu()?'Je bent uitgenodigd als speler: vul je voornaam in':'Je bent uitgenodigd als speler: log in bij Mijn account');}catch(e){}},500);
+ setTimeout(()=>{try{setView('mijn');scrollTo(0,0);melding(ingelogdNu()?'Je bent uitgenodigd voor een team: vul je voornaam in':'Je bent uitgenodigd voor een team: log in bij Mijn account');}catch(e){}},500);
  return true;
 }
 function slBlok(){
  let c='';try{c=localStorage.getItem(SLK)||'';}catch(e){}if(!c)return '';
  const S=SV();if(!S||!S.leesSpelerLink)return '';
- const kop='<div class="mj-spa"><b>Uitnodiging als speler</b>';
- if(!ingelogdNu())return kop+'<p>Log in op Home bij <b>Mijn account</b> om je uitnodiging als speler te gebruiken.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="home">Naar Home</button></div></div>';
+ const kop='<div class="mj-spa"><b>Uitnodiging voor je team</b>';
+ if(!ingelogdNu())return kop+'<p>Log in op Home bij <b>Mijn account</b> om je uitnodiging te gebruiken.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="home">Naar Home</button></div></div>';
  const i=slInfo[c];
- if(i===undefined){slInfo[c]=null;S.leesSpelerLink(c).then(r=>{slInfo[c]=r||false;ververs();});return kop+'<p class="mj-geen">Even kijken&hellip;</p></div>';}
+ if(i===undefined){slInfo[c]=null;S.leesSpelerLink(c).then(r=>{slInfo[c]=r||false;teken();});return kop+'<p class="mj-geen">Even kijken&hellip;</p></div>';}
  if(i===null)return kop+'<p class="mj-geen">Even kijken&hellip;</p></div>';
- if(i===false)return kop+'<p>Deze speler-link werkt niet meer (ingetrokken of verkeerd gekopieerd). Vraag de trainer om een nieuwe.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="slweg">Sluiten</button></div></div>';
+ if(i===false||(S.linkVerlopen&&S.linkVerlopen(i.tijd)))return kop+'<p>Deze link werkt niet meer ('+(i&&i.tijd?'verlopen':'ingetrokken of verkeerd gekopieerd')+'). Vraag de trainer om een nieuwe.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="slweg">Sluiten</button></div></div>';
  let vn='';try{vn=(localStorage.getItem('vvw.account.naam')||'').trim().split(/\s+/)[0]||'';}catch(e){}
+ if(i.rol==='ouder')return kop+'<p>Je bent uitgenodigd als ouder bij <b>'+esc(i.team)+'</b>. Vul je eigen voornaam en die van je kind in; je ziet dan meteen het programma en Rijden &amp; wassen.</p>'
+  +'<form class="mj-form" id="mjSlForm" novalidate><label>Je voornaam<input name="n" maxlength="40" autocomplete="given-name" value="'+esc(vn)+'"></label>'
+  +'<label>Voornaam van je kind<input name="k" maxlength="40" autocomplete="off"></label>'
+  +'<div class="mj-act" style="margin:0"><button type="submit">Word ouder bij '+esc(i.team)+'</button><button type="button" class="mj-2" data-a="slweg">Niet nu</button></div></form></div>';
  return kop+'<p>Je bent uitgenodigd als speler van <b>'+esc(i.team)+'</b>. Vul je voornaam in; je staat dan meteen in de spelerslijst van de trainer.</p>'
   +'<form class="mj-form" id="mjSlForm" novalidate><label>Je voornaam<input name="n" maxlength="40" autocomplete="given-name" value="'+esc(vn)+'"></label>'
   +'<div class="mj-act" style="margin:0"><button type="submit">Word speler van '+esc(i.team)+'</button><button type="button" class="mj-2" data-a="slweg">Niet nu</button></div></form></div>';
@@ -426,12 +433,12 @@ function splHtml(t){
  const OKS=OK.filter(a=>a.rol!=='ouder'),OKO=OK.filter(a=>a.rol==='ouder'),jg=jeugdT(t.team);
  h+='<h3>Spelers met toegang'+(OKS.length?' ('+OKS.length+')':'')+'</h3>'+(OKS.length?okL(OKS):'<p class="mj-geen">Nog niemand.</p>');
  h+='<div class="mj-act" style="margin-top:0"><button type="button" data-a="teamlink">Teamlink delen'+(jg?' (spelers en ouders)':' (spelers)')+'</button></div>'
-  +'<p class="note" style="margin-top:0">Eén link voor het hele team: zet hem in de teamgroep. Wie hem opent, inlogt en kiest of hij speler'+(jg?' of ouder':'')+' is, staat hieronder bij Aanmeldingen; jij geeft akkoord. Zonder jouw akkoord ziet niemand iets van het team.</p>';
+  +'<p class="note" style="margin-top:0">Met deze link (zonder code) staat wie zich aanmeldt eerst bij Aanmeldingen en geef jij akkoord. Wil je dat niet, deel dan hieronder een uitnodigingslink: daarmee hoort iemand er meteen bij.</p>';
  h+=slHtml(t);
  if(jg)h+='<h3>Ouders met toegang'+(OKO.length?' ('+OKO.length+')':'')+'</h3>'+(OKO.length?okL(OKO):'<p class="mj-geen">Nog geen ouders.</p>')
   +'<p class="note" style="margin-top:0">Ouders zien het programma, de stand, Rijden &amp; wassen en wat je hieronder deelt. Nooit spelervolgkaarten, leerdoelen, scouting of trainingen.</p>'
   +'<div class="mj-act" style="margin-top:0"><button type="button" data-a="ouderlink">Link voor ouders delen</button></div>'
-  +'<p class="note" style="margin-top:0">Zet de link in de app-groep van de ouders. Wie hem opent, inlogt en zich aanmeldt, staat hierboven bij Aanmeldingen; jij geeft akkoord.</p>';
+  +'<p class="note" style="margin-top:0">Met deze link geef jij eerst akkoord. Zonder akkoord: maak bij Uitnodigingslink een ouder-link.</p>';
  if(NEE.length)h+='<details class="mj-tg-oud"><summary>Geweigerd ('+NEE.length+')</summary><ul class="mj-tg-l mj-spl">'+NEE.map(a=>rij(a,'<span class="mj-spk"><button type="button" class="mj-klein" data-spok="'+esc(a.id)+'">Toch akkoord</button><button type="button" class="mj-klein" data-spweg="'+esc(a.id)+'">'+(splZeker===a.id?'Zeker weten?':'Verwijderen')+'</button></span>')).join('')+'</ul></details>';
  // andere trainers van dit team uitnodigen
  const U=S.uitnodigingen?S.uitnodigingen(t.team):null;
@@ -1064,14 +1071,15 @@ function koppel(v){
  const rwp=$('mjRwPlus');if(rwp)rwp.onsubmit=e=>{e.preventDefault();const n=rwp.n.value.trim();if(!n){rwp.n.focus();return;}rwDo(()=>SV().schrijfIn(rwNu.team,rwp.d.value,rwp.s.value,n,+rwp.p.value),n+' staat erbij');};
  v.querySelectorAll('form[data-rwv]').forEach(f=>f.onsubmit=e=>{e.preventDefault();if(!rwNu)return;const t2=f.v.value;rwDo(()=>SV().zetVertrek(rwNu.team,f.dataset.rwv,t2),t2?'Vertrektijd bewaard: '+t2:'Vertrektijd gewist, de schatting staat er weer');});
  const rwi=$('mjRwIn');if(rwi)rwi.onsubmit=e=>{e.preventDefault();const p=+rwi.p.value;if(!(p>=1&&p<=30)){rwi.p.focus();return;}rwDo(()=>SV().zetPlekken(rwNu.team,p),'Bewaard: '+p+' plekken nodig');};
- on('[data-a="slmaak"]',async()=>{try{await SV().maakSpelerLink(t.team);melding('Speler-link gemaakt');}catch(x){melding(x&&x.status===403?'Dat mag niet (alleen trainers van dit team)':'Dat lukte niet, probeer het opnieuw');}teken();});
- on('[data-slw]',b=>{if(!t)return;vvwWhatsApp('Hoi! Je bent speler van '+t.team+'. Open deze link in de app van VV Woudenberg, log in met Google of e-mail en vul je voornaam in; dan sta je meteen in de spelerslijst:\n'+SV().spLink(b.dataset.slw));});
+ on('[data-a="slmaak"]',async()=>{try{await SV().maakSpelerLink(t.team);melding('Speler-link gemaakt; tik op Delen');}catch(x){melding(x&&x.status===403?'Dat mag niet (alleen trainers van dit team)':'Dat lukte niet, probeer het opnieuw');}teken();});
+ on('[data-a="olmaak"]',async()=>{try{await SV().maakSpelerLink(t.team,'ouder');melding('Ouder-link gemaakt; tik op Delen');}catch(x){melding(x&&x.status===403?'Ouder-links staan nog niet aan, of je bent geen trainer van dit team':'Dat lukte niet, probeer het opnieuw');}teken();});
+ on('[data-slw]',b=>{if(!t)return;if(b.dataset.slr==='ouder'){vvwWhatsApp('Hoi ouders van '+t.team+'! Open deze link in de app van VV Woudenberg, log in met Google of e-mail en vul je voornaam en die van je kind in. Je ziet dan meteen het programma en geeft op wanneer je kunt rijden of wassen (de link werkt '+(SV().LINKDAGEN||30)+' dagen):\n'+SV().spLink(b.dataset.slw));return;}vvwWhatsApp('Hoi! Je bent speler van '+t.team+'. Open deze link in de app van VV Woudenberg, log in met Google of e-mail en vul je voornaam in; dan sta je meteen in de spelerslijst:\n'+SV().spLink(b.dataset.slw));});
  on('[data-slx]',async b=>{const c=b.dataset.slx;if(splZeker!=='sl'+c){splZeker='sl'+c;teken();return;}splZeker=null;try{await SV().trekSpelerLinkIn(t.team,c);melding('Speler-link ingetrokken');}catch(x){melding('Dat lukte niet, probeer het opnieuw');}teken();});
  on('[data-a="slweg"]',()=>{try{localStorage.removeItem(SLK);}catch(e){}teken();});
- const slf=$('mjSlForm');if(slf)slf.onsubmit=async e=>{e.preventDefault();const n=slf.n.value.trim();if(!n){slf.n.focus();return;}let c='';try{c=localStorage.getItem(SLK)||'';}catch(x){}const i=slInfo[c];if(!i)return;const btn=slf.querySelector('button');btn.disabled=true;
-  try{await SV().aanmelden(i.team,n,{rol:'speler',code:c});try{localStorage.removeItem(SLK);}catch(x){}
+ const slf=$('mjSlForm');if(slf)slf.onsubmit=async e=>{e.preventDefault();const n=slf.n.value.trim();if(!n){slf.n.focus();return;}let c='';try{c=localStorage.getItem(SLK)||'';}catch(x){}const i=slInfo[c];if(!i)return;const ou=i.rol==='ouder',k=ou&&slf.k?slf.k.value.trim():'';if(ou&&!k){slf.k.focus();return;}const btn=slf.querySelector('button');btn.disabled=true;
+  try{await SV().aanmelden(i.team,n,ou?{rol:'ouder',kind:k,code:c}:{rol:'speler',code:c});try{localStorage.removeItem(SLK);}catch(x){}
    let tr=false;try{tr=!!localStorage.getItem('vvw.rol');}catch(x){}if(!tr){try{localStorage.setItem(SPK,i.team);}catch(x){}spForm=false;tab='over';}
-   mijnGehaald=false;melding('Je bent speler van '+i.team+(tr?'. Wissel bij Mijn naar Als speler om je team te zien':''));}
+   mijnGehaald=false;melding('Je bent '+(ou?'ouder bij ':'speler van ')+i.team+(tr?'. Wissel bij Mijn naar Als speler om je team te zien':''));}
   catch(x){btn.disabled=false;melding(x&&x.status===403?'Aanmelden lukt niet (is je e-mailadres bevestigd, of is de link ingetrokken?)':'Aanmelden lukte niet, probeer het opnieuw');}teken();};
  on('[data-a="teamlink"]',()=>{if(!t)return;const jg2=jeugdT(t.team);vvwWhatsApp('Hoi '+(jg2?'spelers en ouders':'spelers')+' van '+t.team+'! Open deze link in de app van VV Woudenberg, log in met Google of e-mail en meld je aan als '+(jg2?'speler of ouder':'speler')+'. Ik geef daarna akkoord:\n'+appLink()+'#team='+encodeURIComponent(t.team));});
  on('[data-a="ouderlink"]',()=>{if(!t)return;vvwWhatsApp('Hoi ouders van '+t.team+'! In de app van VV Woudenberg geef je voortaan op wanneer je kunt rijden of de shirts kunt wassen. Open deze link, log in met Google of e-mail en meld je aan als ouder; ik geef daarna akkoord:\n'+appLink()+'#ouders='+encodeURIComponent(t.team));});

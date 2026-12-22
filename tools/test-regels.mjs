@@ -294,6 +294,24 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:nv3.localId,emailVerified:true})});
  const nv4=await sign({email:'linkspeler2@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
  t('na intrekken werkt de link niet meer',(await via(nv4.idToken,nv4.localId,'ds3',SL1)).status,403);
+ // ouder-links (1.68): link met rol ouder, alleen jeugd/mini's; wie hem gebruikt wordt meteen ouder (met naam kind)
+ const OL1='Ouderlnk1234567890A',OL2='Ouderlnk1234567890B',OUD='Oudelink1234567890C';
+ const ol=(tok,code,teamid,rol)=>fetch(FS+ROOT+'/spelerlinks/'+code,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:{team:str('L5 2'),teamid:str(teamid),door:str('T'),rol:str(rol),tijd:now()}})});
+ t('beheerder maakt ouder-link l52',(await ol(adm2.idToken,OL1,'l52','ouder')).status,200);
+ t('ouder-link voor seniorenteam',(await ol(adm2.idToken,OL2,'ds3','ouder')).status,403);
+ t('link met verzonnen rol',(await ol(adm2.idToken,OL2,'l52','trainer')).status,403);
+ t('trainer maakt ouder-link ander team',(await ol(tr2.idToken,OL2,'l52','ouder')).status,403);
+ const via2=(tok,uid,team,code,extra)=>fetch(FS+ROOT+'/teamspeler/'+team+'_'+uid+'?currentDocument.exists=false',{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),teamnaam:str('L5 2'),naam:str('Anouk'),uid:str(uid),status:str('ok'),door:str('Speler-link'),code:str(code),rol:str('ouder'),kind:str('Bo'),tijd:now()},extra||{})})});
+ t('ouder-link gebruiken als speler',(await via2(nv4.idToken,nv4.localId,'l52',OL1,{rol:str('speler'),kind:str('')})).status,403);
+ t('ouder-link zonder naam kind',(await via2(nv4.idToken,nv4.localId,'l52',OL1,{kind:str('')})).status,403);
+ t('ouder-link met rugnummer',(await via2(nv4.idToken,nv4.localId,'l52',OL1,{nr:str('7')})).status,403);
+ t('speler-link (ds3) gebruiken als ouder',(await via2(nv4.idToken,nv4.localId,'hs1',SL2,{teamnaam:str('HS 1')})).status,403);
+ t('ouder-link: meteen ouder met kind',(await via2(nv4.idToken,nv4.localId,'l52',OL1)).status,200);
+ // verloop: een link van 31 dagen oud werkt niet meer (oude link via de emulator-eigenaar neergezet)
+ await fetch(FS+ROOT+'/spelerlinks/'+OUD,{method:'PATCH',headers:EIG,body:JSON.stringify({fields:{team:str('DS 3'),teamid:str('ds3'),door:str('T'),tijd:{timestampValue:new Date(Date.now()-31*864e5).toISOString()}}})});
+ t('speler-link ouder dan 30 dagen',(await via(nv4.idToken,nv4.localId,'ds3',OUD)).status,403);
+ await fetch(FS+ROOT+'/spelerlinks/'+OUD,{method:'PATCH',headers:EIG,body:JSON.stringify({fields:{team:str('DS 3'),teamid:str('ds3'),door:str('T'),tijd:{timestampValue:new Date(Date.now()-29*864e5).toISOString()}}})});
+ t('speler-link van 29 dagen werkt nog',(await via(nv4.idToken,nv4.localId,'ds3',OUD)).status,200);
 }
 // minispel Net-duik (spel.js): spelscores met weekscore, ouderscores, spelteams, pushspel
 {
