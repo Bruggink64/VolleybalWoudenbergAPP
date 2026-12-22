@@ -304,7 +304,7 @@ function html(home){
   if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams, je opbouw-sjablonen, de koppeling met je eigen team (teamnaam en voornamen van je spelers; bij een team dat de beheerder aan je koppelt ook gedeeld met de andere trainers van dat team) en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
    +'<div class="row"><button type="button" data-a="wis">Mijn online gegevens wissen</button></div></div>';
  }else{
-  h+='<p class="acc-kies"><b>Inloggen of account maken</b><br><span>Kies hoe je wilt inloggen. Heb je geen Google-account? Maak gewoon een account met je e-mailadres en een wachtwoord.</span></p>'
+  h+='<p class="acc-kies"><b>Inloggen of account maken</b><br><span>Kies hoe je wilt inloggen. Heb je geen Google-account? Maak gewoon een account met je e-mailadres en een wachtwoord.</span></p>'+(home?'':waarom())
    +'<div class="row"><button type="button" class="acc-g" data-a="in">Doorgaan met Google</button></div><p class="acc-of">of met e-mail</p>'
    +('<form class="acc-mail" novalidate><input type="email" name="m" autocomplete="username" placeholder="E-mailadres" aria-label="E-mailadres" maxlength="120" value="'+esc(mailAdres)+'">'
     +'<input type="password" name="w" autocomplete="current-password" placeholder="Wachtwoord (nieuw: minstens 8 tekens)" aria-label="Wachtwoord" maxlength="100" value="'+esc(mailWw)+'">'
@@ -317,6 +317,7 @@ function html(home){
 function ui(){
  if(!window.vvwFire)return;
  try{kopKnop();}catch(e){}
+ try{uitn();}catch(e){}
  ['saved','s_saved'].forEach(id=>{
   const lijst=document.getElementById(id);
   if(lijst&&!document.getElementById(id+'_acc')){const el=document.createElement('div');el.id=id+'_acc';el.className='acc noprint';lijst.insertAdjacentElement('afterend',el);}
@@ -332,6 +333,26 @@ function ui(){
   const f=el.querySelector('.acc-mail');
   if(f){const doe=m=>{mailAdres=f.m.value.trim();mailWw=f.w.value;mailActie(m,mailAdres,mailWw);};f.onsubmit=e=>{e.preventDefault();doe('in');};f.querySelectorAll('button[type=button][data-m]').forEach(b=>b.onclick=()=>doe(b.dataset.m));}
  });
+}
+// ---------- uitnodiging om een account te maken (1.66) ----------
+const UITNK='vvw.uitn';
+const WAAROM=[['\u{1F3D0}','Meld je aan bij je team (speler of ouder): programma, opkomst invullen, rijden &amp; wassen en berichten van je trainer.'],
+ ['\u2B50','Je favoriete teams en bewaarde trainingen staan op je telefoon, tablet en computer.'],
+ ['\u{1F3C6}','Doe mee met Net-duik, Club-Toto, de stem op de speler van de wedstrijd en de thuis-challenge.'],
+ ['\u{1F393}','Trainer? Zie de trainingen en oefeningen zodra de beheerder je toegang geeft.']];
+function waarom(){return '<ul class="acc-waarom">'+WAAROM.map(r=>'<li><span aria-hidden="true">'+r[0]+'</span><span>'+r[1]+'</span></li>').join('')+'</ul>';}
+function uitnWeg(){try{const t=+localStorage.getItem(UITNK)||0;return Date.now()-t<7*864e5;}catch(e){return false;}}
+function uitn(){
+ const el=document.getElementById('hm_uitn');if(!el)return;
+ if(user||bezig||aan.get()||uitnWeg()){el.style.display='none';el.innerHTML='';return;}
+ el.style.display='';
+ el.innerHTML='<h3>Maak een gratis account</h3><p class="acc-sub">Duurt een halve minuut. Zonder account blijft alles alleen op dit toestel; met een account mis je niets meer:</p>'+waarom()
+  +'<div class="row"><button type="button" class="acc-g" data-u="g">Doorgaan met Google</button><button type="button" data-u="m">Liever met e-mail</button></div>'
+  +'<p class="note acc-priv">Gratis. We bewaren alleen je naam en e-mailadres. <button type="button" class="lnk" data-u="n">Niet nu</button></p>';
+ el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const u=b.dataset.u;
+  if(u==='g'){start(true);}
+  else if(u==='m'){mailOpen=true;dlgOpen();}
+  else{try{localStorage.setItem(UITNK,String(Date.now()));}catch(e){}uitn();}});
 }
 // ---------- inlogknop in de kop + keuzescherm (december 2026) ----------
 let dlgEl=null,dlgBegin=false,kopB=null;
