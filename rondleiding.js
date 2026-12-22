@@ -1,6 +1,5 @@
 // rondleiding.js – rondleiding door de hele app, per soort bezoeker (gast, speler/ouder, trainer, beheerder) (december 2026), met driver.js (open source, MIT, jsDelivr).
-// - Start één keer vanzelf op Home bij iemand die de app voor het eerst opent (nog niets van de app in localStorage).
-//   Wie de app al gebruikte krijgt hem niet vanzelf; iedereen kan hem starten via Menu > Rondleiding.
+// - Start één keer per rol vanzelf op Home na het aanmelden (zie kijkEens); iedereen kan hem starten via Meer > Rondleiding.
 // - driver.js laadt pas als de rondleiding start (ongeveer 30 kB), dus de app wordt er niet trager van.
 // - Wijst alleen knoppen aan die op dit scherm te zien zijn (telefoon: onderbalk, computer: zijbalk).
 (function(){
@@ -8,7 +7,7 @@
 const VER='1.10.2';
 const JS='https://cdn.jsdelivr.net/npm/driver.js@'+VER+'/dist/driver.js.iife.js';
 const CSS='https://cdn.jsdelivr.net/npm/driver.js@'+VER+'/dist/driver.css';
-const KEY='vvw.rondleiding',KEY2='vvw.rondleiding2';
+const KEY2='vvw.rondleiding2'; // {speler:1,trainer:1,...}: al gezien op dit apparaat
 const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
 
 let laden=null;
@@ -37,7 +36,8 @@ const STIJL='svg.driver-overlay{position:fixed!important;inset:0!important;width
  +'.vvw-tour .driver-popover-arrow-none{display:none}';
 function stijl(){if(document.getElementById('vvwTourCss'))return;const s=document.createElement('style');s.id='vvwTourCss';s.textContent=STIJL;document.head.appendChild(s);}
 
-const zichtbaar=sel=>{const el=document.querySelector(sel);if(!el)return null;const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'?el:null;};
+// eerste zichtbare: telefoon en computer hebben soms elk een eigen balk (#nlMijn en #nlMijnSub)
+const zichtbaar=sel=>[...document.querySelectorAll(sel)].find(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden';})||null;
 
 const kijk=sel=>()=>zichtbaar(sel)||undefined;
 const isSp=()=>!!(window.VVW&&VVW.speler&&VVW.speler());
@@ -61,8 +61,8 @@ function lijst(n){
   {v:'sen',el:'#nlTrn',t:'Trainen: Jeugd & Senioren',x:'Een training van 90 minuten op één veld, van 2e klasse tot en met 2e divisie. Je ziet elke oefening animatie voor animatie in 2D of 3D. Zelf een oefening tekenen en delen kan ook.'},
   {v:'rot',el:'#nlTrn',t:'Trainen: Tactiek',x:'De 5-1 rotaties, verdediging en aanval van de club in 3D. Draai het veld met je vinger en kies het standpunt dat jij wilt.'},
   {v:'mijn',el:'#t_mijn',t:'Mijn team',x:'Jouw team: tegenstander, leerdoelen, opstelling per set, kaarten, spelers, trainingstijden en de automatische opkomstmelding. Spelers en ouders melden zich aan bij jouw team, jij geeft ze akkoord.'},
-  {v:'mijntr',el:'#nlMijn',t:'Mijn trainingen',x:'Hier staan je bewaarde trainingen. Online bewaren kan met je account, dan heb je ze op elk apparaat.'},
-  {v:'mijnoef',el:'#nlMijn',t:'Mijn oefeningen',x:'Je eigen oefeningen. Maak er een met het tekenbord en deel hem met een link of met de club.'});}
+  {v:'mijntr',el:'#nlMijn,#nlMijnSub',t:'Mijn trainingen',x:'Hier staan je bewaarde trainingen. Online bewaren kan met je account, dan heb je ze op elk apparaat.'},
+  {v:'mijnoef',el:'#nlMijn,#nlMijnSub',t:'Mijn oefeningen',x:'Je eigen oefeningen. Maak er een met het tekenbord en deel hem met een link of met de club.'});}
  else S.push(
   {v:'rot',el:'#t_trainen',t:'Tactiek',x:'De 5-1 rotaties, verdediging en aanval van de club in 3D. Draai het veld met je vinger.'},
   {v:'mijn',el:'#t_mijn',t:'Mijn team',x:'Alles over jouw team: programma, stand, de tegenstander, en je geeft aan of je er bij een training bent. Ouders vinden hier ook Rijden & wassen.'});
@@ -79,46 +79,53 @@ async function naar(v){if(typeof window.setView==='function'){window.setView(v);
 
 function start(n){
  n=typeof n==='string'?n:niveau();
- const done=LSJ.get();done[n]=1;LSJ.zet(done);LS.set(KEY,'1');
+ if(window.vvwRondleidingBezig)return Promise.resolve();
+ window.vvwRondleidingBezig=true; // stappen.js opent 'Training maken' dan niet vanzelf over de rondleiding heen
  return laad().then(()=>{
   stijl();
+  const done=LSJ.get();done[n]=1;LSJ.zet(done);
   const L=lijst(n);
   const steps=L.map((s,i)=>({element:s.el?kijk(s.el):undefined,popover:{title:s.t,description:s.x,
-   onNextClick:async()=>{const nx=L[i+1];if(nx&&nx.v!==s.v)await naar(nx.v);d.moveNext();},
-   onPrevClick:async()=>{const pv=L[i-1];if(pv&&pv.v!==s.v)await naar(pv.v);d.movePrevious();}}}));
+   onNextClick:async()=>{const nx=L[i+1];if(nx&&nx.v!==s.v)await naar(nx.v);if(d.isActive())d.moveNext();},
+   onPrevClick:async()=>{const pv=L[i-1];if(pv&&pv.v!==s.v)await naar(pv.v);if(d.isActive())d.movePrevious();}}}));
   const d=window.driver.js.driver({
    steps,showProgress:true,allowClose:true,smoothScroll:true,popoverClass:'vvw-tour',
+   onDestroyed:()=>{window.vvwRondleidingBezig=false;},
    overlayOpacity:.6,stagePadding:6,stageRadius:12,
    nextBtnText:'Volgende',prevBtnText:'Vorige',doneBtnText:'Klaar',progressText:'{{current}} van {{total}}'
   });
   return naar(L[0].v).then(()=>d.drive());
- }).catch(()=>{/* geen internet: dan geen rondleiding */});
+ }).catch(()=>{window.vvwRondleidingBezig=false;/* geen internet: dan geen rondleiding */});
 }
 window.vvwRondleiding=start;
 
-// vanzelf: één keer per soort bezoeker op dit apparaat (gast, speler/ouder, trainer, beheerder), dus ook nadat iemand
-// zich heeft aangemeld en akkoord is. Wie de app al gebruikte vóór deze versie krijgt hem niet vanzelf.
-function nieuw(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!==KEY&&k!==KEY2&&/^(vvw|sg)/.test(k)&&k!=='vvw.thema')return false;}return true;}catch(e){return false;}}
+// vanzelf: één keer per rol op dit apparaat (speler/ouder, trainer, beheerder), op Home nadat iemand een account heeft.
+// Een gast krijgt hem niet vanzelf: die ziet eerst de kaart 'Maak een gratis account' (account.js) en kan hem starten via
+// Meer > Rondleiding. Wie vóór deze versie al was ingelogd, krijgt hem ook niet vanzelf.
 function beginstand(){
  if(LS.get(KEY2)!==null)return;
- const d={};
- if(LS.get(KEY))d.gast=1;
- if(LS.get('vvw.rol')||LS.get('vvw.account.naam')||LS.get('vvw.spelerteam')){d.gast=d.speler=d.trainer=d.beheerder=1;} // bestaande gebruiker: niet storen
- else if(!nieuw())d.gast=1;
- LSJ.zet(d);
+ const oud=LS.get('vvw.rol')||LS.get('vvw.account')||LS.get('vvw.account.naam')||LS.get('vvw.spelerteam')||LS.get('sgAdmin')==='1';
+ LSJ.zet(oud?{speler:1,trainer:1,beheerder:1}:{});
 }
+// na het inloggen eerst de rol afwachten en 'Wie ben je?' (wieben.js) laten invullen: vvw.wieben[uid] staat er zodra dat is getoond
+function klaarMetAanmelden(){
+ if(LS.get('vvw.rol')||LS.get('sgAdmin')==='1')return true;
+ const u=window.vvwAcc&&vvwAcc.gebruiker&&vvwAcc.gebruiker();if(!u)return false;
+ try{return !!(JSON.parse(LS.get('vvw.wieben')||'{}')||{})[u.uid];}catch(e){return false;}
+}
+let klok=0;
+function kijkEens(){
+ if(!ingelogd()||!klaarMetAanmelden()||window.vvwRondleidingBezig)return;
+ const n=niveau();if(LSJ.get()[n])return;
+ const home=document.getElementById('v_home');
+ if(document.hidden||!home||home.offsetParent===null||document.querySelector('dialog[open],.acc-dlg,.driver-popover'))return;
+ if(++pogingen>3){clearInterval(klok);return;} // geen internet: niet blijven proberen
+ start(n);
+}
+let pogingen=0;
 function vanzelf(){
  if(navigator.webdriver)return;
- beginstand();
- const kijkEens=()=>{
-  if(location.hash&&location.hash.length>1)return;
-  const n=niveau(),done=LSJ.get();if(done[n])return;
-  const home=document.getElementById('v_home');
-  if(document.querySelector('dialog[open]')||(home&&home.offsetParent===null)||document.querySelector('.driver-popover'))return;
-  start(n);
- };
- setTimeout(kijkEens,2500);
- setInterval(kijkEens,6000);
+ beginstand();klok=setInterval(kijkEens,3000);
 }
 if(document.readyState==='complete')vanzelf();else window.addEventListener('load',vanzelf);
 })();
