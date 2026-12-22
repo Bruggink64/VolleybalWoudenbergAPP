@@ -294,7 +294,7 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer owner'},body:JSON.stringify({localId:nv3.localId,emailVerified:true})});
  const nv4=await sign({email:'linkspeler2@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
  t('na intrekken werkt de link niet meer',(await via(nv4.idToken,nv4.localId,'ds3',SL1)).status,403);
- // ouder-links (1.67): link met rol ouder, alleen jeugd/mini's; wie hem gebruikt wordt meteen ouder (met naam kind)
+ // ouder-links (1.68): link met rol ouder, alleen jeugd/mini's; wie hem gebruikt wordt meteen ouder (met naam kind)
  const OL1='Ouderlnk1234567890A',OL2='Ouderlnk1234567890B',OUD='Oudelink1234567890C';
  const ol=(tok,code,teamid,rol)=>fetch(FS+ROOT+'/spelerlinks/'+code,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:{team:str('L5 2'),teamid:str(teamid),door:str('T'),rol:str(rol),tijd:now()}})});
  t('beheerder maakt ouder-link l52',(await ol(adm2.idToken,OL1,'l52','ouder')).status,200);

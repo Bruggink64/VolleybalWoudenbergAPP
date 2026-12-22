@@ -266,7 +266,7 @@ async function trekIn(team,code){const f=F();if(!f)return;await f.wis('uitnodigi
 const uitTekst=(team,u)=>'Hoi'+(u.naam?' '+u.naam:'')+'! Je bent uitgenodigd als trainer van '+team+' in de app van VV Woudenberg. Open deze link en log in met Google of e-mail (de link werkt 14 dagen):\n'+uitLink(u.code);
 
 // ---------- speler-links (december 2026): wie de link opent en inlogt wordt meteen speler van dat team (spelerlinks/<code>) ----------
-// Sinds 1.67 ook ouder-links (veld rol 'ouder', alleen jeugd en mini's). Een link werkt LINKDAGEN dagen (ook in de Firestore-regels).
+// Sinds 1.68 ook ouder-links (veld rol 'ouder', alleen jeugd en mini's). Een link werkt LINKDAGEN dagen (ook in de Firestore-regels).
 const LINKDAGEN=30;
 const linkTot=tijd=>{const t=Date.parse(tijd);return isNaN(t)?0:t+LINKDAGEN*864e5;};
 const linkVerlopen=tijd=>{const e=linkTot(tijd);return !!e&&Date.now()>e;};
