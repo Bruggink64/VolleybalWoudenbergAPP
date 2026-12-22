@@ -2384,7 +2384,7 @@ header .acc-kop:not(.ingelogd){border:1px solid var(--line)}
 .cl-chstat{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--chip);font-size:14px;overflow-wrap:anywhere}
 .cl-chstat b{font:800 18px var(--disp);color:var(--acc)}
 /* Home-blok */
-.cl-home{padding:12px 14px!important}
+.cl-home{padding:12px 14px!important;margin:0 0 14px}
 .cl-home-k{display:flex;align-items:center;gap:12px}.cl-home-k>div{flex:1;min-width:0}
 .cl-home-k b{display:block;font:800 16px var(--disp)}.cl-home-k small{display:block;color:var(--mut);font-size:13px}
 .cl-home-ic{font-size:26px;line-height:1}

@@ -8,7 +8,9 @@ const SL='vvw.indeling',esc=VVW.esc;
 const NAMEN={home:'Home','mijn-tr':'Mijn (trainer)','mijn-sp':'Mijn (speler)','mijn-ou':'Mijn (ouder)'};
 const lijstVan=a=>Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,40):[];
 const alles=()=>{const o=VVW.get(SL,{});return o&&typeof o==='object'&&!Array.isArray(o)?o:{};};
-const lees=s=>{const o=alles()[s]||{};return {o:lijstVan(o.o),w:lijstVan(o.w)};};
+// Standaardindeling voor wie nog niets zelf heeft ingedeeld (keuze Yannick, 22-12): Home met Club-Toto en Welkom bovenaan
+const STANDAARD={home:{o:['toto','welkom','teller','club','wedstrijden','stand','top3'],w:[]}};
+const lees=s=>{const o=alles()[s]||STANDAARD[s]||{};return {o:lijstVan(o.o),w:lijstVan(o.w)};};
 function bewaar(s,v){const o=alles();if(!v.o.length&&!v.w.length)delete o[s];else o[s]={o:v.o,w:v.w};VVW.put(SL,Object.keys(o).length?o:null);}
 
 // één blok (leeg blijft leeg, dan staat het ook niet in de lijst)
