@@ -11,6 +11,9 @@ on:
       proef:
         description: 'Alleen tonen wat er verstuurd zou worden (1 = ja)'
         default: '1'
+      wacht:
+        description: 'Wachten op een melding die eraan komt (0 = nee, voor de wekker in tools/planner)'
+        default: '1'
 permissions:
   contents: read
   pull-requests: read
@@ -32,5 +35,6 @@ jobs:
           PUSH_VAPID_PRIVATE: ${{ secrets.PUSH_VAPID_PRIVATE }}
           PUSH_WACHTWOORD: ${{ secrets.PUSH_WACHTWOORD }}
           PUSH_VAPID_PUBLIC: ${{ secrets.PUSH_VAPID_PUBLIC }}
+          WACHTEN: ${{ github.event.inputs.wacht || '1' }}
           PROEF: ${{ github.event.inputs.proef || '0' }}
           GITHUB_TOKEN: ${{ github.token }}

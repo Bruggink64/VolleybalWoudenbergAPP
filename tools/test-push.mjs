@@ -1,5 +1,6 @@
 // Test van de meldingen-taken zonder internet: node tools/test-push.mjs (draait mee in .github/workflows/controle.yml)
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { stuurNaar, teamsVan, wedAanDeBeurt, isNacht } from './push-hulp.mjs';
 const id = x => x.toLowerCase().replace(/\W/g, ''), at = s => Date.parse(s), gezien = new Set();
 const W = [{ t: at('2026-12-19T14:00+01:00'), team: 'DS 1' }, { t: at('2026-12-20T13:00+01:00'), team: 'HS 1' }];
@@ -23,4 +24,15 @@ assert.deepEqual(await stuur([a('a'), a('b')], { a: [410], b: [404] }), ['weg', 
 assert.deepEqual(await stuur(a('a'), { a: [503, 0] }), [true, 'a,a'], 'storing: opnieuw');
 assert.deepEqual(await stuur(a('a'), { a: [500, 500, 500] }), [false, 'a,a,a']);
 assert.deepEqual(await stuur(a('a'), { a: [400] }), [false, 'a'], 'fout verzoek: niet herhalen');
+// wekker op Cloudflare (tools/planner/worker.js)
+const { taken, default: worker } = await import('data:text/javascript,' + encodeURIComponent(readFileSync(new URL('./planner/worker.js', import.meta.url), 'utf8')));
+const namen = s => taken(at(s)).map(x => x[0].slice(5, -4)).join();
+assert.equal(namen('2026-12-18T23:00+01:00'), ''); assert.equal(namen('2026-12-18T12:15+01:00'), 'beheer,opkomst');
+assert.equal(namen('2026-12-18T17:30+01:00'), 'beheer,opkomst,wedstrijd'); assert.equal(namen('2026-07-01T17:30+02:00'), 'beheer,opkomst,wedstrijd');
+const echt = globalThis.fetch, post = []; let loopt = 'completed', code = 200;
+globalThis.fetch = async (u, o) => { if (o.method === 'POST') post.push([u.split('/').at(-2), JSON.parse(o.body).inputs]); return { ok: code === 200, status: code, json: async () => ({ workflow_runs: [{ status: loopt }] }) }; };
+const tik = () => worker.scheduled({ scheduledTime: at('2026-12-18T12:15+01:00') }, { GH_TOKEN: 'x' });
+await tik(); assert.deepEqual(post, [['push-beheer.yml', { proef: '0' }], ['push-opkomst.yml', { proef: '0', wacht: '0' }]]);
+loopt = 'in_progress'; await tik(); assert.equal(post.length, 2, 'loopt al: niet nog eens');
+code = 401; await assert.rejects(tik(), /niet alles gestart/); globalThis.fetch = echt;
 console.log('Meldingen-taken: alle tests goed');
