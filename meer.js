@@ -98,7 +98,7 @@ function teken(){
  if(isBeheerder())h+=rij('Clubbeheer (TC)','Suggesties, mensen, teams en oefeningen van de club goedkeuren.',(n>0?'<span class="nl-mbadge">'+n+' open</span>':'')+knop('beheer','Open'));
  if(isTrainer())h+=rij('Teambeheer','Spelers akkoord geven en trainers uitnodigen voor je team.',knop('team','Open'));
  if(window.vvwToto&&window.vvwAcc&&vvwAcc.aan&&vvwAcc.aan())h+=rij('Club-Toto','Voorspel de uitslagen van de club en bekijk de ranglijst. Alleen voor de lol.',knop('toto','Open'));
- h+=rij('Rondleiding','Waar staat alles? In een minuut weet je de weg.',knop('tour','Start'))
+ h+=rij('Rondleiding','Een rondleiding door alles wat de app kan, passend bij jouw rol.',knop('tour','Start'))
   +'<details class="nl-mr nl-hulp"><summary><span class="nl-mt"><b>Hulp</b><small>Antwoord op de meest gestelde vragen.</small></span></summary>'
   +HULP.map(([q,a])=>'<p><b>'+esc(q)+'</b><br>'+esc(a)+'</p>').join('')+'</details>'
   +rij('Privacyverklaring','Welke gegevens de app bewaart en wie ze ziet.',knop('privacy','Lees'))
