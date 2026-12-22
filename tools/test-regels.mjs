@@ -413,6 +413,8 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  const AW=(tok,team,ev,uid,extra)=>fetch(FS+ROOT+'/aanwezig/'+team+'_'+ev+'_'+uid,{method:'PATCH',headers:H(tok),body:JSON.stringify({fields:Object.assign({team:str(team),ev:str(ev),uid:str(uid),naam:str('Sanne'),st:str('ja'),door:str('Sanne'),tijd:now()},extra||{})})}).then(r=>r.status);
  const EV='t202612221900',EV2='w202612261430';
  t('speler meldt zich aanwezig',await AW(s1.idToken,'ds3',EV,s1.localId),200);
+ t('meldingen-taak leest aanwezig (opkomstmelding)',(await fetch(FS+ROOT+'/aanwezig/ds3_'+EV+'_'+s1.localId,{headers:H(pa.idToken)})).status,200);
+ t('meldingen-taak: aanwezig niet gevonden is 404, geen 403',(await fetch(FS+ROOT+'/aanwezig/ds3_t209901010000_'+s1.localId,{headers:H(pa.idToken)})).status,404);
  t('speler meldt zich af met reden',await AW(s1.idToken,'ds3',EV2,s1.localId,{st:str('nee'),reden:str('Werk')}),200);
  t('speler: reden bij aanwezig',await AW(s1.idToken,'ds3',EV,s1.localId,{reden:str('Werk')}),403);
  t('speler: onbekende reden',await AW(s1.idToken,'ds3',EV2,s1.localId,{st:str('nee'),reden:str('Zin')}),403);
@@ -480,6 +482,8 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  const lst=a=>({arrayValue:{values:a.map(str)}});
  t('abonnement met meldingenkeuze',await AB({keuze:lst(['wed','prik','rij'])}),200);
  t('abonnement met alleen prikbord',await AB({keuze:lst(['prik'])}),200);
+ t('abonnement met account (acc)',await AB({keuze:lst(['opk']),acc:str(an.localId)}),200);
+ t('abonnement met te lange acc',await AB({keuze:lst(['opk']),acc:str('x'.repeat(129))}),403);
  t('abonnement met onbekende keuze',await AB({keuze:lst(['spam'])}),403);
  t('abonnement met keuze als tekst',await AB({keuze:str('prik')}),403);
  t('abonnement met opkomstmelding',await AB({keuze:lst(['wed','prik','rij','opk'])}),200);
