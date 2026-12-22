@@ -41,8 +41,10 @@ const online=t=>!!(t&&(t.gid||isBeheerder()));
 // ---------- trainingstijden (spelersinfo tt; ook op dit apparaat, vvw.rooster.tt) ----------
 const TTK='vvw.rooster.tt';
 // melding aan spelers om de opkomst in te vullen: aantal minuten voor de training (0 = uit); de GitHub-taak tools/push-opkomst.mjs verstuurt hem
-const OPKW=[0,60,180,720,1440,2880],OPKN={0:'Uit',60:'1 uur van tevoren',180:'3 uur van tevoren',720:'12 uur van tevoren',1440:'1 dag van tevoren',2880:'2 dagen van tevoren'};
-const ttSchoon=a=>(Array.isArray(a)?a:[]).filter(x=>x&&x.d>=0&&x.d<=6&&/^\d\d:\d\d$/.test(x.u||'')).slice(0,10).map(x=>({d:+x.d,u:x.u,m:Math.max(15,Math.min(240,+x.m||90)),z:String(x.z||'').slice(0,60),v:String(x.v||'').slice(0,30),o:OPKW.includes(+x.o)?+x.o:0}));
+const OPKMIN=60,OPKMAX=4320; // opkomstmelding: tussen 1 uur en 3 dagen van tevoren (minuten)
+const opkOk=o=>(+o>=OPKMIN&&+o<=OPKMAX)?Math.round(+o):0;
+const opkTekst=o=>o%1440===0?(o/1440)+(o===1440?' dag':' dagen'):o%60===0?(o/60)+' uur':o+' min';
+const ttSchoon=a=>(Array.isArray(a)?a:[]).filter(x=>x&&x.d>=0&&x.d<=6&&/^\d\d:\d\d$/.test(x.u||'')).slice(0,10).map(x=>({d:+x.d,u:x.u,m:Math.max(15,Math.min(240,+x.m||90)),z:String(x.z||'').slice(0,60),v:String(x.v||'').slice(0,30),o:opkOk(x.o)}));
 function tijden(team){
  const id=teamId(team),L=get(TTK,{})[id],i=SV()?SV().info(team):null;
  if(L&&L.hier)return ttSchoon(L.l);
@@ -265,6 +267,7 @@ function trainerHtml(t,namen){
   else h+='<div class="rs-tel"><span><i class="g"></i>'+tel.ja+' aanwezig</span><span><i class="r"></i>'+tel.nee+' afwezig</span><span><i class="o"></i>'+tel.on+' onbekend</span></div>';
   h+='<div class="rs-act">'+(e.soort==='t'||!e.w?'<button type="button" class="rs-vol" data-r="maak" data-n="'+n+'">Maak training voor '+n+' spelers</button>':'<button type="button" class="rs-vol" data-r="wed" data-ev="'+esc(e.ev)+'">Zaal, route en live stand</button>')+'</div></div>';
  }else h+='<div class="rs-k rs-hero"><div class="rs-eb">Eerstvolgende actie · '+esc(team)+'</div><p>Geen training of wedstrijd in de komende twee weken. Zet hieronder je trainingstijden, dan staat je eerstvolgende training hier.</p></div>';
+ h+=opkHtml(team,E);
  // aanwezigheid
  if(e&&!(L&&L.fout==='regels')){
   h+='<div class="rs-k"><div class="rs-kop"><div><h3>Aanwezigheid '+esc(team)+'</h3><p class="rs-mut">'+esc(dagTekst(e.wanneer))+' '+esc(hhmm(e.wanneer))+'. Tik op een speler om de status te wisselen.</p></div><span class="rs-bad">'+P.length+' spelers</span></div>';
@@ -287,16 +290,30 @@ function trainerHtml(t,namen){
  h+=ttHtml(team);
  return h+'</div>';
 }
+let opkFout='';
+// kaart "Automatische opkomstmelding": de trainer kiest per trainingstijd of en hoeveel uur of dagen van tevoren spelers een melding krijgen (tools/push-opkomst.mjs)
+function opkHtml(team,E){
+ const T=tijden(team);
+ let h='<div class="rs-k" data-r="opkkaart"><div class="rs-kop"><div><h3>Automatische opkomstmelding</h3><p class="rs-mut">Spelers met de melding aan krijgen vanzelf een melding om hun opkomst in te vullen, als ze dat nog niet hebben gedaan.</p></div></div>';
+ if(!T.length)return h+'<p class="rs-mut">Zet eerst je trainingstijden (bijvoorbeeld dinsdag en donderdag), dan kun je hier per training instellen wanneer de melding gaat.</p><div class="rs-act"><button type="button" data-r="opktt">Trainingstijden instellen</button></div></div>';
+ h+=T.map((x,i)=>{const o=x.o,an=!!o,eh=o%1440===0?1440:60,n=o?o/eh:1;
+  let vol='';if(an){const ev=(E||[]).find(z=>z.soort==='t'&&z.wanneer.getDay()===x.d&&hhmm(z.wanneer)===x.u&&z.wanneer.getTime()-o*60e3>Date.now());
+   vol=ev?'<small class="rs-mut">Eerstvolgende melding: '+esc(dagTekst(new Date(ev.wanneer.getTime()-o*60e3)).toLowerCase())+' '+esc(hhmm(ev.wanneer.getTime()-o*60e3))+'</small>':'<small class="rs-mut">Voor de eerstvolgende training is dat moment al voorbij; de melding gaat bij de training erna.</small>';}
+  return '<div class="rs-opkr" data-i="'+i+'"><label class="rs-opkt"><span class="rs-sw2"><input type="checkbox" data-r="opkaan" data-i="'+i+'"'+(an?' checked':'')+'><span aria-hidden="true"></span></span><b>'+hoofd(DAGEN[x.d])+' '+esc(x.u)+'</b></label>'
+   +(an?'<div class="rs-opkw"><input type="number" data-r="opkn" min="1" max="72" value="'+n+'" aria-label="Aantal"><select data-r="opke" aria-label="Uren of dagen"><option value="60"'+(eh===60?' selected':'')+'>uur</option><option value="1440"'+(eh===1440?' selected':'')+'>'+(n===1&&eh===1440?'dag':'dagen')+'</option></select><span>van tevoren</span></div>'+vol:'<small class="rs-mut">Uit: spelers krijgen geen automatische melding.</small>')+'</div>';}).join('');
+ if(opkFout)h+='<p class="rs-mut rs-rood">'+esc(opkFout)+'</p>';
+ return h+'<p class="rs-mut">Je kunt 1 uur tot 3 dagen van tevoren kiezen. De melding komt meestal rond dat moment, maar kan soms een paar uur later komen. Kies daarom liever een dag dan een uur van tevoren. Spelers zetten hem zelf aan bij Meer &gt; Meldingen &gt; Opkomst invullen.</p></div>';
+}
 let trGehaald={},focOpen=false;
 function ttHtml(team){
  const T=tijden(team),A=get(TTK,{})[teamId(team)];
  let h='<details class="rs-k rs-det" data-r="ttdet"'+(ttOpen||!T.length?' open':'')+'><summary><b>Trainingstijden '+esc(team)+'</b>'+(T.length?' <span class="rs-mut">'+T.map(x=>DAGEN[x.d].slice(0,2)+' '+x.u).join(', ')+'</span>':'')+'</summary>';
- h+=T.length?'<ul class="rs-tt">'+T.map((x,i)=>'<li><span><b>'+hoofd(DAGEN[x.d])+' '+esc(x.u)+'</b> <small>'+x.m+' min'+(x.z?' · '+esc(x.z):'')+(x.v?' · '+esc(x.v):'')+'</small><label class="rs-opkl"><span class="rs-mut">Opkomstmelding</span><select data-r="ttopk" data-i="'+i+'" aria-label="Opkomstmelding naar spelers voor deze training">'+OPKW.map(m=>'<option value="'+m+'"'+(m===x.o?' selected':'')+'>'+OPKN[m]+'</option>').join('')+'</select></label></span><button type="button" class="rs-kl" data-r="ttweg" data-i="'+i+'" aria-label="Haal deze trainingstijd weg">&times;</button></li>').join('')+'</ul>':'<p class="rs-mut">Nog geen trainingstijden.</p>';
+ h+=T.length?'<ul class="rs-tt">'+T.map((x,i)=>'<li><span><b>'+hoofd(DAGEN[x.d])+' '+esc(x.u)+'</b> <small>'+x.m+' min'+(x.z?' · '+esc(x.z):'')+(x.v?' · '+esc(x.v):'')+'</small>'+(x.o?'<small>Opkomstmelding '+opkTekst(x.o)+' van tevoren</small>':'')+'</span><button type="button" class="rs-kl" data-r="ttweg" data-i="'+i+'" aria-label="Haal deze trainingstijd weg">&times;</button></li>').join('')+'</ul>':'<p class="rs-mut">Nog geen trainingstijden.</p>';
  h+='<form class="rs-ttf" data-r="ttf" novalidate><select name="d" aria-label="Dag">'+[1,2,3,4,5,6,0].map(d=>'<option value="'+d+'">'+hoofd(DAGEN[d])+'</option>').join('')+'</select>'
   +'<input type="time" name="u" value="19:00" aria-label="Begintijd"><select name="m" aria-label="Duur">'+[60,75,90,105,120].map(m=>'<option value="'+m+'"'+(m===90?' selected':'')+'>'+m+' min</option>').join('')+'</select>'
   +'<input name="z" maxlength="60" placeholder="Zaal (bijv. De Camp)" aria-label="Zaal"><input name="v" maxlength="30" placeholder="Veld (bijv. Veld 3)" aria-label="Veld"><button type="submit">Toevoegen</button></form>';
  if(A&&A.hier&&ttFout)h+='<p class="rs-mut rs-rood">'+esc(ttFout)+'</p>';
- return h+'<p class="rs-mut">Spelers'+(jeugd(team)?' en ouders':'')+' zien de trainingen bij Mijn en kunnen zich aan- of afmelden. Met Opkomstmelding krijgen spelers die meldingen aan hebben automatisch een melding om dat te doen, als ze het nog niet hebben ingevuld (Meer > Meldingen > Opkomst invullen). De melding komt binnen ongeveer een kwartier na het gekozen moment.</p></details>';
+ return h+'<p class="rs-mut">Spelers'+(jeugd(team)?' en ouders':'')+' zien de trainingen bij Mijn en kunnen zich aan- of afmelden.</p></details>';
 }
 
 // ---------- speler: kaarten ----------
@@ -459,9 +476,14 @@ function koppel(v,ctx){
   const l=tijden(t.team).concat([{d:+f.d.value,u:f.u.value,m:+f.m.value,z:f.z.value.trim(),v:f.v.value.trim()}]).sort((a,b)=>((a.d+6)%7)-((b.d+6)%7)||a.u.localeCompare(b.u));ttOpen=true;
   const r=await zetTijden(t.team,l);ttFout=r==='online'?'':r==='regels'?'Bewaard op dit apparaat. Delen met je team kan nog niet (de nieuwe regels staan nog niet aan).':'Bewaard op dit apparaat; delen lukte niet (geen internet?).';
   melding(r==='online'?'Trainingstijd bewaard':'Trainingstijd bewaard op dit apparaat');ververs();});
- v.querySelectorAll('select[data-r="ttopk"]').forEach(sl=>sl.onchange=async()=>{if(!t)return;const l=tijden(t.team);if(!l[+sl.dataset.i])return;l[+sl.dataset.i].o=+sl.value;ttOpen=true;const r=await zetTijden(t.team,l);
-  ttFout=r==='online'?'':r==='regels'?'Bewaard op dit apparaat. Delen met je team kan nog niet (de nieuwe regels staan nog niet aan).':'Bewaard op dit apparaat; delen lukte niet (geen internet?).';
-  melding(+sl.value?'Spelers krijgen '+OPKN[+sl.value].toLowerCase()+' een melding':'Opkomstmelding uit');ververs();});
+ // automatische opkomstmelding (kaart opkHtml): aan/uit, aantal en eenheid per trainingstijd
+ const opkZet=async(i,o)=>{if(!t)return;const l=tijden(t.team);if(!l[i])return;l[i].o=opkOk(o);const r=await zetTijden(t.team,l);
+  opkFout=r==='online'?'':r==='regels'?'Bewaard op dit apparaat. Delen met je team kan nog niet (de nieuwe regels staan nog niet aan).':'Bewaard op dit apparaat; delen lukte niet (geen internet?).';
+  melding(l[i].o?'Spelers krijgen '+opkTekst(l[i].o)+' van tevoren een melding':'Opkomstmelding uit');ververs();};
+ v.querySelectorAll('[data-r="opkaan"]').forEach(c=>c.onchange=()=>opkZet(+c.dataset.i,c.checked?1440:0));
+ v.querySelectorAll('[data-r="opkn"],[data-r="opke"]').forEach(c=>c.onchange=()=>{const rij=c.closest('.rs-opkr'),n=Math.max(1,Math.round(+rij.querySelector('[data-r="opkn"]').value)||1),e=+rij.querySelector('[data-r="opke"]').value;
+  const o=n*e;if(o<OPKMIN||o>OPKMAX){opkFout='Kies tussen 1 uur en 3 dagen van tevoren.';ververs();return;}opkFout='';opkZet(+rij.dataset.i,o);});
+ on('opktt',()=>{ttOpen=true;ververs();setTimeout(()=>{const d=v.querySelector('[data-r="ttdet"]');if(d&&d.scrollIntoView)d.scrollIntoView({behavior:'smooth',block:'center'});},50);});
  on('ttweg',async b=>{if(!t)return;const l=tijden(t.team);l.splice(+b.dataset.i,1);ttOpen=true;const r=await zetTijden(t.team,l);ttFout=r==='online'?'':ttFout;ververs();});
  // speler
  const ik=async(ev,stt,reden)=>{const team=ctx.team;if(!team)return;const uid=await mijnUid();if(!uid){melding('Log eerst in bij Mijn account');return;}
@@ -519,7 +541,7 @@ window.addEventListener('hashchange',hash);hash();
  +'.rs-tip{display:inline-block;margin:8px 0 0;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;background:rgba(245,158,11,.16);color:#f59e0b}'
  +'.rs-det summary{cursor:pointer;font-weight:650}.rs-det[open] summary{margin-bottom:8px}.rs-tt,.rs-tk{list-style:none;margin:0;padding:0;display:grid;gap:6px}.rs-tt li,.rs-tk li{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--chip)}'
  +'.rs-tt small,.rs-tk small{display:block;color:var(--mut);font-size:12.5px}.rs-tk em{color:#f59e0b;font-style:normal;font-weight:700}'
- +'.rs-opkl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.rs-opkl select{max-width:100%}.rs-ttf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.rs-ttf input[name=z],.rs-ttf input[name=v]{grid-column:span 3}@media(min-width:620px){.rs-ttf{grid-template-columns:repeat(6,minmax(0,1fr))}.rs-ttf input[name=z]{grid-column:span 2}.rs-ttf input[name=v]{grid-column:span 1}}'
+ +'.rs-opkr{padding:10px 0;border-top:1px solid var(--bd,rgba(127,127,127,.25))}.rs-opkt{display:flex;align-items:center;gap:10px;cursor:pointer}.rs-opkw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 2px 2px}.rs-opkw input{width:72px;flex:none;margin:0}.rs-opkw select{width:auto;flex:none;margin:0}.rs-opkr small{display:block;margin-top:4px}.rs-ttf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.rs-ttf input[name=z],.rs-ttf input[name=v]{grid-column:span 3}@media(min-width:620px){.rs-ttf{grid-template-columns:repeat(6,minmax(0,1fr))}.rs-ttf input[name=z]{grid-column:span 2}.rs-ttf input[name=v]{grid-column:span 1}}'
  +'.rs-focf{display:grid;gap:8px}.rs-focf label{display:grid;gap:4px;font-size:13px;font-weight:650}.rs-det{margin-top:12px}'
  +'.rs-jn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.rs-jn .rs-ja,.rs-jn .rs-nee{background:var(--chip);color:var(--ink);border:1px solid var(--line)}.rs-jn .rs-ja[aria-pressed=true]{background:#22c55e;color:#06281c;border-color:#22c55e}.rs-jn .rs-nee[aria-pressed=true]{background:#ef4444;color:#fff;border-color:#ef4444}'
  +'.rs-red{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.rs-red .rs-mut{flex:1 1 100%;margin:0}'
