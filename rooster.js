@@ -296,7 +296,7 @@ function ttHtml(team){
   +'<input type="time" name="u" value="19:00" aria-label="Begintijd"><select name="m" aria-label="Duur">'+[60,75,90,105,120].map(m=>'<option value="'+m+'"'+(m===90?' selected':'')+'>'+m+' min</option>').join('')+'</select>'
   +'<input name="z" maxlength="60" placeholder="Zaal (bijv. De Camp)" aria-label="Zaal"><input name="v" maxlength="30" placeholder="Veld (bijv. Veld 3)" aria-label="Veld"><button type="submit">Toevoegen</button></form>';
  if(A&&A.hier&&ttFout)h+='<p class="rs-mut rs-rood">'+esc(ttFout)+'</p>';
- return h+'<p class="rs-mut">Spelers'+(jeugd(team)?' en ouders':'')+' zien de trainingen bij Mijn en kunnen zich aan- of afmelden. Met Opkomstmelding krijgen spelers die meldingen aan hebben automatisch een melding om dat te doen (Meer > Meldingen > Opkomst invullen). De melding komt binnen ongeveer een kwartier na het gekozen moment.</p></details>';
+ return h+'<p class="rs-mut">Spelers'+(jeugd(team)?' en ouders':'')+' zien de trainingen bij Mijn en kunnen zich aan- of afmelden. Met Opkomstmelding krijgen spelers die meldingen aan hebben automatisch een melding om dat te doen, als ze het nog niet hebben ingevuld (Meer > Meldingen > Opkomst invullen). De melding komt binnen ongeveer een kwartier na het gekozen moment.</p></details>';
 }
 
 // ---------- speler: kaarten ----------
@@ -391,7 +391,7 @@ function ouderHtml(A){
 let infoGehaald={};
 
 // ---------- meldingen: Rij- & wasbeurt en Teamberichten (push.js zetSoort) ----------
-const MELD=[{id:'rij',naam:'Rij- & wasbeurt',uitleg:'Melding als iemand van je team een rij- of wasbeurt aanbiedt.'},{id:'opk',naam:'Opkomst invullen',uitleg:'Melding vlak voor een training, zodat je laat weten of je erbij bent (als je trainer dat heeft aangezet).'},{id:'prik',naam:'Teamberichten (Prikbord)',uitleg:'Melding bij een nieuw bericht van de trainer op het prikbord.'}];
+const MELD=[{id:'rij',naam:'Rij- & wasbeurt',uitleg:'Melding als iemand van je team een rij- of wasbeurt aanbiedt.'},{id:'opk',naam:'Opkomst invullen',uitleg:'Melding vlak voor een training als je nog niet hebt laten weten of je erbij bent (als je trainer dat heeft aangezet).'},{id:'prik',naam:'Teamberichten (Prikbord)',uitleg:'Melding bij een nieuw bericht van de trainer op het prikbord.'}];
 function mijnTeams(){
  const S=SV(),A=(S&&S.mijnAanm&&S.mijnAanm())||[],T=trainerTeams().map(x=>x.team);
  return A.filter(a=>a.status==='ok').map(a=>a.team).concat(T).filter((n,i,a)=>n&&a.indexOf(n)===i);

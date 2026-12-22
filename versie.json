@@ -1,7 +1,8 @@
 {
-  "versie": "1.63.0",
+  "versie": "1.64.0",
   "datum": "2026-12",
   "nieuw": [
+    "Opkomstmelding slimmer: een speler die zijn opkomst voor een training al heeft ingevuld (aanwezig of afwezig) krijgt de melding daarvoor niet meer. Dit werkt voor wie de melding Opkomst invullen opnieuw aanzet of de app een week later opent, en gaat in zodra de beheerder de nieuwe regels heeft aangezet.",
     "Opkomstmelding: een trainer kiest bij Mijn > Trainingstijden per training (bijvoorbeeld dinsdag en donderdag) hoe lang van tevoren spelers automatisch een melding krijgen om hun opkomst in te vullen: 1 uur, 3 uur, 12 uur, 1 dag of 2 dagen van tevoren, of uit. Spelers zetten de melding Opkomst invullen zelf aan bij Meer > Meldingen. De melding komt binnen ongeveer een kwartier na het gekozen moment en werkt pas zodra de beheerder de nieuwe regels heeft aangezet.",
     "Home is rustiger: de regel met kleine tekst helemaal onderaan is weg.",
     "Nieuwe wedstrijdposters in een eigen clubstijl: een getekende haan in geel en zwart tegenover een beeld van de plaats van de tegenstander, soms met een clubfoto, en grote letters. Elke wedstrijd krijgt een eigen poster en met 'Andere poster' maak je steeds een nieuwe.",

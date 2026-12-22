@@ -2,7 +2,7 @@
 // De trainer stelt bij Mijn > Trainingstijden per training in hoe lang van tevoren spelers (en ouders) een melding krijgen om hun
 // opkomst in te vullen (spelersinfo/<team>, veld tt, per training o = minuten van tevoren, 0 = uit). Deze taak kijkt voor de komende
 // trainingen of dat moment is aangebroken en stuurt dan een webpush naar de apparaten in pushabo die dat team volgen en de melding
-// 'opk' aan hebben. Wat al verstuurd is staat in pushstatus/opkomst (zodat niets dubbel gaat). Tijden worden in Nederlandse tijd
+// 'opk' aan hebben en die training nog niet hebben ingevuld (aanwezig/<team>_<ev>_<account>, account staat als acc in pushabo). Wat al verstuurd is staat in pushstatus/opkomst (zodat niets dubbel gaat). Tijden worden in Nederlandse tijd
 // uitgerekend, dus zomer- en wintertijd gaan vanzelf goed. Een taak die later start dan gepland stuurt nog tot 3 uur na het moment
 // (en nooit na het begin van de training); wie een melding instelt voor een moment dat al ruim voorbij is, krijgt hem dus niet nu.
 // Zonder de geheimen doet de taak niets. Met PROEF=1 wordt alleen getoond wat er verstuurd zou worden.
@@ -50,7 +50,7 @@ for (const d of info) {
       const dp = delen(nu + i * 864e5); if (WD[dp.weekday] !== x.d) continue;
       const start = wand(+dp.year, +dp.month, +dp.day, u, mi), moment = start - o * 60e3;
       if (nu < moment || nu - moment > GRACE || nu >= start) continue;
-      aanDeBeurt.set(team + ':t' + dp.year + dp.month + dp.day + x.u.replace(':', '') + ':' + o, { team, naam: v(d.fields?.naam) || team.toUpperCase(), start, zaal: String(x.z || ''), veld: String(x.v || ''), dag: x.d });
+      aanDeBeurt.set(team + ':t' + dp.year + dp.month + dp.day + x.u.replace(':', '') + ':' + o, { team, ev: 't' + dp.year + dp.month + dp.day + x.u.replace(':', ''), naam: v(d.fields?.naam) || team.toUpperCase(), start, zaal: String(x.z || ''), veld: String(x.v || ''), dag: x.d });
     }
   }
 }
@@ -62,12 +62,18 @@ if (PUBLIEK !== APPSLEUTEL) console.log('LET OP: PUSH_VAPID_PUBLIC is niet gelij
 webpush.setVapidDetails(APP, PUBLIEK, PRIV);
 const abo = await lijst('pushabo');
 const uur = ms => new Date(ms).toLocaleTimeString('nl-NL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+const ingevuld = new Map();
+const heeftIngevuld = async (team, ev, acc) => { const k = team + '_' + ev + '_' + acc; if (!ingevuld.has(k)) { const r = await fetch(FS + '/aanwezig/' + encodeURIComponent(k), { headers: H }); ingevuld.set(k, r.status === 200); if (r.status !== 200 && r.status !== 404) console.log('Aanwezig lezen mislukt: HTTP ' + r.status + ' (dan krijgt de speler de melding)'); } return ingevuld.get(k); };
 let ok = 0, weg = 0, fout = 0, klaar = true;
 for (const d of abo) {
   const f = d.fields || {}, teams = (f.teams?.arrayValue?.values || []).map(x => x.stringValue);
   const keuze = f.keuze ? (f.keuze.arrayValue?.values || []).map(x => x.stringValue) : ['wed'];
   if (!keuze.includes('opk')) continue;
-  const voor = nieuw.filter(([, x]) => teams.includes(x.team)).map(([, x]) => x).sort((a, b) => a.start - b.start); if (!voor.length) continue;
+  const acc = v(f.acc);
+  let voor = nieuw.filter(([, x]) => teams.includes(x.team)).map(([, x]) => x);
+  // wie deze training al heeft ingevuld (aanwezig ja of nee) krijgt geen melding; zonder bekend account (oud abonnement) wel
+  if (acc) { const rest = []; for (const x of voor) if (!(await heeftIngevuld(x.team, x.ev, acc))) rest.push(x); voor = rest; }
+  voor.sort((a, b) => a.start - b.start); if (!voor.length) continue;
   const e = voor[0], dagTxt = delen(e.start).day === nuP.day && delen(e.start).month === nuP.month ? 'Vandaag' : dagNaam[e.dag][0].toUpperCase() + dagNaam[e.dag].slice(1);
   const data = { titel: 'Kom je naar de training?', tekst: dagTxt + ' ' + uur(e.start) + ' · ' + e.naam + (e.zaal ? ' · ' + e.zaal : '') + (e.veld ? ' · ' + e.veld : '') + (voor.length > 1 ? ' (+' + (voor.length - 1) + ' andere)' : '') + '. Laat het even weten in de app.', url: APP + '#mijn', tag: 'opkomst-' + e.team };
   if (PROEF) { console.log('PROEF zou apparaat ' + id(d).slice(0, 6) + ' melden: ' + data.titel + ' - ' + data.tekst); continue; }

@@ -538,7 +538,8 @@ service cloud.firestore {
         && (resource == null || (resource.data.team == request.resource.data.team && resource.data.uid == request.resource.data.uid));
     }
     match /aanwezig/{doc} {
-      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team));
+      // de meldingen-taak (tools/push-opkomst.mjs) kijkt alleen of er een document is: wie al heeft ingevuld krijgt geen opkomstmelding
+      allow read: if pushTaak() || (request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team)));
       allow create, update: if request.auth != null && aanwezigOk(doc)
         && ((request.resource.data.uid == request.auth.uid && spelerOk(request.resource.data.team)) || teamlid(request.resource.data.team));
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team));
@@ -570,11 +571,12 @@ service cloud.firestore {
     // meldingen de dag vóór een wedstrijd (december 2026, push.js + tools/push-wedstrijd.mjs): per apparaat één document
     // (document-id = uid van het apparaat, ook een anoniem account) met het push-abonnement van de browser (sub, JSON-tekst)
     // en de teams (team-id's). Alleen het apparaat zelf en de meldingen-taak (vast account PUSH_UID) lezen of wissen het.
-    // Sinds 1.54: keuze (welke meldingen: wed = wedstrijd morgen, prik = teamberichten, rij = rij- en wasbeurt, opk = opkomst invullen); zonder keuze alleen wed.
+    // Sinds 1.64: acc = account-uid van de speler (alleen bij opk). Sinds 1.54: keuze (welke meldingen: wed = wedstrijd morgen, prik = teamberichten, rij = rij- en wasbeurt, opk = opkomst invullen); zonder keuze alleen wed.
     match /pushabo/{uid} {
       allow read, delete: if request.auth != null && (request.auth.uid == uid || pushTaak());
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['sub','teams','keuze','tijd'])
+        && request.resource.data.keys().hasOnly(['sub','teams','keuze','acc','tijd'])
+        && request.resource.data.get('acc', '') is string && request.resource.data.get('acc', '').size() <= 128
         && (!('keuze' in request.resource.data) || (request.resource.data.keuze is list && request.resource.data.keuze.size() <= 4
           && request.resource.data.keuze.hasOnly(['wed','prik','rij','opk'])))
         && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000

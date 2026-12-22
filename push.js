@@ -49,6 +49,8 @@ async function schrijf(teams,keuze){
  const ids=teams.map(teamId),s=await vvwAnoniem.sessie();
  const fields={sub:{stringValue:JSON.stringify(sub.toJSON())},teams:{arrayValue:{values:ids.map(x=>({stringValue:x}))}},tijd:{timestampValue:new Date().toISOString()}};
  if(!alleenWed(keuze))fields.keuze={arrayValue:{values:keuze.map(x=>({stringValue:x}))}};
+ // opkomstmelding (opk): de taak slaat een apparaat over als de speler die training al heeft ingevuld; daarvoor hoort bij het apparaat de account-uid (acc)
+ if(fields.keuze&&keuze.includes('opk')){try{const u=window.vvwFire&&vvwFire.user?await vvwFire.user():null;if(u&&/^[A-Za-z0-9]{1,128}$/.test(u.uid||''))fields.acc={stringValue:u.uid};}catch(e){}}
  try{await fs('PATCH',s,{fields});}catch(e){if(e.status===403&&fields.keuze)e.code='regels';throw e;}
  bewaar(Object.assign({teams:ids,namen:teams.slice(0,5),t:Date.now()},keuze?{keuze}:{}));return true;
 }
