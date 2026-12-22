@@ -125,6 +125,11 @@ t('gebruikte uitnodiging is weg',(await fetch(FS+ROOT+'/uitnodigingen/'+C1,{head
 t('gebruikte (weg) uitnodiging nog eens gebruiken',(await inlos(sp2.idToken,sp2.localId,['ds3'],C1)).status,403);
 t('met uitnodiging hs1 tweede team toevoegen',(await inlos(nw2.idToken,nw2.localId,['ds3','hs1'],C2)).status,200);
 t('tweede persoon met dezelfde (gebruikte) link hs1',(await inlos(sp2.idToken,sp2.localId,['hs1'],C2)).status,403);
+// 22-12: een trainer maakt een uitnodiging voor zijn eigen team en zet er een willekeurig ander team bij (mb1)
+const C3='Abcdefghijklmnop9999';
+t('trainer nodigt uit voor eigen team ds3 (C3)',(await uitn(nw2.idToken,C3,'ds3')).status,200);
+t('met eigen uitnodiging voor ds3 stiekem ook mb1 erbij zetten',(await inlos(nw2.idToken,nw2.localId,['ds3','hs1','mb1'],C3)).status,403);
+t('met eigen uitnodiging voor ds3 een team dat al in de lijst staat nog eens toevoegen',(await inlos(nw2.idToken,nw2.localId,['ds3','hs1','ds3'],C3)).status,403);
 await uitn(adm2.idToken,C2,'hs1');
 t('met uitnodiging hs1 ds3 weghalen en hs1 + mb1',(await rolZelf(nw2.idToken,nw2.localId,['hs1','mb1'],C2)).status,403);
 t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.localId,{method:'PATCH',headers:H(nw2.idToken),body:JSON.stringify({fields:{naam:str('Kim'),email:str('nieuw@test.nl'),bevestigd:{booleanValue:true},code:str(C1),tijd:now()}})})).status,200);
