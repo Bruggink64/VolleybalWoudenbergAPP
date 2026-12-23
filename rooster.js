@@ -302,7 +302,7 @@ function opkHtml(team,E){
   return '<div class="rs-opkr" data-i="'+i+'"><label class="rs-opkt"><span class="rs-sw2"><input type="checkbox" data-r="opkaan" data-i="'+i+'"'+(an?' checked':'')+'><span aria-hidden="true"></span></span><b>'+hoofd(DAGEN[x.d])+' '+esc(x.u)+'</b></label>'
    +(an?'<div class="rs-opkw"><input type="number" data-r="opkn" min="1" max="72" value="'+n+'" aria-label="Aantal"><select data-r="opke" aria-label="Uren of dagen"><option value="60"'+(eh===60?' selected':'')+'>uur</option><option value="1440"'+(eh===1440?' selected':'')+'>'+(n===1&&eh===1440?'dag':'dagen')+'</option></select><span>van tevoren</span></div>'+vol:'<small class="rs-mut">Uit: spelers krijgen geen automatische melding.</small>')+'</div>';}).join('');
  if(opkFout)h+='<p class="rs-mut rs-rood">'+esc(opkFout)+'</p>';
- return h+'<p class="rs-mut">Je kunt 1 uur tot 3 dagen van tevoren kiezen. De melding komt meestal rond dat moment, maar kan soms een paar uur later komen. Kies daarom liever een dag dan een uur van tevoren. Spelers zetten hem zelf aan bij Meer &gt; Meldingen &gt; Opkomst invullen.</p></div>';
+ return h+'<p class="rs-mut">Je kunt 1 uur tot 3 dagen van tevoren kiezen. De melding komt meestal binnen een kwartier na dat moment. Valt het tussen 23 en 7 uur, dan komt hij meestal na 7 uur. Spelers zetten hem zelf aan bij Meer &gt; Meldingen &gt; Opkomst invullen.</p></div>';
 }
 let trGehaald={},focOpen=false;
 function ttHtml(team){
