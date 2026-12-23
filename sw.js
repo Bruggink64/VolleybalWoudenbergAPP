@@ -129,14 +129,17 @@ async function gelezen(id,wis){
 }
 self.addEventListener('push',e=>{
  let d={};try{d=e.data?e.data.json():{};}catch(err){d={tekst:e.data?e.data.text():''};}
+ // knoppen in de melding (opkomst: Ja en Nee), elk met een eigen adres; iPhone en Mac (Safari) tonen ze niet, daar opent een tik url
+ const acties=(Array.isArray(d.acties)?d.acties:[]).filter(a=>a&&a.actie&&a.titel&&a.url).slice(0,2);
  const titel=d.titel||'Volleybal Woudenberg',url=d.url||'./',i=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  // eerst tonen (verplicht bij elke push), het lijstje mag dat nooit tegenhouden. renotify: ook geluid als er nog een oudere van dezelfde soort staat
  e.waitUntil(Promise.all([
-  self.registration.showNotification(titel,{body:d.tekst||'',icon:'icon-192.png',badge:'badge-96.png',tag:d.tag||'wedstrijd',renotify:true,timestamp:Date.now(),data:{url,i}}),
+  self.registration.showNotification(titel,{body:d.tekst||'',icon:'icon-192.png',badge:'badge-96.png',tag:d.tag||'wedstrijd',renotify:true,timestamp:Date.now(),
+   actions:acties.map(a=>({action:a.actie,title:a.titel})),data:{url,i,acties}}),
   metMeldingen(L=>[{i,titel,tekst:d.tekst||'',url,t:Date.now()}].concat(L))]));
 });
 self.addEventListener('notificationclick',e=>{
- e.notification.close();const D=e.notification.data||{},url=new URL(D.url||'./',self.registration.scope).href;
+ e.notification.close();const D=e.notification.data||{},knop=e.action&&(D.acties||[]).find(a=>a.actie===e.action),url=new URL((knop&&knop.url)||D.url||'./',self.registration.scope).href;
  e.waitUntil(Promise.all([D.i?gelezen(D.i):null,(async()=>{const L=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   for(const c of L){if(c.url.startsWith(self.registration.scope)&&'focus' in c){try{await c.navigate(url);}catch(err){}return c.focus();}}
   return self.clients.openWindow(url);})()]));
