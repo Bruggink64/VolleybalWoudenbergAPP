@@ -1,4 +1,4 @@
-# 23-12-2026: 3 oefeningen uit de nieuwsbrief van yoursportplanner (exe_id 107419, 107418, 102312), eigen woorden.
+# 23-12-2026: 6 oefeningen uit twee nieuwsbrieven van yoursportplanner (23-12: exe_id 107419, 107418, 102312; 16-12: 107367, 107353, 107352), eigen woorden.
 # Wordt ingelezen door senioren-bron.py, zelfde ex(...)-formaat.
 NIEUW_2312 = []
 E = NIEUW_2312.append
@@ -57,6 +57,57 @@ E(ex(722, 'Twee keer verdedigen, dan de set', 'spel', ['verdediging', 'transitie
   ['V1', Y, (375, 500), (375, 510), (380, 520), (360, 495), (300, 450), (300, 445), (375, 500)],
   ['VG', Y, *[(150, 385)] * 7], ['R', Y, *[(280, 650)] * 7]],
  [(280, 296), (194, 514), (395, 296), (164, 574), (300, 444), (152, 380)], need=7))
+
+# ------------------------------------------------------------ nieuwsbrief van 16-12-2026 (exe_id 107367, 107353, 107352)
+# ------------------------------------------------------------ 723 tweetallen: onder het net door, bal uit het net en mikken
+E(ex(723, 'Onder het net door: vangen, uit het net halen en mikken', 'wu', ['warming', 'inspelen'], A,
+ 'Tweetallen met een bal. A en B starten naast elkaar in het eigen veld, een paar meter van het net. Aan de overkant staat voor de achterlijn een korf als doel. '
+ 'Meer tweetallen werken naast elkaar, ieder in een eigen baan.',
+ 'Warm worden met lopen, gooien, vangen en precies spelen, en leren hoe een bal uit het net valt.',
+ ['A gooit de bal hoog over het net. B loopt meteen onder het net door en vangt hem aan de overkant.',
+  'B houdt de bal vast en wacht tot A ook onder het net door is gelopen.',
+  'B gooit de bal in het net, vlak bij A.',
+  'A speelt de bal onderhands uit het net omhoog naar B, en B speelt hem in de korf. Haal de bal op en begin opnieuw, nu gooit B als eerste.'],
+ ['Kijk voordat je onder het net door gaat en blijf laag.', 'Zak diep door je knieën bij de bal uit het net: hij valt vlak langs het net naar beneden.'],
+ 'Makkelijker: A vangt de bal uit het net en gooit hem naar B. Moeilijker: alles bovenhands of onderhands spelen, zonder vangen. '
+ 'Wedstrijd: welk tweetal raakt als eerste vijf keer de korf?',
+ [['KO1', W, (300, 75)],
+  ['A', Y, (250, 455), (250, 450), (250, 255), (272, 300), (268, 295), (265, 270), (250, 455)],
+  ['B', Y, (320, 455), (320, 230), (320, 230), (322, 225), (315, 200), (315, 195), (320, 455)]],
+ [(250, 449), (320, 224), (320, 224), (276, 322), (315, 194), (300, 79)], need=2))
+
+# ------------------------------------------------------------ 724 passen vanuit een kruis van vier pionnen
+E(ex(724, 'Pass-warming-up in een kruis van vier pionnen', 'wu', ['warming', 'sideout'], V,
+ 'Drietallen met een bal. In het achterveld staan vier pionnen in een kruis: voor (PN1), achter (PN2), links (PN3) en rechts (PN4). '
+ 'De passer (A) staat in het midden. B staat met de bal aan de overkant en gooit. C staat aan het net bij positie 2/3 en vangt.',
+ 'Warm worden met de pass en meteen het verplaatsen oefenen: naar voren, naar achteren en opzij, en steeds terug naar het midden.',
+ ['B gooit de eerste bal kort, naar de voorste pion. A stapt naar voren.',
+  'A passt de bal naar C aan het net.',
+  'C vangt de bal en gooit hem terug naar B. A gaat terug naar het midden van het kruis.',
+  'B gooit de volgende bal diep, naar de achterste pion, en A passt weer naar C. Daarna volgen links en rechts. Na vier ballen draai je door: A wordt C, C wordt B en B wordt A.'],
+ ['Eerst verplaatsen, dan stilstaan en pas daarna passen.', 'Draai je armen naar C, ook als je opzij of naar achteren moest.'],
+ 'Makkelijker: B zegt vooraf waar de bal komt. Moeilijker: B kiest zelf de volgorde, of serveert de bal in plaats van te gooien. Met drie of vier drietallen: maak de kruisen kleiner, zet er twee naast elkaar per veldhelft en gooi om de beurt.',
+ [['PN1', W, (280, 470)], ['PN2', W, (280, 630)], ['PN3', W, (195, 550)], ['PN4', W, (365, 550)],
+  ['A', Y, (280, 550), (280, 505), (280, 510), (280, 550), (280, 595), (280, 590), (280, 550)],
+  ['B', Y, *[(300, 170)] * 7], ['C', Y, *[(345, 385)] * 7]],
+ [(300, 176), (280, 499), (345, 379), (300, 176), (280, 589), (345, 379)], need=3))
+
+# ------------------------------------------------------------ 725 voetenwerk van de spelverdeler
+E(ex(725, 'Spelverdeler: voetenwerk om drie pionnen en set in de korf', 'tech', ['sideout'], V,
+ 'Drie pionnen staan in een driehoek vlak bij het net. De spelverdeler (SV) begint aan het net tussen positie 2 en 3. '
+ 'Een gooier (G) staat met de bal in het achterveld. Op positie 4 staat een korf, met een helper (H) ernaast. Speel je eerst warm: ieder zet tien ballen in de korf.',
+ 'Sneller en netter bewegen als spelverdeler: korte passen, op tijd terug aan het net en stilstaan voordat je de bal zet.',
+ ['De spelverdeler loopt met korte, snelle passen buitenom de eerste pion (PN1).',
+  'Hij draait achter de middelste pion (PN2) langs naar de derde pion (PN3).',
+  'Hij loopt om PN3 terug naar het net. Op dat moment gooit G de bal precies naar zijn plek.',
+  'De spelverdeler staat stil en zet de bal naar de korf op positie 4. De helper gooit de bal terug naar de gooier. Na zes ballen wisselen de drie van taak.'],
+ ['Kleine passen en laag blijven, en houd je ogen op de gooier.', 'Sta met je voeten stil en je schouders naar positie 4 voordat je de bal raakt.'],
+ 'Makkelijker: eerst alleen het voetenwerk, zonder bal. Moeilijker: G gooit iets eerder of iets minder precies, of zet de korf op positie 2 voor een set achterover. '
+ 'Met zes of meer spelers zet je aan de overkant een tweede opstelling neer.',
+ [['PN1', W, (275, 400)], ['PN2', W, (335, 422)], ['PN3', W, (395, 400)], ['KO1', W, (165, 372)],
+  ['SV', SV, (335, 370), (240, 452), (430, 452), (335, 372), (335, 372), (335, 370), (335, 370)],
+  ['G', Y, *[(280, 590)] * 7], ['H', Y, *[(120, 400)] * 7]],
+ [(280, 584), (280, 584), (280, 584), (335, 366), (165, 368), (280, 584)], need=3))
 
 for _d in NIEUW_2312:
     _d['vast'] = True   # geen automatisch doordraaien: iedereen houdt zijn eigen plek
