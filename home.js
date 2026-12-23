@@ -876,6 +876,7 @@ function teken(){
  }else{el.innerHTML=html;const h=el.querySelector('.nl-held');if(h)h.dataset.k=hb;}
  try{if(window.VVW&&VVW.indeling)VVW.indeling.toepas(el);}catch(e){}
  {const lg=el.querySelector('.nl-logo:not([src])'),bl=document.querySelector('header .logo');if(lg&&bl)lg.src=bl.src;}
+ if(window.vvwKerst&&vvwKerst.leg)vvwKerst.leg(); // liggende sneeuw op de nieuwe kaart (kerst.js)
  if(zichtbaar&&Math.abs(window.scrollY-y0)>1)window.scrollTo(0,y0);
  el.querySelectorAll('.hm-mijn [data-tr]').forEach(b=>b.onclick=()=>openTraining(b.dataset.tr[0],+b.dataset.tr.slice(1)));
  el.querySelectorAll('.hm-mijn [data-mt]').forEach(b=>b.onclick=()=>{window.__mijnTeam=+b.dataset.mt;setView('mijn');window.scrollTo(0,0);});
