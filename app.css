@@ -2498,7 +2498,7 @@ header .acc-kop.ingelogd .acc-av{font:800 15px var(--disp,inherit)}
 .acc-priv .lnk{border:0;background:none;color:var(--link,#2563eb);text-decoration:underline;padding:0 0 0 6px;font:inherit;cursor:pointer}
 .hm-uitn .row>button{flex:1 1 100%}
 
-/* Clubhistorie (1.71, historie.js) */
+/* Clubhistorie (1.72, historie.js) */
 .hi{max-width:860px;margin:0 auto;padding:18px 14px 40px;display:grid;gap:14px;min-width:0}
 .hi>*{min-width:0}
 .hi h2{margin:2px 0 0;font:800 32px/1.05 var(--nl-d);text-transform:uppercase;color:var(--ink)}

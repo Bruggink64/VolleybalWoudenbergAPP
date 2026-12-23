@@ -440,7 +440,9 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('meldingen-taak: aanwezig niet gevonden is 404, geen 403',(await fetch(FS+ROOT+'/aanwezig/ds3_t209901010000_'+s1.localId,{headers:H(pa.idToken)})).status,404);
  t('speler meldt zich af met reden',await AW(s1.idToken,'ds3',EV2,s1.localId,{st:str('nee'),reden:str('Werk')}),200);
  t('speler: reden bij aanwezig',await AW(s1.idToken,'ds3',EV,s1.localId,{reden:str('Werk')}),403);
- t('speler: onbekende reden',await AW(s1.idToken,'ds3',EV2,s1.localId,{st:str('nee'),reden:str('Zin')}),403);
+ t('speler: eigen reden (80 tekens)',await AW(s1.idToken,'ds3',EV2,s1.localId,{st:str('nee'),reden:str('x'.repeat(80))}),200);
+ t('speler: reden te lang',await AW(s1.idToken,'ds3',EV2,s1.localId,{st:str('nee'),reden:str('x'.repeat(81))}),403);
+ t('speler: reden als getal',await AW(s1.idToken,'ds3',EV2,s1.localId,{st:str('nee'),reden:iv(3)}),403);
  t('speler: onbekende status',await AW(s1.idToken,'ds3',EV,s1.localId,{st:str('misschien')}),403);
  t('speler: verkeerd ev',await AW(s1.idToken,'ds3','x2026',s1.localId),403);
  t('speler: extra veld',await AW(s1.idToken,'ds3',EV,s1.localId,{tel:str('06')}),403);

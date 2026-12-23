@@ -1,4 +1,4 @@
-// historie.js – Clubhistorie (1.71, december 2026): eindstanden van alle Woudenberg-teams per seizoen, uit de PDF's van de Nevobo.
+// historie.js – Clubhistorie (1.72, december 2026): eindstanden van alle Woudenberg-teams per seizoen, uit de PDF's van de Nevobo.
 // De gegevens staan in historie-data.js (window.VVWHIST), gemaakt door tools/historie.py; na elk seizoen in mei opnieuw draaien.
 // setView('historie') (app.js) roept histView aan. Laadt pas als het nodig is (groep hist in index.html). Link: #historie.
 // window.vvwHistTeam='DS 1' vóór setView('historie') opent meteen het verloop van dat team.
