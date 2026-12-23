@@ -804,14 +804,15 @@ function heldBlok(naam){
  const v=(naam||'').trim().split(/\s+/)[0];
  // (1.16) banner met drie echte clubfoto's (ongewijzigd, alleen bijgesneden en verkleind) achter schuine stroken
  const f=(k,src,alt,x)=>'<figure class="nl-f nl-f'+k+'">'+(k===2?'<picture><source media="(min-width:1000px)" srcset="img/club-smash-pc.webp">':'')+'<img src="img/'+src+'" alt="'+alt+'" decoding="async"'+(k===2?' fetchpriority="high"':' loading="eager"')+'>'+(k===2?'</picture>':'')+'</figure>';
+ const K=window.vvwKerst; // kerstjasje (kerst.js), leeg na de feestdagen
  return '<section class="nl-held nl-held2" aria-label="Welkom"><div class="nl-collage">'
   +f(1,'club-klaar.webp','Heren van Woudenberg klaar voor de pass')
   +f(2,'club-smash.webp','Aanvaller nummer 5 van Woudenberg slaat de bal')
   +f(3,'club-feest.webp','Speelsters van Woudenberg juichen na een gewonnen set')
   +'<i class="nl-st nl-st1"></i><i class="nl-st nl-st2"></i><i class="nl-st nl-st3"></i><i class="nl-st nl-st4"></i><i class="nl-st nl-st5"></i>'
   +'<i class="nl-stip nl-stip1"></i><i class="nl-stip nl-stip2"></i><i class="nl-vonk"></i>'
-  +'</div>'
-  +'<div class="nl-held-t"><img class="nl-logo" alt="" aria-hidden="true" width="360" height="248"><div><span class="nl-datum">'+esc(dag(new Date()))+'</span>'
+  +'</div>'+(K?K.held():'')
+  +'<div class="nl-held-t"><img class="nl-logo" alt="" aria-hidden="true" width="360" height="248">'+(K?K.muts():'')+'<div><span class="nl-datum">'+esc(dag(new Date()))+(K?K.wens():'')+'</span>'
   +'<h2 class="nl-groet">'+(v?esc(groet())+',<br><span>'+esc(v)+'</span>':'Welkom bij<br><span>Woudenberg</span>')+'</h2>'
   +'<p class="nl-held-p">'+esc(kortTekst())+'</p>'+trLog()+'</div></div></section>';
 }
