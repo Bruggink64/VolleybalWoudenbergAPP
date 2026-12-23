@@ -108,7 +108,7 @@ async function browser(){
    p.on('pageerror',e=>err.push(e.message));
    await p.goto(url,{waitUntil:'load'});
    await p.waitForFunction(()=>window.__appKlaar&&typeof window.setView==='function'&&typeof window.leerlijnView==='function',null,{timeout:30000});
-   for(const v of ['gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy','home']){
+   for(const v of ['gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy','historie','home']){
     try{await naar(p,v);await p.waitForTimeout(400);}catch(e){err.push('setView('+v+'): '+e.message);}
    }
    if(!await p.evaluate(()=>!!(window.SEN&&window.VWX&&window.vvwTeken&&window.aanvalView&&window.__a3)))err.push('na alle tabbladen is niet alles geladen');
@@ -303,7 +303,7 @@ async function handelingen(b,url){
   if(await p.evaluate(()=>!!document.getElementById('laadfout')))throw new Error('laadfout offline');});
  let axe=null;try{axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');}catch(e){}
  if(axe)await stap('toegankelijkheid (WCAG A en AA) op alle tabbladen',async()=>{const fouten=[];
-  for(const v of ['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy']){
+  for(const v of ['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy','historie']){
    await p.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await naar(p,v);await p.waitForTimeout(400);
    // wachten tot de binnenkomst-animaties (beweging.js) klaar zijn: axe meet het contrast van de rustige pagina, niet van halfdoorzichtige kaarten
    await p.waitForFunction(()=>!document.getAnimations||document.getAnimations().every(a=>a.playState!=='running'||a.effect.getComputedTiming().iterations===Infinity),null,{timeout:4000}).catch(()=>{});

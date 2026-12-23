@@ -122,6 +122,7 @@ function teken(){
  if(isBeheerder())h+=rij('Clubbeheer (TC)','Suggesties, mensen, teams en oefeningen van de club goedkeuren.',(n>0?'<span class="nl-mbadge">'+n+' open</span>':'')+knop('beheer','Open'));
  if(isTrainer())h+=rij('Teambeheer','Spelers akkoord geven en trainers uitnodigen voor je team.',knop('team','Open'));
  if(window.vvwToto&&window.vvwAcc&&vvwAcc.aan&&vvwAcc.aan())h+=rij('Club-Toto','Voorspel de uitslagen van de club en bekijk de ranglijst. Alleen voor de lol.',knop('toto','Open'));
+ h+=rij('Clubhistorie','Eindstanden, kampioenen en het verloop per team van eerdere seizoenen.',knop('historie','Open'));
  h+=rij('Rondleiding','Een rondleiding door alles wat de app kan, passend bij jouw rol.',knop('tour','Start'))
   +'<details class="nl-mr nl-hulp"><summary><span class="nl-mt"><b>Hulp</b><small>Antwoord op de meest gestelde vragen.</small></span></summary>'
   +HULP.map(([q,a])=>'<p><b>'+esc(q)+'</b><br>'+esc(a)+'</p>').join('')+'</details>'
@@ -148,6 +149,7 @@ function klik(e){
  else if(w==='tour'){if(window.vvwRondleiding)vvwRondleiding();}
  else if(w==='privacy')naar('privacy');
  else if(w==='toto')naar('toto');
+ else if(w==='historie')naar('historie');
  else if(w==='open'){const x=P().inbox()[+a.dataset.i];if(x){const u=new URL(x.url,document.baseURI);if(u.origin===location.origin){if(location.hash===u.hash)history.replaceState(null,'',location.pathname+location.search);location.hash=u.hash;}}}
  else if(w==='nieuw'){if(window.vvwWatNieuw)vvwWatNieuw();}
  else if(w==='acc'){if(window.vvwAcc&&vvwAcc.dlg)vvwAcc.dlg();}
@@ -200,8 +202,8 @@ function privTeken(){
   +'<p class="nl-pdat">Bijgewerkt op 21 december 2026.</p></section></div>';
 }
 window.privacyView=on=>{if(on)privTeken();};
-// link naar de privacyverklaring of Meer: #privacy, #meer
-function vanLink(){const h=location.hash;if(h!=='#privacy'&&h!=='#meer')return;
+// link naar de privacyverklaring, Meer of Clubhistorie: #privacy, #meer, #historie
+function vanLink(){const h=location.hash;if(h!=='#privacy'&&h!=='#meer'&&h!=='#historie')return;
  history.replaceState(null,'',location.pathname+location.search);naar(h.slice(1));}
 window.addEventListener('hashchange',vanLink);setTimeout(vanLink,0);
 if(open())teken();
