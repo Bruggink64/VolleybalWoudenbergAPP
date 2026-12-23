@@ -1,7 +1,8 @@
 {
-  "versie": "1.70.1",
+  "versie": "1.71.0",
   "datum": "2026-12",
   "nieuw": [
+    "Afmelden voor een training: past Geblesseerd of Werk niet, tik dan op Anders en typ zelf je reden (max. 80 tekens). Alleen jij en je trainer zien die reden.",
     "Meldingen komen sneller: de app kijkt overdag (7 tot 23 uur) nu elk kwartier of er iets te melden is. Voorheen kon dat uren duren. Dit geldt voor de opkomstmelding en voor de meldingen van trainers, de beheerder en wie een suggestie instuurde.",
     "Kom je trainen? Antwoord meteen vanuit de melding. Op Android en de pc staan er knoppen Ja en Nee in de melding; op een iPhone tik je op de melding en kies je in het venster dat opent. Bij Nee kies je altijd een reden (Geblesseerd, Werk of Anders), ook als je je bij Mijn afmeldt. Alleen jij en je trainer zien die reden, je teamgenoten niet.",
     "Meldingen betrouwbaarder. Ongelezen meldingen zie je nu als getal op de knop Meer en, waar je toestel dat kan, op het app-icoon. Bij Meer staat een lijst met de laatste meldingen, dus je mist er geen als je er een wegveegt. Ook opgelost: een melding uitzetten zet andere meldingen niet meer uit, trainers en beheerder krijgen meldingen op al hun toestellen (niet alleen het laatste), de app herstelt een verlopen aanmelding vanzelf, en een gemiste wedstrijdmelding komt de volgende ochtend alsnog. Trainers en de beheerder zetten hun meldingen nu ook bij Meer aan.",
