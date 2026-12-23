@@ -1318,6 +1318,10 @@ N += NIEUW_1412
 exec((pathlib.Path(__file__).resolve().parent / 'extra-2112.py').read_text())
 N += NIEUW_2112
 
+# 23-12-2026: nieuwsbrief yoursportplanner (tools/extra-2312.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-2312.py').read_text())
+N += NIEUW_2312
+
 # Titels en niveaus van de oude oefeningen opschonen
 OUD = {
  's1': ('Vlinder: service, pass en doorlopen', None), 's2': ('Driehoeks-pepper over het net', None),
