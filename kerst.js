@@ -34,18 +34,54 @@ const SNOER=uri(B,40,'<path d="M0 3Q'+B/2+' 29 '+B+' 3" fill="none" stroke="#2f6
 const LA=uri(B,40,lamp(0,1)+lamp(2,1)),LB=uri(B,40,lamp(1,1)+lamp(3,1));
 const MUTS=uri(64,50,'<path d="M8 39C10 17 24 4 39 6c10 1.3 16 9 17 19l-5 2c-2-5-5-7-8-7 4 6 6 12 6 19z" fill="#d81e2c"/><path d="M43 20c4 6 6 12 6 19H38c1-8 1-14-1-20 2-.6 4-.3 6 1z" fill="#a91420"/><rect x="3" y="35" width="51" height="12" rx="6" fill="#fff"/><circle cx="54" cy="28" r="6.5" fill="#fff"/>');
 
-// liggende sneeuw: een duin onderaan de banner en een randje dat over de bovenkant van de onderbalk en de kaarten hangt.
-// In het licht thema is het randje ijsblauw, anders valt het weg op de witte kaarten.
-const DUIN=uri(420,44,'<path d="M0 20C50 4 100 6 150 18S250 34 300 20 380 8 420 20V44H0z" fill="#b9cbdd"/><path d="M0 30C40 38 80 20 130 22S220 40 270 34 370 18 420 30V44H0z" fill="#fff"/>');
-const hang='V8C146 8 146 13 137 13S128 9 119 9 111 15 101 15 92 9 82 9 73 12 65 12 57 8 48 8 40 16 29 16 19 9 11 9 5 8 0 8z';
-const rand=(k,o)=>uri(150,18,'<path d="M0 0H150'+hang+'" fill="'+o+'" transform="translate(0 1.8)"/><path d="M0 0H150'+hang+'" fill="'+k+'"/>');
-const RAND=rand('#fff','#b9cbdd'),RANDL=rand('#dbe8f4','#9fb8cf');
+// Liggende sneeuw (1.73.2): per plek op ware breedte getekend, dus zonder herhaling. Per beeldpunt licht van linksboven,
+// blauwe schaduw naar onderen en een fijne korrel. Eén keer per breedte, daarna is het een gewoon plaatje.
+const ruis=z=>{const T=new Float32Array(512);let q=z;for(let i=0;i<512;i++){q=(q*16807)%2147483647;T[i]=q/2147483647;}
+ const v=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),w=g*g*(3-2*g),t=(a,b)=>T[(a+b*57)&511];
+  return (t(i,j)*(1-u)+t(i+1,j)*u)*(1-w)+(t(i,j+1)*(1-u)+t(i+1,j+1)*u)*w;};return v;};
+const glad=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+function teken(naam,w,h,maak){const d=Math.min(2,window.devicePixelRatio||1),W=Math.round(w*d),H=Math.round(h*d),c=document.createElement('canvas');c.width=W;c.height=H;
+ const g=c.getContext('2d');if(!g)return;const im=g.createImageData(W,H),D=im.data;
+ for(let i=0;i<W;i++){const kol=maak(i/d);for(let j=0;j<H;j++){const p=kol(j/d,i,j);if(!p)continue;const k=(j*W+i)*4;D[k]=p[0];D[k+1]=p[1];D[k+2]=p[2];D[k+3]=p[3]*255;}}
+ g.putImageData(im,0,0);root.style.setProperty(naam,'url('+c.toDataURL()+')');}
+// kleur van sneeuw: l=1 vol in het licht, l=0 diep in de schaduw
+const DIEP=[126,150,182],LICHT=[252,254,255];
+const kleur=(l,a)=>{l=Math.min(1,Math.max(0,l));return [0,1,2].map(i=>DIEP[i]+(LICHT[i]-DIEP[i])*l).concat(a);};
+// hoop sneeuw op de bovenkant van een kaart of balk (r = ronding van de hoek); loopt aan de zijkanten dun uit
+const BOVEN=22;
+function hoop(naam,w,r,dik,zaad){const n=ruis(zaad);
+ const rand=x=>{const q=Math.min(x,w-x);return BOVEN+(q<r?r-Math.sqrt(Math.max(0,r*r-(r-q)*(r-q))):0);};
+ const uit=x=>{const q=Math.min(x,w-x);return glad(r*.3,r*.3+58,q);};
+ const top=x=>rand(x)-uit(x)*dik*(.42+.62*n(x/74,1)+.16*n(x/21,5));
+ const onder=x=>rand(x)+uit(x)*(1+3.4*n(x/38,9)+1.4*n(x/13,3));
+ teken(naam,w,48,x=>{const t=top(x),o=onder(x),hel=(top(x+3)-top(x-3))/6,vol=uit(x);if(vol<=0)return ()=>null;
+  return (y,i,j)=>{const a=glad(t-.6,t+.6,y)*(1-glad(o-.8,o+.8,y));
+   if(a<=0)return y>o&&y<o+7?[30,48,76,.2*vol*(1-(y-o)/7)]:null;
+   const q=(y-t)/Math.max(4,o-t);
+   return kleur(1.02-.62*Math.pow(q,2)-hel*.55*(1-q)+(n(x/9,y/5)-.5)*.1+(n(i*1.7,j*1.7)-.5)*.07,a);};});}
+// sneeuwduin onderaan de banner: drie ruggen achter elkaar, de achterste het donkerst
+const DH=110;
+function duin(naam,w,hoog){
+ const L=[[.98,150,31,.42],[.72,210,67,.66],[.44,290,113,1]].map(([k,br,z,l])=>{const n=ruis(z);
+  return {l,n,top:x=>DH-hoog*(k*(.45+.75*n(x/br,2))+.07*n(x/38,7)+.16*Math.pow(Math.abs(x/w-.5)*2,3))};});
+ teken(naam,w,DH,x=>{const T=L.map(q=>[q.top(x),(q.top(x+4)-q.top(x-4))/8]);
+  return (y,i,j)=>{let k=2;while(k>=0&&y<T[k][0]-.6)k--;if(k<0)return null;
+   const [t,hel]=T[k],q=L[k],d=y-t;
+   const c=kleur(q.l*(1.02-.5*glad(0,hoog*.95,d))-hel*.9*(1-glad(0,40,d))+.12*(1-glad(0,3,d))+(q.n(x/26,y/9)-.5)*.09+(q.n(i*1.7,j*1.7)-.5)*.06,1);
+   const a=glad(-.6,.6,d);if(a<1){const v=k&&y>=T[k-1][0]?kleur(L[k-1].l*.8,1):null;if(v)return [0,1,2].map(m=>v[m]+(c[m]-v[m])*a).concat(1);c[3]=a;}
+   return c;};});}
+const gehad={};
+// na het tekenen van Home (home.js) en bij een andere schermbreedte; tekent alleen als de breedte echt anders is
+function leg(){if(!root.classList.contains('kerst'))return;
+ const doe=(sel,naam,f)=>{const e=document.querySelector(sel),w=e?Math.round(e.getBoundingClientRect().width):0;if(!w||gehad[naam]===w)return;gehad[naam]=w;f(naam,w,parseFloat(getComputedStyle(e).borderTopLeftRadius)||0);};
+ doe('#v_home .nl-held','--ks-duin',(n,w)=>duin(n,w,w>700?54:46));
+ doe('#v_home .nl-spot','--ks-spot',(n,w,r)=>hoop(n,w,r,17,211));
+ if(matchMedia('(max-width:700px)').matches)doe('header .tabs','--ks-balk',(n,w,r)=>hoop(n,w,r,13,389));}
+let wacht=0;const straks=()=>{clearTimeout(wacht);wacht=setTimeout(leg,120);};
+window.vvwKerst.leg=straks;addEventListener('load',straks);addEventListener('resize',straks);
 
 const st=document.createElement('style');st.id='ksCss';
 st.textContent=`
-.kerst{--ks-rand:${RAND}}
-.kerst[data-theme="light"]{--ks-rand:${RANDL}}
-@media (prefers-color-scheme:light){.kerst:not([data-theme]){--ks-rand:${RANDL}}}
 .ks-held{display:none}
 .kerst .ks-held{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .ks-s{position:absolute;left:-24px;right:-24px;bottom:0;will-change:transform}
@@ -56,10 +92,9 @@ st.textContent=`
 @keyframes ks-val1{to{transform:translate3d(0,260px,0)}}
 @keyframes ks-val2{to{transform:translate3d(0,340px,0)}}
 @keyframes ks-val3{to{transform:translate3d(0,460px,0)}}
-.ks-d{position:absolute;left:0;right:0;bottom:-1px;height:44px;background:${DUIN} 0 100%/420px 44px repeat-x;transform-origin:50% 100%;animation:ks-groei 2.6s .6s cubic-bezier(.2,.7,.2,1) both}
-@keyframes ks-groei{from{transform:scaleY(0)}}
-.kerst .nl-spot::after,.kerst #v_home .card:not(.hm-lijst)::before{content:"";position:absolute;inset:auto;top:-7px;left:20px;right:20px;width:auto;height:18px;z-index:2;border-radius:8px 8px 9px 9px;background:var(--ks-rand) 0 0/150px 18px repeat-x;box-shadow:none;opacity:1;transform:none;pointer-events:none}
-@media (max-width:700px){.kerst header .tabs::before{content:"";position:absolute;top:-8px;left:22px;right:22px;height:18px;border-radius:8px 8px 9px 9px;background:var(--ks-rand) -40px 0/150px 18px repeat-x;pointer-events:none}
+.ks-d{position:absolute;left:0;right:0;bottom:0;height:110px;background:var(--ks-duin,none) 0 100%/100% 110px no-repeat}
+.kerst .nl-spot::after{content:"";position:absolute;left:-1px;right:-1px;top:-23px;height:48px;background:var(--ks-spot,none) 0 0/100% 48px no-repeat;pointer-events:none}
+@media (max-width:700px){.kerst header .tabs::before{content:"";position:absolute;left:-1px;right:-1px;top:-23px;height:48px;background:var(--ks-balk,none) 0 0/100% 48px no-repeat;pointer-events:none}
 .nl-top:has(>.nl-spot) .ks-d{display:none}}
 .ks-l{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);height:40px;background:${SNOER} 50% 0/160px 40px repeat-x}
 .ks-la{background-image:${LA};animation:ks-aan 2.8s ease-in-out infinite}
@@ -75,8 +110,8 @@ st.textContent=`
 .kerst #spl::before,.kerst #spl::after{content:"";position:absolute;left:0;right:0;bottom:0;z-index:1}
 .kerst #spl::before{top:-340px;background:${vlokken(310,340,16,2,3.4,977)};animation:ks-val2 6s linear infinite}
 .kerst #spl::after{top:-460px;background:${vlokken(430,460,9,4,6,5503)};animation:ks-val3 5s linear infinite}
-@media (prefers-reduced-motion:reduce){.ks-s,.kerst #spl::before,.kerst #spl::after{display:none}.ks-la,.ks-lb,.ks-d,.kerst .ks-muts{animation:none}}
-@media print{.kerst .ks-held,.kerst .ks-muts,.kerst .card::before,.kerst .nl-spot::after{display:none!important}}
+@media (prefers-reduced-motion:reduce){.ks-s,.kerst #spl::before,.kerst #spl::after{display:none}.ks-la,.ks-lb,.kerst .ks-muts{animation:none}}
+@media print{.kerst .ks-held,.kerst .ks-muts,.kerst .nl-spot::after{display:none!important}}
 `;
 document.head.appendChild(st);
 
