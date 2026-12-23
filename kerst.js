@@ -12,7 +12,7 @@ const vandaag=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Amster
 const aan=()=>vandaag()<=TOT;
 window.vvwKerst={
  // in de banner op Home (home.js, heldBlok): sneeuw, lichtsnoer en de muts op het grote logo
- held:()=>aan()?'<div class="ks-held" aria-hidden="true"><i class="ks-s ks-s1"></i><i class="ks-s ks-s2"></i><i class="ks-s ks-s3"></i><i class="ks-l"></i><i class="ks-l ks-la"></i><i class="ks-l ks-lb"></i></div>':'',
+ held:()=>aan()?'<div class="ks-held" aria-hidden="true"><i class="ks-s ks-s1"></i><i class="ks-s ks-s2"></i><i class="ks-s ks-s3"></i><i class="ks-d"></i><i class="ks-l"></i><i class="ks-l ks-la"></i><i class="ks-l ks-lb"></i></div>':'',
  muts:()=>aan()?'<i class="ks-muts" aria-hidden="true"></i>':'',
  // achter de datum
  wens:()=>!aan()?'':vandaag()==='2027-01-01'?', gelukkig nieuwjaar!':', fijne feestdagen!'
@@ -34,8 +34,18 @@ const SNOER=uri(B,40,'<path d="M0 3Q'+B/2+' 29 '+B+' 3" fill="none" stroke="#2f6
 const LA=uri(B,40,lamp(0,1)+lamp(2,1)),LB=uri(B,40,lamp(1,1)+lamp(3,1));
 const MUTS=uri(64,50,'<path d="M8 39C10 17 24 4 39 6c10 1.3 16 9 17 19l-5 2c-2-5-5-7-8-7 4 6 6 12 6 19z" fill="#d81e2c"/><path d="M43 20c4 6 6 12 6 19H38c1-8 1-14-1-20 2-.6 4-.3 6 1z" fill="#a91420"/><rect x="3" y="35" width="51" height="12" rx="6" fill="#fff"/><circle cx="54" cy="28" r="6.5" fill="#fff"/>');
 
+// liggende sneeuw: een duin onderaan de banner en een randje dat over de bovenkant van de onderbalk en de kaarten hangt.
+// In het licht thema is het randje ijsblauw, anders valt het weg op de witte kaarten.
+const DUIN=uri(420,44,'<path d="M0 20C50 4 100 6 150 18S250 34 300 20 380 8 420 20V44H0z" fill="#b9cbdd"/><path d="M0 30C40 38 80 20 130 22S220 40 270 34 370 18 420 30V44H0z" fill="#fff"/>');
+const hang='V8C146 8 146 13 137 13S128 9 119 9 111 15 101 15 92 9 82 9 73 12 65 12 57 8 48 8 40 16 29 16 19 9 11 9 5 8 0 8z';
+const rand=(k,o)=>uri(150,18,'<path d="M0 0H150'+hang+'" fill="'+o+'" transform="translate(0 1.8)"/><path d="M0 0H150'+hang+'" fill="'+k+'"/>');
+const RAND=rand('#fff','#b9cbdd'),RANDL=rand('#dbe8f4','#9fb8cf');
+
 const st=document.createElement('style');st.id='ksCss';
 st.textContent=`
+.kerst{--ks-rand:${RAND}}
+.kerst[data-theme="light"]{--ks-rand:${RANDL}}
+@media (prefers-color-scheme:light){.kerst:not([data-theme]){--ks-rand:${RANDL}}}
 .ks-held{display:none}
 .kerst .ks-held{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .ks-s{position:absolute;left:-24px;right:-24px;bottom:0;will-change:transform}
@@ -46,6 +56,11 @@ st.textContent=`
 @keyframes ks-val1{to{transform:translate3d(0,260px,0)}}
 @keyframes ks-val2{to{transform:translate3d(0,340px,0)}}
 @keyframes ks-val3{to{transform:translate3d(0,460px,0)}}
+.ks-d{position:absolute;left:0;right:0;bottom:-1px;height:44px;background:${DUIN} 0 100%/420px 44px repeat-x;transform-origin:50% 100%;animation:ks-groei 2.6s .6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes ks-groei{from{transform:scaleY(0)}}
+.kerst .nl-spot::after,.kerst #v_home .card:not(.hm-lijst)::before{content:"";position:absolute;inset:auto;top:-7px;left:20px;right:20px;width:auto;height:18px;z-index:2;border-radius:8px 8px 9px 9px;background:var(--ks-rand) 0 0/150px 18px repeat-x;box-shadow:none;opacity:1;transform:none;pointer-events:none}
+@media (max-width:700px){.kerst header .tabs::before{content:"";position:absolute;top:-8px;left:22px;right:22px;height:18px;border-radius:8px 8px 9px 9px;background:var(--ks-rand) -40px 0/150px 18px repeat-x;pointer-events:none}
+.nl-top:has(>.nl-spot) .ks-d{display:none}}
 .ks-l{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);height:40px;background:${SNOER} 50% 0/160px 40px repeat-x}
 .ks-la{background-image:${LA};animation:ks-aan 2.8s ease-in-out infinite}
 .ks-lb{background-image:${LB};animation:ks-aan 2.8s ease-in-out -1.4s infinite}
@@ -60,8 +75,8 @@ st.textContent=`
 .kerst #spl::before,.kerst #spl::after{content:"";position:absolute;left:0;right:0;bottom:0;z-index:1}
 .kerst #spl::before{top:-340px;background:${vlokken(310,340,16,2,3.4,977)};animation:ks-val2 6s linear infinite}
 .kerst #spl::after{top:-460px;background:${vlokken(430,460,9,4,6,5503)};animation:ks-val3 5s linear infinite}
-@media (prefers-reduced-motion:reduce){.ks-s,.kerst #spl::before,.kerst #spl::after{display:none}.ks-la,.ks-lb,.kerst .ks-muts{animation:none}}
-@media print{.kerst .ks-held,.kerst .ks-muts{display:none}}
+@media (prefers-reduced-motion:reduce){.ks-s,.kerst #spl::before,.kerst #spl::after{display:none}.ks-la,.ks-lb,.ks-d,.kerst .ks-muts{animation:none}}
+@media print{.kerst .ks-held,.kerst .ks-muts,.kerst .card::before,.kerst .nl-spot::after{display:none!important}}
 `;
 document.head.appendChild(st);
 
