@@ -84,11 +84,16 @@ for (const d of abo) {
   // wie deze training al heeft ingevuld (aanwezig ja of nee) krijgt geen melding; zonder bekend account (oud abonnement) wel
   if (acc) { const rest = []; for (const x of voor) if (!(await heeftIngevuld(x.team, x.ev, acc))) rest.push(x); voor = rest; }
   voor.sort((a, b) => a.start - b.start); if (!voor.length) continue;
-  const e = voor[0], dagTxt = delen(e.start).day === nuP.day && delen(e.start).month === nuP.month ? 'Vandaag' : dagNaam[e.dag][0].toUpperCase() + dagNaam[e.dag].slice(1);
-  const data = { titel: 'Kom je naar de training?', tekst: dagTxt + ' ' + uur(e.start) + ' · ' + e.naam + (e.zaal ? ' · ' + e.zaal : '') + (e.veld ? ' · ' + e.veld : '') + (voor.length > 1 ? ' (+' + (voor.length - 1) + ' andere)' : '') + '. Laat het even weten in de app.', url: APP + '#mijn', tag: 'opkomst-' + e.team };
-  if (PROEF) { console.log('PROEF zou apparaat ' + id(d).slice(0, 6) + ' melden: ' + data.titel + ' - ' + data.tekst); continue; }
-  const r = await stuurNaar(webpush, v(f.sub), data, Math.max(60, Math.round((e.start - Date.now()) / 1000)));
-  if (r === true) ok++; else if (r === 'weg') { await fetch(FS + '/pushabo/' + id(d), { method: 'DELETE', headers: H }); weg++; } else fout++;
+  // per training een eigen melding, want het antwoord (Ja of Nee) hoort bij één training
+  for (const e of voor) {
+    const dagTxt = delen(e.start).day === nuP.day && delen(e.start).month === nuP.month ? 'Vandaag' : dagNaam[e.dag][0].toUpperCase() + dagNaam[e.dag].slice(1);
+    const url = APP + '#opkomst=' + e.team + '.' + e.ev; // rooster.js (opkOpen) vraagt ja of nee, en bij nee een reden
+    const data = { titel: 'Kom je naar de training?', tekst: dagTxt + ' ' + uur(e.start) + ' · ' + e.naam + (e.zaal ? ' · ' + e.zaal : '') + (e.veld ? ' · ' + e.veld : '') + '. Tik om te antwoorden.', url, tag: 'opkomst-' + e.team + '-' + e.ev,
+      acties: [{ actie: 'ja', titel: 'Ja, ik kom', url: url + '.ja' }, { actie: 'nee', titel: 'Nee', url: url + '.nee' }] };
+    if (PROEF) { console.log('PROEF zou apparaat ' + id(d).slice(0, 6) + ' melden: ' + data.titel + ' - ' + data.tekst); continue; }
+    const r = await stuurNaar(webpush, v(f.sub), data, Math.max(60, Math.round((e.start - Date.now()) / 1000)));
+    if (r === true) ok++; else if (r === 'weg') { await fetch(FS + '/pushabo/' + id(d), { method: 'DELETE', headers: H }); weg++; break; } else fout++;
+  }
 }
 console.log('Verstuurd: ' + ok + ', verlopen opgeruimd: ' + weg + ', mislukt: ' + fout);
 if (ok === 0 && fout > 0) klaar = false; // alles mislukt: volgende ronde opnieuw proberen

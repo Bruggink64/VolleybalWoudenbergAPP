@@ -332,7 +332,7 @@ function spelerHtml(team){
    +(e.zaal||e.veld?'<p class="rs-mut">'+esc([e.zaal,e.veld].filter(Boolean).join(' · '))+'</p>':'')+'</div>'+(stt?'<span class="rs-bad '+(stt==='ja'?'rs-gr':'rs-ro')+'">'+(stt==='ja'?'Aanwezig':'Afwezig')+'</span>':'')+'</div>';
   if(M&&M.fout==='regels')h+='<p class="rs-mut">Aan- en afmelden is nog niet beschikbaar.</p>';
   else{h+='<div class="rs-jn"><button type="button" class="rs-ja" data-r="ikja" data-ev="'+esc(e.ev)+'" aria-pressed="'+(stt==='ja')+'">Aanwezig</button><button type="button" class="rs-nee" data-r="iknee" data-ev="'+esc(e.ev)+'" aria-pressed="'+(stt==='nee')+'">Afwezig</button></div>';
-   if(stt==='nee'||redenOpen===e.ev)h+='<div class="rs-red"><span class="rs-mut">Reden (alleen je trainer ziet dit):</span>'+['Geblesseerd','Werk','Anders'].map(r=>'<button type="button" class="rs-kl" data-r="reden" data-ev="'+esc(e.ev)+'" data-v="'+r+'" aria-pressed="'+!!(a&&a.reden===r)+'">'+r+'</button>').join('')+'</div>';}
+   if(stt==='nee'||redenOpen===e.ev)h+='<div class="rs-red"><span class="rs-mut">'+(stt==='nee'&&a.reden?'Reden':'Kies een reden, dan ben je afgemeld')+' (alleen jij en je trainer zien dit):</span>'+REDENEN.map(r=>'<button type="button" class="rs-kl" data-r="reden" data-ev="'+esc(e.ev)+'" data-v="'+r+'" aria-pressed="'+!!(a&&a.reden===r)+'">'+r+'</button>').join('')+'</div>';}
   h+='</div>';
  }
  // basisrol, focuspunt en opkomst
@@ -489,8 +489,8 @@ function koppel(v,ctx){
  const ik=async(ev,stt,reden)=>{const team=ctx.team;if(!team)return;const uid=await mijnUid();if(!uid){melding('Log eerst in bij Mijn account');return;}
   const S=SV(),s2=S.status(team),naam=(s2.naam||voornaam()||'Speler');await doe(()=>zetAanw(team,ev,uid,naam,stt,reden),stt==='ja'?'Fijn, je bent aangemeld':stt==='nee'?'Afgemeld':'');};
  on('ikja',b=>{redenOpen='';ik(b.dataset.ev,'ja','');});
- on('iknee',b=>{redenOpen=b.dataset.ev;ik(b.dataset.ev,'nee','');});
- on('reden',b=>ik(b.dataset.ev,'nee',b.dataset.v));
+ on('iknee',b=>{redenOpen=b.dataset.ev;ververs();}); // pas afgemeld als er een reden is gekozen
+ on('reden',b=>{redenOpen='';ik(b.dataset.ev,'nee',b.dataset.v);});
  on('rot',()=>{const team=ctx.team,S=SV(),r=team&&rolVanMij(team,(S.status(team).naam||voornaam()));if(r)window.vvwRotNamen={team:team+' · set 1',n:Object.assign({},r.opst)};if(typeof setView==='function')setView('rot');scrollTo(0,0);});
  // taken, ruilen
  on('ruil',b=>doe(()=>SV().hulpRuil(b.dataset.t,b.dataset.id,b.dataset.v==='1'),b.dataset.v==='1'?'Aangeboden aan het team':'Aanbod ingetrokken'));
@@ -504,9 +504,68 @@ function koppel(v,ctx){
  v.querySelectorAll('input[data-r="meld"]').forEach(c=>c.onchange=()=>{zetMelding(c.dataset.m,c.checked).catch(()=>{});});
 }
 
-// link uit een melding (#mijn): Mijn openen
-function hash(){if(location.hash!=='#mijn')return;try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
- setTimeout(()=>{try{if(typeof setView==='function'){setView('mijn');scrollTo(0,0);}}catch(e){}},400);}
+// ---------- opkomst vanuit de melding: #opkomst=<team-id>.<ev>[.ja|.nee] (tools/push-opkomst.mjs, knoppen in sw.js) ----------
+// Tik op Ja in de melding: meteen aangemeld. Nee: eerst een reden kiezen, pas dan bewaard. Tik op de melding zelf (iPhone kent geen
+// knoppen in een webmelding): dit venster met Ja en Nee. De reden is ook in de regels afgeschermd: alleen de speler zelf en de trainers.
+const REDENEN=['Geblesseerd','Werk','Anders'];
+let opkDlg=null,opkV=null; // opkV = {id, ev, stap: laden|vraag|reden|ja|nee|inlog|geen|voorbij|fout, team, naam, uid, opnieuw}
+const evDatum=ev=>{const m=/^[tw](\d{4})(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(ev);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]):null;};
+function opkTeken(){
+ const V=opkV;if(!V)return;
+ if(!opkDlg){opkDlg=document.createElement('dialog');opkDlg.className='rs-dlg noprint';opkDlg.setAttribute('aria-labelledby','rsOpkT');document.body.appendChild(opkDlg);
+  opkDlg.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)opkKlik(b.dataset.o,b.dataset.v);else if(e.target===opkDlg)opkDlg.close();});
+  opkDlg.addEventListener('close',()=>{opkV=null;});}
+ const d=evDatum(V.ev),knop=(o,t,k,v)=>'<button type="button" data-o="'+o+'"'+(v?' data-v="'+v+'"':'')+(k?' class="'+k+'"':'')+'>'+t+'</button>',sluit='<div class="rs-act">'+knop('sluit','Sluiten','rs-2')+'</div>';
+ const janee='<div class="rs-jn">'+knop('ja','Ja, ik kom','rs-ja')+knop('nee','Nee','rs-nee')+'</div>';
+ const S={laden:['Kom je naar de training?','<p class="rs-mut">Even geduld&hellip;</p>'],
+  vraag:['Kom je naar de training?',janee],
+  reden:['Waarom kom je niet?','<p class="rs-mut">Kies een reden, dan ben je afgemeld. Alleen jij en je trainer zien de reden.</p><div class="rs-act">'+REDENEN.map(r=>knop('reden',r,'',r)).join('')+'</div><div class="rs-act">'+knop('ja','Ik kom toch wel','rs-2')+'</div>'],
+  ja:['Fijn, je bent aangemeld','<div class="rs-act">'+knop('sluit','Klaar')+knop('nee','Toch niet','rs-2')+'</div>'],
+  nee:['Je bent afgemeld','<p class="rs-mut">Reden: '+esc(V.reden||'')+'. Alleen jij en je trainer zien dit.</p><div class="rs-act">'+knop('sluit','Klaar')+knop('ja','Ik kom toch wel','rs-2')+'</div>'],
+  inlog:['Log eerst in','<p class="rs-mut">Log in, daarna geef je bij Mijn aan of je komt.</p><div class="rs-act">'+knop('inlog','Inloggen')+knop('sluit','Sluiten','rs-2')+'</div>'],
+  geen:['Dit team hoort niet bij jouw account','<p class="rs-mut">Aan- en afmelden kan alleen als speler van dit team.</p>'+sluit],
+  voorbij:['Deze training is al geweest',sluit],
+  fout:['Dat lukte niet','<p class="rs-mut">Je antwoord is niet bewaard. Heb je internet? Probeer het dan opnieuw.</p><div class="rs-act">'+knop('opnieuw','Probeer opnieuw')+knop('sluit','Sluiten','rs-2')+'</div>']}[V.stap];
+ opkDlg.innerHTML='<div class="rs" aria-live="polite"><div><div class="rs-eb">'+esc(V.team||V.id.toUpperCase())+(d?' · '+esc(dagTekst(d))+' '+esc(hhmm(d)):'')+'</div><h3 id="rsOpkT" class="rs-groot">'+S[0]+'</h3></div><div>'+S[1]+'</div></div>';
+ if(!opkDlg.open){try{opkDlg.showModal();}catch(e){opkDlg.setAttribute('open','');}}
+}
+function opkStap(V,stap){if(opkV!==V)return;V.stap=stap;opkTeken();}
+async function opkBewaar(V,stat,reden){
+ V.opnieuw=()=>opkBewaar(V,stat,reden);opkStap(V,'laden');
+ try{await zetAanw(V.team,V.ev,V.uid,V.naam,stat,reden);V.reden=reden;opkStap(V,stat);}
+ catch(e){opkStap(V,e&&e.status===401?'inlog':'fout');}
+}
+function opkKlik(o,w){
+ const V=opkV;if(!V)return;
+ if(o==='sluit')opkDlg.close();
+ else if(o==='ja')opkBewaar(V,'ja','');
+ else if(o==='nee')opkStap(V,'reden');
+ else if(o==='reden')opkBewaar(V,'nee',w);
+ else if(o==='opnieuw'&&V.opnieuw)V.opnieuw();
+ else if(o==='inlog'){opkDlg.close();if(window.vvwAcc&&vvwAcc.dlg)vvwAcc.dlg();}
+}
+async function opkOpen(id,ev,antw){
+ const V=opkV={id,ev,stap:'laden'};opkTeken();V.opnieuw=()=>opkOpen(id,ev,antw);
+ const d=evDatum(ev);if(!d||d.getTime()+90*60e3<Date.now())return opkStap(V,'voorbij');
+ try{
+  for(let i=0;i<50&&!(F()&&SV());i++)await new Promise(k=>setTimeout(k,200)); // bij een koude start laden suggestie.js en spelers.js nog
+  const u=await F().user();if(!u)return opkStap(V,'inlog');
+  const zoek=()=>(SV().mijnAanm()||[]).find(a=>a.id===id&&a.status==='ok'&&a.rol!=='ouder');
+  let a=zoek();if(!a){await SV().laadMijn();a=zoek();}
+  if(!a)return opkStap(V,navigator.onLine===false?'fout':'geen');
+  V.uid=u.uid;V.team=a.team;V.naam=a.naam||voornaam()||'Speler';
+ }catch(e){return opkStap(V,'fout');}
+ if(opkV!==V)return;
+ if(antw==='ja')opkBewaar(V,'ja','');else opkStap(V,antw==='nee'?'reden':'vraag');
+}
+
+// link uit een melding (#mijn of #opkomst=...): Mijn openen
+function hash(){
+ const m=/^#opkomst=([a-z0-9]{1,30})\.(t\d{12})(?:\.(ja|nee))?$/.exec(location.hash);if(!m&&location.hash!=='#mijn')return;
+ // uit het adres halen, anders zou herladen het antwoord nog een keer bewaren
+ try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+ setTimeout(()=>{try{if(typeof setView==='function'){setView('mijn');scrollTo(0,0);}}catch(e){}
+  if(m)opkOpen(m[1],m[2],m[3]);},400);} // na setView: dat sluit open vensters (terug.js)
 window.addEventListener('hashchange',hash);hash();
 
 // ---------- stijl ----------
@@ -544,6 +603,7 @@ window.addEventListener('hashchange',hash);hash();
  +'.rs-opkr{padding:10px 0;border-top:1px solid var(--bd,rgba(127,127,127,.25))}.rs-opkt{display:flex;align-items:center;gap:10px;cursor:pointer}.rs-opkw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 2px 2px}.rs-opkw input{width:72px;flex:none;margin:0}.rs-opkw select{width:auto;flex:none;margin:0}.rs-opkr small{display:block;margin-top:4px}.rs-ttf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.rs-ttf input[name=z],.rs-ttf input[name=v]{grid-column:span 3}@media(min-width:620px){.rs-ttf{grid-template-columns:repeat(6,minmax(0,1fr))}.rs-ttf input[name=z]{grid-column:span 2}.rs-ttf input[name=v]{grid-column:span 1}}'
  +'.rs-focf{display:grid;gap:8px}.rs-focf label{display:grid;gap:4px;font-size:13px;font-weight:650}.rs-det{margin-top:12px}'
  +'.rs-jn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.rs-jn .rs-ja,.rs-jn .rs-nee{background:var(--chip);color:var(--ink);border:1px solid var(--line)}.rs-jn .rs-ja[aria-pressed=true]{background:#22c55e;color:#06281c;border-color:#22c55e}.rs-jn .rs-nee[aria-pressed=true]{background:#ef4444;color:#fff;border-color:#ef4444}'
+ +'.rs-dlg{width:min(420px,92vw);box-sizing:border-box;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink)}.rs-dlg::backdrop{background:rgba(0,0,0,.6)}.rs-dlg:focus{outline:0;box-shadow:none}.rs-dlg .rs{margin:0}.rs-dlg button{min-height:48px}.rs-dlg .rs-jn .rs-ja{background:#22c55e;color:#06281c;border-color:#22c55e}'
  +'.rs-red{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.rs-red .rs-mut{flex:1 1 100%;margin:0}'
  +'.rs-opk{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;margin-top:12px;border-top:1px solid var(--line)}.rs-opk b{font:800 20px var(--disp)}'
  +'.rs-pas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 0}.rs-pas div{background:var(--chip);border-radius:10px;padding:8px 10px;min-width:0}.rs-pas span{display:block;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:700}.rs-pas b{display:block;font-size:14px;overflow-wrap:anywhere}'
