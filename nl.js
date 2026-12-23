@@ -101,7 +101,7 @@ function nieuwDock(){
  if(!tr||!mr||tr.dataset.nlo)return;tr.dataset.nlo=1;
  // volgt de weergaven (style van v_*); schrijft alleen op t_trainen, t_meer en #nlTrn (die volgt niemand met een observer van ons)
  const mo=new MutationObserver(navSync);
- TRNV.concat(['meer','privacy']).forEach(k=>{const e=$('v_'+k);if(e)mo.observe(e,{attributes:true,attributeFilter:['style']});});
+ TRNV.concat(['meer','privacy','historie']).forEach(k=>{const e=$('v_'+k);if(e)mo.observe(e,{attributes:true,attributeFilter:['style']});});
  navSync();}
 function trnBalk(){if($('nlTrn'))return;const v=$('v_gen');if(!v)return;
  // één balk vóór de trainingsweergaven (zelfde aanpak als #nlMijn): de weergaven tekenen zichzelf telkens opnieuw
@@ -110,11 +110,11 @@ function trnBalk(){if($('nlTrn'))return;const v=$('v_gen');if(!v)return;
  n.onclick=e=>{const b=e.target.closest('button');if(b)trainenNaar(b.dataset.v);};v.parentNode.insertBefore(n,v);}
 function navSync(){
  const tr=$('t_trainen'),mr=$('t_meer');if(!tr)return;
- const v=TRNV.find(zicht),meer=zicht('meer')||zicht('privacy');
+ const v=TRNV.find(zicht),meer=zicht('meer')||zicht('privacy')||zicht('historie');
  const k=v==='gen'||v==='sen'?v:TACTIEK.includes(v)?'tactiek':'';
  if(k)LS.set('vvw.nl.trn',k);
  const zet=(b,on)=>{const c=on?'on':'';if(b&&b.className!==c)b.className=c;};
- zet(tr,!!v);if(mr&&zicht('privacy'))zet(mr,meer);
+ zet(tr,!!v);if(mr&&(zicht('privacy')||zicht('historie')))zet(mr,meer);
  // Leerlijn hoort bij Trainen maar is geen van de drie keuzes: dan geen schakelaar (anders blijft de schuivende markering
  // van beweging.js op de vorige keuze staan)
  const n=$('nlTrn');if(n){const h=!k||isSpeler();if(n.hidden!==h)n.hidden=h;

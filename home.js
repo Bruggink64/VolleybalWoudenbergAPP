@@ -171,11 +171,13 @@ function legenda(rij){
  const g=[];rij.forEach(r=>{const s=r[8];if(s&&s!=='bm'&&STATUS[s]&&g.indexOf(s)<0)g.push(s);});
  return g.length?'<p class="hm-leg">'+g.map(s=>'<span class="hm-st-'+s+'"><i>'+STATUS[s][1]+'</i> '+STATUS[s][0]+'</span>').join('')+'</p>':'';
 }
+// naar de Clubhistorie (historie.js), eventueel meteen bij één team
+const histKnop=(tekst,team)=>'<button type="button" class="hm-hist noprint" data-hist="'+esc(team||'')+'">'+esc(tekst)+'<span aria-hidden="true">&#8250;</span></button>';
 function stand(team){
  const t=team&&S&&S.tabel&&S.tabel[team];if(!t||!t.rij.length)return '';
  return '<section class="card hm-stand"><h3>Stand'+(t.naam?' <span>'+esc(t.naam)+'</span>':'')+'</h3><table><thead><tr><th>#</th><th class="hm-sn">Team</th><th title="gespeeld">G</th><th title="punten">P</th><th title="sets voor–tegen">Sets</th><th title="punten voor–tegen (gescoorde ballen)">Ptn</th></tr></thead><tbody>'
   +t.rij.map(r=>{const st=r[8]&&STATUS[r[8]]?r[8]:'';return '<tr class="'+(isW(r[1]||'')&&teamVan(r[1])===team?'eigen ':'')+(st&&st!=='bm'?'hm-st-'+st:'')+'"'+(st?' title="'+STATUS[st][0]+'"':'')+'><td>'+esc(r[0]||'')+'</td><td class="hm-sn">'+naam(r[1]||'')+(st&&st!=='bm'?' <i class="hm-ic" aria-hidden="true">'+STATUS[st][1]+'</i>':'')+'</td><td>'+esc(r[2]??'')+'</td><td><b>'+esc(r[3]??'')+'</b></td><td>'+esc((r[4]??'')+'–'+(r[5]??''))+'</td><td>'+(r[6]==null?'':esc(r[6]+'–'+r[7]))+'</td></tr>';}).join('')
-  +'</tbody></table>'+legenda(t.rij)+'</section>';
+  +'</tbody></table>'+legenda(t.rij)+(extraTeam(team)?'':histKnop('Eerdere seizoenen',team))+'</section>';
 }
 
 let S=null,D=null,meerP=false,meerU=false,fout='',tab='p';
@@ -619,7 +621,7 @@ function tellerBlok(){
  const kpi=(b,s,x)=>'<div><b data-tel="'+b+'">'+f.format(b)+'</b><span>'+s+'</span>'+(x?'<small>'+x+'</small>':'')+'</div>';
  return B('teller','Club-seizoensteller','<section class="card hm-kpis" aria-label="Club-seizoensteller"><div class="hm-ck"><h3>Club-seizoensteller</h3><span class="hm-ck-s">Seizoen '+esc(seizoen())+' · heel VV Woudenberg</span></div><div class="hm-kpi">'
   +kpi(t.winst,'wedstrijden gewonnen','van '+t.n)+kpi(t.sets,'sets gewonnen')+(t.metSets?kpi(t.punten,'punten gescoord'):'')
-  +(t.kamp?kpi(t.kamp.length,t.kamp.length===1?'team op kampioenskoers':'teams op kampioenskoers',t.kamp.length?esc(t.kamp.slice(0,4).join(', ')+(t.kamp.length>4?' …':'')):''):'')+'</div><p class="hm-uitleg">Zonder de mini’s. Kampioenskoers: nu eerste in de stand of al kampioen.</p></section>');
+  +(t.kamp?kpi(t.kamp.length,t.kamp.length===1?'team op kampioenskoers':'teams op kampioenskoers',t.kamp.length?esc(t.kamp.slice(0,4).join(', ')+(t.kamp.length>4?' …':'')):''):'')+'</div><p class="hm-uitleg">Zonder de mini’s. Kampioenskoers: nu eerste in de stand of al kampioen.</p>'+histKnop('Clubhistorie: eerdere seizoenen en kampioenen')+'</section>');
 }
 // volgorde: Vandaag in De Camp (op speeldagen) bovenaan, dan Stunt & Team van de week en de Kraker; op de pc twee naast elkaar
 // (bij drie blokken staat De Camp over de hele breedte)
@@ -884,6 +886,7 @@ function teken(){
  if($('hm_fav'))$('hm_fav').onclick=()=>{const L=get(FAVK,[]),i=L.indexOf(team);if(i<0)L.push(team);else L.splice(i,1);put(FAVK,L.slice(0,10));
   try{toast(i<0?team+' staat nu bij je favorieten':team+' is geen favoriet meer');}catch(e){}if(window.vvwAcc)vvwAcc.bewaard();teken();};
  el.querySelectorAll('.hm-favs button').forEach(b=>b.onclick=()=>{put(TEAMK,b.dataset.fav);meerP=meerU=false;teken();});
+ el.querySelectorAll('[data-hist]').forEach(b=>b.onclick=()=>{window.vvwHistTeam=b.dataset.hist||null;if(typeof setView==='function')setView('historie');scrollTo(0,0);});
  el.querySelectorAll('.hm-meerstat').forEach(b=>b.onclick=()=>{meerStat=!meerStat;teken();});
  el.querySelectorAll('.hm-stab button').forEach(b=>b.onclick=()=>{statTab=b.dataset.s;teken();});
  el.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>{const w=D&&D.p.find(x=>liveKey(x)===b.dataset.spot);if(w&&window.VVW_WED)window.VVW_WED.open(w);else if(w)window.open(w.url,'_blank','noopener');});
