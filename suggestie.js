@@ -291,10 +291,11 @@ async function trainerWeg(t){await authed(DB+'/aanmeldingen/'+encodeURIComponent
  SPL=SPL.filter(x=>x.uid!==t.id);return uit;}
 
 // ---------- venster ----------
-let dlg=null;
+let dlg=null,dichtN=0; // dichtN: hoe vaak het venster is gesloten (admin() ziet zo dat het tijdens het laden dichtging)
 function box(){
  if(!dlg){dlg=document.createElement('dialog');dlg.className='sgd noprint';document.body.appendChild(dlg);
-  dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});}
+  dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
+  dlg.addEventListener('close',()=>{dichtN++;});}
  return dlg;
 }
 function show(html){const d=box();d.classList.remove('sgvol');d.innerHTML=html;if(!d.open){d.showModal?d.showModal():d.setAttribute('open','');}return d;}
@@ -377,6 +378,8 @@ async function admin(stil){
  if(!tk)return login();
  if(!stil){show('<div class="sgb"><h2>Suggesties <button type="button" data-x>Sluiten</button></h2><p class="sgsub">Laden...</p></div>');
  dlg.querySelector('[data-x]').onclick=close;}
+ const keer=dichtN,weg=()=>!dlg||!dlg.open||keer!==dichtN; // tijdens het laden gesloten: niet opnieuw openen
+ if(stil&&weg())return;
  try{items=await list();
   // namen van inzenders: apart bewaard (alleen beheerder); oudere suggesties in behandeling worden hier meteen omgezet
   try{const nm=await namen();items.forEach(i=>{if(!i.naam&&nm[i.id])i.naam=nm[i.id];});
@@ -397,8 +400,9 @@ async function admin(stil){
   try{UIT=await uitLijst();}catch(e){UIT=[];}
   try{TR=await trainers();trFout='';}catch(e){trFout=e.status===403?'De trainerslijst staat nog niet aan (Firestore-regels).':'Trainerslijst laden lukte niet: '+e.message;}
   try{localStorage.setItem('sgAdmin','1');}catch(e){}
+  if(weg()){badge();return;}
   const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;badge();if(stil===true)msg('Vernieuwd');}
- catch(e){if(stil){if(stil===true)msg('Vernieuwen lukte niet');return;}if(e.status===403){try{localStorage.removeItem('sgAdmin');}catch(x){}AUTH.logout();login('Dit Google-account heeft geen toegang tot de suggesties.');}else if(e.status===401){login();}
+ catch(e){if(weg())return;if(stil){if(stil===true)msg('Vernieuwen lukte niet');return;}if(e.status===403){try{localStorage.removeItem('sgAdmin');}catch(x){}AUTH.logout();login('Dit Google-account heeft geen toegang tot de suggesties.');}else if(e.status===401){login();}
   else dlg.querySelector('.sgsub').textContent='Laden lukte niet: '+e.message;}
 }
 function login(err){
@@ -654,6 +658,7 @@ function trHtml(){
   +'<p class="sgsub" data-trleeg'+(F.length||trFout?' hidden':'')+'>Niemand gevonden.</p>';
 }
 function draw(){
+ if(!dlg||!dlg.open)return; // intussen gesloten (bijvoorbeeld tijdens het opslaan): dicht laten
  const n=s=>items.filter(i=>inTab(i,s)).length;
  const rows=items.filter(i=>inTab(i,sf));
  const act=i=>{const b=[],p=PR[i.id],vs=BEZIG.includes(i.status)&&p&&p.open;
@@ -962,7 +967,9 @@ if(ON)window.vvwClub={
 };
 // beheer direct openen met #beheer achter de link
 const hash=()=>{if(ON&&location.hash==='#beheer')admin();};
-window.addEventListener('hashchange',hash);hash();
+// de app stond al open (tik op een melding): #beheer meteen uit het adres halen. Anders gaat terug.js bij Sluiten een stap terug
+// naar #beheer en opent het venster opnieuw. Bij het opstarten doet terug.js dit zelf.
+window.addEventListener('hashchange',()=>{if(!ON||location.hash!=='#beheer')return;history.replaceState(history.state,'',location.pathname+location.search);admin();});hash();
 // knop Beheer in het menu (nl.js): direct openen, zonder #beheer in het adres. Met location.hash kwam er een extra stap in de
 // geschiedenis; terug.js gaat bij Sluiten een stap terug, kwam dan weer op #beheer uit en opende het venster opnieuw.
 window.vvwBeheer=(ga,sfk)=>{if(!ON)return;if(ga){filt=ga;if(sfk)sf=sfk;}admin();};
