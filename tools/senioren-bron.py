@@ -1390,6 +1390,8 @@ for d in sen:
 exec((pathlib.Path(__file__).resolve().parent / 'fix-animaties.py').read_text())
 # 28-11-2026: animaties duidelijker (kleur overkant, losse balcorrecties)
 exec((pathlib.Path(__file__).resolve().parent / 'duidelijk-2811.py').read_text())
+# 24-12-2026: correcties per oefening uit tools/correcties/*.json (zie tools/correcties/LEESMIJ.md)
+exec((pathlib.Path(__file__).resolve().parent / 'correcties.py').read_text())
 # Inspelen is een eigen blok na de warming-up. Warming-up en Inspelen zijn ook thema's.
 LEN = {'wu': 10, 'insp': 10, 'tech': 20, 'spel': 20, 'zes': 20, 'eind': 10}
 NAAR_INSP = {'s2', 's7', 's11', 'n1'}
@@ -1429,6 +1431,7 @@ for d in sen:
     if d['id'] in ('n104', 'n133', 'n140'): d['allen'] = True   # iedereen doet mee, twee teams
     if d['id'] == 'n136': d['vast'] = True
     if d['id'] == 'n84': d['vs'] = [6, 4]       # 6 tegen 4 (geen 6 tegen 6)
+correcties_vlaggen()
 # Posities: welke eigen spelers in de animatie een vaste positie hebben (spelverdeler, midden, diagonaal, libero)
 POSRE = [('sv', re.compile(r'^SV$')), ('mid', re.compile(r'^(MID\d?|MB)$')), ('dia', re.compile(r'^DIA$')), ('lib', re.compile(r'^(L|LIB)$'))]
 for d in sen:

@@ -33,4 +33,13 @@ Een suggestie die een fout in de app meldt behandel ik als fix: eerst reproducer
 22. **Sjabloon alleen bij vrije vormen** (tikspel zonder extra regel, zelf hooghouden, simpel overgooien). Heeft een oefening een eigen regel, doel of materiaal, maak dan een draaiboek in `minis-l<level>.js`.
 23. **Draaiboek**: evenveel stapzinnen als stappen, stapzin hooguit 62 tekens, stap k zegt wat er in die stap beweegt. Tot 4 ballen met `b`, `b2`, `b3`, `b4`; extra ballen met `mo`/`o` soort `bal`, de grote bal met `grootbal`. Vakken en hun tekst staan ook in 3D.
 24. **Serveren** gebeurt vanaf achter de achterlijn, ook in een draaiboek, tenzij de tekst een andere plek noemt.
-25. **VolleyWijzer-tekst blijft gelijk**: eigen toevoegingen (veiligheid, spullen, uitleg) komen in `minis-aanvulling.js` en verschijnen als "Aanvulling VV Woudenberg". Eigen oefeningen (m1 en verder) pas je aan in `minis-extra.js`. Lijkt een nieuwe oefening sterk op een bestaande, zet ze dan samen in `MINI_DUBBEL`.
+32. **VolleyWijzer-tekst blijft gelijk**: eigen toevoegingen (veiligheid, spullen, uitleg) komen in `minis-aanvulling.js` en verschijnen als "Aanvulling VV Woudenberg". Eigen oefeningen (m1 en verder) pas je aan in `minis-extra.js`. Lijkt een nieuwe oefening sterk op een bestaande, zet ze dan samen in `MINI_DUBBEL`.
+
+## Grote controle van alle 519 oefeningen (24-12-2026)
+25. **Correcties** staan in `tools/correcties/*.json` (vorm: `tools/correcties/LEESMIJ.md`) en gaan boven de brontekst. Pas je zo'n oefening later aan, doe dat dan daar.
+26. **Doordraaien is geen standaard**: zonder `door` of `vast` draait elke eigen speler na elke ronde een plek door, ook de spelverdeler en vaste tweetallen. Noemt de tekst geen wissel na elke bal, zet dan `vast`. In `door` staat de wachtende speler vooraan (`["A2","A"]`): elke speler gaat naar de plek van de volgende in de lijst.
+27. **Wisselen met de overkant** gaat om de paal: geef 7 plekken, met plek 6 naast de paal (x=80 of x=480). Draai daarna `node tools/controle-looplijnen.js`: dat vindt spelers die door het net of door elkaar lopen.
+28. **Lopen in stap 4** zie je alleen met 7 plekken; met 4 plekken staat de speler dan stil.
+29. **Stappen zijn acties**: puntentelling en wisselregels horen bij de laatste stap of in de opzet, niet als losse stap terwijl de bal doorspeelt.
+30. **5-1 in de ontvangst**: spelverdeler tegenover diagonaal, buitenaanvallers tegenover elkaar, middens tegenover elkaar. Spelverdeler op 1 betekent diagonaal op 4.
+31. **Tweede bal**: komt er een tweede bal in het spel, teken die met `eb`; de spelbal mag niet van de ene naar de andere speler verspringen. Een extra bal zonder speler krijgt in 3D vanzelf een boog of ligt op de vloer.
