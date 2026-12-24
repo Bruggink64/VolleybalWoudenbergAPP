@@ -295,7 +295,7 @@ function rotP4(n,k,lt){
 }
 const rotCap4=n=>'Fase 4: punt gescoord! Volgende serveerder: '+rotSrv(n)+'. Het team draait een positie door: '+rotSrv(n)+' (Pos 2) loopt naar Pos 1 en serveert';
 let rotN=1,rotF=0,rotPlay=true;
-function setView(v){const weg=window.VVW&&VVW.trainingWeg?VVW.trainingWeg(v):'';if(weg){v=weg;if(!/^#(mijn$|opkomst=)/.test(location.hash))toast('Trainingen en oefeningen zijn alleen voor trainers.');}
+function setView(v){const weg=window.VVW&&VVW.trainingWeg?VVW.trainingWeg(v):'';if(weg){v=weg;if(!/^#(mijn$|(opkomst|speler|team|ouders|uitnodiging)=)/.test(location.hash))toast('Trainingen en oefeningen zijn alleen voor trainers.');}
  // (1.56) nog niet geladen wat dit tabblad nodig heeft (index.html VVW.laadVoor): tabblad al tonen met "Even laden...", daarna opnieuw
  S.view=v;const lz=window.VVW&&VVW.laadVoor?VVW.laadVoor(v):null;
  if(lz){const e=$('v_'+v);if(e&&!e.children.length)e.innerHTML='<p class="note" style="padding:32px 16px;text-align:center">Even laden...</p>';

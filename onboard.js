@@ -202,8 +202,8 @@ async function doe(w){
  if(w==='opnieuw'){info=null;volgende();return;}
  if(w==='koppel'){a.rolOpnieuw();return;}
  if(w==='bevok'||w==='bevnog'){bezig=true;teken();
-  try{if(w==='bevnog'){await window.vvwFire.bevestig();msg('Mail opnieuw verstuurd');}else if(!await a.bevestigdNu())fout='Nog niet bevestigd. Tik eerst op de link in de mail.';}
-  catch(e){fout=w==='bevnog'?'Versturen lukt nu niet. Wacht even en probeer het opnieuw.':'Controleren lukt nu niet. Probeer het opnieuw.';}
+  try{if(w==='bevnog'){await window.vvwFire.bevestig();msg(a.mailWeer?a.mailWeer():'Mail opnieuw verstuurd');}else if(!await a.bevestigdNu())fout='Nog niet bevestigd. Tik eerst op de link in de mail.';}
+  catch(e){fout=w==='bevnog'?(a.mailWeer?a.mailWeer(e||{}):'Versturen lukt nu niet. Wacht even en probeer het opnieuw.'):'Controleren lukt nu niet. Probeer het opnieuw.';}
   bezig=false;volgende();return;}
  if(w==='push'){bezig=true;teken();
   try{const p=P(),T=[o.team];
