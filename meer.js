@@ -184,7 +184,7 @@ const PRIV=[
   +'<li>Verder niemand. We verkopen niets en er staat geen reclame in de app.</li></ul>'],
  ['Andere diensten',
   '<ul><li>Wedstrijden en standen komen van de Nevobo. Daarvoor sturen we geen gegevens van jou.</li>'
-  +'<li>De mail om je e-mailadres te bevestigen kan via de mailbox van de vereniging (Microsoft 365) en Cloudflare gaan. Die krijgen daarvoor je e-mailadres.</li>'
+  +'<li>Mail van de app (je e-mailadres bevestigen, een nieuw wachtwoord, een uitnodiging en, voor ouders, een training die niet doorgaat) gaat via de mailbox van de vereniging (Microsoft 365) en Cloudflare. Die krijgen daarvoor je e-mailadres. Een trainer ziet het e-mailadres van ouders niet.</li>'
   +'<li>Een suggestie gaat ook als e-mail naar de beheerder (via Web3Forms).</li>'
   +'<li>Vraagt een trainer zelf een AI-voorstel voor een oefening, dan gaat alleen de tekst van dat idee naar Google Gemini.</li>'
   +'<li>Haalt de app gegevens op, dan controleert Google (reCAPTCHA) af en toe of het verzoek echt uit deze app komt. Dat is tegen misbruik. Google ziet daarbij technische gegevens, zoals je internetadres en browser, en kan er een cookie voor plaatsen.</li></ul>'],
