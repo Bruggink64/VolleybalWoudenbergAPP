@@ -2591,3 +2591,6 @@ button.vk-lokaal{background:#92400e!important;border-color:#92400e!important;col
 button.vk-fout{background:#b91c1c!important;border-color:#b91c1c!important;color:#fff!important}
 .mj-nrw{display:inline-flex;flex-direction:column;align-items:center}.mj .mj-nrs{font-size:12px;font-weight:700;white-space:nowrap}.mj .mj-nrs:empty{display:none}.mj .mj-nrs.vk-ok{color:#22c55e}.mj .mj-nrs.vk-fout{color:#f87171}
 :root[data-theme="light"] .mj .mj-nrs.vk-ok{color:#15803d}:root[data-theme="light"] .mj .mj-nrs.vk-fout{color:#b91c1c}
+/* mini-oefening: eigen aanvulling van de club onder de VolleyWijzer-tekst (minis-aanvulling.js) */
+.dt-club{margin:10px 0 4px;padding:2px 12px 8px;border-left:3px solid #ffd100;border-radius:0 8px 8px 0;background:rgba(255,209,0,.12)}
+.dt-club h4{margin-top:8px}

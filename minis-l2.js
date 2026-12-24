@@ -3,6 +3,15 @@
 // circuits, muuroefeningen alleen) houden hun sjabloon.
 // Veld: u = 0..1 van links naar rechts (net op .5), v = 0..1 van boven naar onder.
 addMiniScripts({
+// Schaduwblok (eigen oefening)
+'m63':{T:11,
+ p:[['A','a',[[.45,.26],[.45,.1],[.45,.1],[.45,.36],[.45,.36]]],['B','b',[[.55,.26],[.55,.1],[.55,.1],[.55,.36],[.55,.36]]],['C','a',[[.45,.74],[.45,.9],[.45,.9],[.45,.64],[.45,.64]]],['D','b',[[.55,.74],[.55,.9],[.55,.9],[.55,.64],[.55,.64]]]],
+ cap:['A schuift zijwaarts langs het net; B doet precies mee','A stopt en springt: B springt meteen mee, handen hoog','A gaat de andere kant op; B volgt als een schaduw','Weer stoppen en samen springen','Na 30 tellen wisselen: nu is B de baas']},
+// Drie keer raken (eigen oefening)
+'m64':{bk:'throw',T:11,
+ p:[['A','a',[[.18,.3],[.18,.3],[.26,.26],[.37,.22],[.37,.22]]],['B','a',[[.3,.7],[.36,.64],[.41,.6],[.41,.6],[.41,.6]]],['C','b',[.74,.3]],['D','b',[[.78,.72],[.78,.72],[.78,.72],[.78,.72],[.8,.62]]]],
+ b:['C','A','B','A',[.88,.82]],
+ cap:['C gooit de bal onderhands in; A vangt','Eén: A gooit naar B bij het net en loopt naar voren','Twee: B gooit de bal hoog terug naar A','Drie: A speelt de bal over het net','Op de grond na drie keer samenspelen = 1 punt']},
 // ---------- aanvallen ----------
 // Tippen van de bal (tweetallen, één mat per tweetal)
 '019634e5-793d-7613-951a-d149ef9be91d':{bk:'throw',o:[['mat',.62,.3],['mat',.62,.7]],
@@ -487,16 +496,16 @@ addMiniScripts({
  cap:['Iedereen start in het midden; de trainer roept "4!"','E komt als laatste aan: af, en wordt hulptrainer','E roept het volgende cijfer: "5!"','Speel door tot er één speler over is']},
 // Parcours in tweetallen met een stok: niemand liep het parcours, stok en tweetallen ontbraken
 'm53':{net:false,bk:'bounce',T:16,o:[['pylon',.1,.22],['pylon',.3,.22],['pylon',.5,.22],['pylon',.7,.22],['hoepel',.9,.8],['hoepel',.83,.8],['hoepel',.76,.8],['bank',.58,.8],['mat',.38,.8],['dikkemat',.18,.8]],
- mo:[['koord',[[.1,.02],[.3,.42],[.5,.02],[.7,.42],[.92,.8],[.67,.8],[.38,.8],[.02,.8]]],['koord',[[-.02,.5]]]],
+ mo:[['koord',[[.1,.02],[.3,.42],[.5,.02],[.7,.42],[.92,.8],[.67,.8],[.48,1.02],[.48,1.02]]],['koord',[[-.02,.5]]]],
  p:[['A','a',[[.02,.02],[.22,.42],[.42,.02],[.62,.42],[.84,.8],[.59,.8],[.3,.8],[-.06,.8]]],['B','a',[[.18,.02],[.38,.42],[.58,.02],[.78,.42],[1,.8],[.75,.8],[.46,.8],[.1,.8]]],['C','b',[-.09,.5]],['D','b',[.06,.5]]],
  b:['B','B','B','B',[.7,.18],[.7,.18],[.7,.18],[.7,.18]],
- cap:['A en B houden samen een stok vast; B stuitert een bal','Zo slalommen ze om de pylonen','De stok mag niet los','Eind slalom: leg de bal op de pylon','Zijwaarts door de hoepels','Over de bank, daarna over de mat rollen','Onder de dikke mat door kruipen','Sluit achteraan aan; de volgende twee gaan']},
+ cap:['A en B houden samen een stok vast; B stuitert een bal','Zo slalommen ze om de pylonen','De stok mag niet los','Eind slalom: leg de bal op de pylon','Zijwaarts door de hoepels','Over de bank; leg de stok neer en rol om de beurt','Om de beurt onder de dikke mat door kruipen','Pak de stok weer op en sluit aan; de volgende twee gaan']},
 // Hoepelservice: kinderen stonden niet in hoepels, één hoepel lag op het net
 'm55':{bk:'throw',o:[['vak',.21,.5,'',.004,1],['vak',.79,.5,'',.004,1],['hoepel',.1,.2],['hoepel',.1,.75],['hoepel',.35,.3],['hoepel',.35,.8],['hoepel',.92,.45],['hoepel',.62,.75],['hoepel',.65,.3]],
  mo:[['hoepel',[[.92,.12],[.92,.12],[.79,.15],[.79,.15],[.79,.15]]],['hoepel',[[.92,.85],[.92,.85],[.92,.85],[.92,.85],[.79,.8]]]],
  p:[['A','a',[.35,.3]],['B','a',[.35,.8]],['_24','a',[.1,.2]],['_25','a',[.1,.75]],['C','b',[[.92,.12],[.92,.12],[.79,.15],[.79,.15],[.65,.3]]],['D','b',[[.92,.85],[.92,.85],[.92,.85],[.92,.85],[.79,.8]]],['_26','b',[.92,.45]],['_27','b',[.62,.75]]],
  b:['A','C','C','C','C'],b2:['B','B','B','D','D'],
- cap:['A gooit onderhands over het net naar C in de hoepel','Gevangen in de hoepel? C brengt hem naar de 3-meterlijn','B gooit naar D: ook gevangen','D gaat naar de lijn; C gaat in een andere hoepel staan','Ga door tot alle hoepels bij de lijn liggen']},
+ cap:['A gooit onderhands over het net naar C in de hoepel','Gevangen in de hoepel? C brengt hem naar de 3-meterlijn','B gooit naar D: ook gevangen','D gaat naar de lijn; C gaat in een andere hoepel staan','Rol de bal terug; ga door tot alle hoepels bij de lijn zijn']},
 // Watjes duiken: leek een balspel van 4 tegen 4; nu twee rijen die een watje vooruit blazen
 'm58':{net:false,bk:'roll',T:12,o:[['vak',.08,.5,'',.004,1]],
  p:[['A1','a',[[.03,.3],[.24,.3],[.24,.12],[.24,.12],[.24,.12],[.24,.12]]],['A2','a',[[-.04,.3],[.03,.3],[.32,.3],[.54,.3],[.54,.12],[.54,.12]]],['A3','a',[[-.1,.3],[-.04,.3],[.03,.3],[.03,.3],[.62,.3],[.84,.3]]],

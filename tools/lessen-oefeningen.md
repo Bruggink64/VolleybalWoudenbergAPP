@@ -33,6 +33,7 @@ Een suggestie die een fout in de app meldt behandel ik als fix: eerst reproducer
 22. **Sjabloon alleen bij vrije vormen** (tikspel zonder extra regel, zelf hooghouden, simpel overgooien). Heeft een oefening een eigen regel, doel of materiaal, maak dan een draaiboek in `minis-l<level>.js`.
 23. **Draaiboek**: evenveel stapzinnen als stappen, stapzin hooguit 62 tekens, stap k zegt wat er in die stap beweegt. Tot 4 ballen met `b`, `b2`, `b3`, `b4`; extra ballen met `mo`/`o` soort `bal`, de grote bal met `grootbal`. Vakken en hun tekst staan ook in 3D.
 24. **Serveren** gebeurt vanaf achter de achterlijn, ook in een draaiboek, tenzij de tekst een andere plek noemt.
+32. **VolleyWijzer-tekst blijft gelijk**: eigen toevoegingen (veiligheid, spullen, uitleg) komen in `minis-aanvulling.js` en verschijnen als "Aanvulling VV Woudenberg". Eigen oefeningen (m1 en verder) pas je aan in `minis-extra.js`. Lijkt een nieuwe oefening sterk op een bestaande, zet ze dan samen in `MINI_DUBBEL`.
 
 ## Grote controle van alle 519 oefeningen (24-12-2026)
 25. **Correcties** staan in `tools/correcties/*.json` (vorm: `tools/correcties/LEESMIJ.md`) en gaan boven de brontekst. Pas je zo'n oefening later aan, doe dat dan daar.
