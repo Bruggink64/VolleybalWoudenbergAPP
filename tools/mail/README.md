@@ -1,7 +1,18 @@
-# Bevestigingsmail vanuit de postbus van de vereniging (Cloudflare)
+# Mail van de app vanuit de postbus van de vereniging (Cloudflare)
 
-`worker.js` verstuurt de bevestigingsmail van een nieuw account vanuit VolleybalApp@volleybalwoudenberg.nl, via Microsoft Graph.
-Werkt hij niet, dan verstuurt de app vanzelf de gewone mail van Firebase. "Wachtwoord vergeten" loopt nog via Firebase.
+`worker.js` verstuurt alle mail van de app vanuit VolleybalApp@volleybalwoudenberg.nl, via Microsoft Graph:
+
+| Adres | Mail | Wie mag het vragen |
+|---|---|---|
+| `/bevestig` | e-mailadres bevestigen | het account zelf |
+| `/wachtwoord` | nieuw wachtwoord | iedereen, maar alleen naar een adres met een account |
+| `/uitnodig` | speler-, ouder- of trainerlink | trainer van dat team of beheerder, met een bestaande link |
+| `/vervalt` | training gaat niet (of toch wel) door | trainer van dat team of beheerder; gaat naar de ouders met akkoord |
+
+Werkt `/bevestig` of `/wachtwoord` niet, dan verstuurt de app vanzelf de gewone mail van Firebase.
+Alle teksten staan vast in `worker.js` en elke soort heeft een maximum per dag. Rechten controleert Firestore met het inlogbewijs van de vrager.
+Zet je App Check voor Firestore op afdwingen, dan kan de Worker dat niet meer: `/uitnodig` en `/vervalt` stoppen dan.
+Test: `node tools/test-mail.mjs`.
 
 ## 1. Microsoft (Entra en Exchange)
 1. Entra > App-registraties > Nieuwe registratie, naam `VolleybalApp mail`, alleen deze organisatie, geen omleidings-URI.
@@ -20,9 +31,9 @@ Test-ServicePrincipalAuthorization -Identity $obj -Resource "VolleybalApp@volley
 3. App-registratie > Certificaten en geheimen > Nieuw clientgeheim. Zet de vervaldatum in je agenda.
 
 ## 2. Google (Firebase)
-1. Google Cloud > IAM > Rollen: aangepaste rol met alleen `firebaseauth.users.sendEmail`.
+1. Google Cloud > IAM > Rollen: aangepaste rol met alleen `firebaseauth.users.sendEmail` en `firebaseauth.users.get` (adressen van ouders opzoeken, akkoord Yannick 24-12-2026).
 2. IAM > Serviceaccounts: account `bevestigingsmail` met alleen die rol, en daarna een JSON-sleutel.
-   Bewaar die goed: wie hem heeft, kan ook links maken om een wachtwoord te wijzigen.
+   Bewaar die goed: wie hem heeft, kan ook links maken om een wachtwoord te wijzigen en de adressen van accounts lezen.
 
 ## 3. Cloudflare
 1. KV-opslag `mail-rem` en een Worker `volleybalapp-mail` met de code van `worker.js`. Koppel de KV-opslag als `REM`.
