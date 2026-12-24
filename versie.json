@@ -1,7 +1,8 @@
 {
-  "versie": "1.76.0",
+  "versie": "1.77.0",
   "datum": "2026-12",
   "nieuw": [
+    "Account maken met e-mail: de bevestigingsmail komt nu van Volleybal Woudenberg zelf (VolleybalApp@volleybalwoudenberg.nl), zodat hij minder snel in de spam belandt.",
     "Beheer > Mensen staat nu per team: bij elk team zie je de trainers, de spelers en bij de jeugd de ouders (met de naam van hun kind). Alle mini’s staan samen in één blok. Wie bij meer teams hoort, staat bij elk van die teams, met de rol die hij daar heeft. Zoeken op een team toont nu alleen de mensen van dat team.",
     "Net-duik: onder de Top 3 van de club staat nu de knop Alle scores tonen. Daarmee zie je de beste score van iedereen in de vereniging, met je eigen plek gemarkeerd. Met Alleen de top 3 tonen klap je de lijst weer dicht. De knop staat op Home en bij Mijn team > Spel.",
     "Uitnodigingslink: wie de link van een trainer opent, krijgt nu één doorlopend welkomstscherm met het team al ingevuld: account maken, inschrijven (naam, rugnummer of je kind), meldingen aanzetten, de app op het beginscherm en daarna de rondleiding. Dit werkt voor speler-, ouder-, team- en trainerlinks. Tussendoor stoppen kan; bij Mijn ga je verder waar je was.",

@@ -275,9 +275,9 @@ const MAILFOUT={'auth/invalid-email':'Dat e-mailadres klopt niet.','auth/missing
  'auth/too-many-requests':'Te vaak geprobeerd. Wacht even en probeer het opnieuw.','auth/operation-not-allowed':'Inloggen met e-mail staat nog niet aan. Gebruik voorlopig Google.',
  'auth/network-request-failed':'Geen internet. Probeer het opnieuw als je verbinding hebt.'};
 // bevestigingsmail niet gezien? Die belandt vaak in de spam (standaardafzender van Firebase). Ook gebruikt in wieben.js en mijn.js.
-// Verandert de afzender in de Firebase-console, pas dan MAILVAN aan.
+// De bevestigingsmail kan ook uit de postbus van de vereniging komen (suggestie.js, mailVan); een nieuw wachtwoord loopt altijd via Firebase (MAILVAN).
 const MAILVAN='noreply@vv-woudenberg-trainersapp.firebaseapp.com';
-function mailHulp(){return '<div class="mailhulp"><b>&#128233; Geen mail gezien?</b> Kijk in je map Spam of Ongewenste e-mail.<ol><li>Zoek de mail van <span class="mailvan">'+esc(MAILVAN)+'</span>.</li><li>Open hem en kies <b>Geen spam</b> (of <b>Geen ongewenste e-mail</b>). In de spammap werkt de link vaak niet.</li><li>Tik op de link in de mail en kom hier terug.</li></ol></div>';}
+function mailHulp(){return '<div class="mailhulp"><b>&#128233; Geen mail gezien?</b> Kijk in je map Spam of Ongewenste e-mail.<ol><li>Zoek de mail van <span class="mailvan">'+esc(window.vvwFire&&vvwFire.mailVan?vvwFire.mailVan():MAILVAN)+'</span>.</li><li>Open hem en kies <b>Geen spam</b> (of <b>Geen ongewenste e-mail</b>). In de spammap werkt de link vaak niet.</li><li>Tik op de link in de mail en kom hier terug.</li></ol></div>';}
 // uitkomst van 'Stuur de mail opnieuw' in gewone woorden
 const mailWeer=e=>!e?'Bevestigingsmail opnieuw verstuurd. Kijk ook in je spam':e.code==='auth/too-many-requests'?'Er is net al een mail verstuurd. Kijk in je spam, of probeer het over een paar minuten opnieuw':'Versturen lukt nu niet, probeer het later opnieuw';
 async function mailActie(m,adres,ww){
