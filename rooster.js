@@ -522,7 +522,7 @@ function koppel(v,ctx){
  on('wnul',()=>{if(zeker!=='wnul'){zeker='wnul';ververs();return;}zeker=null;const A=get(WK,{});delete A[teamId(t.team)];put(WK,A);wisSel=null;ververs();});
  // prikbord
  v.querySelectorAll('form[data-r="prikf"]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const x=f.x.value.trim();if(!x||!t){f.x.focus();return;}const btn=f.querySelector('button');btn.disabled=true;prikFout='';
-  try{await prikNieuw(t.team,x,f.m.checked);melding(f.m.checked?'Geplaatst; abonnees krijgen binnen een half uur een melding':'Geplaatst op het prikbord');}
+  try{await prikNieuw(t.team,x,f.m.checked);melding(f.m.checked?'Geplaatst; abonnees krijgen binnen een paar minuten een melding':'Geplaatst op het prikbord');}
   catch(er){prikFout=fout403(er)?'Het prikbord is nog niet beschikbaar (de nieuwe regels staan nog niet aan).':'Plaatsen lukte niet, probeer het opnieuw.';}ververs();});
  on('prikpin',b=>doe(()=>prikPin(t.team,b.dataset.i)));
  on('prikweg',b=>{const k='p'+b.dataset.i;if(zeker!==k){zeker=k;ververs();return;}zeker=null;const q=t&&vervallen(t.team).find(x=>x.i===b.dataset.i);if(q)return tochDoor(t.team,q.v);doe(()=>prikWeg(t.team,b.dataset.i),'Bericht weggehaald');});

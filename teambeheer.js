@@ -37,7 +37,7 @@ function pushHtml(){
  if(k==='ios-beginscherm')t='Op een iPhone kan dit alleen als de app op je beginscherm staat: tik in Safari op Deel en kies Zet op beginscherm. Open de app daarna vanaf je beginscherm en zet de melding daar aan.';
  else if(k==='nee')t='Deze browser kan geen meldingen ontvangen. Probeer Chrome (Android) of zet de app op je beginscherm (iPhone).';
  else if(k==='geblokkeerd'&&!aan)t='Meldingen staan uit voor deze app. Zet ze aan in de instellingen van je telefoon of browser.';
- else t=aan?'Aan op dit apparaat: je krijgt een melding als een speler of ouder zich aanmeldt bij jouw team en jouw akkoord nodig heeft. Die komt meestal binnen een kwartier, en ’s nachts pas na 7 uur.':'Krijg een melding op dit apparaat als een speler of ouder zich aanmeldt bij jouw team en jouw akkoord nodig heeft. Alleen van jouw eigen team(s).';
+ else t=aan?'Aan op dit apparaat: je krijgt een melding als een speler of ouder zich aanmeldt bij jouw team en jouw akkoord nodig heeft. Die komt meestal binnen een minuut, en ’s nachts pas na 7 uur.':'Krijg een melding op dit apparaat als een speler of ouder zich aanmeldt bij jouw team en jouw akkoord nodig heeft. Alleen van jouw eigen team(s).';
  const knop=(k==='ok'||(k==='geblokkeerd'&&aan))?'<div class="sgr"><button type="button" class="'+(aan?'':'sgo')+'" data-pt>'+(aan?'Zet uit':'Toestaan')+'</button></div>':'';
  return '<section class="bhvak" style="margin-top:14px"><h2>&#128276; Meldingen op dit apparaat</h2><p class="sgsub">'+esc(t)+'</p>'+knop+'<p class="sgsub" data-ptm></p></section>';
 }

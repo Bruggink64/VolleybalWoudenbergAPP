@@ -78,12 +78,14 @@ await deel('Beheer', async () => {
   }
   // uitnodiging niet afgerond: ingelogd met een uitnodigingslink maar nog geen trainer (beheerders zelf tellen niet mee)
   const off = new Set(rollen.filter(d => d.fields?.officieel?.booleanValue === true).map(id)), beh = new Set(abo.map(id));
-  aanm.forEach(d => { const f = d.fields || {}, u = id(d), code = v(f.code); if (code && !off.has(u) && !beh.has(u)) nu.set('u:' + u + ':' + code.slice(0, 8), { soort: 'u', t: v(f.naam) || v(f.email) || 'iemand' }); });
+  aanm.forEach(d => { const f = d.fields || {}, u = id(d), code = v(f.code); if (code && !off.has(u) && !beh.has(u)) nu.set('u:' + u + ':' + code.slice(0, 8), { soort: 'u', t: v(f.naam) || v(f.email) || 'iemand', bezig: Date.parse(v(f.tijd)) > Date.now() - 30 * 60e3 }); });
   aanm.forEach(d => { const u = id(d), f = d.fields || {}, naam = v(f.naam) || v(f.email) || 'iemand';
     nu.set('a:' + u, { soort: 'a', t: naam });
     const tv = v(f.trainer); if (tv) { let teams = tv; try { teams = JSON.parse(tv).join(', '); } catch (e) {} nu.set('t:' + u + ':' + hash(tv), { soort: 't', t: naam + ' (' + teams + ')' }); } });
   const eerste = !st.fields?.gezien; // eerste keer: alles wat er al is telt als gezien, anders volgt een lawine
   let gezien = new Set(); try { gezien = new Set(JSON.parse(v(st.fields?.gezien) || '[]')); } catch (e) {}
+  // net ingelogd met een uitnodiging: een half uur de tijd om hem af te ronden, anders komt de melding terwijl iemand nog bezig is
+  for (const [k, x] of nu) if (x.bezig && !gezien.has(k)) nu.delete(k);
   const nieuw = eerste ? [] : [...nu].filter(([k]) => !gezien.has(k));
   console.log('Beheer: ' + nu.size + ' openstaand/bekend, nieuw: ' + nieuw.length + (eerste ? ' (eerste run: alles als gezien gemarkeerd)' : '') + ', apparaten: ' + abo.length);
   let klaar = true;
