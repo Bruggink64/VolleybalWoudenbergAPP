@@ -885,7 +885,7 @@ if(ON)window.vvwFire={
  // meerdere wijzigingen in één schrijfactie (alles of niets), bijv. uitnodiging inwisselen (account.js): w = [{update:{name,fields}} | {delete:name}]
  pad:(col,id)=>'projects/'+FB.projectId+'/databases/(default)/documents/'+col+'/'+id,
  commit:w=>authed(DB+':commit'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:w})}),
- lijst:(col,n)=>authed(DB+'/'+col+KEY+'&pageSize='+(n||300)),
+ lijst:(col,n,orde)=>authed(DB+'/'+col+KEY+'&pageSize='+(n||300)+(orde?'&orderBy='+encodeURIComponent(orde):'')),
  // documenten waarvan veld = waarde (bijv. aanmeldingen van spelers voor één team, spelers.js)
  // documenten waarvan alle velden gelijk zijn aan de waarden ({team:'ds3',status:'ok'}), bijv. teamgenoten (spelers.js)
  vraagEn:async(col,o,n)=>{const j=await authed(DB+':runQuery'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:col}],

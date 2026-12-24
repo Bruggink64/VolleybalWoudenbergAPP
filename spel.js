@@ -85,8 +85,6 @@ async function laadTeams(nu){
  rt.laden=false;rt.t=Date.now();
  const el=document.getElementById('sp-teams');if(el)el.innerHTML=teamsHtml(el.dataset.team);else if(!bezig)ververs();
 }
-// top 3 van de hele vereniging (spelers, trainers en ouders): spelclub/<uid>, voornaam + team
-let cl={l:null,t:0,laden:false};
 // de naam die de beheerder heeft ingesteld (rollen/<uid>.naam) ook in je eigen regel van de Top 3 van de club
 let nsDone=false;
 async function naamSync(){
@@ -97,23 +95,11 @@ async function naamSync(){
   const g=k=>q[k]&&q[k].stringValue||'';
   const velden={uid:{stringValue:u.uid},naam:{stringValue:vn},team:{stringValue:g('team')},tnaam:{stringValue:g('tnaam')},score:{integerValue:String(+((q.score||{}).integerValue||0))},tijd:{timestampValue:new Date().toISOString()}};
   if(g('rol'))velden.rol={stringValue:g('rol')};
-  await f.schrijf('spelclub',u.uid,velden);cl.t=0;laadClub();
+  await f.schrijf('spelclub',u.uid,velden);clubNieuw();
  }catch(e){nsDone=false;}
 }
-async function laadClub(){
- naamSync();
- const f=F();if(!f||!f.lijst||cl.laden||Date.now()-cl.t<60000)return;cl.laden=true;
- try{const j=await f.lijst('spelclub',100),d=Array.isArray(j)?j:(j&&j.documents)||[];
-  cl.l=d.map(x=>{const q=x.fields||{};return {n:(q.naam||{}).stringValue||'',t:(q.tnaam||{}).stringValue||'',r:(q.rol||{}).stringValue||'',s:+((q.score||{}).integerValue||0)};}).filter(x=>x.n&&x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);}
- catch(e){}
- cl.laden=false;cl.t=Date.now();
- const el=document.getElementById('sp-club');if(el)el.innerHTML=clubHtml();
-}
-function clubHtml(){
- if(!cl.l)return '<p class="note">Laden&hellip;</p>';
- if(!cl.l.length)return '<p class="note">Nog geen scores. Wie haalt de eerste?</p>';
- return '<ol class="sp-rang">'+cl.l.map((x,i)=>'<li><span aria-hidden="true">'+['&#129351;','&#129352;','&#129353;'][i]+'</span><span>'+esc(x.n)+' <small style="color:var(--mut,#9aa4b2)">'+esc(x.t)+(x.r?' &middot; '+esc(x.r):'')+'</small></span><b>'+x.s+'</b></li>').join('')+'</ol>';
-}
+// de Top 3 van de club (met alle scores) staat in home.js: window.vvwClubTop
+const clubNieuw=()=>{if(window.vvwClubTop)vvwClubTop.nieuw();};
 function teamsHtml(team){
  const id=tid(team);
  if(!rt.t&&rt.laden)return '<p class="note">Teamscores laden&hellip;</p>';
@@ -160,7 +146,7 @@ function paneel(team,opt){
  laad(team,{col});inhaal(team,col);(rv[k]||(rv[k]={l:[],t:0})).beh=!!opt.beheerder;
  if(col===OCOL&&!opt.trainer){laad(team,{col:COL});}
  if(opt.trainer){laad(team,{col:OCOL});(rv[sl(OCOL,id)]||(rv[sl(OCOL,id)]={l:[],t:0})).beh=!!opt.beheerder;}
- balPlaat();laadClub();
+ balPlaat();naamSync();
  const b=Math.max(best(k),ikScore(k));
  return '<h3 style="margin-top:4px">Net-duik</h3>'
   +'<p class="note">Vlieg met de Woudenberg-bal door de volleybalnetten: tik om omhoog te vliegen. Elk net is 1 punt, een gouden bal is 3 punten. Raak je een net of de vloer, dan is het klaar. Het geluid zet je uit met het luidsprekertje rechtsboven in het veld.</p>'
@@ -172,7 +158,7 @@ function paneel(team,opt){
   +(col===OCOL?'<p class="note">Dit is de ranglijst van de ouders van je team, los van de spelers. Daaronder zie je de spelers.</p>':'')
   +(col===OCOL&&!opt.trainer?'<h3>Ranglijst spelers</h3><div id="sp-rang">'+rangHtml(team,false,COL)+'</div>':'')
   +(opt.trainer?'<h3>Ranglijst ouders</h3><div id="sp-rang-o">'+rangHtml(team,opt.beheerder,OCOL)+'</div>':'')
-  +'<h3>Top 3 van de club</h3><div id="sp-club">'+clubHtml()+'</div>'
+  +(window.vvwClubTop?vvwClubTop.html():'')
   +meldHtml(team);
 }
 
@@ -379,7 +365,7 @@ async function clubZet(teamId,score,col){
  try{const u=await f.user();if(!u||!u.bevestigd)return;
   const o=await f.lees('spelclub',u.uid),ofl=o&&o.fields||{};if(+((ofl.score||{}).integerValue||0)>=score&&ofl.rol)return;
   const nm=(ofl.naam&&ofl.naam.stringValue)||voornaam(),tn=(rv[sl(COL,teamId)]&&rv[sl(COL,teamId)].tn)||teamNaam(teamId);
-  await f.schrijf('spelclub',u.uid,{uid:{stringValue:u.uid},naam:{stringValue:nm},team:{stringValue:teamId},tnaam:{stringValue:tn},rol:{stringValue:rolVan(teamId,col)},score:{integerValue:String(score)},tijd:{timestampValue:new Date().toISOString()}});
+  await f.schrijf('spelclub',u.uid,{uid:{stringValue:u.uid},naam:{stringValue:nm},team:{stringValue:teamId},tnaam:{stringValue:tn},rol:{stringValue:rolVan(teamId,col)},score:{integerValue:String(score)},tijd:{timestampValue:new Date().toISOString()}});clubNieuw();
  }catch(e){}
 }
 // wat ben je in dit team: ouder (ouderlijst), speler (met akkoord) of trainer

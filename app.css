@@ -413,8 +413,6 @@ header.kop-home .vv1{font:700 12px/1.1 var(--disp);letter-spacing:.2em;color:var
 .hm-uv.hm-vb-noot{margin:-4px 0 10px 56px}
 .hm-lijst .hm-vb{margin-left:56px}
 .hm-lijst .hm-uv-knop+.hm-w,.hm-lijst .hm-vb+.hm-w,.hm-lijst .hm-uv.hm-vb-noot+.hm-w{border-top:1px solid var(--line)}
-.hm-top li small{color:var(--mut,#9aa4b2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hm-top li i{font:700 18px var(--disp,inherit)}
 /* kampioen / promotie / PD / degradatie in de stand */
 .hm-stand tr.hm-st-kampioen td,.hm-stand tr.hm-st-promotie td{background:rgba(46,160,67,.16)}
 .hm-stand tr.hm-st-promotiewedstrijden td{background:rgba(240,136,62,.18)}
@@ -1434,9 +1432,16 @@ button.hm-pn-voor{background:none;font:inherit;font-size:11px;line-height:14px;c
 @media (max-width:700px) and (prefers-reduced-motion:reduce){.hm-bal svg{transform:translateY(22px)}}
 .hm-top{margin:14px 0}
 .hm-top-k h4{margin:0 0 6px}
-.hm-top ol{list-style:none;margin:0;padding:0}
-.hm-top li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,#2a3340)}
-.hm-top li:first-child{border-top:0}
+.ct{max-width:560px}
+.hm-top .ct{max-width:none}
+.ct-l{list-style:none;margin:0;padding:0}
+.ct-l li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,#2a3340)}
+.ct-l li:first-child{border-top:0}
+.ct-l .ct-p{flex:none;width:28px;text-align:center;font-weight:700;color:var(--mut,#9aa4b2)}
+.ct-l b{overflow-wrap:anywhere}
+.ct-l li small{color:var(--mut,#9aa4b2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-l li i{font:700 18px var(--disp,inherit)}
+.ct-l li.ik{background:rgba(245,197,24,.14);border-radius:8px}
 .hm-ic{font:700 10px var(--disp);font-style:normal;margin-left:4px;padding:1px 5px;border-radius:8px;background:rgba(255,255,255,.12);vertical-align:1px}
 .hm-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font:600 12px var(--disp);color:var(--mut)}
 .hm-leg i{font-style:normal;font-weight:800;margin-right:2px}
