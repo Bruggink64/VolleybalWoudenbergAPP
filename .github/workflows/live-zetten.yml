@@ -10,6 +10,7 @@ permissions:
   contents: write
   pull-requests: write
   checks: read
+  actions: write
 jobs:
   live:
     runs-on: ubuntu-latest
@@ -53,3 +54,13 @@ jobs:
               except Exception as e:
                   print('mislukt: #%d %s' % (pr['number'], e))
           PY
+      # samenvoegen vanuit een taak start geen andere taken: het versienummer (versie.yml) daarom hier zelf aanzetten.
+      # Meteen ook het vangnet: staat er nog een nieuwtje te wachten, dan wordt dat alsnog verwerkt.
+      - name: Versienummer bijwerken als er nieuwtjes wachten
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=$(gh api "repos/$REPO/contents/nieuw?ref=main" --jq '[.[] | select(.name | endswith(".txt"))] | length')
+          echo "nieuwtjes: $n"
+          if [ "$n" -gt 0 ]; then gh workflow run versie.yml --repo "$REPO" --ref main; fi

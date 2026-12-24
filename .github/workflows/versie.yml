@@ -1,0 +1,38 @@
+# Zet na het samenvoegen de nieuwtjes uit nieuw/*.txt in versie.json en telt het versienummer op (tools/versie.js).
+# Zo raakt geen enkele pull request versie.json aan en botsen pull requests die tegelijk klaar zijn daar niet meer op.
+name: Versie bijwerken
+on:
+  push:
+    branches: [main]
+    paths: ['nieuw/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: versie
+  cancel-in-progress: false
+jobs:
+  versie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 50
+      - name: Nieuwtjes verwerken
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # komt er intussen iets anders op main, dan opnieuw beginnen vanaf de nieuwste stand (nooit overschrijven)
+          for poging in 1 2 3 4 5; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            v=$(node tools/versie.js)
+            if [ -z "$v" ]; then echo "Geen nieuwtjes"; exit 0; fi
+            git add versie.json nieuw
+            git commit -qm "Versie $v"
+            if git push -q origin HEAD:main; then echo "Versie $v staat op main"; exit 0; fi
+            sleep $((poging * 2))
+          done
+          echo "Bijwerken lukte niet na 5 pogingen"; exit 1
