@@ -89,7 +89,7 @@ function teamsHtml(){
   +(st.kids.length<6?'<div><button type="button" data-w="kind">+ Nog een kind</button></div>':'')+'</section>';
  if(st.rol.trainer)h+='<section class="wbvak"><h3>📋 Ik train</h3><p class="wbsub">Je verzoek gaat naar de beheerder. Na akkoord zie je bij Mijn je spelers, kaarten en de Leerlijn. Heb je een uitnodigingslink van een trainer gekregen? Open die link, dan ben je meteen trainer.</p><div class="wbchips">'
   +C.filter(t=>!trAl.includes(t)).map(t=>chip(t,st.trT.includes(t),'data-tr')).join('')+'</div>'+(trAl.length?'<p class="wbsub">Al trainer of gevraagd: '+esc(trAl.join(', '))+'</p>':'')+'</section>';
- if(u&&!u.bevestigd&&(st.rol.speler||st.rol.ouder))h+='<div class="wbfout">Bevestig eerst je e-mailadres met de link in de mail die we naar '+esc(u.email||'je')+' stuurden (kijk ook in je spam). Daarna kun je je aanmelden bij een team.<div class="wbact" style="padding-top:8px"><button type="button" data-w="bevok">Ik heb bevestigd</button><button type="button" data-w="bevnog">Stuur de mail opnieuw</button></div></div>';
+ if(u&&!u.bevestigd&&(st.rol.speler||st.rol.ouder||st.rol.trainer))h+='<div class="wbfout">Bevestig eerst je e-mailadres met de link in de mail die we naar '+esc(u.email||'je')+' stuurden. Daarna kun je je aanmelden bij een team.'+A().mailHulp()+'<div class="wbact" style="padding-top:8px"><button type="button" data-w="bevok">Ik heb bevestigd</button><button type="button" data-w="bevnog">Stuur de mail opnieuw</button></div></div>';
  if(st.fout)h+='<p class="wbfout">'+esc(st.fout)+'</p>';
  return h+'<div class="wbact"><button type="button" class="wbgo" data-w="stuur"'+(bezig?' disabled':'')+'>'+(bezig?'Versturen&hellip;':'Versturen')+'</button><button type="button" data-w="terug">Terug</button>'+(st.handmatig?'':'<button type="button" class="wblnk" data-w="later">Later invullen</button>')+'</div>';
 }
@@ -140,7 +140,7 @@ function koppel(){
   if(w==='toevoegen'){const h=nieuwSt('wie');h.handmatig=true;st=h;teken();d.scrollTop=0;return;}
   if(w==='rollen'){st={stap:'rollen',handmatig:true,fout:''};teken();return;}
   if(w==='mijn'){sluit(false);try{if(typeof setView==='function')setView('mijn');scrollTo(0,0);}catch(e){}return;}
-  if(w==='bevnog'){const f=F();if(f)f.bevestig().then(()=>msg('Bevestigingsmail opnieuw verstuurd'),()=>msg('Versturen lukt nu niet, probeer het later opnieuw'));return;}
+  if(w==='bevnog'){const f=F();if(f)f.bevestig().then(()=>msg(A().mailWeer()),e=>msg(A().mailWeer(e||{})));return;}
   if(w==='bevok'){lees();const f=F();if(f)f.ververs().then(ok=>{const u=A()&&A().gebruiker();if(ok&&u){u.bevestigd=true;msg('E-mailadres bevestigd');try{A().rolOpnieuw();}catch(e){}teken();}else msg('Nog niet bevestigd: klik eerst op de link in de mail');},()=>msg('Controleren lukt nu niet, probeer het opnieuw'));return;}
  });
  d.querySelectorAll('[data-kt]').forEach(s=>s.onchange=()=>lees());
@@ -205,7 +205,7 @@ async function misschien(){
  const L=await s.laadMijn();
  if(L===null){if(poging++<3)setTimeout(misschien,4000);return;}
  if(L.length){o[u.uid]=1;put(K,o);return;}
- if(document.querySelector('dialog[open]')||document.querySelector('.driver-popover')){if(poging++<20)setTimeout(misschien,3000);return;}
+ if(document.querySelector('dialog[open],.acc-dlg')||document.querySelector('.driver-popover')){if(poging++<20)setTimeout(misschien,3000);return;}
  if(dlg&&dlg.open)return;
  o[u.uid]=1;put(K,o);
  toon(nieuwSt('wie'));

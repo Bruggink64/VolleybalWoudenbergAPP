@@ -128,7 +128,7 @@ const AUTH={
  async bevestig(){const {auth,U}=await fb();if(auth.currentUser){U.useDeviceLanguage(auth);await U.sendEmailVerification(auth.currentUser);}},
  // na het klikken op de link in de mail: gegevens opnieuw ophalen en een nieuw token, zodat de regels het zien
  async ververs(){const {auth}=await fb();const u=auth.currentUser;if(!u)return false;await u.reload();if(u.emailVerified)await u.getIdToken(true);return !!u.emailVerified;},
- async reset(adres){const {auth,U}=await fb();await U.sendPasswordResetEmail(auth,adres);},
+ async reset(adres){const {auth,U}=await fb();U.useDeviceLanguage(auth);await U.sendPasswordResetEmail(auth,adres);},
  async token(){try{const {auth}=await fb();return auth.currentUser?await opTijd(auth.currentUser.getIdToken(),15000,'inlogsleutel vernieuwen'):null;}catch(e){if(e&&e.tijd)throw e;return null;}},
  async logout(){try{const {auth,U}=await fb();await U.signOut(auth);}catch(e){}}
 };

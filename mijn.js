@@ -458,7 +458,7 @@ function aanmeldHtml(naam,st){
  if(st.status==='nieuw')return kop+'<p>&#9203; Je aanmelding bij '+esc(naam)+(st.naam?' (als '+esc(st.naam)+')':'')+' wacht op akkoord van je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding intrekken</button></div></div>';
  if(st.status==='nee')return kop+'<p>Je trainer heeft je aanmelding bij '+esc(naam)+' niet goedgekeurd. Klopt dat niet? Vraag het je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding verwijderen</button></div></div>';
  if(st.status==='ok')return ''; // bij akkoord is de kaart overbodig: tabblad Team staat in de tabbalk
- if(st.bevestigd===false)return kop+'<p>Bevestig eerst je e-mailadres met de link in de mail die je kreeg. Daarna kun je je hier aanmelden bij '+esc(naam)+'.</p></div>';
+ if(st.bevestigd===false)return kop+'<p>Bevestig eerst je e-mailadres met de link in de mail die je kreeg. Daarna kun je je hier aanmelden bij '+esc(naam)+'.</p>'+(window.vvwAcc&&vvwAcc.mailHulp?vvwAcc.mailHulp():'')+'</div>';
  let vn='';try{vn=(localStorage.getItem('vvw.account.naam')||'').trim().split(/\s+/)[0]||'';}catch(e){}
  return kop+'<p>Meld je aan bij '+esc(naam)+'. Je trainer ziet je voornaam en geeft akkoord. Daarna zie je hier de opstelling en berichten van je trainer.</p>'
   +'<form class="mj-form" id="mjSpAan" novalidate><label>Je voornaam<input name="n" maxlength="40" autocomplete="given-name" value="'+esc(vn)+'"></label>'
@@ -474,7 +474,7 @@ function ouderAanHtml(naam,st,kop){
  if(st.status==='nieuw')return kop+'<p>&#9203; Je aanmelding bij '+esc(naam)+wie+' wacht op akkoord van de trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding intrekken</button></div></div>';
  if(st.status==='nee')return kop+'<p>De trainer heeft je aanmelding bij '+esc(naam)+' niet goedgekeurd. Klopt dat niet? Vraag het de trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding verwijderen</button></div></div>';
  if(st.status==='ok')return ''; // rw en trn staan al als tabblad in de tabbalk
- if(st.bevestigd===false)return kop+'<p>Bevestig eerst je e-mailadres met de link in de mail die je kreeg. Daarna kun je je hier aanmelden bij '+esc(naam)+'.</p></div>';
+ if(st.bevestigd===false)return kop+'<p>Bevestig eerst je e-mailadres met de link in de mail die je kreeg. Daarna kun je je hier aanmelden bij '+esc(naam)+'.</p>'+(window.vvwAcc&&vvwAcc.mailHulp?vvwAcc.mailHulp():'')+'</div>';
  let vn='';try{vn=(localStorage.getItem('vvw.account.naam')||'').trim().split(/\s+/)[0]||'';}catch(e){}
  return kop+'<p>Meld je aan als ouder bij '+esc(naam)+'. De trainer ziet jouw voornaam en die van je kind en geeft akkoord. Daarna geef je hier op wanneer je kunt rijden of wassen.</p>'
   +'<form class="mj-form" id="mjSpAan" novalidate><label>Je voornaam<input name="n" maxlength="40" autocomplete="given-name" value="'+esc(vn)+'"></label>'

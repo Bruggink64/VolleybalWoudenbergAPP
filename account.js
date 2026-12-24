@@ -170,7 +170,7 @@ async function verwijderdCheck(u){
 async function bevestigdCheck(u){
  const F=window.vvwFire;if(!F||!F.ververs||!u||u.bevestigd)return false;
  let ok=false;try{ok=await opTijd(F.ververs(),10000);}catch(e){}
- if(ok){u.bevestigd=true;try{localStorage.removeItem(AANK);}catch(e){}}
+ if(ok){u.bevestigd=true;if(dlgBev)dlgDicht();try{localStorage.removeItem(AANK);}catch(e){}}
  return ok;
 }
 let bevBezig=false;
@@ -274,11 +274,17 @@ const MAILFOUT={'auth/invalid-email':'Dat e-mailadres klopt niet.','auth/missing
  'auth/invalid-credential':'E-mailadres of wachtwoord klopt niet.','auth/wrong-password':'E-mailadres of wachtwoord klopt niet.','auth/user-not-found':'E-mailadres of wachtwoord klopt niet.',
  'auth/too-many-requests':'Te vaak geprobeerd. Wacht even en probeer het opnieuw.','auth/operation-not-allowed':'Inloggen met e-mail staat nog niet aan. Gebruik voorlopig Google.',
  'auth/network-request-failed':'Geen internet. Probeer het opnieuw als je verbinding hebt.'};
+// bevestigingsmail niet gezien? Die belandt vaak in de spam (standaardafzender van Firebase). Ook gebruikt in wieben.js en mijn.js.
+// Verandert de afzender in de Firebase-console, pas dan MAILVAN aan.
+const MAILVAN='noreply@vv-woudenberg-trainersapp.firebaseapp.com';
+function mailHulp(){return '<div class="mailhulp"><b>&#128233; Geen mail gezien?</b> Kijk in je map Spam of Ongewenste e-mail.<ol><li>Zoek de mail van <span class="mailvan">'+esc(MAILVAN)+'</span>.</li><li>Open hem en kies <b>Geen spam</b> (of <b>Geen ongewenste e-mail</b>). In de spammap werkt de link vaak niet.</li><li>Tik op de link in de mail en kom hier terug.</li></ol></div>';}
+// uitkomst van 'Stuur de mail opnieuw' in gewone woorden
+const mailWeer=e=>!e?'Bevestigingsmail opnieuw verstuurd. Kijk ook in je spam':e.code==='auth/too-many-requests'?'Er is net al een mail verstuurd. Kijk in je spam, of probeer het over een paar minuten opnieuw':'Versturen lukt nu niet, probeer het later opnieuw';
 async function mailActie(m,adres,ww){
  const F=window.vvwFire;if(!F||bezig)return;mailMsg='';
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adres)){mailMsg='Vul eerst je e-mailadres in.';ui();return;}
  if(m==='reset'){
-  try{await F.reset(adres);mailMsg='Als er een account met dit adres is, staat er nu een mail klaar om een nieuw wachtwoord te kiezen. Kijk ook in je spam.';}
+  try{await F.reset(adres);mailMsg='Als er een account met dit adres is, staat er nu een mail klaar om een nieuw wachtwoord te kiezen. Niet gezien? Kijk in je map Spam of Ongewenste e-mail, bij afzender '+MAILVAN+'.';}
   catch(e){mailMsg=MAILFOUT[e&&e.code]||'Versturen lukt nu niet, probeer het later opnieuw.';}
   ui();return;
  }
@@ -287,6 +293,8 @@ async function mailActie(m,adres,ww){
  await start(async()=>{try{await F.mail(adres,ww,m==='nieuw');}catch(e){mis=MAILFOUT[e&&e.code]||'Inloggen lukt nu niet, probeer het opnieuw.';throw Object.assign(new Error('popup'),{code:'auth/popup-mail'});}});
  if(mis)mailMsg=mis;else{mailMsg='';mailWw='';}
  ui();
+ // nieuw account met e-mail: meteen laten zien dat er een bevestigingsmail is en waar die staat
+ if(m==='nieuw'&&!mis&&user&&!user.bevestigd&&!document.querySelector('dialog[open]')){dlgOpen();dlgBev=!!dlgEl;}
 }
 
 // het blokje onder de bewaarde trainingen (bij Mini's en bij Jeugd & Senioren)
@@ -300,7 +308,7 @@ function html(home){
  if(uitCode()&&!rolNu)h+='<p class="note acc-uit" style="border-left:4px solid var(--acc,#facc15);padding-left:8px">'+(user?'&#9203; Je uitnodiging als trainer is ontvangen. Zodra de beheerder je toegang geeft, zie je bij Mijn team je spelers, kaarten en de Leerlijn.':'Je bent uitgenodigd als trainer. Log hieronder in met Google of e-mail om de uitnodiging aan te nemen.')+'</p>';
  if(user){
   h+='<p class="note acc-on">&#9729; Ingelogd als '+esc(user.email)+'. Je favoriete teams en bewaarde trainingen staan in je account; je ziet ze op elk apparaat waar je inlogt.</p>'
-   +(user.bevestigd?'':'<p class="note acc-bev" style="border-left:4px solid #f59e0b;padding-left:8px">Bevestig nog je e-mailadres: klik op de link in de mail die we naar '+esc(user.email)+' stuurden (kijk ook in je spam). Pas daarna kun je je aanmelden bij je team, of als trainer toegang krijgen.</p><div class="row"><button type="button" data-a="bevok">Ik heb bevestigd</button><button type="button" data-a="bevnog">Stuur de mail opnieuw</button></div>')
+   +(user.bevestigd?'':'<p class="note acc-bev" style="border-left:4px solid #f59e0b;padding-left:8px">Bevestig nog je e-mailadres: klik op de link in de mail die we naar '+esc(user.email)+' stuurden. Pas daarna kun je je aanmelden bij je team, of als trainer toegang krijgen.</p>'+mailHulp()+'<div class="row"><button type="button" data-a="bevok">Ik heb bevestigd</button><button type="button" data-a="bevnog">Stuur de mail opnieuw</button></div>')
    +'<div class="row">'+(window.vvwWieBen?'<button type="button" data-a="rollen">Mijn rollen</button>':'')+'<button type="button" data-a="uit">Uitloggen</button><button type="button" data-a="info">'+(open?'Minder':'Wat wordt er bewaard?')+'</button></div>';
   if(open)h+='<div class="note acc-info"><p>Online staan alleen de namen en de inhoud van je bewaarde trainingen, je favoriete teams, je opbouw-sjablonen, de koppeling met je eigen team (teamnaam en voornamen van je spelers; bij een team dat de beheerder aan je koppelt ook gedeeld met de andere trainers van dat team) en je spelervolgkaarten (voornaam, team, datum en beoordelingen), in een eigen opslag die alleen jij met je Google-account kunt openen. Andere trainers zien ze niet. De beheerder van de app ziet alleen je naam, e-mailadres en wanneer je laatst inlogde, zodat hij je toegang tot de Leerlijn kan geven. De opslag staat bij Google Firebase in Nederland.</p>'
    +'<div class="row"><button type="button" data-a="wis">Mijn online gegevens wissen</button></div></div>';
@@ -330,8 +338,8 @@ function ui(){
   el.innerHTML=html(id==='hm_acc');
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
    if(a==='in')start(true);else if(a==='opnieuw')start(false);else if(a==='mail'){mailOpen=!mailOpen;mailMsg='';ui();}else if(a==='uit')uitloggen();else if(a==='rollen'){if(window.vvwWieBen)vvwWieBen.open();}else if(a==='info'){open=!open;ui();}else if(a==='wis')wissen(b);
-   else if(a==='bevnog'){window.vvwFire.bevestig().then(()=>melding('Bevestigingsmail opnieuw verstuurd'),()=>melding('Versturen lukt nu niet, probeer het later opnieuw'));}
-   else if(a==='bevok'){window.vvwFire.ververs().then(ok=>{if(ok&&user){user.bevestigd=true;try{localStorage.removeItem(AANK);}catch(e){}rol(user,false);ui();melding('E-mailadres bevestigd');}else melding('Nog niet bevestigd: klik eerst op de link in de mail');},()=>melding('Controleren lukt nu niet, probeer het opnieuw'));}});
+   else if(a==='bevnog'){window.vvwFire.bevestig().then(()=>melding(mailWeer()),e=>melding(mailWeer(e||{})));}
+   else if(a==='bevok'){window.vvwFire.ververs().then(ok=>{if(ok&&user){user.bevestigd=true;if(dlgBev)dlgDicht();try{localStorage.removeItem(AANK);}catch(e){}rol(user,false);ui();melding('E-mailadres bevestigd');}else melding('Nog niet bevestigd: klik eerst op de link in de mail');},()=>melding('Controleren lukt nu niet, probeer het opnieuw'));}});
   const f=el.querySelector('.acc-mail');
   if(f){const doe=m=>{mailAdres=f.m.value.trim();mailWw=f.w.value;mailActie(m,mailAdres,mailWw);};f.onsubmit=e=>{e.preventDefault();doe('in');};f.querySelectorAll('button[type=button][data-m]').forEach(b=>b.onclick=()=>doe(b.dataset.m));}
  });
@@ -357,12 +365,12 @@ function uitn(){
   else{try{localStorage.setItem(UITNK,String(Date.now()));}catch(e){}uitn();}});
 }
 // ---------- inlogknop in de kop + keuzescherm (december 2026) ----------
-let dlgEl=null,dlgBegin=false,kopB=null;
-function dlgDicht(){if(dlgEl){dlgEl.remove();dlgEl=null;document.removeEventListener('keydown',dlgKey);}}
+let dlgEl=null,dlgBegin=false,dlgBev=false,kopB=null; // dlgBev: scherm staat open om op de bevestigingsmail te wijzen
+function dlgDicht(){dlgBev=false;if(dlgEl){dlgEl.remove();dlgEl=null;document.removeEventListener('keydown',dlgKey);}}
 function dlgKey(e){if(e.key==='Escape')dlgDicht();}
 function dlgOpen(){
  if(dlgEl)return;dlgBegin=!!user;
- dlgEl=document.createElement('div');dlgEl.className='acc-dlg noprint';dlgEl.setAttribute('role','dialog');dlgEl.setAttribute('aria-modal','true');dlgEl.setAttribute('aria-label','Inloggen');
+ dlgEl=document.createElement('div');dlgEl.className='acc-dlg noprint';dlgEl.setAttribute('role','dialog');dlgEl.setAttribute('aria-modal','true');dlgEl.setAttribute('aria-label',user?'Mijn account':'Inloggen');
  dlgEl.innerHTML='<div class="acc-box"><button type="button" class="acc-x" aria-label="Sluiten">&times;</button><div id="dlg_acc" class="acc"></div></div>';
  dlgEl.onclick=e=>{if(e.target===dlgEl)dlgDicht();};
  dlgEl.querySelector('.acc-x').onclick=dlgDicht;
@@ -384,7 +392,7 @@ function kopKnop(){
 
 window.vvwAcc={
  dlg:dlgOpen,
- ui,
+ ui,mailHulp,mailWeer,
  aan:()=>!!user,
  // ingelogde gebruiker {uid, email, naam, bevestigd} of null (wieben.js)
  gebruiker:()=>user,
