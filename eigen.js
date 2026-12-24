@@ -383,20 +383,22 @@ api.weg=id=>{const o=get().find(x=>x.id===id);if(!o)return;put(get().filter(x=>x
  if(window.vvwAcc)window.vvwAcc.bewaard();melding('Eigen oefening verwijderd: '+o.t);};
 
 function bewaar(plaats){
- if(!E)return;const o=E.o;o.t=kort(o.t,80);
+ if(!E||E.klaar)return;const o=E.o;o.t=kort(o.t,80);
  if(!o.t){melding('Geef de oefening eerst een naam');const t=$('eg_t');if(t)t.focus();return;}
  raad();o.min=Math.max(1,Math.min(60,+o.min||10));o.opzet=kort(o.opzet,600);o.variatie=kort(o.variatie,300);o.doel=kort(o.doel,300);
  if(!o.id)o.id=nieuwId();o.soort=E.soort;o.tijd=Date.now();
  const L=get().filter(x=>x.id!==o.id);L.unshift(o);
- if(!put(L)){melding('Bewaren lukt niet in deze browser');return;}
+ const knop='#eigDlg .ef [onclick="eigen.bewaar('+!!plaats+')"]';
+ if(!put(L)){melding('Bewaren lukt niet in deze browser');VVW.knopStand(knop,'fout');return;}
  if(E.nieuw)conceptWis();
  sync();
  const ctx=E.ctx,nieuw=E.nieuw;
  if(E.mini){const a=window.eigenMini(o.id);if(window.miniEigen){if(plaats&&ctx.b!=null&&ctx.b>=0)window.miniEigen.plaats(ctx.b,ctx.i,a);else window.miniEigen.ververs();}}
  else{const d=(window.SEN||[]).find(x=>x.id===o.id);if(window.senEigen&&d){if(plaats&&ctx.b!=null&&ctx.b>=0)window.senEigen.plaats(ctx.b,ctx.i,d);else window.senEigen.ververs();}}
- if(window.vvwAcc)window.vvwAcc.bewaard();
- $('eigDlg').close();
- melding((nieuw?'Eigen oefening bewaard':'Wijziging bewaard')+(window.vvwAcc&&window.vvwAcc.aan()?' (ook online)':' op dit apparaat')+(plaats&&nieuw?' en in de training gezet':''));
+ // het venster blijft even open, zodat je Opgeslagen op de knop ziet
+ const dit=E;dit.klaar=true;dit.nieuw=false;
+ VVW.opslaan(knop,VVW.online).then(async r=>{await VVW.wacht(900);if(E===dit)$('eigDlg').close();
+  melding((nieuw?'Eigen oefening bewaard':'Wijziging bewaard')+(r&&window.vvwAcc&&window.vvwAcc.aan()?' (ook online)':' op dit apparaat')+(plaats&&nieuw?' en in de training gezet':''));});
 }
 function wis(btn){
  if(!E)return;if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Zeker weten? Verwijder';return;}

@@ -359,13 +359,14 @@ function bronUI(){const inp=$('s_name');if(!inp)return;const row=inp.parentEleme
  if(BRON){const L0=LS.get(KEY,[]),j0=bronIdx(L0);if(j0<0)BRON=null;else BRON.name=L0[j0].name;}
  if(!BRON){el.innerHTML='';el.style.display='none';bt.style.display='';return;}
  bt.style.display='none';el.style.display='';
- el.innerHTML='<p class="note">Geopend: <b>'+esc(BRON.name)+'</b>. Hoe wil je bewaren?</p><div class="row"><button class="go" onclick="senSave(\'over\')">Wijzigingen opslaan</button><button onclick="senSave()">Als nieuwe training</button></div><button class="linkb" onclick="senBronWeg()">Niet meer aan deze training werken</button>';}
+ el.innerHTML='<p class="note">Geopend: <b>'+esc(BRON.name)+'</b>. Hoe wil je bewaren?</p><div class="row"><button class="go" onclick="senSave(\'over\')">Wijzigingen opslaan</button><button class="alsnw" onclick="senSave()">Als nieuwe training</button></div><button class="linkb" onclick="senBronWeg()">Niet meer aan deze training werken</button>';}
 window.senBronWeg=()=>{BRON=null;const e=$('s_name');if(e)e.value='';bronUI();};
-window.senSave=mode=>{if(!T.items.some(it=>it.d)){toast('Deze training is nog leeg');return;}const name=$('s_name').value.trim()||(mode==='over'&&BRON?BRON.name:'')||'Training '+new Date().toLocaleDateString('nl-NL');
+// knop = eigen knop van een ander scherm (stappen.js) die de stand ook laat zien
+window.senSave=(mode,knop)=>{const plek=knop||'#s_bron '+(BRON&&mode!=='over'?'.alsnw':'.go');if(!T.items.some(it=>it.d)){toast('Deze training is nog leeg');return;}const name=$('s_name').value.trim()||(mode==='over'&&BRON?BRON.name:'')||'Training '+new Date().toLocaleDateString('nl-NL');
  const slots=OBLOK.map(k=>T.items.filter(it=>it.d&&it.d.blok===k).map(it=>it.d.id));
  const L=LS.get(KEY,[]),nw={name,t:Date.now(),v:2,n:T.n,pm:T.pm,R:Object.assign({},T.R),items:T.items.map(it=>({th:it.th,id:it.d?it.d.id:'',min:it.min})),th:OBLOK.map(()=>'all'),slots};let over=false;
  if(mode==='over'){const j=bronIdx(L);if(j>=0){const o=L.splice(j,1)[0];if(o.tid){nw.tid=o.tid;nw.tteam=o.tteam;}over=true;}}
- L.unshift(nw);if(LS.set(KEY,L.slice(0,20))){BRON={t:nw.t,name};$('s_name').value=name;toast((over?'Wijzigingen opgeslagen':'Training bewaard')+(window.vvwAcc&&vvwAcc.aan()?' (ook online)':' op dit apparaat'));try{if(window.vvwTeam)vvwTeam.naBewaren('s');}catch(e){}savedUI();if(window.vvwAcc)vvwAcc.bewaard();}else toast('Bewaren lukt niet in deze browser');};
+ L.unshift(nw);if(LS.set(KEY,L.slice(0,20))){BRON={t:nw.t,name};$('s_name').value=name;toast((over?'Wijzigingen opgeslagen':'Training bewaard')+(window.vvwAcc&&vvwAcc.aan()?' (ook online)':' op dit apparaat'));try{if(window.vvwTeam)vvwTeam.naBewaren('s');}catch(e){}savedUI();VVW.opslaan(plek,VVW.online);}else{toast('Bewaren lukt niet in deze browser');VVW.knopStand(BRON||knop?plek:'#s_name~button','fout');}};
 // oude bewaarde training (6 blokken met thema per blok) omzetten naar de vrije lijst
 const OTH={warming:'wu',inspelen:'insp',sideout:'sideout',service:'serve',aanval:'aanval',blok:'blok',verdediging:'vral',transitie:'trans'};
 const OBDEF=['wu','insp','tech','tech','wed','wed'];
@@ -385,7 +386,7 @@ window.senSjabUI=sjabUI;
 const sjabOnline=()=>{try{if(window.vvwAcc)vvwAcc.bewaard();}catch(e){}};
 window.senSjabloon=()=>{const v=$('s_sj').value;if(v==='std')opbouw(OPB);else{const s=LS.get(SKEY,[])[+v];if(s)opbouw(s.items.map(x=>[TN[x.th]?x.th:'tech',rond(x.min)]));}toast('Opbouw toegepast en gevuld met oefeningen');};
 window.senSjBewaar=()=>{if(!T.items.length){toast('Er staan nog geen oefeningen in');return;}const name=$('s_sjn').value.trim()||'Mijn opbouw '+(LS.get(SKEY,[]).length+1);
- const L=LS.get(SKEY,[]);L.unshift({name,items:T.items.map(it=>({th:it.th,min:it.min}))});if(LS.set(SKEY,L.slice(0,10))){$('s_sjn').value='';sjabUI();$('s_sj').value='0';sjabOnline();toast('Opbouw bewaard als sjabloon');}};
+ const L=LS.get(SKEY,[]);L.unshift({name,items:T.items.map(it=>({th:it.th,min:it.min}))});if(LS.set(SKEY,L.slice(0,10))){$('s_sjn').value='';sjabUI();$('s_sj').value='0';toast('Opbouw bewaard als sjabloon');VVW.opslaan('#s_sjn~button',VVW.online);}else VVW.knopStand('#s_sjn~button','fout');};
 window.senSjWeg=()=>{const v=$('s_sj').value;if(v==='std'){toast('De standaard opbouw blijft altijd staan');return;}const L=LS.get(SKEY,[]);L.splice(+v,1);LS.set(SKEY,L);sjabUI();sjabOnline();toast('Sjabloon verwijderd');};
 function controls(){
  $('s_n').value=T.n;$('s_nv').textContent=T.n;

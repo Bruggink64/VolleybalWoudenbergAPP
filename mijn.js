@@ -399,7 +399,7 @@ function splHtml(t){
  const N=L.l.filter(a=>a.status==='nieuw'),OK=L.l.filter(a=>a.status==='ok'),NEE=L.l.filter(a=>a.status==='nee');
  const dt=x=>{const d=new Date(x);return isNaN(d)?'':d.toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short'});};
  const dub=S.dubbelNr?S.dubbelNr(OK.filter(a=>a.rol!=='ouder')):new Set();
- const nrIn=a=>a.rol==='ouder'?'':'<label class="mj-nrl">Nr<input class="mj-nrin" data-nrid="'+esc(a.id)+'" inputmode="numeric" maxlength="2" value="'+esc(a.nr||'')+'" placeholder="-" aria-label="Rugnummer van '+esc(a.naam||'speler')+'"></label>'+(a.nr&&a.status==='ok'&&dub.has(a.nr)?'<small class="mj-nrd">dubbel</small>':'');
+ const nrIn=a=>a.rol==='ouder'?'':'<div class="mj-nrw"><label class="mj-nrl">Nr<input class="mj-nrin" data-nrid="'+esc(a.id)+'" inputmode="numeric" maxlength="2" value="'+esc(a.nr||'')+'" placeholder="-" aria-label="Rugnummer van '+esc(a.naam||'speler')+'"></label>'+'<small class="mj-nrs" data-nrs="'+esc(a.id)+'"></small></div>'+(a.nr&&a.status==='ok'&&dub.has(a.nr)?'<small class="mj-nrd">dubbel</small>':'');
  const rij=(a,knop)=>'<li><span><b>'+esc(a.naam||'(geen naam)')+'</b><small>'+(a.rol==='ouder'?'ouder'+(a.kind?' van '+esc(a.kind):'')+' · ':'')+(a.status==='nieuw'?'aangemeld ':a.status==='ok'?'akkoord ':'geweigerd ')+esc(dt(a.tijd))+(a.door&&a.status!=='nieuw'?' · '+esc(a.door):'')+'</small></span>'+nrIn(a)+knop+'</li>';
  h+='<h3>Aanmeldingen'+(N.length?' ('+N.length+')':'')+'</h3>'+(N.length?'<ul class="mj-tg-l mj-spl">'+N.map(a=>rij(a,'<span class="mj-spk"><button type="button" class="mj-klein mj-ok" data-spok="'+esc(a.id)+'">Akkoord</button><button type="button" class="mj-klein" data-spnee="'+esc(a.id)+'">Weigeren</button></span>')).join('')+'</ul>':'<p class="mj-geen">Geen nieuwe aanmeldingen.</p>');
  const okL=A=>'<ul class="mj-tg-l mj-spl">'+A.map(a=>rij(a,'<button type="button" class="mj-klein" data-spweg="'+esc(a.id)+'">'+(splZeker===a.id?'Zeker weten?':'Toegang intrekken')+'</button>')).join('')+'</ul>';
@@ -1032,7 +1032,8 @@ function koppel(v){
  on('[data-spk]',b=>{const n=b.dataset.spk,a=(SV()&&SV().mijnAanm()||[]).find(x=>x.team===n);try{localStorage.setItem(SPK,n);}catch(e){}if(a&&SV())SV().zetRol(a.rol);spForm=false;tab='over';teken();});
  on('[data-sprol]',b=>{if(SV())SV().zetRol(b.dataset.sprol);teken();});
  // rijden & wassen
- const rwDo=async(f,ok)=>{try{await f();if(ok)melding(ok);}catch(x){melding(x&&x.status===403?'Dat mag niet (alleen met akkoord van de trainer)':x&&x.status===401?'Log eerst in op Home bij Mijn account':'Dat lukte niet, probeer het opnieuw');}teken();};
+ // plek (optioneel) = selector van de opslaanknop die Bezig/Opgeslagen laat zien (VVW.opslaan in util.js)
+ const rwDo=async(f,ok,plek)=>{try{await (plek?VVW.opslaan(plek,async()=>{await f();}):f());if(ok)melding(ok);}catch(x){melding(x&&x.status===403?'Dat mag niet (alleen met akkoord van de trainer)':x&&x.status===401?'Log eerst in op Home bij Mijn account':'Dat lukte niet, probeer het opnieuw');}teken();};
  on('[data-rwrij]',b=>{if(!rwNu)return;const k=b.dataset.rwrij,sel=v.querySelector('[data-rwp="'+k+'"]');rwDo(()=>SV().schrijfIn(rwNu.team,k,'rij',rwMijnNaam(rwNu.team,rwNu.tr),sel?+sel.value:3),'Top, je rijdt! Dank je wel');});
  on('[data-rwwas]',b=>{if(!rwNu)return;rwDo(()=>SV().schrijfIn(rwNu.team,b.dataset.rwwas,'was',rwMijnNaam(rwNu.team,rwNu.tr),0),'Top, jij wast de shirts! Dank je wel');});
  on('[data-rwx]',b=>{if(!rwNu)return;const id=b.dataset.rwx;if(rwZeker!==id){rwZeker=id;teken();return;}rwZeker=null;rwDo(()=>SV().hulpWeg(rwNu.team,id),'Weggehaald');});
@@ -1042,8 +1043,8 @@ function koppel(v){
  const rwpl=$('mjRwPl');if(rwpl)rwpl.onsubmit=e=>{e.preventDefault();const r=Math.max(1,Math.min(8,+rwpl.r.value||1)),w=Math.max(1,Math.min(3,+rwpl.w.value||1));if(rwNu)rwPlanMaak(rwNu.team,r,w);};
  on('[data-a="rwdeel"]',()=>{if(rwNu)vvwWhatsApp(rwTekst(rwNu.team));});
  const rwp=$('mjRwPlus');if(rwp)rwp.onsubmit=e=>{e.preventDefault();const n=rwp.n.value.trim();if(!n){rwp.n.focus();return;}rwDo(()=>SV().schrijfIn(rwNu.team,rwp.d.value,rwp.s.value,n,+rwp.p.value),n+' staat erbij');};
- v.querySelectorAll('form[data-rwv]').forEach(f=>f.onsubmit=e=>{e.preventDefault();if(!rwNu)return;const t2=f.v.value;rwDo(()=>SV().zetVertrek(rwNu.team,f.dataset.rwv,t2),t2?'Vertrektijd bewaard: '+t2:'Vertrektijd gewist, de schatting staat er weer');});
- const rwi=$('mjRwIn');if(rwi)rwi.onsubmit=e=>{e.preventDefault();const p=+rwi.p.value;if(!(p>=1&&p<=30)){rwi.p.focus();return;}rwDo(()=>SV().zetPlekken(rwNu.team,p),'Bewaard: '+p+' plekken nodig');};
+ v.querySelectorAll('form[data-rwv]').forEach(f=>f.onsubmit=e=>{e.preventDefault();if(!rwNu)return;const t2=f.v.value;rwDo(()=>SV().zetVertrek(rwNu.team,f.dataset.rwv,t2),t2?'Vertrektijd bewaard: '+t2:'Vertrektijd gewist, de schatting staat er weer','form[data-rwv="'+VVW.attr(f.dataset.rwv)+'"] button');});
+ const rwi=$('mjRwIn');if(rwi)rwi.onsubmit=e=>{e.preventDefault();const p=+rwi.p.value;if(!(p>=1&&p<=30)){rwi.p.focus();return;}rwDo(()=>SV().zetPlekken(rwNu.team,p),'Bewaard: '+p+' plekken nodig','#mjRwIn button');};
  on('[data-a="slmaak"]',async()=>{try{await SV().maakSpelerLink(t.team);melding('Speler-link gemaakt; tik op Delen');}catch(x){melding(x&&x.status===403?'Dat mag niet (alleen trainers van dit team)':'Dat lukte niet, probeer het opnieuw');}teken();});
  on('[data-a="olmaak"]',async()=>{try{await SV().maakSpelerLink(t.team,'ouder');melding('Ouder-link gemaakt; tik op Delen');}catch(x){melding(x&&x.status===403?'Ouder-links staan nog niet aan, of je bent geen trainer van dit team':'Dat lukte niet, probeer het opnieuw');}teken();});
  on('[data-slw]',b=>{if(!t)return;if(b.dataset.slr==='ouder'){vvwWhatsApp('Hoi ouders van '+t.team+'! Open deze link in de app van VV Woudenberg, log in met Google of e-mail en vul je voornaam en die van je kind in. Je ziet dan meteen het programma en geeft op wanneer je kunt rijden of wassen (de link werkt '+(SV().LINKDAGEN||30)+' dagen):\n'+SV().spLink(b.dataset.slw,t.team,'ouder'));return;}vvwWhatsApp('Hoi! Je bent speler van '+t.team+'. Open deze link in de app van VV Woudenberg, log in met Google of e-mail en vul je voornaam in; dan sta je meteen in de spelerslijst:\n'+SV().spLink(b.dataset.slw,t.team,'speler'));});
@@ -1062,7 +1063,7 @@ function koppel(v){
  on('[data-a="spaf"]',async()=>{try{await SV().afmelden(spTeam());melding('Aanmelding verwijderd');mijnGehaald=false;try{localStorage.removeItem(SPK);}catch(e){}}catch(x){melding('Dat lukte niet, probeer het opnieuw');}teken();});
  // trainer: aanmeldingen van spelers
  const splDo=async(f,ok)=>{try{await f();if(ok)melding(ok);}catch(x){melding(x&&x.status===403?'Dat mag niet (alleen trainers van dit team)':'Dat lukte niet, probeer het opnieuw');}teken();};
- v.querySelectorAll('[data-nrid]').forEach(i=>{i.onchange=async()=>{const n=SV().nrSchoon(i.value);i.value=n;try{await SV().zetNr(i.dataset.nrid,n);melding(n?'Rugnummer '+n+' opgeslagen':'Rugnummer gewist');}catch(x){melding(x&&x.status===403?'Rugnummer opslaan kan nog niet (regels worden bijgewerkt)':'Dat lukte niet, probeer het opnieuw');}teken();};});
+ v.querySelectorAll('[data-nrid]').forEach(i=>{i.onchange=async()=>{const n=SV().nrSchoon(i.value);i.value=n;try{await VVW.opslaan('[data-nrs="'+VVW.attr(i.dataset.nrid)+'"]',()=>SV().zetNr(i.dataset.nrid,n));melding(n?'Rugnummer '+n+' opgeslagen':'Rugnummer gewist');}catch(x){melding(x&&x.status===403?'Rugnummer opslaan kan nog niet (regels worden bijgewerkt)':'Dat lukte niet, probeer het opnieuw');}teken();};});
  on('[data-spok]',b=>splDo(()=>SV().beslis(b.dataset.spok,'ok'),'Akkoord: de speler ziet nu wat je deelt'));
  on('[data-spnee]',b=>splDo(()=>SV().beslis(b.dataset.spnee,'nee'),'Aanmelding geweigerd'));
  on('[data-spweg]',b=>{const id=b.dataset.spweg;if(splZeker!==id){splZeker=id;teken();return;}splZeker=null;splDo(()=>SV().weg(id),'Toegang ingetrokken');});
@@ -1104,7 +1105,9 @@ function koppel(v){
    const oud=i>=0?a[i]:{spelers:[]};const x=oud.gid?Object.assign({},oud,{niv:fm.n.value||'',t:Date.now()}):{team:naam,niv:fm.n.value||'',spelers:Array.isArray(oud.spelers)?oud.spelers:[],t:Date.now()};
    if(i>=0)a[i]=x;else{a.push(x);keuze=a.length-1;}
    try{localStorage.setItem(KK,String(keuze));}catch(e){}
-   form=null;bewaarTeams(a);melding(i>=0?'Team bijgewerkt':naam+' is nu jouw team');teken();};
+   bewaarTeams(a);const klaar=()=>{form=null;melding(i>=0?'Team bijgewerkt':naam+' is nu jouw team');teken();};
+   if(i<0){klaar();return;}
+   const fo=form;VVW.opslaan('#mjForm button[type="submit"]',VVW.online).then(()=>VVW.wacht(900)).then(()=>{if(form===fo)klaar();});};
  }
  on('[data-tab]',b=>{tab=b.dataset.tab;
   // tabbalk staat vast bovenin: was je al naar beneden gescrold, begin dan bovenaan het nieuwe tabblad
@@ -1117,7 +1120,7 @@ function koppel(v){
  const scf=$('mjScout');
  if(scf){const opp=tegVan(volgendeW(t));
   scf.x.oninput=()=>{scDraft={k:skey(opp),x:scf.x.value};};
-  scf.onsubmit=e=>{e.preventDefault();if(!opp)return;bewaarScout(opp,scf.x.value);scZeker=null;scDraft=null;melding(scf.x.value.trim()?'Notitie over '+kortNaam(opp)+' bewaard':'Notitie gewist');teken();};
+  scf.onsubmit=e=>{e.preventDefault();if(!opp)return;bewaarScout(opp,scf.x.value);scZeker=null;scDraft=null;melding(scf.x.value.trim()?'Notitie over '+kortNaam(opp)+' bewaard':'Notitie gewist');teken();VVW.opslaan('#mjScout button[type="submit"]',VVW.online);};
   v.querySelectorAll('[data-tip]').forEach(b=>b.onclick=()=>{const x=scf.x,r=x.value.replace(/\s+$/,'');x.value=(r?r+'\n':'')+'• '+b.dataset.tip+': ';scDraft={k:skey(opp),x:x.value};x.focus();try{x.setSelectionRange(x.value.length,x.value.length);}catch(e){}});
   on('[data-a="scweg"]',()=>{const sc=scoutVan(t,opp);if(!sc)return;if(scZeker!==sc.k){scZeker=sc.k;teken();return;}scZeker=null;bewaarScout(opp,'');scDraft=null;melding('Notitie gewist');teken();});}
  const od=v.querySelector('.mj-tg-oud');if(od)od.ontoggle=()=>{scOud=od.open;};
@@ -1253,7 +1256,8 @@ function trKoppel(v){
  on('[data-kopie]',b=>{const [s,i]=ss(b.dataset.kopie);trWeg=null;kopieTr(s,i);trTeken();trFilter();scrollTo({top:0,behavior:'smooth'});});
  on('[data-naam]',b=>{trNaam=b.dataset.naam;trWeg=null;trTeken();});
  on('[data-a="naamstop"]',()=>{trNaam=null;trTeken();trFilter();});
- v.querySelectorAll('[data-nf]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const [s,i]=ss(f.dataset.nf);if(!hernoemTr(s,i,f.n.value)){f.n.focus();return;}trNaam=null;trTeken();trFilter();});
+ v.querySelectorAll('[data-nf]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const [s,i]=ss(f.dataset.nf);if(!hernoemTr(s,i,f.n.value)){f.n.focus();return;}
+  const id=f.dataset.nf;VVW.opslaan('[data-nf] button[type="submit"]',VVW.online).then(()=>VVW.wacht(900)).then(()=>{if(trNaam!==id)return;trNaam=null;trTeken();trFilter();});});
  on('[data-deel]',b=>{const [k,i]=ss(b.dataset.deel);if(!window.vvwOpenTraining)return;
   naOpenen(k,i,()=>{let tx='';try{tx=k==='m'?miniText()+'\n\nOpenen in de app: '+miniLink():senText()+'\n\nDe app: '+appLink();}catch(e){}
    if(tx&&window.vvwWhatsApp)vvwWhatsApp(tx);setView('mijntr');scrollTo(0,0);});});

@@ -173,14 +173,14 @@ function bronUI(){const row=$('sname').parentElement,bt=row.querySelector('butto
  if(BRON){const L0=LS.get('vvw.trainingen',[]),j0=bronIdx(L0);if(j0<0)BRON=null;else BRON.name=L0[j0].name;}
  if(!BRON){el.innerHTML='';el.style.display='none';bt.style.display='';return;}
  bt.style.display='none';el.style.display='';
- el.innerHTML='<p class="note">Geopend: <b>'+esc(BRON.name)+'</b>. Hoe wil je bewaren?</p><div class="row"><button class="go" onclick="saveCur(\'over\')">Wijzigingen opslaan</button><button onclick="saveCur()">Als nieuwe training</button></div><button class="linkb" onclick="bronWeg()">Niet meer aan deze training werken</button>';}
+ el.innerHTML='<p class="note">Geopend: <b>'+esc(BRON.name)+'</b>. Hoe wil je bewaren?</p><div class="row"><button class="go" onclick="saveCur(\'over\')">Wijzigingen opslaan</button><button class="alsnw" onclick="saveCur()">Als nieuwe training</button></div><button class="linkb" onclick="bronWeg()">Niet meer aan deze training werken</button>';}
 window.bronWeg=()=>{BRON=null;$('sname').value='';bronUI();};
-function saveCur(mode){if(!S.slots.flat().length){toast('Deze training is nog leeg');return;}
+function saveCur(mode){const plek='#sbron '+(BRON&&mode!=='over'?'.alsnw':'.go');if(!S.slots.flat().length){toast('Deze training is nog leeg');return;}
  const name=$('sname').value.trim()||(mode==='over'&&BRON?BRON.name:'')||('Level '+S.lvl+', '+new Date().toLocaleDateString('nl-NL'));const a=LS.get('vvw.trainingen',[]);
  const nw={name,code:encode(),t:Date.now()};let over=false;
  if(mode==='over'){const j=bronIdx(a);if(j>=0){const o=a.splice(j,1)[0];if(o.tid){nw.tid=o.tid;nw.tteam=o.tteam;}over=true;}}
  a.unshift(nw);
- if(LS.set('vvw.trainingen',a.slice(0,50))){BRON={t:nw.t,name};$('sname').value=name;toast((over?'Wijzigingen opgeslagen':'Training bewaard')+(window.vvwAcc&&vvwAcc.aan()?' (ook online)':' op dit apparaat'));try{if(window.vvwTeam)vvwTeam.naBewaren('m');}catch(e){}savedUI();if(window.vvwAcc)vvwAcc.bewaard();}else toast('Bewaren lukt niet in deze browser');}
+ if(LS.set('vvw.trainingen',a.slice(0,50))){BRON={t:nw.t,name};$('sname').value=name;toast((over?'Wijzigingen opgeslagen':'Training bewaard')+(window.vvwAcc&&vvwAcc.aan()?' (ook online)':' op dit apparaat'));try{if(window.vvwTeam)vvwTeam.naBewaren('m');}catch(e){}savedUI();VVW.opslaan(plek,VVW.online);}else{toast('Bewaren lukt niet in deze browser');VVW.knopStand(BRON?plek:'#sname~button','fout');}}
 function loadSaved(i){if(miniEerst(()=>loadSaved(i)))return;const t=LS.get('vvw.trainingen',[])[i];if(t&&decode(t.code)){BRON={t:t.t,name:t.name};$('sname').value=t.name;bronUI();toast('Training geopend: '+t.name);}else toast('Deze training kan niet meer geopend worden');}
 function delSaved(i,btn){if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Zeker weten?';return;}const a=LS.get('vvw.trainingen',[]);a.splice(i,1);LS.set('vvw.trainingen',a);savedUI();toast('Training verwijderd');if(window.vvwAcc)vvwAcc.bewaard();}
 function asText(){let t0=0;return 'Training mini\'s level '+S.lvl+' ('+S.dur+' minuten, '+S.n+' spelers)\n\n'+S.slots.map((b,k)=>{const s=t0;t0+=SPL[S.dur][k];return 'Minuut '+s+': '+NAMES[k]+' ('+SPL[S.dur][k]+' min)\n'+(b.length?b.map(d=>'- '+d[1]+' (± '+d[2]+' min)').join('\n'):'- nog geen oefening');}).join('\n\n');}

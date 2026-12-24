@@ -21,7 +21,7 @@ const teamId=n=>String(n||'').toLowerCase().replace(/v\.?v\.?\s|volleybalverenig
 const zelfde=(a,b)=>!!teamId(a)&&teamId(a)===teamId(b);
 const OUD=90*864e5; // verwijderde kaarten en trainingen 90 dagen onthouden, zodat ze niet terugkomen van een ander apparaat
 const naamIk=()=>{try{return localStorage.getItem('vvw.account.naam')||'';}catch(e){return '';}};
-let info={},bezig=null,timer=null,laatst=0;
+let info={},bezig=null,timer=null,laatst=0,gewijzigd=false;
 
 // teams die de beheerder aan mij heeft gekoppeld (account.js zet ze bij het ophalen van de rol)
 function toegewezen(){const a=get(TK,[]);return Array.isArray(a)?a.filter(x=>typeof x==='string'&&teamId(x)).slice(0,10):[];}
@@ -126,7 +126,13 @@ async function sync(){
  return bezig;
 }
 // na een wijziging op dit apparaat: even wachten (meerdere tikken achter elkaar) en dan delen
-function wijzig(){if(!toegewezen().length)return;clearTimeout(timer);timer=setTimeout(sync,1500);}
+function wijzig(){if(!toegewezen().length)return;gewijzigd=true;clearTimeout(timer);timer=setTimeout(async()=>{timer=null;if(bezig)await bezig;sync();},1500);}
+// wijziging meteen delen in plaats van na 1,5 s. true = gedeeld, false = lukte niet, null = er was niets te delen (VVW.online in util.js)
+async function nu(){
+ if(!gewijzigd)return null;gewijzigd=false;const wacht=!!timer,v=laatst;clearTimeout(timer);timer=null;
+ while(bezig)await bezig;
+ if(wacht)await sync();
+ return (!wacht||laatst>v)&&!toegewezen().some(n=>(info[teamId(n)]||{}).fout);}
 
 // een training delen met het team (kopie van de bewaarde training)
 function deel(id,s,data){
@@ -184,7 +190,7 @@ function naBewaren(s){
 // een spelervolgkaart is verwijderd (leerlijn.js): bij het team ook als verwijderd zetten
 function kaartWeg(k){if(!k||!k.id||!toegewezen().some(n=>zelfde(n,k.team)))return;const L=get(WK,[]);L.push({id:k.id,team:k.team,t:Date.now()});put(WK,L.slice(-200));wijzig();}
 
-window.vvwTeam={
+window.vvwTeam={nu,
  sync,wijzig,deel,weg,open,kaartWeg,toegewezen,teamId,kies,naBewaren,keuzeVeld,
  trainingen:id=>((get(TRK,{})[id])||[]).filter(x=>!x.weg),
  info:id=>info[id]||{},

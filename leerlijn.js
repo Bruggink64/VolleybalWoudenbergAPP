@@ -100,8 +100,8 @@ async function online(){
 }
 async function bewaarOnline(){
  const F=window.vvwFire;if(!F||!uid)return;
- try{await F.schrijf(COL,uid,{kaarten:{stringValue:JSON.stringify(K)},tijd:{timestampValue:new Date().toISOString()}});status='';}
- catch(e){status='Online bewaren lukt nu niet; de kaart staat wel op dit apparaat.';}
+ try{await F.schrijf(COL,uid,{kaarten:{stringValue:JSON.stringify(K)},tijd:{timestampValue:new Date().toISOString()}});status='';return true;}
+ catch(e){status='Online bewaren lukt nu niet; de kaart staat wel op dit apparaat.';return false;}
 }
 function trainerNaam(){try{return localStorage.getItem('vvw.account.naam')||localStorage.getItem('vvw.spelervolg.trainer')||'';}catch(e){return '';}}
 function formHtml(n){
@@ -225,9 +225,11 @@ function koppel(v,n){
   q('[data-a="bewaar"]').onclick=async()=>{
    if(!$('llNaam').value.trim()){$('llNaam').focus();$('llNaam').placeholder='Vul een voornaam in';return;}
    const k=verzamel(n);try{localStorage.setItem('vvw.spelervolg.trainer',k.trainer);}catch(e){}
-   K=samen(K.filter(x=>x.id!==k.id),[k]);zet(K);edit=null;vulOpen=false;voor=null;
-   if(vanTeam){vanTeam=false;try{if(typeof toast==='function')toast('Kaart bewaard');}catch(e){}setView('mijn');scrollTo(0,0);}else teken();
-   if(uid){await bewaarOnline();if(!vanTeam)teken();}};
+   K=samen(K.filter(x=>x.id!==k.id),[k]);zet(K);edit=k; // het formulier blijft even staan, zodat je Opgeslagen op de knop ziet
+   await VVW.opslaan('.ll-knop [data-a="bewaar"]',async()=>uid?bewaarOnline():true);await VVW.wacht(900);
+   if(edit!==k){teken();return;} // intussen geannuleerd of een andere kaart geopend
+   edit=null;vulOpen=false;voor=null;
+   if(vanTeam){vanTeam=false;try{if(typeof toast==='function')toast('Kaart bewaard');}catch(e){}setView('mijn');scrollTo(0,0);}else teken();};
  }
  v.querySelectorAll('[data-vg]').forEach(b=>b.onclick=e=>{e.preventDefault();vgStart(b.dataset.vg);teken();const x=$('llVg');if(x&&x.scrollIntoView)x.scrollIntoView({block:'start'});});
  v.querySelectorAll('[data-vgk]').forEach(b=>b.onclick=()=>{const id=b.dataset.vgk;vg.ids.has(id)?vg.ids.delete(id):vg.ids.add(id);teken();});
