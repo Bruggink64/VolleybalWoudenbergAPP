@@ -180,6 +180,8 @@ const wegKijk=()=>{if(!user||document.hidden)return;verwijderdCheck(user);
 setInterval(wegKijk,5*60e3);document.addEventListener('visibilitychange',wegKijk);
 // rolN: hoe vaak rol() nu loopt (onboard.js wacht daarop bij een uitnodiging als trainer)
 let rolN=0;
+// geen tweede beheerder meer (weggehaald of uitgelogd): de knop Beheer weg
+const resUit=()=>{try{if(localStorage.getItem('sgReserve')==='1'){localStorage.removeItem('sgReserve');localStorage.removeItem('sgAdmin');}}catch(e){}};
 async function rol(u,inloggen){rolN++;try{return await rolHaal(u,inloggen);}finally{rolN--;try{if(window.vvwOnboarding)vvwOnboarding.ververs();}catch(e){}}}
 async function rolHaal(u,inloggen){
  const F=window.vvwFire;if(!F)return;
@@ -226,8 +228,12 @@ async function rolHaal(u,inloggen){
   }
  }catch(e){}
  let r='';if(off)r='trainer';
- try{if(F.lijst){await F.lijst('aanmeldingen',1);r='beheerder';}}catch(e){} // alleen de beheerder mag de lijst lezen
- try{if(!r&&localStorage.getItem('sgAdmin')==='1')r='beheerder';}catch(e){}
+ // alleen de beheerder en een tweede beheerder (beheerders/<uid>, suggestie.js) mogen de lijst lezen. De tweede houdt buiten Beheer
+ // zijn gewone rol: hij ziet niet, zoals de beheerder, de gegevens van elk team. sgReserve zet alleen de knop Beheer aan.
+ try{if(F.lijst){await F.lijst('aanmeldingen',1);let b=null;try{b=await F.lees('beheerders',u.uid);}catch(e){}
+  if(b){localStorage.setItem('sgAdmin','1');localStorage.setItem('sgReserve','1');}else{localStorage.removeItem('sgReserve');r='beheerder';}}}
+ catch(e){if(e&&e.status===403)resUit();}
+ try{if(!r&&localStorage.getItem('sgAdmin')==='1'&&localStorage.getItem('sgReserve')!=='1')r='beheerder';}catch(e){}
  try{if(r)localStorage.setItem(ROLK,r);else localStorage.removeItem(ROLK);}catch(e){}
  // lukt het lezen niet (geen internet), dan de vorige lijst houden
  try{if(!r)localStorage.removeItem(TEAMK);else if(teams)localStorage.setItem(TEAMK,JSON.stringify(teams.slice(0,10)));}catch(e){}
@@ -257,7 +263,7 @@ async function schrijf(netGelezen){
 async function uitloggen(stil){
  try{if(window.vvwPush&&vvwPush.wisInbox)vvwPush.wisInbox();}catch(e){} // ontvangen meldingen kunnen namen bevatten
  try{await window.vvwFire.logout();}catch(e){}
- user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);localStorage.removeItem(BASISK);localStorage.removeItem(TVK);UITK.forEach(k=>localStorage.removeItem(k));}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
+ resUit();user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);localStorage.removeItem(BASISK);localStorage.removeItem(TVK);UITK.forEach(k=>localStorage.removeItem(k));}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
  if(!stil)melding('Uitgelogd. De trainingen blijven op dit apparaat staan');
 }
 async function wissen(btn){

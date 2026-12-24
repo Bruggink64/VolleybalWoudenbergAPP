@@ -8,7 +8,8 @@
 // Per persoon: van = de aanmeldingen (teamspeler, status ok) nu, naar = straks; rolVan/rolNaar = de teams als trainer.
 // Eén persoon gaat in één schrijfactie. Alleen als een nieuw document hetzelfde id heeft als een bestaand (ouder: kind A van MC 1 naar
 // MB 1, kind B van MB 1 naar MA 1) zijn het er twee: de regels staan overschrijven niet toe, dus eerst wissen en dan maken.
-// Het logboek (LOG, op dit apparaat) houdt bij wat er moet gebeuren, zodat een afgebroken wissel verder kan en terug kan.
+// Elke schrijfactie komt met een regel in het logboek van Beheer (B.log). Alleen de beheerder zelf ziet dit tabblad, de tweede beheerder niet.
+// Het wissellogboek (LOG, op dit apparaat) houdt bij wat er moet gebeuren, zodat een afgebroken wissel verder kan en terug kan.
 (function(){
 'use strict';
 const teamId=n=>String(n||'').toLowerCase().replace(/v\.?v\.?\s|volleybalvereniging|woudenberg/g,'').replace(/[^a-z0-9]/g,'').slice(0,30);
@@ -163,36 +164,42 @@ const voortgang=(B,tekst,pct)=>{bezig.tekst=tekst;bezig.pct=Math.round(pct);cons
 async function herhaal(f,n){for(let i=1;;i++){try{return await f();}catch(e){if(i>=n||(e&&(e.status===401||e.status===403||e.status===400)))throw e;await VVW.wacht(600*i);}}}
 const S=v=>({stringValue:String(v)});
 function velden(x){return {team:S(x.team),teamnaam:S(String(x.teamnaam).slice(0,40)),naam:S(String(x.naam).slice(0,40)),status:S('ok'),rol:S(x.rol),kind:S(String(x.kind||'').slice(0,40)),door:S(DOOR),tijd:{timestampValue:new Date().toISOString()}};}
-async function persoon(B,p,live,half){
+// regel in het logboek van Beheer: wie van welk team naar welk team
+function logTekst(p,terug){
+ const L=(D,rol)=>[...D.map(x=>x.teamnaam+(x.rol==='ouder'?' (ouder)':'')),...(rol?rol.teams.map(n=>n+' (trainer)'):[])].join(', ')||'geen team';
+ return 'Seizoenswissel'+(terug?' teruggedraaid':'')+': '+(p.naam||'(geen naam)')+' van '+L(p.van,p.rolVan)+' naar '+L(p.naar,p.rolNaar);
+}
+async function persoon(B,p,live,half,terug){
  const F=window.vvwFire,{wis,dub,zet}=stappen(p,live),pad=t=>F.pad('teamspeler',t+'_'+p.uid),W=[],Z=zet.map(x=>({update:{name:pad(x.team),fields:Object.assign(velden(x),{uid:S(p.uid)})}}));
  if(p.rolNaar)Z.push({update:{name:F.pad('rollen',p.uid),fields:B.rolVelden(p.uid,p.rolNaar)}});
  wis.concat(dub).forEach(t=>W.push({delete:pad(t)}));
- if(dub.length){half(true);await F.commit(W);await herhaal(()=>F.commit(Z),4);half(false);}
- else if(W.length+Z.length)await F.commit(W.concat(Z));
+ const tekst=logTekst(p,terug);
+ if(dub.length){half(true);await B.log(tekst+' (stap 1 van 2)',W);await herhaal(()=>B.log(tekst,Z),4);half(false);}
+ else if(W.length+Z.length)await B.log(tekst,W.concat(Z));
  // rugnummer: mag volgens de regels niet bij het aanmaken door de beheerder, wel erna. Lukt het niet, dan vult de speler het zelf in
  for(const x of zet)if(x.nr)try{await F.schrijf('teamspeler',x.team+'_'+p.uid,{nr:S(x.nr)},['nr']);}catch(e){}
 }
-async function linksWeg(){
+async function linksWeg(B){
  const F=window.vvwFire;let n=0;
  for(const col of ['uitnodigingen','spelerlinks'])for(let i=0;i<50;i++){
   const j=await F.lijst(col,100),D=(j&&j.documents)||[];if(!D.length)break;
-  for(let k=0;k<D.length;k+=20)await F.commit(D.slice(k,k+20).map(x=>({delete:x.name})));
+  for(let k=0;k<D.length;k+=20){const G=D.slice(k,k+20);await B.log('Seizoenswissel: '+mv(G.length,'openstaande link','openstaande links')+(col==='uitnodigingen'?' voor trainers':' voor spelers en ouders')+' vervallen',G.map(x=>({delete:x.name})));}
   n+=D.length;}
  return n;
 }
 async function telLinks(){const F=window.vvwFire;let n=0;for(const col of ['uitnodigingen','spelerlinks'])n+=((await F.lijst(col,300)).documents||[]).length;return n;}
 // spelerslijst (teamdata.team.spelers): vertrokken spelers eruit; in hun nieuwe team zet mijn.js autoSpelers ze er vanzelf bij
-async function lijstOp(id,weg,blijft){
+async function lijstOp(B,id,naam,weg,blijft){
  const F=window.vvwFire,d=await F.lees('teamdata',id);let T=null;try{T=JSON.parse(d.fields.team.stringValue);}catch(e){}
  if(!T||!Array.isArray(T.spelers))return;const n=zonderNamen(T.spelers,weg,blijft);if(n.length===T.spelers.length)return;
  T.spelers=n;T.t=Date.now();
  // updateTime: heeft een trainer het team net gewijzigd, dan mislukt dit en lezen we opnieuw (herhaal)
- await F.commit([{update:{name:F.pad('teamdata',id),fields:{team:S(JSON.stringify(T)),tijd:{timestampValue:new Date().toISOString()}}},updateMask:{fieldPaths:['team','tijd']},currentDocument:{updateTime:d.updateTime}}]);
+ await B.log('Seizoenswissel: spelerslijst van '+naam+' bijgewerkt',[{update:{name:F.pad('teamdata',id),fields:{team:S(JSON.stringify(T)),tijd:{timestampValue:new Date().toISOString()}}},updateMask:{fieldPaths:['team','tijd']},currentDocument:{updateTime:d.updateTime}}]);
 }
 async function voerUit(B,L){
  const terug=L.fase==='terugbezig';bezig={wat:terug?'Terugdraaien':'Leden overzetten',tekst:'Voorbereiden…',pct:2};B.teken();
  try{
-  if(!terug&&!L.linksKlaar){L.links=(L.links||0)+await herhaal(linksWeg,3);L.linksKlaar=true;zetLog(L);}
+  if(!terug&&!L.linksKlaar){L.links=(L.links||0)+await herhaal(()=>linksWeg(B),3);L.linksKlaar=true;zetLog(L);}
   await B.herlaad();const live=B.sp(),tr=B.tr(),Q=(terug?omgekeerd(L.L):L.L).filter(p=>L.mis.includes(p.uid));let i=0,klaar=0,stop=null;
   L.over=L.over||[];
   const af=p=>{L.mis=L.mis.filter(x=>x!==p.uid);zetLog(L);};
@@ -201,16 +208,16 @@ async function voerUit(B,L){
     const rol=((tr.find(t=>t.id===p.uid)||{}).teams||[]).map(teamId).join(),rolZ=x=>!x||x.teams.map(teamId).join()===rol;
     // terugdraaien: alleen wie er nog zo bij staat als na de wissel (of halverwege bleef steken)
     if(terug&&!L.half.includes(p.uid)&&!(zoals(p.van,mijn)&&rolZ(p.rolVan))){if(!(zoals(p.naar,mijn)&&rolZ(p.rolNaar)))L.over.push(p.uid);af(p);}
-    else{await herhaal(()=>persoon(B,p,mijn,h=>{L.half=L.half.filter(x=>x!==p.uid).concat(h?[p.uid]:[]);zetLog(L);}),1);af(p);}
+    else{await herhaal(()=>persoon(B,p,mijn,h=>{L.half=L.half.filter(x=>x!==p.uid).concat(h?[p.uid]:[]);zetLog(L);},terug),1);af(p);}
    }catch(e){if(e&&e.status===401)stop=e;}
    voortgang(B,(++klaar)+' van '+Q.length,5+80*klaar/Q.length);}};
   await Promise.all([werk(),werk(),werk(),werk()]);
   // namen van de trainers per team en de spelerslijsten van de oude teams
   voortgang(B,'Teams bijwerken…',88);L.los=[];await B.herlaad();
   const A=terug?omgekeerd(L.L):L.L,tt=new Map();A.forEach(p=>p.rolVan&&p.rolVan.teams.concat(p.rolNaar.teams).forEach(n=>tt.set(teamId(n),n)));
-  for(const [,n] of tt)try{await herhaal(()=>B.teamTrainers(n),2);}catch(e){L.los.push('trainersnamen '+n);}
+  for(const [,n] of tt)try{await herhaal(()=>B.log('Seizoenswissel: namen van de trainers bij '+n+' bijgewerkt',B.teamTrainers(n)),2);}catch(e){L.los.push('trainersnamen '+n);}
   const weg=new Map();A.filter(p=>!L.mis.includes(p.uid)&&!L.over.includes(p.uid)).forEach(p=>p.van.filter(x=>x.rol==='speler'&&!p.naar.some(y=>y.team===x.team&&y.rol==='speler')).forEach(x=>{if(!weg.has(x.team))weg.set(x.team,{n:x.teamnaam,l:[]});weg.get(x.team).l.push(x.naam);}));
-  for(const [id,x] of weg)try{const bl=B.sp().filter(y=>y.team===id&&y.status==='ok'&&y.rol!=='ouder').map(y=>y.naam);for(let k=0;;k++)try{await lijstOp(id,x.l,bl);break;}catch(e){if(k>2)throw e;await VVW.wacht(400);}}catch(e){L.los.push('spelerslijst '+x.n);}
+  for(const [id,x] of weg)try{const bl=B.sp().filter(y=>y.team===id&&y.status==='ok'&&y.rol!=='ouder').map(y=>y.naam);for(let k=0;;k++)try{await lijstOp(B,id,x.n,x.l,bl);break;}catch(e){if(k>2)throw e;await VVW.wacht(400);}}catch(e){L.los.push('spelerslijst '+x.n);}
   if(!L.mis.length){L.fase=terug?'terug':'klaar';if(!terug)VVW.put(CK,{t:{},p:{},extra:[]});}
   zetLog(L);bezig=null;stap='kies';
   B.zeg(L.mis.length?mv(L.mis.length,'persoon is','personen zijn')+' nog niet gelukt. Tik op Ga verder.':terug?'Alles staat weer zoals voor de wissel':'Klaar: iedereen staat in het nieuwe team');

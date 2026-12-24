@@ -6,6 +6,55 @@ service cloud.firestore {
     function beheerder() {
       return request.auth != null && request.auth.token.email == 'BEHEERDER_EMAIL' && request.auth.token.email_verified == true;
     }
+    // tweede beheerder (december 2026, suggestie.js): door de beheerder aangewezen in beheerders/<uid>. Mag in Beheer mensen, teams,
+    // aanmeldingen, uitnodigingen en club-oefeningen beheren, maar alleen als de wijziging in dezelfde schrijfactie in het logboek komt
+    // (gelogd). Niet: beheerders aanwijzen, suggesties goedkeuren of live zetten, spelerkaarten, scouting en afmeldredenen van teams lezen,
+    // of het account van een beheerder (ook zichzelf) wijzigen of verwijderen. Zet reserve() bij een || altijd achteraan: het kost een leesactie.
+    function reserve() {
+      return request.auth != null && request.auth.token.get('email_verified', false) == true
+        && exists(/databases/$(database)/documents/beheerders/$(request.auth.uid));
+    }
+    function nietBeheer(uid) {
+      return !exists(/databases/$(database)/documents/beheerders/$(uid))
+        && (!exists(/databases/$(database)/documents/aanmeldingen/$(uid))
+          || get(/databases/$(database)/documents/aanmeldingen/$(uid)).data.get('email', '') != 'BEHEERDER_EMAIL');
+    }
+    // pad (bijv. 'rollen/<uid>') staat in een logregel die in deze zelfde schrijfactie is gemaakt; beheerstempel/<uid> wijst die regel aan
+    function gelogd(pad) {
+      let s = getAfter(/databases/$(database)/documents/beheerstempel/$(request.auth.uid)).data;
+      let l = getAfter(/databases/$(database)/documents/beheerlog/$(s.log)).data;
+      return s.tijd == request.time && l.tijd == request.time && l.uid == request.auth.uid && pad in l.doel;
+    }
+    match /beheerders/{uid} {
+      allow get: if beheerder() || (request.auth != null && request.auth.uid == uid) || reserve();
+      allow list: if beheerder() || reserve();
+      allow delete: if beheerder();
+      allow create, update: if beheerder() && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['naam','door','tijd'])
+        && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 80
+        && request.resource.data.door == request.auth.uid
+        && request.resource.data.tijd is timestamp;
+    }
+    // logboek van Beheer: wie (uid, naam), wat (tekst), welke documenten (doel) en wanneer (tijd van de server). Alleen toevoegen;
+    // niemand kan een regel wijzigen. Na een jaar mag de beheerder hem wissen (de app doet dat vanzelf).
+    match /beheerlog/{id} {
+      allow read: if beheerder() || reserve();
+      allow create: if (beheerder() || (reserve()
+          && request.resource.data.naam == get(/databases/$(database)/documents/beheerders/$(request.auth.uid)).data.naam))
+        && request.resource.data.keys().hasOnly(['uid','naam','tekst','doel','tijd'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.naam is string && request.resource.data.naam.size() <= 80
+        && request.resource.data.tekst is string && request.resource.data.tekst.size() > 0 && request.resource.data.tekst.size() <= 300
+        && request.resource.data.doel is list && request.resource.data.doel.size() <= 40
+        && request.resource.data.tijd == request.time;
+      allow delete: if beheerder() && resource.data.tijd < request.time - duration.value(365, 'd');
+    }
+    match /beheerstempel/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid && (beheerder() || reserve())
+        && request.resource.data.keys().hasOnly(['log','tijd'])
+        && request.resource.data.log is string && request.resource.data.log.matches('^[A-Za-z0-9]{10,40}$')
+        && request.resource.data.tijd == request.time;
+    }
     // de meldingen-taak (GitHub, tools/push-beheer.mjs en push-wedstrijd.mjs) logt in met een vast account (PUSH_UID = het account-id,
     // Firebase console > Authentication > Users; alleen in de console invullen). Op account-id en niet op e-mail: dat kan niemand overnemen
     function pushTaak() {
@@ -22,7 +71,8 @@ service cloud.firestore {
     }
     // limiet tegen spam (anoniem.js, december 2026): wie iets instuurt zonder account krijgt onzichtbaar een anoniem
     // Firebase-account. Elke inzending zet in dezelfde schrijfactie een tijdstempel in limiet/<uid>:
-    // s = suggestie, c = club-oefening (elk minstens 60 seconden na de vorige), l = live stand (minstens 2 seconden).
+    // s = suggestie, c = club-oefening (elk minstens 60 seconden na de vorige), l = live stand (minstens 2 seconden),
+    // f = foutmelding van de app (minstens 10 seconden).
     // De inzending zelf mag alleen als die tijdstempel in dezelfde schrijfactie op "nu" wordt gezet (getAfter).
     function limietVeranderd() {
       return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys();
@@ -38,8 +88,34 @@ service cloud.firestore {
     match /limiet/{uid} {
       allow read, delete: if false;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['s','c','l'])
-        && (limietOk('s', 60) || limietOk('c', 60) || limietOk('l', 2));
+        && request.resource.data.keys().hasOnly(['s','c','l','f'])
+        && (limietOk('s', 60) || limietOk('c', 60) || limietOk('l', 2) || limietOk('f', 10));
+    }
+    // automatische foutmeldingen (foutmelder.js, december 2026): één document per fout + plek + versie (document-id = vingerafdruk).
+    // Geen persoonsgegevens en geen account-id. De app hoogt alleen tellers op: n (totaal) en toestellen (per soort toestel), steeds
+    // precies 1 erbij, via een anoniem account met limiet f. Fout, plek en versie liggen daarna vast. Lezen en wissen: alleen de beheerder.
+    function foutOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['fout','plek','versie','scherm','toestel','browser','n','toestellen','laatst'])
+        && d.fout is string && d.fout.size() > 0 && d.fout.size() <= 200
+        && d.plek is string && d.plek.matches('^(onbekend|[A-Za-z0-9_.-]{1,40}:[0-9]{1,7}:[0-9]{1,7})$')
+        && d.versie is string && d.versie.matches('^[0-9.]{1,12}$')
+        && d.scherm is string && d.scherm.matches('^[a-z]{0,20}$')
+        && d.browser is string && d.browser.matches('^[A-Za-z0-9 ]{1,40}$')
+        && d.toestel in ['iphone','ipad','android','androidtablet','windows','mac','anders']
+        && d.laatst == request.time;
+    }
+    match /fouten/{id} {
+      allow read, delete: if beheerder();
+      allow create: if netGemeld('f') && id.matches('^[0-9a-f]{16}$') && foutOk()
+        && request.resource.data.n == 1
+        && request.resource.data.toestellen.keys().hasOnly([request.resource.data.toestel])
+        && request.resource.data.toestellen[request.resource.data.toestel] == 1;
+      allow update: if netGemeld('f') && foutOk()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['scherm','toestel','browser','n','toestellen','laatst'])
+        && request.resource.data.n == resource.data.n + 1
+        && request.resource.data.toestellen.diff(resource.data.toestellen).affectedKeys().hasOnly([request.resource.data.toestel])
+        && request.resource.data.toestellen[request.resource.data.toestel] == resource.data.toestellen.get(request.resource.data.toestel, 0) + 1;
     }
     match /suggesties/{id} {
       // iedereen mag een nieuwe suggestie insturen (via een anoniem account, één per minuut), alleen met deze velden en binnen de maximale lengte
@@ -59,6 +135,7 @@ service cloud.firestore {
       allow read: if resource.data.status in ['goedgekeurd', 'aanpassen', 'live', 'verwerkt'] || pushTaak();
       // lezen, goedkeuren/afwijzen en verwijderen: alleen de beheerder
       allow read, update, delete: if request.auth != null && request.auth.token.email == 'BEHEERDER_EMAIL' && request.auth.token.email_verified == true;
+      allow read: if reserve(); // de tweede beheerder leest mee; goedkeuren en live zetten blijft bij de beheerder
     }
     // clubbibliotheek (eigen.js): een trainer deelt een eigen oefening met de club. Iedereen mag er een insturen (via een anoniem account, één per minuut)
     // (status nieuw, document-id c + 5 tekens, vaste velden en lengtes, niet overschrijven). Zonder inloggen te lezen
@@ -76,6 +153,11 @@ service cloud.firestore {
         && request.resource.data.tijd < request.time + duration.value(1, 'h');
       allow read: if resource.data.status == 'goedgekeurd' || pushTaak();
       allow read, update, delete: if beheerder();
+      allow read: if reserve();
+      allow delete: if reserve() && gelogd('cluboefeningen/' + id);
+      allow update: if reserve() && gelogd('cluboefeningen/' + id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['nieuw','goedgekeurd','afgewezen'];
     }
     // bewaarde trainingen van een trainer (account.js): elke trainer met een Google-account heeft één eigen
     // document (document-id = zijn Firebase-uid). Alleen hij zelf mag het lezen, wijzigen of wissen,
@@ -111,6 +193,7 @@ service cloud.firestore {
     // suggestie in behandeling is (suggestie.js). Alleen de beheerder.
     match /suggestienamen/{id} {
       allow read, delete: if beheerder();
+      allow read: if reserve();
       allow create, update: if beheerder()
         && request.resource.data.keys().hasOnly(['naam'])
         && request.resource.data.naam is string && request.resource.data.naam.size() <= 80;
@@ -128,8 +211,9 @@ service cloud.firestore {
     // aanmeldingen (account.js): wie in de app inlogt schrijft zijn eigen document (document-id = uid) met naam, e-mail en tijd,
     // zodat de beheerder hem als officiële trainer kan aanwijzen. Alleen de beheerder mag de lijst lezen.
     match /aanmeldingen/{uid} {
-      allow read: if beheerder() || pushTaak() || (request.auth != null && request.auth.uid == uid);
-      allow delete: if beheerder() || (request.auth != null && request.auth.uid == uid);
+      allow read: if beheerder() || pushTaak() || (request.auth != null && request.auth.uid == uid) || reserve();
+      allow delete: if beheerder() || (request.auth != null && request.auth.uid == uid)
+        || (reserve() && nietBeheer(uid) && gelogd('aanmeldingen/' + uid));
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['naam','email','bevestigd','code','tijd','trainer'])
         && (!('code' in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.size() <= 40))
@@ -142,7 +226,8 @@ service cloud.firestore {
         && request.resource.data.tijd < request.time + duration.value(1, 'h');
       // trainer-verzoek (december 2026, wieben.js): de gebruiker zet in 'trainer' de teams die hij wil trainen (JSON-tekst);
       // de beheerder mag alleen dat veld bijwerken of weghalen (na Toegang geven of Weigeren)
-      allow update: if beheerder() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trainer'])
+      allow update: if (beheerder() || (reserve() && nietBeheer(uid) && gelogd('aanmeldingen/' + uid)))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trainer'])
         && (!('trainer' in request.resource.data) || (request.resource.data.trainer is string && request.resource.data.trainer.size() <= 400));
     }
     // uitnodigingen voor trainers (december 2026): de beheerder of een trainer van het team maakt een link met een code
@@ -171,15 +256,16 @@ service cloud.firestore {
     }
     match /uitnodigingen/{code} {
       allow get: if request.auth != null && code.matches('^[A-Za-z0-9]{16,32}$');
-      allow list: if request.auth != null && (beheerder() || teamlid(resource.data.teamid));
+      allow list: if request.auth != null && (beheerder() || teamlid(resource.data.teamid) || reserve());
       // de nieuwe trainer wist de uitnodiging in dezelfde schrijfactie als zijn rol (zie rollen): een link werkt maar één keer
       allow delete: if request.auth != null && (beheerder() || teamlid(resource.data.teamid)
         || (existsAfter(/databases/$(database)/documents/rollen/$(request.auth.uid))
           && getAfter(/databases/$(database)/documents/rollen/$(request.auth.uid)).data.get('code', '') == code
-          && resource.data.teamid in getAfter(/databases/$(database)/documents/rollen/$(request.auth.uid)).data.get('teams', [])));
+          && resource.data.teamid in getAfter(/databases/$(database)/documents/rollen/$(request.auth.uid)).data.get('teams', []))
+        || (reserve() && gelogd('uitnodigingen/' + code)));
       allow create: if code.matches('^[A-Za-z0-9]{16,32}$')
         && request.resource.data.teamid is string && request.resource.data.teamid.matches('^[a-z0-9]{1,30}$')
-        && (beheerder() || teamlid(request.resource.data.teamid))
+        && (beheerder() || teamlid(request.resource.data.teamid) || (reserve() && gelogd('uitnodigingen/' + code)))
         && request.resource.data.keys().hasOnly(['team','teamid','naam','door','tijd'])
         && request.resource.data.team is string && request.resource.data.team.size() <= 40
         && request.resource.data.naam is string && request.resource.data.naam.size() <= 60
@@ -194,11 +280,11 @@ service cloud.firestore {
     // intrekken = het document wissen. Zonder link (#team= of #ouders=) blijft aanmelden met akkoord van de trainer.
     match /spelerlinks/{code} {
       allow get: if request.auth != null && code.matches('^[A-Za-z0-9]{16,32}$');
-      allow list: if request.auth != null && (beheerder() || teamlid(resource.data.teamid));
-      allow delete: if request.auth != null && (beheerder() || teamlid(resource.data.teamid));
+      allow list: if request.auth != null && (beheerder() || teamlid(resource.data.teamid) || reserve());
+      allow delete: if request.auth != null && (beheerder() || teamlid(resource.data.teamid) || (reserve() && gelogd('spelerlinks/' + code)));
       allow create: if code.matches('^[A-Za-z0-9]{16,32}$')
         && request.resource.data.teamid is string && request.resource.data.teamid.matches('^[a-z0-9]{1,30}$')
-        && (beheerder() || teamlid(request.resource.data.teamid))
+        && (beheerder() || teamlid(request.resource.data.teamid) || (reserve() && gelogd('spelerlinks/' + code)))
         && request.resource.data.keys().hasOnly(['team','teamid','door','tijd','rol'])
         && request.resource.data.get('rol', 'speler') in ['speler','ouder']
         && (request.resource.data.get('rol', 'speler') == 'speler' || jeugdTeam(request.resource.data.teamid))
@@ -211,9 +297,12 @@ service cloud.firestore {
     // rollen (beheerpagina, tabblad Trainers): de beheerder kent rollen toe of haalt ze weg; met een uitnodiging koppelt
     // een trainer zichzelf aan één team (zie hieronder).
     // Een trainer mag alleen zijn eigen rol lezen.
+    function rolReserve(uid) {
+      return reserve() && nietBeheer(uid) && gelogd('rollen/' + uid);
+    }
     match /rollen/{uid} {
-      allow read: if beheerder() || pushTaak() || (request.auth != null && request.auth.uid == uid);
-      allow delete: if beheerder();
+      allow read: if beheerder() || pushTaak() || (request.auth != null && request.auth.uid == uid) || reserve();
+      allow delete: if beheerder() || rolReserve(uid);
       // met een geldige uitnodiging (uitnodigingen/<code>, hooguit 14 dagen oud) koppelt een trainer zichzelf aan dat ene team
       // en wordt hij officiële trainer; verder mag hij zijn rol niet wijzigen
       allow create: if uitnodigingOk(uid) && request.resource.data.teams == [uitTeam()];
@@ -223,7 +312,7 @@ service cloud.firestore {
         // een eigen uitnodiging voor zijn eigen team er een willekeurig ander team bij zetten)
         && !(uitTeam() in resource.data.get('teams', []))
         && request.resource.data.teams == resource.data.get('teams', []).concat([uitTeam()]);
-      allow create, update: if beheerder()
+      allow create, update: if (beheerder() || rolReserve(uid))
         && request.resource.data.keys().hasOnly(['officieel','naam','teams','teamnamen','code','tijd'])
         && request.resource.data.officieel is bool
         && request.resource.data.naam is string && request.resource.data.naam.size() <= 80
@@ -245,6 +334,12 @@ service cloud.firestore {
     match /teamdata/{id} {
       allow read: if id.matches('^[a-z0-9]{1,30}$') && teamlid(id);
       allow delete: if beheerder();
+      // de tweede beheerder zet alleen de namen van de trainers (hij kan het team niet lezen)
+      allow create, update: if id.matches('^[a-z0-9]{1,30}$') && reserve() && gelogd('teamdata/' + id)
+        && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['naam','trainers','tijd'])
+        && request.resource.data.naam is string && request.resource.data.naam.size() <= 40
+        && request.resource.data.trainers is string && request.resource.data.trainers.size() <= 1000
+        && request.resource.data.tijd is timestamp;
       allow create, update: if id.matches('^[a-z0-9]{1,30}$') && teamlid(id)
         && request.resource.data.keys().hasOnly(['naam','team','kaarten','trainingen','trainers','door','tijd','log'])
         && (beheerder() || (resource == null && !('trainers' in request.resource.data))
@@ -271,7 +366,7 @@ service cloud.firestore {
       // teamgenoten (december 2026): een speler met akkoord ziet de andere spelers met akkoord van zijn team (alleen voornaam);
       // in een lijst-vraag moet dan ook op status == 'ok' gefilterd worden
       allow read: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team) || pushTaak()
-        || (resource.data.status == 'ok' && spelerOk(resource.data.team)));
+        || (resource.data.status == 'ok' && spelerOk(resource.data.team)) || reserve());
       allow create: if bevestigd()
         && request.resource.data.keys().hasOnly(['team','teamnaam','naam','uid','status','tijd','rol','kind','nr'])
         && request.resource.data.get('nr', '') is string && request.resource.data.get('nr', '').matches('^[0-9]{0,2}$')
@@ -314,7 +409,7 @@ service cloud.firestore {
         && request.resource.data.tijd > request.time - duration.value(1, 'h')
         && request.resource.data.tijd < request.time + duration.value(1, 'h');
       // de beheerder koppelt iemand meteen aan een team (bijv. een ouder zonder teamlink): status meteen ok
-      allow create: if beheerder()
+      allow create: if (beheerder() || (reserve() && request.resource.data.uid != request.auth.uid && gelogd('teamspeler/' + doc)))
         && request.resource.data.keys().hasOnly(['team','teamnaam','naam','uid','status','tijd','rol','kind','door'])
         && request.resource.data.team is string && request.resource.data.team.matches('^[a-z0-9]{1,30}$')
         && request.resource.data.uid is string && request.resource.data.uid.size() > 0 && request.resource.data.uid.size() <= 128
@@ -332,12 +427,13 @@ service cloud.firestore {
         && resource.data.get('rol', 'speler') == 'speler'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nr'])
         && request.resource.data.get('nr', '') is string && request.resource.data.get('nr', '').matches('^[0-9]{0,2}$');
-      allow update: if teamlid(resource.data.team)
+      allow update: if (teamlid(resource.data.team) || (reserve() && resource.data.uid != request.auth.uid && gelogd('teamspeler/' + doc)))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','door','tijd'])
         && request.resource.data.status in ['ok','nee']
         && request.resource.data.get('door', '') is string && request.resource.data.get('door', '').size() <= 60
         && request.resource.data.tijd is timestamp;
-      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team));
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team)
+        || (reserve() && gelogd('teamspeler/' + doc)));
     }
     // minispel Net-duik (spel.js, december 2026): per speler per team één document (document-id = team-id + '_' + uid) met de
     // beste score ooit (score) en de beste score van de lopende week (wscore, week wk = hele weken sinds maandag 1 januari 1970,
@@ -381,7 +477,7 @@ service cloud.firestore {
     match /spelscores/{doc} {
       // een bestaand document lezen mag voor leden van het team; een nog niet bestaand document (eerste score) mag je wel opvragen
       // (anders faalt de eerste keer opslaan), een lijst alleen als je lid bent
-      allow get: if request.auth != null && (resource == null || spelerLid(resource.data.team) || ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
+      allow get: if request.auth != null && (resource == null || spelerLid(resource.data.team) || ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak() || reserve());
       allow list: if request.auth != null && (spelerLid(resource.data.team) || ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
       allow create: if scoreGeldig(doc, false) && request.resource.data.score == request.resource.data.wscore
         && request.resource.data.dur >= request.resource.data.score * 300;
@@ -394,13 +490,13 @@ service cloud.firestore {
       allow update: if resource != null && resource.data.uid == request.auth.uid && request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol','tijd'])
         && request.resource.data.rol in ['speler','trainer','ouder'] && request.resource.data.tijd is timestamp;
-      allow update: if beheerder()
+      allow update: if (beheerder() || (reserve() && gelogd('spelscores/' + doc)))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || beheerder());
     }
     match /ouderscores/{doc} {
-      allow get: if request.auth != null && (resource == null || ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
+      allow get: if request.auth != null && (resource == null || ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak() || reserve());
       allow list: if request.auth != null && (ouderLid(resource.data.team) || teamlid(resource.data.team) || pushTaak());
       allow create: if scoreGeldig(doc, true) && request.resource.data.score == request.resource.data.wscore
         && request.resource.data.dur >= request.resource.data.score * 300;
@@ -413,7 +509,7 @@ service cloud.firestore {
       allow update: if resource != null && resource.data.uid == request.auth.uid && request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol','tijd'])
         && request.resource.data.rol in ['speler','trainer','ouder'] && request.resource.data.tijd is timestamp;
-      allow update: if beheerder()
+      allow update: if (beheerder() || (reserve() && gelogd('ouderscores/' + doc)))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || beheerder());
@@ -447,7 +543,7 @@ service cloud.firestore {
         && request.resource.data.tijd is timestamp
         && request.resource.data.tijd > request.time - duration.value(1, 'h') && request.resource.data.tijd < request.time + duration.value(1, 'h');
       // de beheerder mag alleen de naam wijzigen (Beheer > Mensen > Naam wijzigen), zoals bij spelscores
-      allow update: if beheerder() && resource != null
+      allow update: if (beheerder() || (reserve() && gelogd('spelclub/' + uid))) && resource != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
       allow delete: if request.auth != null && (request.auth.uid == uid || beheerder());
@@ -576,7 +672,8 @@ service cloud.firestore {
     // van dat account vanzelf uitlogt. Alleen de beheerder zet het; het account zelf leest en wist het (eenmalig).
     match /verwijderd/{uid} {
       allow read, delete: if request.auth != null && (request.auth.uid == uid || beheerder());
-      allow create, update: if beheerder() && request.resource.data.keys().hasOnly(['tijd']) && request.resource.data.tijd is timestamp;
+      allow create, update: if (beheerder() || (reserve() && nietBeheer(uid) && gelogd('verwijderd/' + uid)))
+        && request.resource.data.keys().hasOnly(['tijd']) && request.resource.data.tijd is timestamp;
     }
     // meldingen de dag vóór een wedstrijd (december 2026, push.js + tools/push-wedstrijd.mjs): per apparaat één document
     // (document-id = uid van het apparaat, ook een anoniem account) met het push-abonnement van de browser (sub, JSON-tekst)
@@ -597,9 +694,10 @@ service cloud.firestore {
     // één document (document-id = zijn uid) met het push-abonnement (sub). Alleen de beheerder zet het; de meldingen-taak leest het
     // en ruimt het op als het verlopen is.
     match /pushbeheer/{uid} {
-      allow read: if pushTaak() || (beheerder() && request.auth.uid == uid);
-      allow delete: if pushTaak() || (beheerder() && request.auth.uid == uid);
-      allow create, update: if beheerder() && request.auth.uid == uid
+      allow read: if pushTaak() || (beheerder() && request.auth.uid == uid) || (request.auth.uid == uid && reserve());
+      // de beheerder wist het ook als hij een tweede beheerder weghaalt
+      allow delete: if pushTaak() || beheerder() || (request.auth.uid == uid && reserve());
+      allow create, update: if request.auth != null && request.auth.uid == uid && (beheerder() || reserve())
         && request.resource.data.keys().hasOnly(['sub','tijd'])
         && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000
         && request.resource.data.tijd is timestamp;
