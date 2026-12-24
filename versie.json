@@ -1,9 +1,10 @@
 {
-  "versie": "1.84.0",
+  "versie": "1.85.0",
   "datum": "2026-12",
   "nieuw": [
     "Beheer: je kunt een tweede beheerder aanwijzen (Beheer > Mensen, op de kaart van diegene). Die kan mensen, teams, aanmeldingen en club-oefeningen beheren als jij er niet bij kunt. Suggesties goedkeuren en live zetten blijft bij de beheerder zelf.",
     "Beheer: nieuw is het Logboek. Daar staat wie wat wijzigde in Beheer en wanneer. Niemand kan een regel aanpassen; na een jaar gaat hij vanzelf weg.",
+    "Loopt de app vast op een fout, dan meldt hij dat nu zelf aan de beheerder: welke fout, welke versie en welk soort toestel. Zonder je naam, account of team.",
     "Clubscherm voor de tv in de kantine: Meer > Clubscherm voor de tv. Het scherm wisselt vanzelf tussen de wedstrijden van vandaag (met live stand), uitslagen, standen en wedstrijdposters. Speelt er niemand, dan zie je de volgende wedstrijden. Er staan alleen teams op, geen namen van spelers, en inloggen hoeft niet.",
     "Kijk door de ogen van een speler: tik in het 3D-veld op een speler en je ziet de oefening, rotatie of verdediging vanaf zijn of haar plek. Je blik volgt de bal, met slepen kijk je zelf rond, met de pijltjes wissel je van speler en met Terug naar het veld zie je weer alles. Het werkt bij Mini’s, Jeugd & Senioren, 5-1, Verdediging en in het grote venster van Aanval.",
     "Opslaanknoppen laten nu zelf zien of het gelukt is: eerst Bezig, daarna groen met Opgeslagen, zodra het echt is opgeslagen. Lukt het online niet, dan staat er Op dit apparaat of Niet gelukt. Dit werkt bij trainingen, eigen oefeningen, rugnummers, notities, trainingstijden, spelerkaarten en in Beheer.",
