@@ -25,6 +25,7 @@ jobs:
       - name: Controleren
         run: |
           node tools/test-push.mjs
+          node tools/test-mail.mjs
           node tools/controle-pr.js
   # de Firestore-regels testen in de Firebase-emulator (gratis, draait alleen op GitHub; verandert niets aan de echte database)
   regels:

@@ -119,13 +119,27 @@ function fb(){
  const p=fbp;
  return opTijd(p,20000,'inlog-bibliotheek laden').catch(e=>{if(fbp===p)fbp=null;throw e;});
 }
+// bevestigingsmail vanuit de postbus van de vereniging (Cloudflare Worker, tools/mail). Leeg of storing: dan verstuurt Firebase hem.
+const MAILHULP='';
+const FBVAN='noreply@'+FB.projectId+'.firebaseapp.com';
+async function stuurBev(auth,U){
+ const u=auth.currentUser;let van=FBVAN;
+ if(MAILHULP){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);let r=null;
+  try{r=await fetch(MAILHULP+'/bevestig',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await u.getIdToken()}),signal:c.signal});
+   if(r.ok)van=(await r.json()).van||'';}catch(e){r=null;}finally{clearTimeout(t);}
+  if(r&&r.status===429)throw Object.assign(new Error('te vaak'),{code:'auth/too-many-requests'});
+  if(r&&r.ok){if(van)LS.set('vvw.mailvan',van);return;}
+ }
+ U.useDeviceLanguage(auth);await U.sendEmailVerification(u);LS.set('vvw.mailvan',null);
+}
 const AUTH={
  async login(){const {auth,U}=await fb();await U.signInWithPopup(auth,new U.GoogleAuthProvider());},
  // inloggen met e-mail en een zelfgekozen wachtwoord (voor trainers zonder Google-account)
  async mail(adres,ww,nieuw){const {auth,U}=await fb();await (nieuw?U.createUserWithEmailAndPassword:U.signInWithEmailAndPassword)(auth,adres,ww);
   // nieuw account met e-mail: meteen een mail om het adres te bevestigen (pas daarna kan de beheerder je als trainer aanwijzen)
-  if(nieuw&&auth.currentUser&&!auth.currentUser.emailVerified){try{U.useDeviceLanguage(auth);await U.sendEmailVerification(auth.currentUser);}catch(e){}}},
- async bevestig(){const {auth,U}=await fb();if(auth.currentUser){U.useDeviceLanguage(auth);await U.sendEmailVerification(auth.currentUser);}},
+  if(nieuw&&auth.currentUser&&!auth.currentUser.emailVerified){try{await stuurBev(auth,U);}catch(e){}}},
+ async bevestig(){const {auth,U}=await fb();if(auth.currentUser)await stuurBev(auth,U);},
  // na het klikken op de link in de mail: gegevens opnieuw ophalen en een nieuw token, zodat de regels het zien
  async ververs(){const {auth}=await fb();const u=auth.currentUser;if(!u)return false;await u.reload();if(u.emailVerified)await u.getIdToken(true);return !!u.emailVerified;},
  async reset(adres){const {auth,U}=await fb();U.useDeviceLanguage(auth);await U.sendPasswordResetEmail(auth,adres);},
@@ -875,7 +889,7 @@ setInterval(()=>{try{if(!document.hidden&&dlg&&dlg.open&&dlg.querySelector('[dat
 // online bewaren voor de beheerder (tabblad Aanval, aanval.js): één eigen document per Google-account.
 // Wie mag lezen en schrijven staat in tools/firestore.rules (alleen de beheerder, alleen zijn eigen document).
 if(ON)window.vvwFire={
- login:()=>AUTH.login(),logout:()=>AUTH.logout(),mail:(a,w,n)=>AUTH.mail(a,w,n),reset:a=>AUTH.reset(a),bevestig:()=>AUTH.bevestig(),ververs:()=>AUTH.ververs(),
+ login:()=>AUTH.login(),logout:()=>AUTH.logout(),mail:(a,w,n)=>AUTH.mail(a,w,n),reset:a=>AUTH.reset(a),bevestig:()=>AUTH.bevestig(),mailVan:()=>LS.get('vvw.mailvan')||FBVAN,ververs:()=>AUTH.ververs(),
  // hangt de inlogcontrole (tijd:true), dan de fout doorgeven: niet stilletjes uitloggen
  async user(){try{const {auth}=await fb();const u=auth.currentUser;return u?{uid:u.uid,email:u.email||'',naam:u.displayName||'',bevestigd:!!u.emailVerified}:null;}catch(e){if(e&&e.tijd)throw e;return null;}},
  async lees(col,id){try{return await authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY);}catch(e){if(e.status===404)return null;throw e;}},

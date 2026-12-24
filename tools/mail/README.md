@@ -1,0 +1,33 @@
+# Bevestigingsmail vanuit de postbus van de vereniging (Cloudflare)
+
+`worker.js` verstuurt de bevestigingsmail van een nieuw account vanuit VolleybalApp@volleybalwoudenberg.nl, via Microsoft Graph.
+Werkt hij niet, dan verstuurt de app vanzelf de gewone mail van Firebase. "Wachtwoord vergeten" loopt nog via Firebase.
+
+## 1. Microsoft (Entra en Exchange)
+1. Entra > App-registraties > Nieuwe registratie, naam `VolleybalApp mail`, alleen deze organisatie, geen omleidings-URI.
+   Voeg GEEN API-machtiging `Mail.Send` toe: die geldt voor alle postbussen. De beperking tot één postbus gaat via Exchange:
+2. PowerShell (`Install-Module ExchangeOnlineManagement`), met de Application ID en Object ID van **Bedrijfstoepassingen** (niet die van App-registraties):
+
+```powershell
+Connect-ExchangeOnline
+$app = "<Application ID>"; $obj = "<Object ID uit Bedrijfstoepassingen>"
+New-ServicePrincipal -AppId $app -ObjectId $obj -DisplayName "VolleybalApp mail"
+New-ManagementScope -Name "Alleen VolleybalApp" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'VolleybalApp@volleybalwoudenberg.nl'"
+New-ManagementRoleAssignment -App $obj -Role "Application Mail.Send" -CustomResourceScope "Alleen VolleybalApp"
+Test-ServicePrincipalAuthorization -Identity $obj -Resource "VolleybalApp@volleybalwoudenberg.nl"   # InScope moet True zijn
+```
+   Vraagt Exchange om `Enable-OrganizationCustomization`, voer dat dan eerst uit. Het kan even duren voordat de rechten werken.
+3. App-registratie > Certificaten en geheimen > Nieuw clientgeheim. Zet de vervaldatum in je agenda.
+
+## 2. Google (Firebase)
+1. Google Cloud > IAM > Rollen: aangepaste rol met alleen `firebaseauth.users.sendEmail`.
+2. IAM > Serviceaccounts: account `bevestigingsmail` met alleen die rol, en daarna een JSON-sleutel.
+   Bewaar die goed: wie hem heeft, kan ook links maken om een wachtwoord te wijzigen.
+
+## 3. Cloudflare
+1. KV-opslag `mail-rem` en een Worker `volleybalapp-mail` met de code van `worker.js`. Koppel de KV-opslag als `REM`.
+2. Variabelen: `MAILVAN` (VolleybalApp@volleybalwoudenberg.nl), `MS_TENANT` (Tenant ID), `MS_CLIENT` (Application ID).
+3. Geheimen: `MS_SECRET` (waarde van het clientgeheim) en `FIREBASE_SA` (hele inhoud van het JSON-bestand). Verwijder daarna het bestand van je pc.
+4. Zet het adres van de Worker in `suggestie.js` bij `MAILHULP`.
+
+Zet sleutels nooit in de code of in een bericht. Fout zoeken: Cloudflare > Worker > Logs, "Microsoft-inlog antwoordt 401" betekent dat het clientgeheim verlopen is.
