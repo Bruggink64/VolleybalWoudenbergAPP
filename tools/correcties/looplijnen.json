@@ -1,0 +1,9 @@
+{
+"n44": {"waarom": "bij het doordraaien liepen A en B dwars door het net; ze wisselen alleen van rol", "vast": true},
+"n466": {"waarom": "midden en diagonaal liepen door elkaar bij het wisselen", "p": {"DIA": [[165, 395], [326, 430], [395, 400], [395, 352]], "PL1": [[395, 395], [282, 480], [170, 400], [170, 400]]}},
+"n484": {"waarom": "midden en spelverdeler liepen door elkaar bij het wisselen", "p": {"SV": [[165, 395], [326, 430], [395, 400], [395, 352]], "PL2": [[395, 395], [282, 480], [170, 400], [170, 400]]}},
+"n478": {"waarom": "spelverdeler liep door PL1 heen in plaats van achter hem langs", "p": {"SV": [[430, 610], [330, 520], [335, 375], [335, 375]]}},
+"n418": {"waarom": "doordraaien na elke ronde klopte niet: de tekst wisselt pas na 10 ballen", "vast": true},
+"n436": {"waarom": "doordraaien na elke ronde klopte niet: de tekst wisselt pas na 10 ballen", "vast": true},
+"n437": {"waarom": "doordraaien na elke ronde klopte niet: de tekst wisselt pas na 10 ballen", "vast": true}
+}
