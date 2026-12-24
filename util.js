@@ -52,7 +52,7 @@ VVW.knopStand=(sel,st)=>{
 VVW.opslaan=async(sel,werk)=>{
  VVW.knopStand(sel,'bezig');
  try{const r=await werk();VVW.knopStand(sel,r===false?'lokaal':'ok');return r;}
- catch(e){VVW.knopStand(sel,'fout');throw e;}};
+ catch(e){VVW.knopStand(sel,'fout');if(window.vvwFout)vvwFout(e);throw e;}};
 VVW.attr=v=>String(v).replace(/["\\]/g,'\\$&');
 VVW.wacht=ms=>new Promise(r=>setTimeout(r,ms));
 // staat het al op dit apparaat: wachten tot het ook in het account (account.js) en bij het gedeelde team (team.js) staat.
