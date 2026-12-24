@@ -50,6 +50,7 @@ function css(){
  +'.wb .wbfout{border-left:4px solid #f59e0b;padding:6px 10px;background:rgba(245,158,11,.1);border-radius:6px;font-size:14px}'
  +'.wb .wbrij{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 0;border-top:1px solid var(--line,#2a3650)}.wb .wbrij:first-of-type{border-top:0}.wb .wbrij>span:first-child{flex:1 1 200px;min-width:0}.wb .wbrij small{display:block;color:var(--mut,#94a3b8)}'
  +'.wb .wbpil{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}.wb .wbpil.wacht{background:rgba(245,158,11,.18);color:#f59e0b}.wb .wbpil.ok{background:rgba(34,197,94,.18);color:#22c55e}.wb .wbpil.nee{background:rgba(239,68,68,.18);color:#ef4444}'
+ +'.wb .wbnu{list-style:none;counter-reset:n;margin:0;padding:0;display:grid;gap:12px}.wb .wbnu li{counter-increment:n;position:relative;padding-left:40px}.wb .wbnu li:before{content:counter(n);position:absolute;left:0;top:0;width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:2px solid var(--line,#2a3650);display:grid;place-items:center;font-weight:700;font-size:14px}.wb .wbnu li.ok:before{content:"\\2713";background:#22c55e;border-color:#22c55e;color:#06210f}.wb .wbnu small{display:block;color:var(--mut,#94a3b8);font-size:14px;line-height:1.4}'
  +'.wb .wbrij button{font-size:13px;padding:5px 10px;min-height:0}'
  +'.wb .wbnr{display:grid;gap:8px}.wb .wbnr input{max-width:140px}.wb .wbnrr{display:flex;align-items:flex-end;gap:8px;flex:1 1 100%}.wb .wbnrr label{flex:0 0 auto}.wb .wbnrr input{width:90px;min-height:38px}';
  document.head.appendChild(c);
@@ -104,13 +105,15 @@ function rollenHtml(){
  L.filter(a=>a.rol!=='ouder').forEach(a=>r.push('<div class="wbrij"><span><b>🏐 Speler in '+esc(a.team)+'</b><small>'+esc(a.naam||'')+(a.status==='nieuw'?' · de trainer geeft akkoord':'')+'</small></span>'+pil(a.status)+weg('sp:'+a.team,a.status==='ok'?'Afmelden':'Intrekken')
   +(a.docId?'<span class="wbnrr"><label>Rugnummer<input data-nrid="'+esc(a.docId)+'" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="'+esc(a.nr||'')+'" placeholder="-"></label><button type="button" data-nrok="'+esc(a.docId)+'">Opslaan</button></span>':'')+'</div>'));
  L.filter(a=>a.rol==='ouder').forEach(a=>r.push('<div class="wbrij"><span><b>👨‍👩‍👧 Ouder'+(a.kind?' van '+esc(a.kind):'')+' ('+esc(a.team)+')</b><small>'+esc(a.naam||'')+(a.status==='nieuw'?' · de trainer geeft akkoord':'')+'</small></span>'+pil(a.status)+weg('sp:'+a.team,a.status==='ok'?'Afmelden':'Intrekken')+'</div>'));
- const wacht=V.length+L.filter(a=>a.status==='nieuw').length;
+ const wacht=V.length+L.filter(a=>a.status==='nieuw').length,R=window.vvwRondleiding,tour=st.stap==='klaar'&&!!R&&!R.isGezien();
  return '<h2>'+(st.stap==='klaar'?'Verstuurd!':'Mijn rollen')+'</h2>'
-  +(st.stap==='klaar'?'<p class="wbsub">'+(wacht?'Je aanmelding'+(wacht>1?'en wachten':' wacht')+' op akkoord. Zodra de trainer (of bij een trainer-verzoek de beheerder) akkoord geeft, zie je alles bij Mijn. Je kunt de app gewoon al gebruiken.':'Alles staat klaar.')+'</p>'
+  +(st.stap==='klaar'?(wacht?'<ol class="wbnu"><li class="ok"><b>Je aanmelding is binnen</b><small>'+(V.length?L.some(a=>a.status==='nieuw')?'De trainer beoordeelt je aanmelding, de beheerder je trainer-verzoek.':'De beheerder ziet je verzoek in de app.':'De trainer van '+esc(L.filter(a=>a.status==='nieuw').map(a=>a.team).join(' en '))+' ziet hem in de app.')+'</small></li><li><b>Even wachten op akkoord</b><small>Jij hoeft niets te doen. Duurt het lang? Vraag '+(L.some(a=>a.status==='nieuw')?'je trainer':'de beheerder')+' om in de app te kijken.</small></li><li><b>Daarna hoor je bij je team</b><small>Je ziet dan alles van je team bij Mijn.</small></li></ol>':'<p class="wbsub">Alles staat klaar.</p>')
    :'<p class="wbsub">Wie je bent in de app en bij welke teams. Heb je meerdere rollen, dan wissel je bij Mijn met de knoppen bovenaan.</p>')
   +(st.fout?'<p class="wbfout">'+esc(st.fout)+'</p>':'')
+  +(wacht&&window.vvwAkkoord?vvwAkkoord.html():'')
+  +(tour?'<p class="wbsub">Terwijl je wacht kun je de app al gebruiken. We laten je in een paar stappen zien waar alles staat.</p>':'')
   +'<section class="wbvak">'+(r.length?r.join(''):'<p class="wbsub">'+(st.laden?'Laden&hellip;':'Nog geen rol. Tik op Rol of team toevoegen.')+'</p>')+'</section>'
-  +'<div class="wbact">'+(st.stap==='klaar'?'<button type="button" class="wbgo" data-w="mijn">Naar Mijn</button>':'')+'<button type="button"'+(st.stap==='klaar'?'':' class="wbgo"')+' data-w="toevoegen">Rol of team toevoegen</button><button type="button" data-w="sluit">Sluiten</button></div>';
+  +'<div class="wbact">'+(tour?'<button type="button" class="wbgo" data-w="tour">Start de rondleiding</button>':'')+(st.stap==='klaar'?'<button type="button"'+(tour?'':' class="wbgo"')+' data-w="mijn">Naar Mijn</button>':'')+'<button type="button"'+(st.stap==='klaar'?'':' class="wbgo"')+' data-w="toevoegen">Rol of team toevoegen</button><button type="button" data-w="sluit">Sluiten</button></div>';
 }
 function teken(){
  if(!dlg||!dlg.open||!st)return;
@@ -139,6 +142,7 @@ function koppel(){
   if(w==='stuur'){lees();stuur();return;}
   if(w==='toevoegen'){const h=nieuwSt('wie');h.handmatig=true;st=h;teken();d.scrollTop=0;return;}
   if(w==='rollen'){st={stap:'rollen',handmatig:true,fout:''};teken();return;}
+  if(w==='tour'){sluit(false);window.vvwRondleiding();return;}
   if(w==='mijn'){sluit(false);try{if(typeof setView==='function')setView('mijn');scrollTo(0,0);}catch(e){}return;}
   if(w==='bevnog'){const f=F();if(f)f.bevestig().then(()=>msg(A().mailWeer()),e=>msg(A().mailWeer(e||{})));return;}
   if(w==='bevok'){lees();const f=F();if(f)f.ververs().then(ok=>{const u=A()&&A().gebruiker();if(ok&&u){u.bevestigd=true;msg('E-mailadres bevestigd');try{A().rolOpnieuw();}catch(e){}teken();}else msg('Nog niet bevestigd: klik eerst op de link in de mail');},()=>msg('Controleren lukt nu niet, probeer het opnieuw'));return;}
@@ -210,7 +214,10 @@ async function misschien(){
  o[u.uid]=1;put(K,o);
  toon(nieuwSt('wie'));
 }
-window.vvwWieBen={open,misschien,toevoegen:()=>{const h=nieuwSt('wie');h.handmatig=true;toon(h);}};
+window.vvwWieBen={open,misschien,
+ // akkoord.js: het wachtscherm opnieuw tekenen, en dicht zodra er akkoord is
+ ververs:()=>{if(st&&st.stap==='klaar')teken();},wachtDicht:()=>{if(dlg&&dlg.open&&st&&st.stap==='klaar')sluit(false);},
+ toevoegen:()=>{const h=nieuwSt('wie');h.handmatig=true;toon(h);}};
 // account.js tekent zijn blok al voordat dit bestand er is: opnieuw tekenen voor de knop Mijn rollen
 try{if(window.vvwAcc)vvwAcc.ui();}catch(e){}
 })();
