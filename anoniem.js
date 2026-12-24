@@ -35,8 +35,9 @@ async function sessie(){
  })();
  try{return await bezig;}finally{bezig=null;}
 }
-const veld={suggestie:'s',club:'c',live:'l'};
-// docs: [{pad:'suggesties/<id>', fields:{...}}]; soort: 'suggestie' | 'club' | 'live'
+const veld={suggestie:'s',club:'c',live:'l',fout:'f'};
+// docs: [{pad:'suggesties/<id>', fields:{...}}]; soort: 'suggestie' | 'club' | 'live' | 'fout'.
+// Een doc met schrijf:(root)=>({...}) levert zelf de schrijfactie (foutmelder.js: tellers ophogen in plaats van een nieuw document)
 async function stuur(soort,docs){
  const k=veld[soort];if(!k)throw new Error('onbekende soort');
  return viaLimiet(k,docs);
@@ -44,7 +45,7 @@ async function stuur(soort,docs){
 async function viaLimiet(k,docs){
  let s=await sessie();
  const body=()=>({writes:[{update:{name:ROOT+'/limiet/'+s.uid,fields:{}},updateMask:{fieldPaths:[]},updateTransforms:[{fieldPath:k,setToServerValue:'REQUEST_TIME'}]}]
-  .concat(docs.map(d=>({update:{name:ROOT+'/'+d.pad,fields:d.fields},currentDocument:{exists:false}})))});
+  .concat(docs.map(d=>d.schrijf?d.schrijf(ROOT):({update:{name:ROOT+'/'+d.pad,fields:d.fields},currentDocument:{exists:false}})))});
  const doe=()=>fetch('https://firestore.googleapis.com/v1/'+ROOT+':commit?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.tok},body:JSON.stringify(body())});
  let r=await doe();
  // token verlopen of account weg (bijv. opgeruimd in Firebase): één keer opnieuw met een nieuw account
