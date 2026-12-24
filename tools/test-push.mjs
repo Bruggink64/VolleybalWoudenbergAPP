@@ -35,4 +35,28 @@ const tik = () => worker.scheduled({ scheduledTime: at('2026-12-18T12:15+01:00')
 await tik(); assert.deepEqual(post, [['push-beheer.yml', { proef: '0' }], ['push-opkomst.yml', { proef: '0', wacht: '0' }]]);
 loopt = 'in_progress'; await tik(); assert.equal(post.length, 2, 'loopt al: niet nog eens');
 code = 401; await assert.rejects(tik(), /niet alles gestart/); globalThis.fetch = echt;
+// seintje uit de app (POST /nu): start push-beheer meteen, met controles tegen misbruik
+let acc = { localId: 'u1' }, runs = [], start = 0; const nuEcht = Date.now; Date.now = () => at('2026-12-18T12:15+01:00');
+globalThis.fetch = async (u, o) => u.includes('accounts:lookup') ? { ok: !!acc, json: async () => ({ users: [acc] }) }
+  : o.method === 'POST' ? (start++, assert.match(u, /push-beheer\.yml/), { ok: true }) : { ok: true, json: async () => ({ workflow_runs: runs }) };
+const sein = async (body = { idToken: 'x' }, origin = 'https://bruggink64.github.io', method = 'POST') => { const r = await worker.fetch(new Request('https://w.dev/nu', { method, headers: { Origin: origin }, body: method === 'POST' ? JSON.stringify(body) : undefined }), { GH_TOKEN: 'x' }); return r.status + ' ' + (r.status === 204 ? '' : (await r.json()).status); };
+const run = (status, s) => ({ status, created_at: new Date(Date.now() - s * 1000).toISOString() });
+assert.equal(await sein(), '200 gestart'); assert.equal(start, 1);
+runs = [run('in_progress', 9)]; assert.equal(await sein(), '200 gestart', 'bezig: achter in de rij');
+runs = [run('pending', 2), run('in_progress', 9)]; assert.equal(await sein(), '200 staat al klaar');
+runs = [1, 9, 20, 30, 40].map(s => run('completed', s)); assert.equal(await sein(), '429 te druk');
+runs = []; assert.equal(await sein({ idToken: 'x' }, 'https://elders.nl'), '403 niet uit de app'); assert.equal(await sein({}), '400 geen inlogbewijs');
+assert.equal(await sein(null, undefined, 'OPTIONS'), '204 '); acc = null; assert.equal(await sein(), '401 inlogbewijs ongeldig');
+acc = { localId: 'u2' }; for (let i = 0; i < 20; i++) await sein(); assert.equal(await sein(), '429 te vaak');
+acc = { localId: 'u3' }; Date.now = () => at('2026-12-18T23:30+01:00'); start = 0; assert.equal(await sein(), '200 nacht'); assert.equal(start, 0);
+Date.now = nuEcht; globalThis.fetch = echt;
+// welke wijzigingen in de app geven een seintje (suggestie.js)
+const bron = readFileSync(new URL('../suggestie.js', import.meta.url), 'utf8'), fn = bron.slice(bron.indexOf('function geeftMelding('), bron.indexOf('let accNu=0;'));
+const maak = nieuw => new Function('versAccount', fn + 'return geeftMelding;')(() => nieuw), gm = maak(false), D = 'https://firestore.googleapis.com/v1/projects/p/databases/(default)/documents';
+const sv = x => ({ stringValue: x }), w = (pad, fields, method = 'PATCH') => gm(D + '/' + pad + '?key=k', { method, body: JSON.stringify({ fields }) });
+assert.ok(w('teamspeler/ds1_u', { team: sv('ds1'), status: sv('nieuw') })); assert.ok(w('teamspeler/ds1_u', { status: sv('ok') })); assert.ok(!w('teamspeler/ds1_u', { nr: sv('7') }));
+assert.ok(w('aanmeldingen/u', { trainer: sv('["DS 1"]') })); assert.ok(!w('aanmeldingen/u', { naam: sv('Jan') })); assert.ok(maak(true)(D + '/aanmeldingen/u?key=k', { method: 'PATCH', body: '{}' }));
+assert.ok(w('spelersinfo/ds1', { prik: sv(JSON.stringify([{ i: 'a', m: 1 }])) })); assert.ok(!w('spelersinfo/ds1', { prik: sv(JSON.stringify([{ i: 'a', m: 0 }])) })); assert.ok(!w('spelersinfo/ds1', { tt: sv('[]') }));
+assert.ok(w('teamhulp/x', { ruil: { booleanValue: true } })); assert.ok(!w('teamhulp/x', { ruil: { booleanValue: false } })); assert.ok(w('suggesties/x', { status: sv('verwerkt') }));
+assert.ok(!w('aanwezig/x', { status: sv('nieuw') })); assert.ok(!gm(D + '/teamspeler/x', { method: 'DELETE' })); assert.ok(!gm(D + '/teamspeler/x')); assert.ok(!gm(D + ':runQuery?key=k', { method: 'POST', body: '{"trainer":1}' }));
 console.log('Meldingen-taken: alle tests goed');
