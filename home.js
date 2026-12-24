@@ -766,21 +766,55 @@ function openTraining(s,i){
 }
 window.vvwOpenTraining=openTraining;
 window.vvwMijnLijst=mijnLijst;
-// top 3 van de club bij Net-duik: alleen voor ingelogde gebruikers, alleen voornaam + team (spelclub/<uid>, live)
-let spTop=null,spTopT=0;
-function laadSpTop(){
- const f=window.vvwFire;if(!f||!f.user||!f.lijst||Date.now()-spTopT<60000)return;spTopT=Date.now();
- f.user().then(u=>u&&u.bevestigd?f.lijst('spelclub',100):null).then(j=>{
-  if(j==null)return;const d=Array.isArray(j)?j:(j&&j.documents)||[];
-  const nw=d.map(x=>{const q=x.fields||{};return {n:(q.naam||{}).stringValue||'',t:(q.tnaam||{}).stringValue||'',r:(q.rol||{}).stringValue||'',s:+((q.score||{}).integerValue||0)};}).filter(x=>x.n&&x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);
-  if(JSON.stringify(nw)!==JSON.stringify(spTop)){spTop=nw;teken();}
- }).catch(()=>{});
+// Top 3 van de club bij Net-duik (Home en tabblad Spel): alleen voor ingelogde gebruikers, voornaam + team (spelclub/<uid>).
+// Dicht: alleen de beste drie. Alle scores tonen klapt de hele lijst open; die wordt pas dan opgehaald (zuinig met Firebase).
+const TOPN=3,TOPALLES=300;
+const ct={l:null,alles:false,open:false,bezig:false,t:0,ik:''}; // alles: l is de volledige lijst
+async function ctLaad(alles,nu){
+ const f=window.vvwFire;if(!f||!f.user||!f.lijst||ct.bezig)return false;
+ if(!nu&&Date.now()-ct.t<(alles?300000:60000)&&(!alles||ct.alles))return true;
+ ct.bezig=true;ct.t=Date.now();let ok=false;
+ try{
+  const u=await f.user(),had=!!(ct.l&&ct.l.length);
+  if(!u||!u.bevestigd){ct.l=null;ct.alles=ct.open=false;}
+  else{
+   const j=await f.lijst('spelclub',alles?TOPALLES:TOPN+1,'score desc');ct.ik=u.uid;ct.alles=alles; // eentje extra: dan weten we of er meer is
+   ct.l=((j&&j.documents)||[]).map(x=>{const q=x.fields||{};return {id:x.name.split('/').pop(),n:(q.naam||{}).stringValue||'',t:(q.tnaam||{}).stringValue||'',r:(q.rol||{}).stringValue||'',s:+((q.score||{}).integerValue||0)};}).filter(x=>x.n&&x.s>0);
+   ok=true;
+  }
+  if(had!==!!(ct.l&&ct.l.length))teken(); // het blok op Home verschijnt of verdwijnt
+ }catch(e){}
+ ct.bezig=false;ctTeken();return ok;
 }
+function ctHtml(){
+ if(!ct.l)return '<p class="note">Laden&hellip;</p>';
+ if(!ct.l.length)return '<p class="note">Nog geen scores. Wie haalt de eerste?</p>';
+ const L=ct.open?ct.l:ct.l.slice(0,TOPN);
+ return '<ol class="ct-l">'+L.map((x,i)=>{const ik=x.id===ct.ik;return '<li'+(ik?' class="ik"':'')+'><span class="ct-p">'+(['&#129351;','&#129352;','&#129353;'][i]||i+1)+'</span><b>'+esc(x.n)+(ik?' (jij)':'')+'</b><small>'+esc(x.t)+(x.r?' &middot; '+esc(x.r):'')+'</small><i>'+x.s+'</i></li>';}).join('')+'</ol>'
+  +(ct.l.length>TOPN?'<button type="button" class="hm-meer" data-ct aria-expanded="'+ct.open+'">'+(ct.open?'Alleen de top 3 tonen':'Alle scores tonen')+'</button>':'');
+}
+const ctKop=()=>ct.open?'Alle scores van de club':'Top 3 van de club';
+function ctTeken(){document.querySelectorAll('[data-ctkop]').forEach(e=>{e.textContent=ctKop();});document.querySelectorAll('.ct').forEach(e=>{const h=ctHtml();if(e.__h===h)return;const foc=e.contains(document.activeElement);e.innerHTML=h;e.__h=h;if(foc){const b=e.querySelector('[data-ct]');if(b)b.focus({preventScroll:true});}});}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest&&e.target.closest('[data-ct]');if(!b)return;
+ const vak=b.closest('.ct');
+ if(ct.open){ // dicht: bij een lange lijst terug naar het begin van het blok
+  ct.open=false;ctTeken();
+  if(vak.getBoundingClientRect().top<90)vak.scrollIntoView({block:'center'});
+  return;
+ }
+ b.disabled=true;b.textContent='Laden\u2026';
+ while(ct.bezig)await new Promise(r=>setTimeout(r,100)); // er wordt net ververst
+ if(await ctLaad(true)){ct.open=true;ctTeken();}
+ else{document.querySelectorAll('.ct').forEach(x=>{x.__h='';});ctTeken();try{toast('De scores konden niet geladen worden. Probeer het zo nog eens.');}catch(x){}}
+});
+// ook voor het tabblad Spel (spel.js); nieuw() na een eigen betere score
+window.vvwClubTop={html:()=>{ctLaad(ct.open);return '<h3 data-ctkop>'+ctKop()+'</h3><div class="ct">'+ctHtml()+'</div>';},nieuw:()=>ctLaad(ct.open,true)};
 function topBlok(){
- laadSpTop();
+ ctLaad(ct.open);
  const toto=B('toto','Club-Toto',window.vvwToto?vvwToto.homeKaart():''); // Club-Toto (1.59, club.js): blok met link naar de Toto
- if(!spTop||!spTop.length)return toto;
- return toto+B('top3','Top 3 van de club','<section class="card hm-top noprint"><div class="hm-top-k"><h4>Top 3 van de club</h4></div><ol>'+spTop.map((x,i)=>'<li><span aria-hidden="true">'+['&#129351;','&#129352;','&#129353;'][i]+'</span><b>'+esc(x.n)+'</b><small>'+esc(x.t)+(x.r?' &middot; '+esc(x.r):'')+'</small><i>'+(+x.s||0)+'</i></li>').join('')+'</ol></section>');
+ if(!ct.l||!ct.l.length)return toto;
+ return toto+B('top3','Top 3 van de club','<section class="card hm-top noprint"><div class="hm-top-k"><h4 data-ctkop>'+ctKop()+'</h4></div><div class="ct">'+ctHtml()+'</div></section>');
 }
 function mijnBlok(llOk){
  const L=mijnLijst(),T=mijnTeams(),nE=(()=>{const a=get('vvw.eigen',[]);return Array.isArray(a)?a.filter(x=>x&&x.id).length:0;})();

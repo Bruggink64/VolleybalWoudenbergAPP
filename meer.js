@@ -179,6 +179,7 @@ const PRIV=[
  ['Wie ziet wat?',
   '<ul><li><b>Trainers</b> zien de spelers, aanwezigheid en spelervolgkaarten van hun eigen team.</li>'
   +'<li><b>Spelers en ouders</b> zien hun eigen gegevens en wat de trainer met het team deelt.</li>'
+  +'<li><b>Net-duik:</b> doe je mee met het spel, dan ziet iedereen met een bevestigd account je voornaam, team, rol (speler, trainer of ouder) en beste score.</li>'
   +'<li><b>De beheerder</b> (technische commissie) ziet accounts en teams, om rollen te geven.</li>'
   +'<li>Verder niemand. We verkopen niets en er staat geen reclame in de app.</li></ul>'],
  ['Andere diensten',
