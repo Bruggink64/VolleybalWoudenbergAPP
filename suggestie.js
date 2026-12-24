@@ -406,7 +406,9 @@ function clHtml(){
 }
 // ---------- foutmeldingen (foutmelder.js, december 2026) ----------
 // Eén kaart per fout (zelfde tekst in hetzelfde bestand), met daarin de versies en toestellen waar hij voorkwam.
+// Alleen voor de beheerder zelf: een tweede beheerder (sgReserve) ziet het tabblad niet, de regels laten hem de meldingen niet lezen.
 let FT=[],ftFout='',ftGezien=0;
+const ftMag=()=>LS.get('sgReserve')!=='1';
 const FTOE={iphone:'iPhone',ipad:'iPad',android:'Android-telefoon',androidtablet:'Android-tablet',windows:'Windows-pc',mac:'Mac',anders:'ander toestel'};
 const FSCH={home:'Home',gen:"Mini's",sen:'Jeugd & Senioren',rot:'5-1 systeem',def:'Verdediging',aanval:'Aanval',mijn:'Mijn',mijntr:'Mijn trainingen',mijnoef:'Mijn oefeningen',leerlijn:'Leerlijn',meer:'Meer',privacy:'Privacyverklaring',historie:'Clubhistorie',toto:'Club-Toto',spel:'Net-duik'};
 const ftGet=v=>v&&v.integerValue!=null?+v.integerValue||0:0;
@@ -470,7 +472,7 @@ async function admin(stil){
   try{const {auth}=await fb();ikUid=(auth.currentUser&&auth.currentUser.uid)||'';}catch(e){}
   try{CL=await clubLijst();clFout='';}catch(e){CL=[];clFout=e.status===403?'De clubbibliotheek staat nog niet aan (Firestore-regels).':'Gedeelde oefeningen laden lukte niet: '+e.message;}
   try{SPL=await spelerLijst();splFout='';}catch(e){SPL=[];splFout=e.status===403?'Aanmelden van spelers staat nog niet aan (Firestore-regels).':'Aanmeldingen laden lukte niet: '+e.message;}
-  try{FT=await foutLaden();ftFout='';}catch(e){FT=[];ftFout=e.status===403?'Foutmeldingen staan nog niet aan (Firestore-regels).':'Foutmeldingen laden lukte niet: '+e.message;}
+  try{FT=ftMag()?await foutLaden():[];ftFout='';}catch(e){FT=[];ftFout=e.status===403?'Foutmeldingen staan nog niet aan (Firestore-regels).':'Foutmeldingen laden lukte niet: '+e.message;}
   try{UIT=await uitLijst();}catch(e){UIT=[];}
   try{TR=await trainers();trFout='';}catch(e){trFout=e.status===403?'De trainerslijst staat nog niet aan (Firestore-regels).':'Trainerslijst laden lukte niet: '+e.message;}
   try{localStorage.setItem('sgAdmin','1');}catch(e){}
@@ -745,7 +747,7 @@ function draw(){
   if(i.status!=='nieuw')b.push('<button type="button" data-a="nieuw">Terug naar nieuw</button>');
   b.push('<button type="button" data-a="weg">Verwijderen</button>');return b.join('');};
  const TABS=[['overzicht','Overzicht',0],['mensen','Mensen',nieuwAcc().length],['teams','Teams',0],['spelers','Aanmeldingen spelers',SPL.filter(x=>x.status==='nieuw').length],
-  ['sugg','Suggesties',items.filter(i=>i.status==='nieuw').length],['club','Club-oefeningen',CL.filter(c=>c.status==='nieuw').length],['fouten','Foutmeldingen',foutGroepen().filter(g=>g.nieuw).length]];
+  ['sugg','Suggesties',items.filter(i=>i.status==='nieuw').length],['club','Club-oefeningen',CL.filter(c=>c.status==='nieuw').length]].concat(ftMag()?[['fouten','Foutmeldingen',foutGroepen().filter(g=>g.nieuw).length]]:[]);
  if(!TABS.some(t=>t[0]===filt))filt='overzicht';
  const sug=()=>'<h1 class="bhh1">Suggesties</h1><div class="sgtabs">'+['nieuw','bezig','verwerkt','afgewezen','alles'].map(t=>'<button type="button" data-sf="'+t+'" class="'+(t===sf?'on':'')+'">'+(ST[t]||'Alles')+' ('+n(t)+')</button>').join('')+'</div>'
   +(rows.length?rows.map(i=>'<div class="sgi" data-id="'+esc(i.id)+'"><h3>'+esc(i.oefening||'Algemeen')+'<span class="pill '+esc(i.status)+'">'+esc(stand(i))+'</span></h3>'
@@ -993,7 +995,7 @@ async function badge(){
    if(sp.length)ac.push({t:mv(sp.length,'aanmelding wacht','aanmeldingen wachten')+' op akkoord',s:[...new Set(sp.map(spTeam))].slice(0,3).join(', '),n:sp.length,ga:'spelers'});}catch(e){}
   try{const cl=(await clubLijst()).filter(c=>c.status==='nieuw');
    if(cl.length)ac.push({t:mv(cl.length,'oefening gedeeld','oefeningen gedeeld')+' met de club',s:'wacht op goedkeuren',n:cl.length,ga:'club'});}catch(e){}
-  try{const gz=+LS.get('vvw.foutGezien')||0,nf=(await foutLijst(10)).filter(f=>f.eerst>gz).length;
+  try{const gz=+LS.get('vvw.foutGezien')||0,nf=(ftMag()?await foutLijst(10):[]).filter(f=>f.eerst>gz).length;
    if(nf)ac.push({t:mv(nf,'nieuwe fout','nieuwe fouten')+' in de app',s:'automatisch gemeld',n:nf,ga:'fouten'});}catch(e){}
   const n=ac.reduce((a,x)=>a+x.n,0);
   (window.vvwActies=window.vvwActies||{}).beheer=ac;
