@@ -97,7 +97,7 @@ function loginHtml(){
   +'<label>'+(v.nieuw?'Kies een wachtwoord (minstens 8 tekens)':'Wachtwoord')+'<input type="password" name="w" autocomplete="'+(v.nieuw?'new-password':'current-password')+'" maxlength="100" value="'+esc(v.w)+'"></label>'
   +foutHtml(f)+'<button type="submit" class="obgo">'+(v.nieuw?'Account maken':'Inloggen')+'</button></form>'
   +'<div class="obact"><button type="button" class="oblnk" data-w="wissel">'+(v.nieuw?'Ik heb al een account':'Ik heb nog geen account')+'</button>'+(v.nieuw?'':'<button type="button" class="oblnk" data-w="reset">Wachtwoord vergeten</button>')+later+'</div>'
-  +'<p class="obklein">We bewaren alleen je naam en e-mailadres.</p>';
+  +'<p class="obklein">We bewaren je naam, je e-mailadres en bij welk team je hoort.</p>';
 }
 function mailHtml(){
  const a=A(),e=a.gebruiker().email||'';
