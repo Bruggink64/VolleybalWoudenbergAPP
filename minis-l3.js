@@ -3,6 +3,17 @@
 // circuits, vrije partijvormen) houden hun sjabloon.
 // Veld: u = 0..1 van links naar rechts (net op .5), v = 0..1 van boven naar onder.
 addMiniScripts({
+// Tien keer over: van elk team twee spelers aan beide kanten, de tegenstander onderschept (24-12, keuze Yannick)
+'m47':{bk:'throw',T:14,
+ p:[['A1','a',[[.3,.2],[.3,.2],[.3,.2],[.22,.3],[.22,.3],[.3,.2]]],['A2','a',[[.2,.8],[.2,.8],[.16,.7],[.16,.7],[.16,.7],[.2,.8]]],['A3','a',[[.7,.22],[.7,.22],[.7,.22],[.7,.22],[.7,.22],[.7,.22]]],['A4','a',[[.84,.8],[.84,.8],[.84,.8],[.8,.86],[.8,.86],[.84,.8]]],
+  ['B1','b',[[.37,.42],[.37,.42],[.3,.6],[.3,.6],[.3,.6],[.3,.6]]],['B2','b',[[.12,.45],[.12,.45],[.12,.45],[.12,.45],[.12,.45],[.12,.45]]],['B3','b',[[.63,.45],[.6,.35],[.6,.4],[.6,.7],[.6,.7],[.6,.7]]],['B4','b',[[.86,.45],[.86,.45],[.86,.45],[.84,.6],[.84,.6],[.84,.6]]]],
+ b:['A1','A3','A2','B3','B1','B1'],
+ cap:['A1 gooit over het net naar ploeggenoot A3: 1','A3 gooit hoog terug naar A2: 2. Tel hardop mee','A2 gooit naar A4, maar B3 onderschept de bal','Nu is de bal voor team B: B3 gooit naar B1: 1','Team A begint later weer bij 1','Tien keer over zonder fout = 1 punt']},
+// Blok of terug (eigen oefening)
+'m65':{bk:'throw',T:13,
+ p:[['A','a',[.41,.45]],['K','b',[[.56,.45],[.55,.45],[.56,.45],[.56,.45],[.84,.55],[.56,.45]]]],
+ b:['A',[.52,.45],[.33,.6],'A','K','A'],
+ cap:['Strakke worp van A: K springt en blokt','De bal valt aan de kant van A: punt voor K','A pakt de bal en kiest opnieuw','Nu een hoge boog: K draait om, rent en vangt','K gooit terug en gaat weer aan het net staan','Na 10 ballen wisselen van rol']},
 // ---------- aanvallen ----------
 // Tchoukbal
 '0196429c-a936-70c9-935b-fad1be5f5b7e':{bk:'throw',o:[['kast',.3,.45],['kast',.3,.8]],

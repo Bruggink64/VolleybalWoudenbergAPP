@@ -3,6 +3,16 @@
 // circuits, King of the court) houden hun sjabloon.
 // Veld: u = 0..1 van links naar rechts (net op .5), v = 0..1 van boven naar onder.
 addMiniScripts({
+// Omschakelen met vier (eigen oefening)
+'m69':{bk:'throw',T:14,
+ p:[['T','t',[.64,.5]],['S','s',[[.42,.5],[.42,.5],[.42,.5],[.42,.5],[.37,.34],[.42,.5]]],['L','a',[[.22,.22],[.22,.22],[.26,.08],[.41,.17],[.41,.17],[.22,.22]]],['R','a',[[.22,.78],[.22,.78],[.26,.92],[.34,.86],[.3,.52],[.22,.78]]],['M','a',[[.1,.5],[.09,.5],[.1,.5],[.18,.4],[.24,.24],[.1,.5]]],['X','b',[.84,.25]],['Y','b',[.84,.75]]],
+ b:['T','M','S',[.44,.16],'X','T'],
+ cap:['De trainer slaat de bal in het veld; M verdedigt','M speelt hoog naar S; L en R lopen uit','S kiest wie de set-up krijgt: nu is dat L','L valt aan; de anderen dekken de aanval uit','Bal over? Meteen terug naar de ruit','Klaar voor de volgende bal; na 6 ballen doordraaien']},
+// Floatservice in stapjes (eigen oefening)
+'m70':{bk:'throw',T:15,o:[['muur',1.09,.5]],
+ p:[['A','a',[[.9,.2],[.9,.2],[.9,.2],[.26,.35],[.26,.35],[-.04,.45],[-.04,.45]]],['V','b',[.8,.62]]],
+ b:['A',[1.05,.2],'A','A','V','A','V'],
+ cap:['Stap 1: sla kort en stevig tegen de muur, stop je hand','Draait de bal niet? Dan is hij goed','5 goede ballen? Naar stap 2: halverwege het veld','A serveert over het net; V vangt en kijkt of hij draait','Weer 5 goed? Naar stap 3: achter de achterlijn','A serveert vanachter de achterlijn','De bal zweeft zonder te draaien: goed gedaan!']},
 // ---------- aanvallen ----------
 '019d966f-44d4-75c3-8f63-e8a77927546a':{net:false,bk:'throw',o:[['vak',.66,.5,'tchouk',.06,.2],['kast',.3,.2],['kar',.3,.8]],
  p:[['A','s',[.3,.5]],['B','a',[.45,.5]],['C','w',[.18,.4]]],
