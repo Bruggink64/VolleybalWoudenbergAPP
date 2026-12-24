@@ -152,10 +152,13 @@ function miniModel(svg){
  const tick=()=>{const m=svg.getScreenCTM();I=m?m.inverse():null;};
  const loc=(el,x,y)=>{const m=el.getScreenCTM();if(!m||!I)return null;const q=I.multiply(m);return {x:q.a*x+q.c*y+q.e,y:q.b*x+q.d*y+q.f,s:Math.hypot(q.a,q.b),r:Math.atan2(q.b,q.a)};};
  const A=(el,n)=>parseFloat(el.getAttribute(n))||0;
- const items=[],balls=[],courts=[],nets=[],lines=[];
+ const items=[],balls=[],courts=[],nets=[],lines=[],vakken=[];
  tick();
  svg.querySelectorAll('rect').forEach(r=>{const fl=(r.getAttribute('fill')||'').toLowerCase(),x=A(r,'x'),y=A(r,'y'),w=A(r,'width'),h=A(r,'height');
   if(fl==='#fff'&&r.getAttribute('fill-opacity')){const c=toM(x+w/2,y+h/2);courts.push({x:c[0],z:c[1],w:h*S,d:w*S});return;}
+  // vak op de vloer (minis-script.js): stippelrand en, als die er is, de tekst (cijfer, 🎀, 🎈)
+  if(fl==='#fde047'&&r.getAttribute('fill-opacity')){const q=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>toM(p[0],p[1]));if(w>2||h>2)q.forEach((p,i)=>vakken.push([p,q[(i+1)%4]]));
+   const t=r.nextElementSibling;if(t&&t.nodeName==='text'&&t.getAttribute('fill')==='#fde047'){const c=toM(x+w/2,y+h/2);items.push({kind:'tekst',tekst:t.textContent,pos:()=>c});}return;}
   const kind=MOBJ[fl]||((r.getAttribute('stroke')||'').toLowerCase()==='#e2e8f0'&&fl==='none'?'doel':null);
   if(!kind)return;
   if(kind==='muur'){const c=toM(x+w/2,y+h/2);items.push({kind,pos:()=>c,len:h*S});return;}
@@ -169,6 +172,7 @@ function miniModel(svg){
   items.push({kind:'pylon',pos:()=>{const q=loc(p,x,y);return q?toM(q.x,q.y):null;}});});
  svg.querySelectorAll('circle').forEach(c=>{const fl=(c.getAttribute('fill')||'').toLowerCase(),st=(c.getAttribute('stroke')||'').toLowerCase(),x=A(c,'cx'),y=A(c,'cy');
   if(fl==='none'&&st==='#f8fafc'){items.push({kind:'hoepel',pos:()=>{const q=loc(c,x,y);return q?toM(q.x,q.y):null;}});return;}
+  if(fl==='#f8fafc'&&c.r.baseVal.value>=5){items.push({kind:'grootbal',pos:()=>{const q=loc(c,x,y);return q?toM(q.x,q.y):null;}});return;}
   if(st==='#fb923c'){items.push({kind:'korf',pos:()=>{const q=loc(c,x,y);return q?toM(q.x,q.y):null;}});return;}
   if(fl==='#fde047'&&c.r.baseVal.value>=2.4){const par=c.parentNode;
    balls.push({at:()=>{const q=loc(c,x,y);if(!q)return null;
@@ -187,7 +191,7 @@ function miniModel(svg){
  // stapzin van een eigen mini-animatie (minis-script.js) ook onder de 3D-weergave
  const caps=[...svg.querySelectorAll('text.mcap')];
  const cap=()=>{const t=caps.find(e=>+getComputedStyle(e).opacity>.5);return t?t.textContent:'';};
- return {title,dur:1e9,view:'zij',fit:asp=>D*Math.max(1.05,1.45*asp)+Math.max(0,W-4.5)*.6,items,balls,cap,mini:{courts,nets,lines},tick,k:Math.max(.45,D/20,W/14),
+ return {title,dur:1e9,view:'zij',fit:asp=>D*Math.max(1.05,1.45*asp)+Math.max(0,W-4.5)*.6,items,balls,cap,mini:{courts,nets,lines,vakken},tick,k:Math.max(.45,D/20,W/14),
   seek:t=>{try{svg.pauseAnimations();svg.setCurrentTime(t);}catch(e){}},
   release:()=>{try{svg.unpauseAnimations();}catch(e){}},
   now:()=>{try{return svg.getCurrentTime();}catch(e){return 0;}}};
@@ -322,6 +326,8 @@ function build(model){
   M.nets.forEach(n=>net(n.x0,n.x1,n.z,2.1,.75));
   const cs=M.courts.length?M.courts:[{x:0,z:0,w:4.5,d:10.4}];
   hall(Math.max(...cs.map(c=>Math.abs(c.x)+c.w/2)),Math.max(...cs.map(c=>Math.abs(c.z)+c.d/2)),fk);
+  if(M.vakken&&M.vakken.length){const g=new THREE.BufferGeometry().setFromPoints(M.vakken.reduce((a,[p,q])=>a.concat(new THREE.Vector3(p[0],.022,p[1]),new THREE.Vector3(q[0],.022,q[1])),[]));
+   scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#fde047'})));}
   if(M.lines.length){const pts=[];M.lines.forEach(([a,b])=>{pts.push(new THREE.Vector3(a[0],.02,a[1]),new THREE.Vector3(b[0],.02,b[1]));});
    const g=new THREE.BufferGeometry().setFromPoints(pts);scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,opacity:.5})));}
  }else{
@@ -363,12 +369,15 @@ function build(model){
    case 'korf':{const p=B(.04,1.6,.04,'#334155');const r=new THREE.Mesh(new THREE.TorusGeometry(.25,.03,8,20),mat('#fb923c'));r.rotation.x=Math.PI/2;r.position.y=1.6;g.add(r);break;}
    case 'zone':{const z=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.6),new THREE.MeshBasicMaterial({color:'#fde047',transparent:true,opacity:.3}));z.rotation.x=-Math.PI/2;z.position.y=.012;g.add(z);break;}
    case 'ladder':{[-.25,.25].forEach(x=>{const p=B(.04,.02,4.7,'#fde047',.012);p.position.x=x;});for(let i=0;i<7;i++){const r=B(.55,.02,.04,'#fde047',.012);r.position.z=-2.35+i*.78;}break;}
+   case 'grootbal':{const b=new THREE.Mesh(new THREE.SphereGeometry(.3,20,14),mat('#f8fafc'));b.position.y=.3;g.add(b);break;}
+   case 'tekst':{const t=tex(THREE,256,128,c=>{c.fillStyle='#fde047';c.font='900 '+(it.tekst.length>4?48:84)+'px Poppins,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(it.tekst,128,64);});
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(1.1,.55,1);s.position.y=/^[\w+ .-]*$/.test(it.tekst)?.3:1.9;g.add(s);break;}
    case 'lint':{B(.06,.5,.06,'#e11d48',2.05);break;}
    case 'hoepel':{const r=new THREE.Mesh(new THREE.TorusGeometry(.35,.025,8,24),mat('#f8fafc'));r.rotation.x=Math.PI/2;r.position.y=.03;g.add(r);break;}
    case 'pylon':{const k=model.mini?1:1.25;B(.34*k,.03,.34*k,'#f97316');const c=new THREE.Mesh(new THREE.ConeGeometry(.14*k,.4*k,18),mat('#f97316'));c.position.y=.2*k+.03;g.add(c);
     const r=new THREE.Mesh(new THREE.CylinderGeometry(.047*k,.066*k,.06*k,18),mat('#ffffff'));r.position.y=.25*k+.03;g.add(r);break;}
    default:return null;}
-  if(it.kind!=='zone'&&it.kind!=='ladder'&&it.kind!=='koord'&&it.kind!=='lint'){const s=new THREE.Mesh(blobG,new THREE.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false}));s.rotation.x=-Math.PI/2;s.position.y=.006;s.scale.setScalar(1.3);g.add(s);}
+  if(it.kind!=='zone'&&it.kind!=='tekst'&&it.kind!=='ladder'&&it.kind!=='koord'&&it.kind!=='lint'){const s=new THREE.Mesh(blobG,new THREE.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false}));s.rotation.x=-Math.PI/2;s.position.y=.006;s.scale.setScalar(1.3);g.add(s);}
   return g;};
  // gestileerde speler naar het voorbeeld: shirt (met strepen en code op de rug), broek, hoofd met haar, armen en benen met schoenen.
  // Per shirtkleur worden hoofd/broek/kraag, een arm en een been elk tot één vorm samengevoegd.
