@@ -98,6 +98,7 @@ function start(n){
  }).catch(()=>{window.vvwRondleidingBezig=false;/* geen internet: dan geen rondleiding */});
 }
 window.vvwRondleiding=start;
+start.isGezien=()=>!!LSJ.get()[niveau()];
 start.gezien=()=>{const d=LSJ.get();d[niveau()]=1;LSJ.zet(d);}; // overgeslagen in de onboarding (onboard.js): niet alsnog vanzelf starten
 
 // vanzelf: één keer per rol op dit apparaat (speler/ouder, trainer, beheerder), op Home nadat iemand een account heeft.

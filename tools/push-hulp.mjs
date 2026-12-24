@@ -5,7 +5,10 @@ export const uurNu = ms => { const [u, m] = new Date(ms).toLocaleTimeString('en-
 export const isNacht = ms => { const u = uurNu(ms); return u >= 23 || u < 7; }; // dan geen meldingen naar spelers en ouders
 
 // Teams van een abonnement in pushabo. '<team>~' = dit team hoort erbij, maar zonder de wedstrijdmelding (push.js).
-export const teamsVan = (lijst, soort) => lijst.filter(x => soort !== 'wed' || !x.endsWith('~')).map(x => x.replace(/~$/, ''));
+export const teamsVan = (lijst, soort) => lijst.filter(x => !x.includes('?')).filter(x => soort !== 'wed' || !x.endsWith('~')).map(x => x.replace(/~$/, ''));
+
+// Wachten op akkoord: '<team>?' = als speler of ouder aangemeld, '<team>?t' = gevraagd om trainer te worden (push.js akkoordAan).
+export const wachtVan = lijst => lijst.map(x => /^([a-z0-9]{1,30})\?(t?)$/.exec(x)).filter(Boolean).map(m => ({ team: m[1], trainer: !!m[2] }));
 
 const slaap = ms => new Promise(k => setTimeout(k, ms));
 // Stuurt naar alle apparaten in sub (JSON van één abonnement, of een lijst: pushbeheer en pushtrainer).

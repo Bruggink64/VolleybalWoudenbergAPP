@@ -132,25 +132,26 @@ function koppelHtml(){
  return '<h2>Even koppelen&hellip;</h2><p class="obsub">We maken je trainer van '+esc(team())+'.</p>';
 }
 // meldingen en beginscherm: alleen tonen wat op dit toestel kan en nog niet gedaan is
-const pushAan=()=>{const p=P();return !!p&&(o.rol==='trainer'?p.apparaatStaatAan('pushtrainer'):p.staatAan(o.team));};
+const pushAan=()=>{const p=P();return !!p&&(o.status==='nieuw'?p.akkoordStaatAan(o):o.rol==='trainer'?p.apparaatStaatAan('pushtrainer'):p.staatAan(o.team));};
 const pushKan=()=>!!P()&&P().kan()==='ok';
 const appLos=()=>!I()||I().los();
 const meldNodig=()=>(pushKan()&&!pushAan())||!appLos();
 function meldHtml(){
  const wat=o.rol==='trainer'?'de avond voor een wedstrijd, en als een speler of ouder op je akkoord wacht':o.rol==='ouder'?'de avond voor een wedstrijd, bij een bericht van de trainer en als er een rij- of wasbeurt vrijkomt':'de avond voor een wedstrijd, bij een bericht van je trainer en als je je opkomst nog moet invullen';
- let h='<h2>'+(o.status==='nieuw'?'Je aanmelding is verstuurd':'Je hoort bij '+esc(team())+'!')+'</h2><p class="obsub">Nog even dit, dan mis je niets.</p>';
- if(pushKan())h+='<section class="obvak"><b>🔔 Meldingen</b><p>Een melding '+wat+'.</p>'+(pushAan()?'<p class="obok">Meldingen staan aan</p>':knop('push',bezig?'Even geduld&hellip;':'Zet meldingen aan',1))+foutHtml(fout)+'</section>';
+ const wacht=o.status==='nieuw';
+ let h='<h2>'+(wacht?'Je aanmelding is verstuurd':'Je hoort bij '+esc(team())+'!')+'</h2><p class="obsub">'+(wacht?'De trainer van '+esc(team())+' geeft nog akkoord. Daar hoef je niet op te wachten: de app kun je nu al gebruiken.':(o.akkoord?(o.rol==='trainer'?'De beheerder':'Je trainer')+' heeft akkoord gegeven. ':'')+'Nog even dit, dan mis je niets.')+'</p>';
+ if(pushKan())h+='<section class="obvak"><b>🔔 Meldingen</b><p>Een melding '+(wacht?'zodra er akkoord is':wat)+'.</p>'+(pushAan()?'<p class="obok">'+(wacht?'Je krijgt een melding zodra er akkoord is':'Meldingen staan aan')+'</p>':knop('push',bezig?'Even geduld&hellip;':wacht?'Stuur me een melding bij akkoord':'Zet meldingen aan',1))+foutHtml(fout)+'</section>';
  if(!appLos())h+='<section class="obvak"><b>📱 Zet de app op je beginscherm</b>'+(I().kan()?'<p>Dan opent hij als een gewone app.</p>'+knop('install','Installeer als app',!pushKan()||pushAan()):'<p>'+I().uitleg()+'</p>')
   +(P()&&P().kan()==='ios-beginscherm'?'<p>Open de app daarna vanaf je beginscherm en log daar nog één keer in. Dan kun je bij Meer ook meldingen aanzetten.</p>':'')+'</section>';
  return h+'<div class="obact">'+knop('verder','Verder',!meldNodig())+'</div>';
 }
 function klaarHtml(){
- const wacht=o.status==='nieuw';
+ const wacht=o.status==='nieuw',R=window.vvwRondleiding,al=o.akkoord&&!!R&&R.isGezien(); // rondleiding al gedaan tijdens het wachten
  return '<h2>'+(wacht?'Bijna klaar!':'Klaar!')+'</h2><p class="obsub">'+(wacht?'De trainer van '+esc(team())+' geeft nog akkoord. Daarna zie je bij Mijn alles van je team. De app kun je nu al gebruiken.'
    :o.rol==='trainer'?'Je bent trainer van '+esc(team())+'. Je team staat bij Mijn.'
    :'Je staat ingeschreven als '+(o.rol==='ouder'?'ouder':'speler')+' bij '+esc(team())+'. Je team staat bij Mijn'+(isTrainer()?'; tik daar op Als '+(o.rol==='ouder'?'ouder':'speler'):'')+'.')+'</p>'
-  +'<p class="obsub">In de rondleiding laten we je in een paar stappen zien waar alles staat.</p>'
-  +'<div class="obact">'+knop('tour','Start de rondleiding',1)+knop('mijn','Sla over')+'</div>';
+  +(al?'':'<p class="obsub">In de rondleiding laten we je in een paar stappen zien waar alles staat.</p>')
+  +'<div class="obact">'+(al?knop('mijn','Naar mijn team',1):knop('tour','Start de rondleiding',1)+knop('mijn','Sla over'))+'</div>';
 }
 const HTML={welkom:welkomHtml,login:loginHtml,mail:mailHtml,naam:naamHtml,koppel:koppelHtml,meld:meldHtml,klaar:klaarHtml};
 
@@ -177,7 +178,7 @@ function teken(){
  if(!dlg||!dlg.open||!o)return;
  const s=stap(),L=STAPPEN(),i=L.indexOf(PLEK[s]),anders=dlg.dataset.stap!==s;
  leesV();
- dlg.innerHTML='<div class="obin"><ul class="obbalk" aria-hidden="true">'+L.map((_,j)=>'<li'+(j<=i?' class="aan"':'')+'></li>').join('')+'</ul><p class="obnu">Stap '+(i+1)+' van '+L.length+'</p>'+HTML[s]()+'</div>';
+ dlg.innerHTML='<div class="obin"><ul class="obbalk" aria-hidden="true">'+L.map((_,j)=>'<li'+(j<=i?' class="aan"':'')+'></li>').join('')+'</ul>'+(o.akkoord?'':'<p class="obnu">Stap '+(i+1)+' van '+L.length+'</p>')+HTML[s]()+'</div>';
  dlg.dataset.stap=s;sleutel=maakSleutel();koppel();
  if(anders){dlg.scrollTop=0;const h=dlg.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}
 }
@@ -207,7 +208,8 @@ async function doe(w){
   bezig=false;volgende();return;}
  if(w==='push'){bezig=true;teken();
   try{const p=P(),T=[o.team];
-   if(o.rol==='trainer'){await p.apparaatAan('pushtrainer');await p.aan(T);}
+   if(o.status==='nieuw')await p.akkoordAan([o]); // berichten van het team pas na akkoord
+   else if(o.rol==='trainer'){await p.apparaatAan('pushtrainer');await p.aan(T);}
    else{for(const s of o.rol==='ouder'?['prik','rij']:['prik','opk'])await p.zetSoort(s,true,T);await p.aan(T);}}
   catch(e){fout=e&&e.code==='geblokkeerd'?'Je hebt meldingen geweigerd. Aanzetten kan nog in de instellingen van je telefoon.':'Meldingen aanzetten lukt nu niet. Je kunt het later doen bij Meer.';}
   bezig=false;teken();return;}
@@ -281,6 +283,12 @@ function uitstel(){
  sluit();try{if(window.mijnVerversen)mijnVerversen();}catch(e){}
 }
 function verder(){if(!o)return;delete o.later;bewaar();open();}
+function akkoord(t,rol){
+ const wachtte=o&&o.fase&&o.status==='nieuw'&&S().teamId(o.team)===S().teamId(t);
+ if(!wachtte&&(o||document.querySelector('dialog[open],.acc-dlg,.driver-popover')))return false;
+ o={soort:rol==='trainer'?'trainer':'team',team:t,rol,status:'ok',akkoord:1,t:Date.now()};fout='';
+ if(dlg)dlg.dataset.stap='';ingeschreven('ok');open();return true;
+}
 // pas openen als het welkomstscherm weg is en de rest van de app er is
 function straks(n){if(!o||o.later)return;if(window.__appKlaar&&!document.getElementById('spl')&&!document.querySelector('dialog[open]'))open();else if((n||0)<200)setTimeout(()=>straks((n||0)+1),300);}
 
@@ -292,6 +300,8 @@ window.vvwOnboarding={
  // mijn.js: kaart bovenaan Mijn zolang de uitnodiging nog niet is gebruikt
  kaart:()=>!o||o.fase?'':'<div class="mj-spa"><b>Uitnodiging voor '+esc(team())+'</b><p>Je bent nog niet klaar met inschrijven.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="obverder">Ga verder</button><button type="button" class="mj-2" data-a="obweg">Weghalen</button></div></div>',
  verder,
+ // akkoord.js: de trainer of beheerder heeft akkoord gegeven. true = het scherm is getoond
+ akkoord,
  weg:()=>{if(o&&o.soort==='trainer')zetLS(UK,null);wis();}
 };
 o=lees();
