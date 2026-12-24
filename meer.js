@@ -123,6 +123,7 @@ function teken(){
  if(isTrainer())h+=rij('Teambeheer','Spelers akkoord geven en trainers uitnodigen voor je team.',knop('team','Open'));
  if(window.vvwToto&&window.vvwAcc&&vvwAcc.aan&&vvwAcc.aan())h+=rij('Club-Toto','Voorspel de uitslagen van de club en bekijk de ranglijst. Alleen voor de lol.',knop('toto','Open'));
  h+=rij('Clubhistorie','Eindstanden, kampioenen en het verloop per team van eerdere seizoenen.',knop('historie','Open'));
+ h+=rij('Clubscherm voor de tv','Wedstrijden, uitslagen, standen en posters op volledig scherm, voor de tv in de kantine. Wisselt vanzelf.',knop('clubtv','Open'));
  h+=rij('Rondleiding','Een rondleiding door alles wat de app kan, passend bij jouw rol.',knop('tour','Start'))
   +'<details class="nl-mr nl-hulp"><summary><span class="nl-mt"><b>Hulp</b><small>Antwoord op de meest gestelde vragen.</small></span></summary>'
   +HULP.map(([q,a])=>'<p><b>'+esc(q)+'</b><br>'+esc(a)+'</p>').join('')+'</details>'
@@ -150,6 +151,7 @@ function klik(e){
  else if(w==='privacy')naar('privacy');
  else if(w==='toto')naar('toto');
  else if(w==='historie')naar('historie');
+ else if(w==='clubtv')clubTv(true);
  else if(w==='open'){const x=P().inbox()[+a.dataset.i];if(x){const u=new URL(x.url,document.baseURI);if(u.origin===location.origin){if(location.hash===u.hash)history.replaceState(null,'',location.pathname+location.search);location.hash=u.hash;}}}
  else if(w==='nieuw'){if(window.vvwWatNieuw)vvwWatNieuw();}
  else if(w==='acc'){if(window.vvwAcc&&vvwAcc.dlg)vvwAcc.dlg();}
@@ -172,7 +174,8 @@ const PRIV=[
   +'<li><b>Spelersgegevens:</b> rugnummer en positie, als de trainer die invult.</li>'
   +'<li><b>Aanwezigheid:</b> of je er bent bij een training of wedstrijd.</li>'
   +'<li><b>Spelervolgkaarten:</b> notities van de trainer over hoe een speler groeit. Alleen trainers van dat team zien ze.</li>'
-  +'<li><b>Meldingen:</b> zet je ze aan, dan bewaren we een code van je apparaat, je teams en soms je accountnummer (voor de melding bij akkoord en bij opkomst). Geen naam. De laatste 20 ontvangen meldingen staan alleen op je eigen apparaat.</li></ul>'
+  +'<li><b>Meldingen:</b> zet je ze aan, dan bewaren we een code van je apparaat, je teams en soms je accountnummer (voor de melding bij akkoord en bij opkomst). Geen naam. De laatste 20 ontvangen meldingen staan alleen op je eigen apparaat.</li>'
+  +'<li><b>Fouten in de app:</b> loopt de app vast op een fout, dan meldt hij dat zelf: welke fout, welke versie, welk scherm en welk soort toestel en browser. Zonder je naam, account of team. De beheerder ziet dit. Komt een fout 90 dagen niet meer voor, dan halen we hem weg.</li></ul>'
   +'<p>Zonder account blijft alles op je eigen apparaat, zoals bewaarde trainingen en je favoriete teams. Dat sturen we nergens heen.</p>'],
  ['Waar staan ze?',
   '<p>In Google Firebase, in een datacentrum in Nederland (europe-west4). De verbinding is altijd versleuteld.</p>'],
@@ -208,5 +211,10 @@ window.privacyView=on=>{if(on)privTeken();};
 function vanLink(){const h=location.hash;if(h!=='#privacy'&&h!=='#meer'&&h!=='#historie')return;
  history.replaceState(null,'',location.pathname+location.search);naar(h.slice(1));}
 window.addEventListener('hashchange',vanLink);setTimeout(vanLink,0);
+// clubscherm voor de kantine-tv (clubtv.js, laadt pas als het nodig is). #clubscherm blijft in het adres staan: na herladen of
+// opnieuw aanzetten van de tv start het scherm dan vanzelf weer
+function clubTv(groot){VVW.laad('tv').then(()=>window.vvwClubscherm.open(groot)).catch(()=>{});}
+const tvLink=()=>{if(location.hash==='#clubscherm')clubTv(false);};
+window.addEventListener('hashchange',tvLink);setTimeout(tvLink,0);
 if(open())teken();
 })();

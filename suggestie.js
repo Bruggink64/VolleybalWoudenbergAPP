@@ -404,6 +404,50 @@ function clHtml(){
     +(c.status==='nieuw'?'<button type="button" data-ca="afgewezen">Afwijzen</button>':'')+'<button type="button" data-ca="weg">Verwijderen</button></div></div>';}).join('')
    :(clFout?'':'<p class="sgsub">Nog geen gedeelde oefeningen.</p>'));
 }
+// ---------- foutmeldingen (foutmelder.js, december 2026) ----------
+// Eén kaart per fout (zelfde tekst in hetzelfde bestand), met daarin de versies en toestellen waar hij voorkwam.
+// Alleen voor de beheerder zelf: een tweede beheerder (sgReserve) ziet het tabblad niet, de regels laten hem de meldingen niet lezen.
+let FT=[],ftFout='',ftGezien=0;
+const ftMag=()=>LS.get('sgReserve')!=='1';
+const FTOE={iphone:'iPhone',ipad:'iPad',android:'Android-telefoon',androidtablet:'Android-tablet',windows:'Windows-pc',mac:'Mac',anders:'ander toestel'};
+const FSCH={home:'Home',gen:"Mini's",sen:'Jeugd & Senioren',rot:'5-1 systeem',def:'Verdediging',aanval:'Aanval',mijn:'Mijn',mijntr:'Mijn trainingen',mijnoef:'Mijn oefeningen',leerlijn:'Leerlijn',meer:'Meer',privacy:'Privacyverklaring',historie:'Clubhistorie',toto:'Club-Toto',spel:'Net-duik'};
+const ftGet=v=>v&&v.integerValue!=null?+v.integerValue||0:0;
+async function foutLijst(max){
+ const j=await authed(DB+'/fouten'+KEY+'&pageSize='+(max||300)+'&orderBy='+encodeURIComponent('laatst desc'));
+ return (j.documents||[]).map(d=>{const f=d.fields||{},tm=(f.toestellen&&f.toestellen.mapValue&&f.toestellen.mapValue.fields)||{},t={};Object.keys(tm).forEach(k=>{t[k]=ftGet(tm[k]);});
+  return {id:d.name.split('/').pop(),fout:val(f.fout),plek:val(f.plek),versie:val(f.versie),scherm:val(f.scherm),browser:val(f.browser),n:ftGet(f.n),t,laatst:Date.parse(val(f.laatst))||0,eerst:Date.parse(d.createTime)||0};});}
+const foutWis=id=>authed(DB+'/fouten/'+encodeURIComponent(id)+KEY,{method:'DELETE'});
+// bij het openen van Beheer: alles laden en wat 90 dagen niet meer voorkwam opruimen
+async function foutLaden(){const L=await foutLijst(),oud=Date.now()-90*864e5;
+ L.filter(f=>f.laatst<oud).slice(0,50).forEach(f=>foutWis(f.id).catch(()=>{}));return L.filter(f=>f.laatst>=oud);}
+function foutGroepen(){const m=new Map();
+ FT.forEach(f=>{const k=f.fout+'|'+f.plek.split(':')[0];if(!m.has(k))m.set(k,{k,fout:f.fout,L:[],n:0,t:{},laatst:0,nieuw:false});
+  const g=m.get(k);g.L.push(f);g.n+=f.n;g.laatst=Math.max(g.laatst,f.laatst);if(f.eerst>ftGezien)g.nieuw=true;Object.keys(f.t).forEach(x=>{g.t[x]=(g.t[x]||0)+f.t[x];});});
+ return [...m.values()].sort((a,b)=>b.laatst-a.laatst);}
+const ftPlek=p=>{const d=p.split(':');return d.length===3?d[0]+', regel '+d[1]+':'+d[2]:'plek onbekend';};
+const ftKeer=n=>n+' keer';
+const ftToe=t=>Object.keys(t).sort((a,b)=>t[b]-t[a]).map(k=>(FTOE[k]||k)+' ('+t[k]+')').join(', ');
+const ftScherm=s=>s?(FSCH[s]||s):'onbekend';
+function foutHtml(){
+ const V=window.vvwAppVersie&&vvwAppVersie(),nu=V&&V.versie,G=foutGroepen();
+ return '<h1 class="bhh1">Foutmeldingen</h1><p class="sgsub">Fouten die de app zelf meldt, zonder naam of account. Elk toestel telt per fout hooguit één keer per dag mee. Opgelost? Verwijder de melding: komt de fout terug, dan staat hij hier opnieuw. Na 90 dagen zonder herhaling verdwijnt hij vanzelf.</p>'
+  +(ftFout?'<p class="err">'+esc(ftFout)+'</p>':'')
+  +(G.length?G.map(g=>'<div class="sgi" data-ft="'+esc(g.k)+'"><h3 style="overflow-wrap:anywhere">'+esc(g.fout)+(g.nieuw?'<span class="pill nieuw">Nieuw</span>':'')+'</h3>'
+    +'<p class="m">'+ftKeer(g.n)+' · laatst '+esc(when(g.laatst))+(nu&&!g.L.some(f=>f.versie===nu)?' · niet gezien in de nieuwste versie ('+esc(nu)+')':'')+'</p>'
+    +'<p class="t">'+esc(ftToe(g.t))+'</p>'
+    +'<details><summary>Versies en plek in de code</summary><ul>'+g.L.map(f=>'<li>Versie '+esc(f.versie==='0'?'onbekend':f.versie)+': '+ftKeer(f.n)+', '+esc(ftPlek(f.plek))+'. Laatst op scherm '+esc(ftScherm(f.scherm))+', '+esc(f.browser)+'.</li>').join('')+'</ul></details>'
+    +'<div class="sgr"><button type="button" data-fk>Kopiëren</button><button type="button" data-fw>Verwijderen</button></div></div>').join('')
+   :(ftFout?'':'<p class="sgsub">Geen fouten gemeld.</p>'));
+}
+const foutTekst=g=>'Fout in de app: '+g.fout+'\n'+ftKeer(g.n)+', laatst '+when(g.laatst)+'\nToestellen: '+ftToe(g.t)+'\n'
+ +g.L.map(f=>'- versie '+f.versie+', '+f.plek+', '+ftKeer(f.n)+', scherm '+ftScherm(f.scherm)+', '+f.browser).join('\n');
+function foutKoppel(d){
+ d.querySelectorAll('[data-ft]').forEach(k=>{const g=foutGroepen().find(x=>x.k===k.dataset.ft);if(!g)return;
+  k.querySelector('[data-fk]').onclick=async()=>{try{await navigator.clipboard.writeText(foutTekst(g));msg('Gekopieerd');}catch(e){msg('Kopiëren lukte niet');}};
+  const w=k.querySelector('[data-fw]');w.onclick=async()=>{if(!await sure(w))return;w.disabled=true;
+   try{for(const f of g.L){await foutWis(f.id);FT=FT.filter(x=>x!==f);}msg('Verwijderd');}catch(e){msg('Verwijderen lukte niet');}
+   const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;badge();};});
+}
 async function admin(stil){
  let tk=null;try{tk=await AUTH.token();}catch(e){if(!stil)msg('Verbinding met de online opslag duurt te lang. Probeer het zo opnieuw.');return;}
  if(!tk)return login();
@@ -428,6 +472,7 @@ async function admin(stil){
   try{const {auth}=await fb();ikUid=(auth.currentUser&&auth.currentUser.uid)||'';}catch(e){}
   try{CL=await clubLijst();clFout='';}catch(e){CL=[];clFout=e.status===403?'De clubbibliotheek staat nog niet aan (Firestore-regels).':'Gedeelde oefeningen laden lukte niet: '+e.message;}
   try{SPL=await spelerLijst();splFout='';}catch(e){SPL=[];splFout=e.status===403?'Aanmelden van spelers staat nog niet aan (Firestore-regels).':'Aanmeldingen laden lukte niet: '+e.message;}
+  try{FT=ftMag()?await foutLaden():[];ftFout='';}catch(e){FT=[];ftFout=e.status===403?'Foutmeldingen staan nog niet aan (Firestore-regels).':'Foutmeldingen laden lukte niet: '+e.message;}
   try{UIT=await uitLijst();}catch(e){UIT=[];}
   try{TR=await trainers();trFout='';}catch(e){trFout=e.status===403?'De trainerslijst staat nog niet aan (Firestore-regels).':'Trainerslijst laden lukte niet: '+e.message;}
   try{localStorage.setItem('sgAdmin','1');}catch(e){}
@@ -527,6 +572,8 @@ function ovHtml(){
  vs.forEach(i=>ak.push(rij('Voorstel klaar: '+esc(i.oefening||'Algemeen'),'suggestie van '+esc(i.naam||'zonder naam'),'<button type="button" class="sgo" data-ga="sugg" data-sf="bezig">Bekijken</button>')));
  if(nw.length)ak.push(rij(nw.length+' nieuwe suggestie'+(nw.length===1?'':'s'),'wacht op Goedkeuren of Afwijzen','<button type="button" class="sgo" data-ga="sugg" data-sf="nieuw">Bekijken</button>'));
  if(cn.length)ak.push(rij(cn.length+' oefening'+(cn.length===1?'':'en')+' gedeeld met de club','wacht op goedkeuren','<button type="button" class="sgo" data-ga="club">Bekijken</button>'));
+ const fn=foutGroepen().filter(g=>g.nieuw);
+ if(fn.length)ak.push(rij(fn.length+' nieuwe fout'+(fn.length===1?'':'en')+' in de app',esc(fn[0].fout.slice(0,80)),'<button type="button" class="sgo" data-ga="fouten">Bekijken</button>'));
  if(uitg.length)ak.push(rij(uitg.length+' uitnodiging'+(uitg.length===1?'':'en')+' niet afgerond','ingelogd met de link, maar nog geen toegang','<button type="button" data-ga="mensen">Bekijken</button>'));
  const zonder=alleTeams().filter(n=>!TR.some(t=>(t.officieel||t.id===ikUid)&&(t.teams||[]).some(y=>teamId(y)===teamId(n))));
  return '<h1 class="bhh1">Overzicht</h1>'+pushBeheerHtml()+'<div class="bhtels">'
@@ -690,6 +737,7 @@ function trHtml(){
 }
 function draw(){
  if(!dlg||!dlg.open)return; // intussen gesloten (bijvoorbeeld tijdens het opslaan): dicht laten
+ if(filt!=='fouten')ftGezien=+LS.get('vvw.foutGezien')||0; // op het tabblad zelf blijft Nieuw staan tot je weggaat
  const n=s=>items.filter(i=>inTab(i,s)).length;
  const rows=items.filter(i=>inTab(i,sf));
  const act=i=>{const b=[],p=PR[i.id],vs=BEZIG.includes(i.status)&&p&&p.open;
@@ -699,7 +747,7 @@ function draw(){
   if(i.status!=='nieuw')b.push('<button type="button" data-a="nieuw">Terug naar nieuw</button>');
   b.push('<button type="button" data-a="weg">Verwijderen</button>');return b.join('');};
  const TABS=[['overzicht','Overzicht',0],['mensen','Mensen',nieuwAcc().length],['teams','Teams',0],['spelers','Aanmeldingen spelers',SPL.filter(x=>x.status==='nieuw').length],
-  ['sugg','Suggesties',items.filter(i=>i.status==='nieuw').length],['club','Club-oefeningen',CL.filter(c=>c.status==='nieuw').length]];
+  ['sugg','Suggesties',items.filter(i=>i.status==='nieuw').length],['club','Club-oefeningen',CL.filter(c=>c.status==='nieuw').length]].concat(ftMag()?[['fouten','Foutmeldingen',foutGroepen().filter(g=>g.nieuw).length]]:[]);
  if(!TABS.some(t=>t[0]===filt))filt='overzicht';
  const sug=()=>'<h1 class="bhh1">Suggesties</h1><div class="sgtabs">'+['nieuw','bezig','verwerkt','afgewezen','alles'].map(t=>'<button type="button" data-sf="'+t+'" class="'+(t===sf?'on':'')+'">'+(ST[t]||'Alles')+' ('+n(t)+')</button>').join('')+'</div>'
   +(rows.length?rows.map(i=>'<div class="sgi" data-id="'+esc(i.id)+'"><h3>'+esc(i.oefening||'Algemeen')+'<span class="pill '+esc(i.status)+'">'+esc(stand(i))+'</span></h3>'
@@ -708,7 +756,8 @@ function draw(){
     +'<div class="sgo2" hidden><label>Wat moet er anders?</label><textarea maxlength="1000"></textarea><div class="sgr" style="margin-top:6px"><button type="button" class="sgo" data-a="opmsend">Versturen</button><button type="button" data-a="opmx">Annuleren</button></div></div>'
     +'<div class="sgr">'+act(i)+'</div></div>').join('')
    :'<p class="sgsub">Geen suggesties in deze lijst.</p>');
- const body=filt==='overzicht'?ovHtml():filt==='teams'?tmHtml():filt==='spelers'?'<h1 class="bhh1">Aanmeldingen spelers</h1>'+splHtml():filt==='mensen'?trHtml():filt==='club'?'<h1 class="bhh1">Club-oefeningen</h1>'+clHtml():sug();
+ const body=filt==='overzicht'?ovHtml():filt==='teams'?tmHtml():filt==='spelers'?'<h1 class="bhh1">Aanmeldingen spelers</h1>'+splHtml():filt==='mensen'?trHtml():filt==='club'?'<h1 class="bhh1">Club-oefeningen</h1>'+clHtml():filt==='fouten'?foutHtml():sug();
+ if(filt==='fouten'&&FT.length)LS.set('vvw.foutGezien',Math.max(ftGezien,...FT.map(f=>f.eerst)));
  show('<div class="sgb bhp"><div class="bhkop"><div><h2>Beheer</h2><small>VV Woudenberg · alleen voor de beheerder</small></div><span class="sgr"><button type="button" data-rt>Vernieuwen</button><button type="button" data-x>Sluiten</button></span></div>'
   +'<nav class="bhnav" aria-label="Beheer">'+TABS.map(([id,nm,k])=>'<button type="button" data-f="'+id+'" class="'+(id===filt?'on':'')+'"'+(id===filt?' aria-current="page"':'')+'><span>'+esc(nm)+'</span>'+(k?'<b>'+k+'</b>':'')+'</button>').join('')
   +'<button type="button" class="lnk" data-out>Uitloggen</button></nav><main class="bhmain">'+body+'</main></div>');
@@ -720,6 +769,7 @@ function draw(){
  const naar=(f,na)=>{filt=f;draw();dlg.scrollTop=0;if(na)na();};
  d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>naar(b.dataset.f));
  pushBeheerKoppel(d);
+ foutKoppel(d);
  d.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{if(b.dataset.sf)sf=b.dataset.sf;naar(b.dataset.ga);});
  d.querySelectorAll('[data-sf]:not([data-ga])').forEach(b=>b.onclick=()=>{sf=b.dataset.sf;draw();});
  d.querySelectorAll('[data-mr]').forEach(b=>b.onclick=()=>{mRol=b.dataset.mr;const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;});
@@ -945,6 +995,8 @@ async function badge(){
    if(sp.length)ac.push({t:mv(sp.length,'aanmelding wacht','aanmeldingen wachten')+' op akkoord',s:[...new Set(sp.map(spTeam))].slice(0,3).join(', '),n:sp.length,ga:'spelers'});}catch(e){}
   try{const cl=(await clubLijst()).filter(c=>c.status==='nieuw');
    if(cl.length)ac.push({t:mv(cl.length,'oefening gedeeld','oefeningen gedeeld')+' met de club',s:'wacht op goedkeuren',n:cl.length,ga:'club'});}catch(e){}
+  try{const gz=+LS.get('vvw.foutGezien')||0,nf=(ftMag()?await foutLijst(10):[]).filter(f=>f.eerst>gz).length;
+   if(nf)ac.push({t:mv(nf,'nieuwe fout','nieuwe fouten')+' in de app',s:'automatisch gemeld',n:nf,ga:'fouten'});}catch(e){}
   const n=ac.reduce((a,x)=>a+x.n,0);
   (window.vvwActies=window.vvwActies||{}).beheer=ac;
   bb.textContent='\u{1F514} '+n;bb.style.display='';bb.style.background=n>0?'#ffd100':'';

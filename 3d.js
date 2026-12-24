@@ -815,7 +815,7 @@ function loop(ts){
   if(h.kind==='mini'&&h.model.cap){const c=h.model.cap();if(c){const g=h.ctx,fs=Math.max(11,Math.round(hh*.05));g.font='800 '+fs+'px Poppins,system-ui,sans-serif';
    const tw=Math.min(w-16,g.measureText(c).width+fs*1.2);g.fillStyle='rgba(10,12,18,.78)';g.fillRect((w-tw)/2,hh-fs*2.1,tw,fs*1.7);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(c,w/2,hh-fs*1.25,w-24);}}
   }catch(e){ // deze animatie lukt niet in 3D: toon 2D en ga door met de rest
-   h.err=true;h.B=null;h.wrap.classList.remove('a3on');btns(h);if(window.console)console.warn('3D',e);}
+   h.err=true;h.B=null;h.wrap.classList.remove('a3on');btns(h);if(window.console)console.warn('3D',e);if(window.vvwFout)vvwFout(e);}
  }
  // te traag? dan terug naar 2D voor deze sessie
  // (opbouwen na openen, wisselen of herstel duurt eenmalig lang en telde eerst mee: daardoor viel 3D na herstel weg)

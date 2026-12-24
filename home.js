@@ -486,11 +486,12 @@ function inCamp(w){
 }
 // tijdlijn van vandaag: alle thuiswedstrijden in De Camp met hun status
 // status: 'klaar' (uitslag bekend of al lang begonnen), 'live' (stand van de teller), 'bezig' (begonnen, geen live stand), 'straks'
-function campLijst(D,nu,live,info){
- if(!D)return [];const dk=dagKey(new Date(nu)),vandaagIs=w=>dagKey(new Date(w.t))===dk;live=live||{};
+// welke: andere keuze van wedstrijden dan thuis in De Camp (clubtv.js toont ook de uitwedstrijden van vandaag)
+function campLijst(D,nu,live,info,welke){
+ if(!D)return [];welke=welke||inCamp;const dk=dagKey(new Date(nu)),vandaagIs=w=>dagKey(new Date(w.t))===dk;live=live||{};
  const per={};
- D.p.filter(w=>vandaagIs(w)&&inCamp(w)).forEach(w=>{per[liveKey(w)]={w};});
- D.u.filter(w=>vandaagIs(w)&&inCamp(w)).forEach(w=>{const k=liveKey(w);per[k]={w:per[k]?{...per[k].w,...w}:w,u:w};});
+ D.p.filter(w=>vandaagIs(w)&&welke(w)).forEach(w=>{per[liveKey(w)]={w};});
+ D.u.filter(w=>vandaagIs(w)&&welke(w)).forEach(w=>{const k=liveKey(w);per[k]={w:per[k]?{...per[k].w,...w}:w,u:w};});
  return Object.keys(per).map(k=>{const x=per[k],w=x.w,lv=live[k],i=info?info(w):null;
   if(i&&i.hal&&i.hal!==CAMP)return null; // toch in een andere zaal
   const r={w,k,veld:i&&i.veld||''};
@@ -965,8 +966,8 @@ async function ververs(){
 }
 
 // voor de wedstrijdpagina (wedstrijd.js)
-window.HM={teams,extraTeam,volgBlok,stand,kiesTeam:t=>{put(TEAMK,t);meerP=meerU=false;teken();},mijnDatum,get D(){return D;},get S(){return S;},get LIVE(){return LIVE;},API,CLUB,EXTRA,allePaginas,teamPad,isW,isWb,isX,teamVan,naam,esc,dag,tijd,dagKey,isThuis,isBeker,bekerTag,liveKey,plek,sleutel,verloopBlok,bolL,mini,seizoen,uitslagVerloop,koppelVerloop,VERLOOP_SINDS,
- club:{campLijst,kraker,weekStunts,seizoenTeller,weekendDagen,vorigeWeek,veldVan,wdag}};
+window.HM={teams,extraTeam,volgBlok,stand,kiesTeam:t=>{put(TEAMK,t);meerP=meerU=false;teken();},mijnDatum,get D(){return D;},get S(){return S;},get LIVE(){return LIVE;},API,CLUB,EXTRA,allePaginas,teamPad,isW,isWb,isX,teamVan,naam,esc,dag,tijd,dagKey,isThuis,isBeker,bekerTag,liveKey,plek,sleutel,verloopBlok,bolL,mini,seizoen,uitslagVerloop,koppelVerloop,VERLOOP_SINDS,ververs,STATUS,
+ club:{inCamp,campVeld,campLijst,kraker,weekStunts,seizoenTeller,weekendDagen,vorigeWeek,veldVan,wdag}};
 D=get(LSK,null);S=get(STK,null);teken();ververs().then(checkLive);
 setInterval(checkLive,10000);
 // uitslagen elke 5 minuten opnieuw ophalen zolang de homepagina open staat; de statistieken worden daarna vanzelf opnieuw berekend

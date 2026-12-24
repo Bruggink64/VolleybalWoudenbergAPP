@@ -135,6 +135,23 @@ async function handelingen(b,url){
   await p.evaluate(()=>{setView('gen');});await p.waitForTimeout(300);
   const r=await p.evaluate(()=>({gen:document.getElementById('v_gen').style.display!=='none',knop:!!document.getElementById('t_gen').offsetParent}));
   if(r.gen||r.knop)throw new Error('Mini’s nog zichtbaar');});
+ // 1.84: foutmelder (foutmelder.js): één melding per fout, zonder persoonsgegevens, en geen melding bij geen internet
+ await stap('foutmelder: telt één keer, zonder persoonsgegevens',async()=>{
+  const c2=await b.newContext();await c2.route(blok,r=>r.abort());await c2.addInitScript(()=>{window.__foutTest=1;});
+  const q=await c2.newPage();await q.goto(url);await q.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});
+  const r=await q.evaluate(async()=>{const uit=[];window.vvwAnoniem.stuur=async(s,d)=>{uit.push(d[0].schrijf('R'));};
+   const S=vvwFoutTest.schoon,basis=(await (await fetch('versie.json')).json()).versie,wacht=ms=>new Promise(r=>setTimeout(r,ms));
+   const laat=(e)=>setTimeout(()=>{throw e;},0),eigen=e=>{e.stack=e.name+': x\n    at f ('+location.origin+'/app.js:12:34)';return e;};
+   for(let i=0;i<3;i++)laat(eigen(new TypeError("Cannot read properties of undefined (reading 'Jan')")));
+   Promise.reject(new TypeError('Failed to fetch'));
+   const x=new TypeError('extensie');x.stack='TypeError: x\n    at chrome-extension://abc/x.js:1:1';laat(x);
+   await wacht(4000);
+   return {uit,basis,t:[S("(reading 'Jan')"),S("(reading 'spelers')"),S('Unexpected token J, "{"naam":"Jan"" is not valid JSON'),S('mail naar jan@test.nl mislukt'),S("'[data-x=\"Jan\"]' is not a valid selector"),
+    S('teamspeler/mb1_Abcdef123 weg'),S('bel 0612345678'),S("undefined is not an object (evaluating 'a.b.c')")]};});
+  await c2.close();
+  const j=JSON.stringify(r.t);if(/Jan|jan@|06123|Abcdef/.test(j)||!/spelers/.test(r.t[1])||!/a\.b\.c/.test(r.t[7]))throw new Error('schoon: '+j);
+  if(r.uit.length!==1)throw new Error(r.uit.length+' meldingen in plaats van 1: '+JSON.stringify(r.uit).slice(0,300));
+  const f=r.uit[0].update.fields;if(f.plek.stringValue!=='app.js:12:34'||f.versie.stringValue!==r.basis||/Jan/.test(JSON.stringify(r.uit)))throw new Error(JSON.stringify(f));});
  // 1.56: een bezoeker laadt de zware delen niet (Jeugd & Senioren, Mini's, tekenbord)
  await stap('bezoeker laadt senioren.js, data.js en teken.js niet',async()=>{
   const L=await js(),te=['senioren.js','senioren-app.js','stappen.js','data.js','minis-extra.js','teken.js'].filter(f=>L.includes(f));
@@ -300,6 +317,13 @@ async function handelingen(b,url){
    return c1.width===1080&&c1.height===1350&&c2.width===1080&&c2.height===1350;
   });
   if(!pst)throw new Error('posters tekenen mislukt');});
+ // clubscherm voor de kantine-tv (clubtv.js): opent, doorloopt een hele ronde zonder fout en gaat weer dicht
+ await stap('clubscherm voor de tv opent, wisselt en sluit',async()=>{
+  await p.evaluate(()=>{location.hash='#clubscherm';});await p.waitForSelector('#clubtv .ct-s',{timeout:15000});
+  for(let i=0;i<6;i++){await p.keyboard.press('ArrowRight');await p.waitForTimeout(300);}
+  if(!await p.evaluate(()=>[...document.querySelectorAll('#clubtv .ct-s h2')].pop().textContent))throw new Error('scherm bleef leeg');
+  await p.keyboard.press('Escape');
+  if(await p.evaluate(()=>!!document.getElementById('clubtv')||location.hash==='#clubscherm'))throw new Error('scherm bleef open');});
  await stap('offline: app opent zonder internet na de eerste keer',async()=>{
   await p.evaluate(()=>navigator.serviceWorker&&navigator.serviceWorker.ready);await p.waitForTimeout(2500);
   // ook de delen die pas later laden (Jeugd & Senioren, Mini's, 3D) komen offline uit de opslag

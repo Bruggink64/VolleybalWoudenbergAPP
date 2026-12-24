@@ -211,6 +211,7 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
  d.innerHTML='<span style="flex:1">Niet alles van de app is geladen. Controleer je internet en probeer het opnieuw.</span><button type="button" style="background:#ffcc00;color:#111;border:0;border-radius:10px;padding:9px 14px;font-weight:700">Opnieuw laden</button>';
  d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);};
 </script>
+<script src="foutmelder.js"></script>
 <script src="util.js"></script>
 <script src="indeling.js"></script>
 <script src="zuinig.js"></script>
@@ -223,7 +224,7 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
 <!-- De rest van de app laadt op de achtergrond, in deze volgorde (de proefversie op de beheerpagina leest deze lijst ook).
      data-lazy: groepen die pas laden als ze nodig zijn (Mini's, Jeugd & Senioren, tekenbord, 3D en aanval); ze staan wel in
      data-later, zodat sw.js ze ook bewaart (offline) en de volgorde klopt als een groep bij het starten al nodig is. -->
-<script data-later="wedstrijd.js poster.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-klaar.js senioren-app.js stappen.js zaal.js teken.js hulp.js eigen.js suggestie.js mail.js account.js 3d.js aanval.js vergelijk.js leerlijn.js mijn-opst.js spel.js mijn.js team.js spelers.js rooster.js uitdagingen.js club.js teambeheer.js wieben.js onboard.js akkoord.js push.js meer.js terug.js pwa.js rondleiding.js historie-data.js historie.js" data-lazy="mini:data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js|sen:senioren.js senioren-klaar.js senioren-app.js stappen.js|teken:teken.js|tactiek:3d.js aanval.js vergelijk.js|hist:historie-data.js historie.js">
+<script data-later="wedstrijd.js poster.js stijl2d.js data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js zoek.js app.js senioren.js senioren-themas.js senioren-obj.js senioren-klaar.js senioren-app.js stappen.js zaal.js teken.js hulp.js eigen.js suggestie.js mail.js account.js 3d.js aanval.js vergelijk.js leerlijn.js mijn-opst.js spel.js mijn.js team.js spelers.js rooster.js uitdagingen.js club.js teambeheer.js wieben.js onboard.js akkoord.js push.js meer.js terug.js pwa.js rondleiding.js historie-data.js historie.js clubtv.js" data-lazy="mini:data.js scenes.js minis-extra.js minis-script.js minis-l1.js minis-l2.js minis-l3.js minis-l4.js minis-l5.js|sen:senioren.js senioren-klaar.js senioren-app.js stappen.js|teken:teken.js|tactiek:3d.js aanval.js vergelijk.js|hist:historie-data.js historie.js|tv:clubtv.js">
 (function(){var me=document.currentScript,F=me.getAttribute('data-later').split(' '),T=window.LAAD_TXT,last=null,fout=false;
  // ---- groepen die pas laden als ze nodig zijn (1.56, echte lazy-loading per tabblad) ----
  // VVW.laad('sen') of VVW.laad(['mini','teken']) geeft een Promise; een groep laadt maar één keer (idempotent).
@@ -253,7 +254,7 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
   if(!G[g]){OK[g]=1;return P[g]=Promise.resolve();}
   P[g]=Promise.all((DEP[g]||[]).map(groep)).then(function(){return KERN;})
    .then(function(){return Promise.all(G[g].map(zet));})
-   .then(function(){OK[g]=1;if(NA[g])try{NA[g]();}catch(e){if(window.console)console.warn('laden '+g,e);}});
+   .then(function(){OK[g]=1;if(NA[g])try{NA[g]();}catch(e){if(window.console)console.warn('laden '+g,e);if(window.vvwFout)vvwFout(e);}});
   return P[g];}
  // Nieuwe versie binnen (sw.js vvw-bijgewerkt) terwijl deze code nog draait: een groep die nu nog moet laden zou uit de
  // nieuwe versie komen en niet passen bij de rest. Dan liever opnieuw starten met de nieuwe versie en daarna hetzelfde
