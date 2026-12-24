@@ -183,7 +183,7 @@ const PRIV=[
   '<ul><li><b>Trainers</b> zien de spelers, aanwezigheid en spelervolgkaarten van hun eigen team.</li>'
   +'<li><b>Spelers en ouders</b> zien hun eigen gegevens en wat de trainer met het team deelt.</li>'
   +'<li><b>Net-duik:</b> doe je mee met het spel, dan ziet iedereen met een bevestigd account je voornaam, team, rol (speler, trainer of ouder) en beste score.</li>'
-  +'<li><b>De beheerder</b> (technische commissie) ziet accounts en teams, om rollen te geven.</li>'
+  +'<li><b>De beheerder</b> (technische commissie) en een eventuele tweede beheerder zien accounts en teams, om rollen te geven. Wat zij wijzigen, staat met naam en tijd in een logboek dat alleen zij zien.</li>'
   +'<li>Verder niemand. We verkopen niets en er staat geen reclame in de app.</li></ul>'],
  ['Andere diensten',
   '<ul><li>Wedstrijden en standen komen van de Nevobo. Daarvoor sturen we geen gegevens van jou.</li>'
@@ -193,6 +193,7 @@ const PRIV=[
   +'<li>Haalt de app gegevens op, dan controleert Google (reCAPTCHA) af en toe of het verzoek echt uit deze app komt. Dat is tegen misbruik. Google ziet daarbij technische gegevens, zoals je internetadres en browser, en kan er een cookie voor plaatsen.</li></ul>'],
  ['Hoe lang?',
   '<ul><li>Spelervolgkaarten: dit seizoen en het vorige seizoen. Daarna halen we ze weg.</li>'
+  +'<li>Logboek van het beheer: een jaar. Daarna gaat het vanzelf weg.</li>'
   +'<li>Je account: zolang je de app gebruikt. Stop je, dan halen we het op verzoek weg.</li></ul>'],
  ['Inzien of verwijderen',
   '<p>Wil je weten wat er over jou of je kind bewaard is, of wil je iets laten weghalen? Vraag het aan de trainer (voor teamgegevens) of aan de beheerder van de app. Dat kan via Suggestie insturen.</p>'],
