@@ -376,14 +376,14 @@ function slHtml(t){
   return '<li><span><b>'+(u.rol==='ouder'?'Ouder-link':'Speler-link')+'</b><small>'+(oud?'verlopen':'werkt tot '+esc(dt(tot)))+' · gemaakt '+esc(dt(u.tijd))+(u.door?' door '+esc(u.door):'')+'</small></span><span class="mj-spk">'+(oud?'':'<button type="button" class="mj-klein mj-ok" data-slw="'+esc(u.code)+'" data-slr="'+esc(u.rol||'speler')+'">Delen</button>'+(window.vvwMail?vvwMail.knop('speler',u.code,t.team,u.rol,'mj-klein'):''))+'<button type="button" class="mj-klein" data-slx="'+esc(u.code)+'">'+(splZeker==='sl'+u.code?'Zeker weten?':oud?'Weghalen':'Intrekken')+'</button></span></li>';}).join('')+'</ul>';
  return h+'<div class="mj-act" style="margin-top:0"><button type="button" class="mj-2" data-a="slmaak">Nieuwe speler-link</button>'+(jg?'<button type="button" class="mj-2" data-a="olmaak">Nieuwe ouder-link</button>':'')+'</div>';
 }
-// trainer: spelers die via een speler-link kwamen komen vanzelf in de spelerslijst (de lijst met voornamen van het team)
+// trainer: spelers die via een speler-link of de seizoenswissel (seizoen.js) kwamen komen vanzelf in de spelerslijst (de lijst met voornamen van het team)
 let autoKlaar={};
 function autoSpelers(t){
  const S=SV();if(!S||!t||autoKlaar[t.team])return;autoKlaar[t.team]=1;
  S.laadLijst(t.team).then(l=>{
   if(!Array.isArray(l))return;const a=teamsL(),i=a.findIndex(x=>x.team===t.team);if(i<0)return;const x=a[i];
   const heeft=new Set([...(Array.isArray(x.spelers)?x.spelers:[]).map(n=>String(n).trim().toLowerCase()),...spelers(x).map(p=>p.naam.toLowerCase())]);
-  const nieuw=l.filter(r=>r.status==='ok'&&r.rol!=='ouder'&&r.door==='Speler-link'&&r.naam&&!heeft.has(r.naam.trim().toLowerCase()));
+  const nieuw=l.filter(r=>r.status==='ok'&&r.rol!=='ouder'&&(r.door==='Speler-link'||r.door==='Seizoenswissel')&&r.naam&&!heeft.has(r.naam.trim().toLowerCase()));
   if(!nieuw.length)return;x.spelers=Array.isArray(x.spelers)?x.spelers:[];
   nieuw.forEach(r=>{if(x.spelers.length<MAXS&&!x.spelers.some(n=>String(n).trim().toLowerCase()===r.naam.trim().toLowerCase()))x.spelers.push(r.naam.trim());});
   x.t=Date.now();bewaarTeams(a);teken();

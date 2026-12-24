@@ -77,11 +77,26 @@ async function laadMijn(){
  const f=F();if(!f||!f.vraag||mijnBezig)return mijnAanm();mijnBezig=true;
  try{const u=await f.user();if(!u){put(MK,[]);return [];}
   const r=(await f.vraag(AK,'uid',u.uid,50)).map(docVan).filter(a=>a.status!=='nee'&&a.teamnaam);
+  const oud=mijnAanm()||[];
   put(MK,r.map(a=>({team:a.teamnaam,id:a.team,rol:a.rol,status:a.status,kind:a.kind,naam:a.naam,nr:a.nr,docId:a.team+'_'+u.uid})));
   r.forEach(a=>{const o=status(a.teamnaam);if(o.status!==a.status||o.rol!==a.rol)zetStatus(a.teamnaam,{status:a.status,naam:a.naam,rol:a.rol,kind:a.kind,bevestigd:u.bevestigd});});
+  verhuisd(oud,mijnAanm()||[],u.uid);
  }catch(e){}finally{mijnBezig=false;ververs();}
  return mijnAanm();
 }
+// overgezet naar een ander team (Beheer > Seizoenswissel, seizoen.js): het gekozen team en de meldingen op dit apparaat gaan mee.
+// Zonder dit bleef Mijn op het oude team staan en kwamen de berichten van dat team nog binnen.
+function verhuisd(oud,nu,uid){
+ const weg=oud.filter(a=>a.status==='ok'&&a.docId===a.id+'_'+uid&&!nu.some(b=>b.id===a.id));if(!weg.length)return;
+ const erbij=nu.filter(b=>b.status==='ok'&&!oud.some(a=>a.id===b.id));
+ try{const k=localStorage.getItem('vvw.spelerteam'),w=k&&weg.find(a=>a.id===teamId(k));
+  if(w){const n=erbij.find(b=>b.rol===w.rol&&b.kind===w.kind)||erbij.find(b=>b.rol===w.rol)||nu.find(b=>b.status==='ok');
+   if(n){localStorage.setItem('vvw.spelerteam',n.team);zetRol(n.rol);}}}catch(e){}
+ const c=get(CK,{});weg.forEach(a=>{delete c[a.id];zetStatus(a.team,{status:'geen'});});put(CK,c);
+ try{if(window.vvwPush&&vvwPush.wissel)vvwPush.wissel(weg.map(a=>a.team),erbij.map(b=>b.team)).catch(()=>{});}catch(e){}
+}
+// bij het openen één keer kijken of je teams nog kloppen, ook als je Mijn niet opent (alleen wie bij een team hoort)
+setTimeout(()=>{if((mijnAanm()||[]).some(a=>a.status==='ok'))laadMijn();},8000);
 // gedeelde info van het team (speler met akkoord, of trainer): {bericht, opst:{...}|null, door, tijd}
 const info=team=>get(CK,{})[teamId(team)]||null;
 async function leesInfo(team){
