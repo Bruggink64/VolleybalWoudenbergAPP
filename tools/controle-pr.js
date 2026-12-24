@@ -135,7 +135,7 @@ async function handelingen(b,url){
   await p.evaluate(()=>{setView('gen');});await p.waitForTimeout(300);
   const r=await p.evaluate(()=>({gen:document.getElementById('v_gen').style.display!=='none',knop:!!document.getElementById('t_gen').offsetParent}));
   if(r.gen||r.knop)throw new Error('Mini’s nog zichtbaar');});
- // 1.83: foutmelder (foutmelder.js): één melding per fout, zonder persoonsgegevens, en geen melding bij geen internet
+ // 1.84: foutmelder (foutmelder.js): één melding per fout, zonder persoonsgegevens, en geen melding bij geen internet
  await stap('foutmelder: telt één keer, zonder persoonsgegevens',async()=>{
   const c2=await b.newContext();await c2.route(blok,r=>r.abort());await c2.addInitScript(()=>{window.__foutTest=1;});
   const q=await c2.newPage();await q.goto(url);await q.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});
@@ -311,6 +311,13 @@ async function handelingen(b,url){
    return c1.width===1080&&c1.height===1350&&c2.width===1080&&c2.height===1350;
   });
   if(!pst)throw new Error('posters tekenen mislukt');});
+ // clubscherm voor de kantine-tv (clubtv.js): opent, doorloopt een hele ronde zonder fout en gaat weer dicht
+ await stap('clubscherm voor de tv opent, wisselt en sluit',async()=>{
+  await p.evaluate(()=>{location.hash='#clubscherm';});await p.waitForSelector('#clubtv .ct-s',{timeout:15000});
+  for(let i=0;i<6;i++){await p.keyboard.press('ArrowRight');await p.waitForTimeout(300);}
+  if(!await p.evaluate(()=>[...document.querySelectorAll('#clubtv .ct-s h2')].pop().textContent))throw new Error('scherm bleef leeg');
+  await p.keyboard.press('Escape');
+  if(await p.evaluate(()=>!!document.getElementById('clubtv')||location.hash==='#clubscherm'))throw new Error('scherm bleef open');});
  await stap('offline: app opent zonder internet na de eerste keer',async()=>{
   await p.evaluate(()=>navigator.serviceWorker&&navigator.serviceWorker.ready);await p.waitForTimeout(2500);
   // ook de delen die pas later laden (Jeugd & Senioren, Mini's, 3D) komen offline uit de opslag

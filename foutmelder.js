@@ -1,4 +1,4 @@
-// Automatische foutmelder (december 2026, 1.83): loopt de app bij iemand vast op een fout, dan ziet de beheerder in Beheer > Foutmeldingen
+// Automatische foutmelder (december 2026, 1.84): loopt de app bij iemand vast op een fout, dan ziet de beheerder in Beheer > Foutmeldingen
 // welke fout, waar in de code, welke versie en welk soort toestel.
 // - Geen persoonsgegevens: geen naam, account, team of tekst die iemand intypte. schoon() haalt alles weg wat dat kan zijn.
 // - Dezelfde fout telt op (documenten fouten/<id>, id = vingerafdruk van fout + plek + versie) en wordt niet steeds opnieuw bewaard.
