@@ -1,7 +1,7 @@
 // senioren-obj.js – welk materiaal is een "speler" uit een Jeugd & Senioren-oefening (window.SEN)?
 // Eén plek voor 2D (senioren-app.js), 3D (3d.js) en de controle (tools/controle-animaties.js).
 // Namen: PN1.. of KG1.. = pion, M of M1..M6 = mat, HP1.. = hoepel, KO1.. = korf, BX/BOX = box of bank,
-// LAD = loopladder, LINT = lint aan het net, Z/GZ/ZN1.. = doelzone op de vloer, KAR = ballenkar.
+// LAD = loopladder, LINT = lint aan het net, Z/GZ/ZN1.. = doelzone op de vloer, KAR = ballenkar, MUUR = zaalmuur (over de breedte).
 // Wijkt een oefening af (een oude naam), zet het dan per oefening in OBJX.
 (function(root){
 'use strict';
@@ -23,6 +23,7 @@ function kind(d,p){
  if(/^(Z|GZ|ZN\d*)$/.test(n))return 'zone';
  if(/^KAR\d*$/.test(n))return 'kar';
  if(/^KT\d*$/.test(n))return 'kaarten';
+ if(/^MUUR$/.test(n))return 'muur';
  return null;
 }
 const api={kind,OBJX};

@@ -50,7 +50,7 @@ const seg3=(a,c,peak)=>u=>[a[0]+(c[0]-a[0])*u,a[1]+(c[1]-a[1])*u+4*peak*u*(1-u),
 // ---------- modellen ----------
 // Jeugd & Senioren: spelers met 4 (of 7) posities, bal met 5 (of 6) punten, 9 seconden per ronde (zoals in 2D)
 // materiaal: zelfde indeling als 2D (senioren-obj.js)
-const SKIND={pion:'pylon',mat:'mat',hoepel:'hoepel',korf:'korf',box:'kast',kar:'kar',ladder:'ladder',lint:'lint',zone:'zone',kaarten:'zone'};
+const SKIND={pion:'pylon',mat:'mat',hoepel:'hoepel',korf:'korf',box:'kast',kar:'kar',ladder:'ladder',lint:'lint',zone:'zone',kaarten:'zone',muur:'muur'};
 function senModel(d){
  // tijdlijn: standaard 9 s; een eigen oefening met minder stappen is korter (senioren-app.js tijden())
  const TT=window.senTijd?window.senTijd(d):null,kt=TT?TT.kt:[0,.15,.3,.45,.6,.82,.96,1],kb=TT?TT.kb:[0,.15,.3,.45,.6,.7,.96,1],STB=TT?TT.stb:[0,.15,.3,.45,.6,.82];
@@ -61,7 +61,7 @@ function senModel(d){
  const tracks=people.map(p=>{const q=p[2];return q.length>=7?[...q,q[q.length-1]]:[...q,q[3],q[0],q[0],q[0]];});
  // zelf getrokken routes (tekenbord, d.lr): extra tussenpunten met eigen tijden voor de beweging
  const rt=people.map((p,j)=>d.lr&&d.lr[p[0]]&&p[2].length>=7&&window.vvwTeken?window.vvwTeken.route(tracks[j],kt,d.lr[p[0]]):{v:tracks[j],t:kt});
- d.p.forEach(p=>{const k=ok(p);if(!k)return;const [x,y]=p[2][0];const P=[MX(x),MZ(y)];items.push({kind:SKIND[k]||'kast',pos:()=>P});});
+ d.p.forEach(p=>{const k=ok(p);if(!k)return;const [x,y]=p[2][0];const P=[MX(x),MZ(y)];items.push({kind:SKIND[k]||'kast',len:k==='muur'?9:0,pos:()=>P});});
  let bp=null,bt=null;
  if(!still){const bs=six?[...b,b[b.length-1],b[b.length-1]]:[...b,b[4],b[4],b[0]];bp=bs.map(v=>[MX(v[0]),1,MZ(v[1])]);bt=six?kt:kb;}
  // sprong: een speler dicht bij het net die de bal raakt en de bal gaat daarna over het net

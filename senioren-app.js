@@ -24,6 +24,8 @@ function defR(n){const R={sv:0,dia:0,pl:0,mid:0,lib:0},o=['sv','pl','mid','lib',
  for(let i=0;i<n;i++){const k=o[i%o.length];R[k]=Math.min(ROLMAX[k],R[k]+1);}
  let t=rsum(R);for(const k of ['pl','mid','dia']){while(t<n&&R[k]<ROLMAX[k]){R[k]++;t++;}}return R;}
 const byId=new Map(SEN.map(d=>[d.id,d]));
+// samengevoegde oefeningen (24-12-2026): een oud id in een bewaarde training of gedeelde link opent de oefening die bleef
+Object.entries(window.SENWEG||{}).forEach(([weg,blijf])=>{if(!byId.has(weg)&&byId.has(blijf))byId.set(weg,byId.get(blijf));});
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 
 // Wat ontbreekt er in de groep voor deze oefening? sv en mid zijn vast; diagonaal en libero kan een passer-loper overnemen
@@ -166,6 +168,7 @@ function objSvg(k,x,y){
   case 'ladder':{let r='<g class="ladder"><rect x="'+(x-22)+'" y="'+(y-90)+'" width="44" height="180" fill="none" stroke="#fde047" stroke-width="3"/>';for(let i=1;i<6;i++)r+='<line x1="'+(x-22)+'" y1="'+(y-90+i*30)+'" x2="'+(x+22)+'" y2="'+(y-90+i*30)+'" stroke="#fde047" stroke-width="3"/>';return r+'</g>';}
   case 'lint':return '<g class="lint"><rect x="'+(x-5)+'" y="'+(y-22)+'" width="10" height="44" rx="3" fill="#e11d48" stroke="#fff" stroke-width="1.5"/></g>';
   case 'kaarten':return '<g class="kaarten"><rect x="'+(x-12)+'" y="'+(y-16)+'" width="24" height="32" rx="3" fill="#fff" stroke="#1d1d1b" stroke-width="2" transform="rotate(-8 '+x+' '+y+')"/><rect x="'+(x-12)+'" y="'+(y-16)+'" width="24" height="32" rx="3" fill="#fecaca" stroke="#1d1d1b" stroke-width="2" transform="rotate(8 '+x+' '+y+')"/></g>';
+  case 'muur':return '<g class="muur"><rect x="'+(x-170)+'" y="'+(y-8)+'" width="340" height="16" rx="2" fill="#94a3b8" stroke="#fff" stroke-width="2"/><text x="'+x+'" y="'+(y+4.5)+'" text-anchor="middle" font-size="12" font-weight="800" fill="#0b1220">muur</text></g>';
   case 'zone':return '<g class="zone"><rect x="'+(x-40)+'" y="'+(y-30)+'" width="80" height="60" rx="6" fill="#fde047" fill-opacity=".22" stroke="#fde047" stroke-width="3" stroke-dasharray="8 5"/><text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" font-size="12" font-weight="800" fill="#fde047">doel</text></g>';
  }
  return '';

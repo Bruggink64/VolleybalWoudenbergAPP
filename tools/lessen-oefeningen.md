@@ -42,3 +42,6 @@ Een suggestie die een fout in de app meldt behandel ik als fix: eerst reproducer
 29. **Stappen zijn acties**: puntentelling en wisselregels horen bij de laatste stap of in de opzet, niet als losse stap terwijl de bal doorspeelt.
 30. **5-1 in de ontvangst**: spelverdeler tegenover diagonaal, buitenaanvallers tegenover elkaar, middens tegenover elkaar. Spelverdeler op 1 betekent diagonaal op 4.
 31. **Tweede bal**: komt er een tweede bal in het spel, teken die met `eb`; de spelbal mag niet van de ene naar de andere speler verspringen. Een extra bal zonder speler krijgt in 3D vanzelf een boog of ligt op de vloer.
+32. **Samengevoegde oefeningen** staan in `tools/samenvoegen.py`: het oude id verwijst naar de blijver (`window.SENWEG`), zodat bewaarde trainingen en links blijven werken. Geef een verdwenen id nooit opnieuw uit. Voeg geen nieuwe variant toe van: aanval op 4, verdedigen op 5 tegen de box op 4, of 6 tegen 6 met alleen een andere puntentelling.
+33. **Zes tegen zes** staat vanaf 6 spelers (regel `ZES` in `senioren-bron.py`, zoekt in de opzet). Schrijf dus "zes tegen zes" in de opzet als de vorm daarvoor bedoeld is.
+34. **Muur**: noem het materiaal `MUUR`, plek (280,664); de bal raakt hem op y=650.
