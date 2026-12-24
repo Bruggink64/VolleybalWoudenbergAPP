@@ -160,7 +160,8 @@ const WEKKER='https://meldingen-wekker.yannick-bruggink.workers.dev/nu';
 function geeftMelding(url,opt){
  if(!opt||!/^(PATCH|POST)$/.test(opt.method||'')||typeof opt.body!=='string'||/:runQuery/.test(url))return false;
  const b=opt.body,m=/\/documents\/(\w+)\//.exec(url),col=m?m[1]:'',st=x=>new RegExp('"status":\\{"stringValue":"('+x+')"').test(b);
- if(col==='teamspeler')return st('nieuw|ok');                              // aanmelding, en akkoord daarop
+ if(col==='teamspeler')return st('nieuw|ok|nee');                          // aanmelding, en akkoord of weigering daarop
+ if(col==='rollen')return b.includes('"officieel":{"booleanValue":true');   // trainer geworden
  if(col==='aanmeldingen')return b.includes('"trainer":')||versAccount();      // trainer-verzoek, nieuw account
  if(col==='spelersinfo')return b.includes('"prik":')&&b.includes('\\"m\\":1'); // prikbord met pushmelding
  if(col==='teamhulp')return /"ruil":\{"booleanValue":true/.test(b);         // rij- of wasbeurt aangeboden
