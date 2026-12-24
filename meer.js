@@ -172,7 +172,8 @@ const PRIV=[
   +'<li><b>Spelersgegevens:</b> rugnummer en positie, als de trainer die invult.</li>'
   +'<li><b>Aanwezigheid:</b> of je er bent bij een training of wedstrijd.</li>'
   +'<li><b>Spelervolgkaarten:</b> notities van de trainer over hoe een speler groeit. Alleen trainers van dat team zien ze.</li>'
-  +'<li><b>Meldingen:</b> zet je ze aan, dan bewaren we een code van je apparaat, je teams en soms je accountnummer (voor de melding bij akkoord en bij opkomst). Geen naam. De laatste 20 ontvangen meldingen staan alleen op je eigen apparaat.</li></ul>'
+  +'<li><b>Meldingen:</b> zet je ze aan, dan bewaren we een code van je apparaat, je teams en soms je accountnummer (voor de melding bij akkoord en bij opkomst). Geen naam. De laatste 20 ontvangen meldingen staan alleen op je eigen apparaat.</li>'
+  +'<li><b>Fouten in de app:</b> loopt de app vast op een fout, dan meldt hij dat zelf: welke fout, welke versie, welk scherm en welk soort toestel en browser. Zonder je naam, account of team. De beheerder ziet dit. Komt een fout 90 dagen niet meer voor, dan halen we hem weg.</li></ul>'
   +'<p>Zonder account blijft alles op je eigen apparaat, zoals bewaarde trainingen en je favoriete teams. Dat sturen we nergens heen.</p>'],
  ['Waar staan ze?',
   '<p>In Google Firebase, in een datacentrum in Nederland (europe-west4). De verbinding is altijd versleuteld.</p>'],

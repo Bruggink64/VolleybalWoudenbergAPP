@@ -210,6 +210,7 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
  d.innerHTML='<span style="flex:1">Niet alles van de app is geladen. Controleer je internet en probeer het opnieuw.</span><button type="button" style="background:#ffcc00;color:#111;border:0;border-radius:10px;padding:9px 14px;font-weight:700">Opnieuw laden</button>';
  d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);};
 </script>
+<script src="foutmelder.js"></script>
 <script src="util.js"></script>
 <script src="indeling.js"></script>
 <script src="zuinig.js"></script>
@@ -252,7 +253,7 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
   if(!G[g]){OK[g]=1;return P[g]=Promise.resolve();}
   P[g]=Promise.all((DEP[g]||[]).map(groep)).then(function(){return KERN;})
    .then(function(){return Promise.all(G[g].map(zet));})
-   .then(function(){OK[g]=1;if(NA[g])try{NA[g]();}catch(e){if(window.console)console.warn('laden '+g,e);}});
+   .then(function(){OK[g]=1;if(NA[g])try{NA[g]();}catch(e){if(window.console)console.warn('laden '+g,e);if(window.vvwFout)vvwFout(e);}});
   return P[g];}
  // Nieuwe versie binnen (sw.js vvw-bijgewerkt) terwijl deze code nog draait: een groep die nu nog moet laden zou uit de
  // nieuwe versie komen en niet passen bij de rest. Dan liever opnieuw starten met de nieuwe versie en daarna hetzelfde
