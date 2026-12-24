@@ -123,7 +123,7 @@ window.vvwWissel=function(fn,x,y){
 // ---------- schermwissel tussen tabbladen (View Transitions API) ----------
 // Op telefoons (pointer:coarse) kost een volledige paginasnapshot van startViewTransition bij grote lijsten 80-150ms
 // vóórdat de knop oplicht. Daar schakelen we direct (0ms) en doen de kaarten zelf de vloeiende binnenkomst.
-const VOLG=['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef'];
+const VOLG=['home','gen','sen','rot','def','aanval','gf','leerlijn','mijn','mijntr','mijnoef'];
 const nuView=()=>VOLG.find(k=>{const e=$('v_'+k);return e&&e.style.display!=='none';})||'home';
 let vtActief=null,navKlik=false;
 // Alleen animeren bij een tik op de tabbalk of de keuzebalken. Andere code roept setView aan en gaat er daarna van uit

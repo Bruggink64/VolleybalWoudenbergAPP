@@ -481,6 +481,8 @@ function build(model){
 // standpunten: afstand, draaiing om het veld, hoek vanaf boven, middelpunt (meters); k = schaal (mini's kleiner)
 const VIEWS={achter:{r:17,th:0,ph:.78,tz:1.2},boven:{r:25,th:0,ph:.02,tz:0},zij:{r:17,th:Math.PI/2,ph:.85,tz:0},overkant:{r:17,th:Math.PI,ph:.78,tz:-1.2}};
 function aim(O,name,asp,model){const v=VIEWS[name],k=(model&&model.k)||1;
+ // eigen standpunt van een model (vergelijk.js: dichter op onze helft); de andere standpunten blijven gewoon
+ if(name==='achter'&&model&&model.cam){const c=model.cam;O.r=c.r*(asp>1?1+(asp-1)*.9:1);O.th=c.th;O.ph=c.ph;O.tg.set(c.x,.8,c.z);return;}
  O.r=model&&model.fit&&name==='zij'?model.fit(asp):v.r*k*(name==='zij'?Math.max(1,asp)*1.1:name==='boven'?Math.max(1,asp*.75):(asp<1?1.15:1.05+(asp-1)*1.1));O.th=v.th;O.ph=v.ph;O.tg.set(0,.8*Math.min(1,k+.2),v.tz*k);}
 function place(O,camera){O.ph=Math.max(.02,Math.min(1.5,O.ph));O.r=Math.max(3,Math.min(45,O.r));
  camera.position.set(O.tg.x+O.r*Math.sin(O.ph)*Math.sin(O.th),O.tg.y+O.r*Math.cos(O.ph),O.tg.z+O.r*Math.sin(O.ph)*Math.cos(O.th));camera.lookAt(O.tg);}
@@ -707,12 +709,14 @@ function modelOf(h){
  // eigen mini-oefening (eigen.js, svg.eig3): model uit de oefening zelf, op een miniveld
  if(h.kind==='eig'){const o=(window.__eig3||{})[h.svg.dataset.eid];return o&&window.eigenMiniModel?window.eigenMiniModel(o):null;}
  if(h.kind==='sen'){const st=h.wrap.closest('.stp'),id=st&&st.dataset.senid,d=id&&(window.SEN||[]).find(x=>x.id===id);return d?senModel(d):null;}
+ if(h.kind==='gf')return window.vvwGf?window.vvwGf.model(h.svg.dataset.gf):null; // goed naast fout (vergelijk.js)
  if(h.kind==='rot')return typeof ROT!=='undefined'?rotModel(rotN):null;
  if(h.kind==='def')return typeof getDef==='function'?defModel():null;
 }
 function frameOf(h){
  if(h.kind==='eig'){const D=+h.svg.dataset.d||9;try{return (h.svg.getCurrentTime()%D)/D;}catch(e){return 0;}}
  if(h.kind==='sen'){let D=9;try{const t=JSON.parse(h.svg.getAttribute('data-tm')||'null');if(t&&t.d>0)D=t.d;}catch(e){}try{return (h.svg.getCurrentTime()%D)/D;}catch(e){return 0;}}
+ if(h.kind==='gf')return window.vvwGf?window.vvwGf.tijd():0;
  if(h.kind==='rot')return (typeof rotF!=='undefined'?rotF:0)/4;
  if(h.kind==='def')return (typeof dF!=='undefined'?dF:0)/3;
  return 0;
@@ -720,6 +724,7 @@ function frameOf(h){
 function sigOf(h){if(h.kind==='rot')return 'r'+rotN+(window.vvwRotNamen?JSON.stringify(window.vvwRotNamen.n):'');if(h.kind==='def'){const g=getDef();return g.key+dMode+dInsp+dAll;}
  if(h.kind==='sen'){const st=h.wrap.closest('.stp');return 's'+(st&&st.dataset.senid);}
  if(h.kind==='eig')return 'e'+h.svg.dataset.eid;
+ if(h.kind==='gf')return 'g'+h.svg.dataset.gf;
  return 'm'+h.svg.getAttribute('aria-label')+h.svg.childElementCount;}
 function addHost(kind,target){
  css();
@@ -750,7 +755,7 @@ function addHost(kind,target){
 }
 function drop(h){const i=hosts.indexOf(h);if(i>=0)hosts.splice(i,1);if(io)io.unobserve(h.wrap);if(ro)ro.unobserve(h.wrap);if(h.B)h.B.dispose();h.B=null;}
 function scan(){
- document.querySelectorAll('svg.scn,svg.senv,svg.eig3').forEach(s=>{if(!bySvg.has(s)&&!s.classList.contains('tmsv'))addHost(s.classList.contains('scn')?'mini':s.classList.contains('eig3')?'eig':'sen',s);});
+ document.querySelectorAll('svg.scn,svg.senv,svg.eig3,svg.gf3').forEach(s=>{if(!bySvg.has(s)&&!s.classList.contains('tmsv'))addHost(s.classList.contains('scn')?'mini':s.classList.contains('eig3')?'eig':s.classList.contains('gf3')?'gf':'sen',s);});
  ['rotSvg','dSvg'].forEach(id=>{const el=document.getElementById(id);if(el&&!hosts.some(h=>h.wrap.contains(el)))addHost(id==='rotSvg'?'rot':'def',el);});
  kick();
 }
@@ -824,7 +829,7 @@ function init(){
  ro=new ResizeObserver(es=>{es.forEach(e=>{const h=hosts.find(x=>x.wrap===e.target);if(!h)return;h.small=e.contentRect.width<200;h.wrap.classList.toggle('a3sm',h.small);});kick();});
  hosts.forEach(h=>{io.observe(h.wrap);ro.observe(h.wrap);});
  new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;
-  if(n.matches('svg.scn,svg.senv,svg.eig3')||(n.nodeName!=='svg'&&n.querySelector&&n.querySelector('svg.scn,svg.senv,svg.eig3'))){queueScan();return;}}}).observe(document.body,{childList:true,subtree:true});
+  if(n.matches('svg.scn,svg.senv,svg.eig3,svg.gf3')||(n.nodeName!=='svg'&&n.querySelector&&n.querySelector('svg.scn,svg.senv,svg.eig3,svg.gf3'))){queueScan();return;}}}).observe(document.body,{childList:true,subtree:true});
  scan();
  if(on())ensure();
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(R&&stuk(R))lost();if(V&&stuk(V.renderer))herstelVenster();}kick();});

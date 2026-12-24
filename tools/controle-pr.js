@@ -108,7 +108,7 @@ async function browser(){
    p.on('pageerror',e=>err.push(e.message));
    await p.goto(url,{waitUntil:'load'});
    await p.waitForFunction(()=>window.__appKlaar&&typeof window.setView==='function'&&typeof window.leerlijnView==='function',null,{timeout:30000});
-   for(const v of ['gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy','historie','home']){
+   for(const v of ['gen','sen','rot','def','aanval','gf','leerlijn','mijn','mijntr','mijnoef','meer','privacy','historie','home']){
     try{await naar(p,v);await p.waitForTimeout(400);}catch(e){err.push('setView('+v+'): '+e.message);}
    }
    if(!await p.evaluate(()=>!!(window.SEN&&window.VWX&&window.vvwTeken&&window.aanvalView&&window.__a3)))err.push('na alle tabbladen is niet alles geladen');
@@ -303,6 +303,12 @@ async function handelingen(b,url){
   await p.evaluate(()=>{setView('def');if(typeof setDefMode==='function')setDefMode('attack_coverage');});await p.waitForTimeout(200);
   await p.evaluate(()=>{setView('aanval');});await p.waitForTimeout(200);
   if(!await p.evaluate(()=>document.getElementById('v_aanval').innerHTML.length>100))throw new Error('aanval bleef leeg');
+  // Goed/fout: elke vergelijking heeft twee beelden, en bij een gat in het blok staat de midachter (PL2) achter dat gat
+  await p.evaluate(()=>{setView('gf');});await p.waitForTimeout(200);
+  const gf=await p.evaluate(()=>{const uit=[],G=window.vvwGf;G.lijst.forEach(v=>{G.zet(v.id,v.k);if(document.querySelectorAll('#v_gf svg.gf3').length!==2)uit.push(v.id+': geen twee beelden');
+    ['goed','fout'].forEach(k=>{const m=G.model(v.id+':'+k);for(let f=0;f<1;f+=.05){m.items.forEach(i=>{if(!i.pos(f).every(isFinite))uit.push(v.id+' '+k+': plek');});if(!m.balls[0].at(f).every(isFinite))uit.push(v.id+' '+k+': bal');}});});
+   const pl2=G.plek(G.kant(G.lijst.find(v=>v.id==='blok-gat'),'goed')._s.find(s=>s[0]==='PL2')[2],2.2);if(Math.abs(pl2[0]-324)>5)uit.push('midachter staat niet achter het gat');return uit;});
+  if(gf.length)throw new Error('Goed/fout: '+gf.join(', '));
   const op=await p.evaluate(()=>window.vvwMijnOpst&&vvwMijnOpst.veldHtml({SV:'Anna'},1,['Anna'],false));
   if(!op||!op.includes('mj-veld')||!op.includes('Anna'))throw new Error('opstellingstekening ontbreekt');
   const pst=await p.evaluate(async()=>{
@@ -327,7 +333,7 @@ async function handelingen(b,url){
   if(await p.evaluate(()=>!!document.getElementById('laadfout')))throw new Error('laadfout offline');});
  let axe=null;try{axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');}catch(e){}
  if(axe)await stap('toegankelijkheid (WCAG A en AA) op alle tabbladen',async()=>{const fouten=[];
-  for(const v of ['home','gen','sen','rot','def','aanval','leerlijn','mijn','mijntr','mijnoef','meer','privacy','historie']){
+  for(const v of ['home','gen','sen','rot','def','aanval','gf','leerlijn','mijn','mijntr','mijnoef','meer','privacy','historie']){
    await p.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await naar(p,v);await p.waitForTimeout(400);
    // wachten tot de binnenkomst-animaties (beweging.js) klaar zijn: axe meet het contrast van de rustige pagina, niet van halfdoorzichtige kaarten
    await p.waitForFunction(()=>!document.getAnimations||document.getAnimations().every(a=>a.playState!=='running'||a.effect.getComputedTiming().iterations===Infinity),null,{timeout:4000}).catch(()=>{});
