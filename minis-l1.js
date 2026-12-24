@@ -3,6 +3,16 @@
 // circuits) houden hun sjabloon.
 // Veld: u = 0..1 van links naar rechts (net op .5), v = 0..1 van boven naar onder.
 addMiniScripts({
+// Wie roept, die vangt (eigen oefening)
+'m61':{bk:'throw',T:10,
+ p:[['A','a',[.24,.28]],['B','a',[[.24,.74],[.24,.74],[.27,.54],[.24,.7]]],['C','b',[[.76,.28],[.73,.46],[.76,.3],[.76,.28]]],['D','b',[[.76,.72],[.82,.74],[.76,.72],[.76,.72]]]],
+ b:['A','C','B',[.72,.5]],
+ cap:['A gooit tussen C en D in; C roept "ik!" en vangt','C gooit terug; nu roept B "ik!" en vangt','B gooit weer over, maar niemand roept','De bal valt: punt voor A en B']},
+// Samen het veld dekken (eigen oefening)
+'m62':{bk:'throw',T:12,
+ p:[['T','t',[.68,.5]],['V','a',[[.25,.3],[.39,.2],[.25,.3],[.22,.5],[.25,.3]]],['W','a',[[.25,.7],[.24,.5],[.25,.7],[.1,.82],[.25,.7]]],['_1','w',[-.07,.35]],['_2','w',[-.07,.65]]],
+ b:['T','V','T','W','T'],
+ cap:['V is het dichtst bij en vangt; W schuift naar het midden','V gooit terug; allebei terug naar je startplek','Nu is de bal voor W; V schuift naar het midden','W gooit terug en jullie staan weer klaar','Na 5 ballen komt het volgende tweetal']},
 // ---------- aanvallen ----------
 // ---------- blokkeren ----------
 // ---------- bovenhands ----------
@@ -439,13 +449,14 @@ addMiniScripts({
 "m52":{net:false,
  T:14,
  p:[["T","t",[.5,.5]],["_0","a",[[.694,.637],[.71,.496],[.694,.637],[.62,.585],[.694,.637],[.753,.678],[.694,.637]]],["_1","a",[[.581,.832],[.65,.752],[.581,.832],[.55,.706],[.581,.832],[.605,.932],[.581,.832]]],["_2","a",[[.42,.833],[.502,.86],[.42,.833],[.45,.706],[.42,.833],[.396,.933],[.42,.833]]],["_3","a",[[.306,.639],[.353,.757],[.306,.639],[.38,.586],[.306,.639],[.248,.68],[.306,.639]]],["_4","a",[[.306,.363],[.29,.504],[.306,.363],[.38,.415],[.306,.363],[.247,.322],[.306,.363]]],["_5","a",[[.419,.168],[.35,.248],[.419,.168],[.45,.294],[.419,.168],[.395,.068],[.419,.168]]],["_6","a",[[.58,.167],[.498,.14],[.58,.167],[.55,.294],[.58,.167],[.604,.067],[.58,.167]]],["_7","a",[[.694,.361],[.647,.243],[.694,.361],[.62,.414],[.694,.361],[.752,.32],[.694,.361]]]],
- cap:["\"Rechts!\": een paar stappen zijwaarts naar rechts","\"Links!\": een paar stappen zijwaarts naar links","\"Voor!\": duik naar voren","Sta op en ga terug naar je plek","\"Achter!\": draai om en duik naar achteren","Terug naar je plek","\"Hoog!\": 3 keer springen. \"Laag!\": op je buik"]},
+ cap:["\"Rechts!\": een paar stappen zijwaarts naar rechts","\"Links!\": een paar stappen zijwaarts naar links","\"Voor!\": duik naar voren op de mat (of grote stap)","Sta op en ga terug naar je plek","\"Achter!\": draai om en duik naar achteren","Terug naar je plek","\"Hoog!\": 3 keer springen. \"Laag!\": op je buik"]},
 // Duikmat-race: was een balspel 4 tegen 4 zonder duiken; nu duikt om en om een kind over de mat
 "m56":{net:false,
  T:13,
- o:[["dikkemat",.5,.5],["vak",.17,.5,"",.008,.9],["vak",.83,.5,"",.008,.9]],
- p:[["T","t",[.5,-.14]],["A","a",[[.12,.5],[.43,.5],[.6,.5],[.35,.12],[-.06,.5],[-.06,.5],[-.06,.5]]],["_a1","a",[[.06,.5],[.06,.5],[.06,.5],[.12,.5]]],["_a2","a",[[0,.5],[0,.5],[0,.5],[.06,.5]]],["_a3","a",[[-.06,.5],[-.06,.5],[-.06,.5],[0,.5]]],["B","b",[[.88,.5],[.88,.5],[.88,.5],[.57,.5],[.4,.5],[.65,.88],[1.06,.5]]],["_b1","b",[[.94,.5],[.94,.5],[.94,.5],[.94,.5],[.94,.5],[.88,.5]]],["_b2","b",[[1,.5],[1,.5],[1,.5],[1,.5],[1,.5],[.94,.5]]],["_b3","b",[[1.06,.5],[1.06,.5],[1.06,.5],[1.06,.5],[1.06,.5],[1,.5]]]],
- cap:["A rent vanaf de lijn naar de dikke mat","A duikt over de mat naar voren","A rent terug; nu mag B van het andere team","B duikt over de mat, A sluit achteraan","B rent terug","B sluit achteraan; de volgende is aan de beurt","Welk team is met alle vier als eerste bij de lijn?"]},
+ o:[["vak",.17,.5,"",.008,.9],["vak",.83,.5,"",.008,.9]],
+ mo:[["dikkemat",[[.5,.5],[.5,.5],[.62,.5],[.62,.5],[.5,.5],[.5,.5],[.5,.5]]]],
+ p:[["T","t",[.5,-.14]],["A","a",[[.12,.5],[.41,.5],[.6,.5],[.35,.12],[-.06,.5],[-.06,.5],[-.06,.5]]],["_a1","a",[[.06,.5],[.06,.5],[.06,.5],[.12,.5]]],["_a2","a",[[0,.5],[0,.5],[0,.5],[.06,.5]]],["_a3","a",[[-.06,.5],[-.06,.5],[-.06,.5],[0,.5]]],["B","b",[[.88,.5],[.88,.5],[.88,.5],[.72,.5],[.52,.5],[.65,.88],[1.06,.5]]],["_b1","b",[[.94,.5],[.94,.5],[.94,.5],[.94,.5],[.94,.5],[.88,.5]]],["_b2","b",[[1,.5],[1,.5],[1,.5],[1,.5],[1,.5],[.94,.5]]],["_b3","b",[[1.06,.5],[1.06,.5],[1.06,.5],[1.06,.5],[1.06,.5],[1,.5]]]],
+ cap:["A rent vanaf de lijn naar de dikke mat","A duikt op de mat: hij schuift naar de overkant","A rent terug; pas als de mat leeg is, gaat B","B duikt op de mat en duwt hem weer terug","B rent terug","B sluit achteraan; de volgende is aan de beurt","Mat over de lijn van de tegenstander? Dan win je"]},
 // Tikken met een slachtoffer: geen tweetallen en geen slachtoffer te zien
 "m57":{net:false,
  T:13,
@@ -455,8 +466,8 @@ addMiniScripts({
 "m59":{net:false,
  T:11,
  o:[["pylon",.5,.5],["pylon",.814,.675],["pylon",.631,.925],["pylon",.371,.925],["pylon",.186,.677],["pylon",.186,.325],["pylon",.369,.075],["pylon",.629,.075],["pylon",.814,.323]],
- p:[["T","t",[.5,-.14]],["_0","a",[[.708,.659],[.621,.777],[.501,.82],[.5,.58],[.501,.82]]],["_1","a",[[.501,.82],[.381,.778],[.293,.661],[.427,.591],[.293,.661]]],["_2","a",[[.293,.661],[.26,.501],[.292,.341],[.426,.411],[.292,.341]]],["_3","a",[[.292,.341],[.379,.223],[.499,.18],[.5,.32],[.499,.18]]],["_4","a",[[.499,.18],[.619,.222],[.707,.339],[.573,.409],[.707,.339]]],["_5","a",[[.707,.339],[.74,.499],[.708,.659],[.574,.589],[.708,.659]]]],
- cap:["Loop rustig rond: huppelen, zijwaarts, achteruit","Andere beweging: knieheffen","De trainer klapt: duik naar de pion in het midden!","Wie de pion als eerste raakt, krijgt een punt","Volgende ronde"]},
+ p:[["T","t",[.5,-.14]],["_0","a",[[.708,.659],[.621,.777],[.501,.82],[.5,.58],[.501,.82]]],["_1","a",[[.501,.82],[.381,.778],[.293,.661],[.293,.661],[.293,.661]]],["_2","a",[[.293,.661],[.26,.501],[.292,.341],[.292,.341],[.292,.341]]],["_3","a",[[.292,.341],[.379,.223],[.499,.18],[.5,.4],[.499,.18]]],["_4","a",[[.499,.18],[.619,.222],[.707,.339],[.707,.339],[.707,.339]]],["_5","a",[[.707,.339],[.74,.499],[.708,.659],[.708,.659],[.708,.659]]]],
+ cap:["Loop rustig rond: huppelen, zijwaarts, achteruit","Andere beweging: knieheffen","De trainer klapt en roept \"1!\": alleen de nummers 1 duiken","Wie de pion als eerste raakt, krijgt een punt","Volgende ronde, met een ander nummer"]},
 });
 // Kegels van de kast: kegels stonden naast de kast; nu op twee kasten achter elkaar
 window.SCENE_OVERRIDES['m26']=Object.assign({},window.SCENE_OVERRIDES['m26'],{objs:[{t:'kast',at:[[.6,.5],[.662,.5]]},{t:'pylon',at:[[.582,.435],[.614,.435],[.646,.435],[.678,.435]]}]});

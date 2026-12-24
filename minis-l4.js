@@ -3,6 +3,22 @@
 // vrije partijvormen) houden hun sjabloon.
 // Veld: u = 0..1 van links naar rechts (net op .5), v = 0..1 van boven naar onder.
 addMiniScripts({
+// Blok en land (eigen oefening)
+'m66':{bk:'throw',T:12,
+ p:[['A','b',[.58,.3]],['K','a',[[.44,.3],[.45,.3],[.33,.38],[.28,.42],[.28,.42]]],['G','b',[.78,.62]],['S','s',[.42,.72]]],
+ b:['A',[.49,.3],[.68,.14],[.68,.14],[.68,.14]],b2:['G','G','G','K','S'],
+ cap:['A gooit strak over het net: K springt en blokt','K landt op twee voeten en stapt meteen van het net af','G gooit de tweede bal in; K gaat erachter staan','K passt onderarms naar spelverdeler S','Na 6 keer draait iedereen een plek door']},
+// Van aanval naar verdediging (eigen oefening)
+'m67':{bk:'throw',T:15,
+ p:[['T','t',[.62,-.07]],['S','s',[.42,.5]],['A','a',[[.2,.24],[.2,.24],[.28,.18],[.41,.2],[.41,.2],[.2,.24],[.2,.24]]],['B','a',[.18,.74]],
+  ['D','b',[[1.04,.5],[.88,.4],[.84,.38],[.84,.38],[.84,.38],[.84,.38],[.84,.38]]],['E','b',[.62,.5]],['F','b',[.82,.78]]],
+ b:['D','B','S',[.44,.19],'F','F','F'],b2:['T','T','T','T','T','B','S'],
+ cap:['D serveert; B schuift achter de bal','B passt naar spelverdeler S bij het net','S geeft een set-up; A loopt aan','A valt aan, F vangt de bal','Meteen terug! De trainer gooit een tweede bal in','B speelt ook deze bal naar S: 2 punten','Na 5 beurten wisselen de teams van taak']},
+// Pass op een echte bovenhandse service (eigen oefening)
+'m68':{bk:'throw',T:12,o:[['hoepel',.41,.6]],
+ p:[['S','b',[[1.04,.35],[1.04,.35],[1.04,.35],[1.04,.35],[.18,.34]]],['P','a',[[.18,.34],[.16,.46],[.16,.46],[.16,.46],[.41,.6]]],['V','w',[[.41,.72],[.41,.72],[.41,.6],[.41,.6],[1.04,.35]]]],
+ b:['S','P','V','V','V'],
+ cap:['S serveert bovenhands; P schuift achter de bal','P passt onderarms naar de hoepel','V vangt: in de hoepel = 2 punten, ernaast = 1','Na 3 services doordraaien: S past, P vangt, V serveert','Nu serveert V. Wie haalt de meeste punten?']},
 // ---------- aanvallen ----------
 // Over de mat (aanloop: kleine pas, grote pas over de mat, rempas)
 '01965cd1-afa1-779c-9759-25d8027d2d76':{bk:'throw',o:[['mat',.3,.45]],

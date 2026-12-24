@@ -8,6 +8,9 @@ const miniOk=()=>!!window.VWX;
 // eerst de mini-bestanden laden en daarna fn; true als dat nodig was (de aanroeper stopt dan)
 const miniEerst=fn=>{if(miniOk()||!window.VVW||!VVW.laad)return false;VVW.laad(['mini','teken']).then(fn,()=>{});return true;};
 const li=a=>'<ul>'+a.map(x=>'<li>'+(Array.isArray(x)?'<b>'+esc(x[0])+':</b> '+esc(x[1]):esc(x))+'</li>').join('')+'</ul>';
+// eigen aanvulling van de club bij een VolleyWijzer-oefening (minis-aanvulling.js): veiligheid, extra spullen, extra uitleg
+const aanv=id=>(window.MINI_AANVULLING||{})[id]||null;
+const aanvHtml=q=>q?'<div class="dt-club"><h4>Aanvulling VV Woudenberg</h4>'+li([q.v&&['Veiligheid',q.v],q.s&&['Ook nodig',q.s.map(x=>x.join(': ')).join(', ')],q.u&&['Uitleg',q.u]].filter(Boolean))+'</div>':'';
 function detail(d,full){
  const x=X[d[3]]||(d.eigen&&window.eigenMiniX?window.eigenMiniX(d):null);if(!x)return '';
  let o='<div class="dt">';
@@ -15,6 +18,7 @@ function detail(d,full){
  if(x.b.length)o+='<h4>Benodigdheden</h4>'+li(x.b);
  if(x.u.length)o+='<h4>Uitvoering</h4>'+li(x.u);
  if(x.a.length)o+='<h4>Aandachtspunten</h4>'+li(x.a);
+ o+=aanvHtml(aanv(d[3]));
  if(x.m.length)o+='<details'+(full?' open':'')+'><summary>Makkelijker maken</summary>'+li(x.m)+'</details>';
  if(x.h.length)o+='<details'+(full?' open':'')+'><summary>Moeilijker maken</summary>'+li(x.h)+'</details>';
  o+='</div>';
@@ -39,12 +43,14 @@ function pool(b){
  else q=[p.filter(d=>d[5]==='warming'),p.filter(d=>TECH(d[5])),p.filter(d=>TECH(d[5])),p.filter(d=>TACT.includes(d[5]))][b];
  return q.length?q:p;
 }
+// bijna dezelfde oefeningen (MINI_DUBBEL): staat er al één in de training, dan vallen de andere uit dat groepje af
+const dubbelVrij=(p,used)=>{const weg=new Set((window.MINI_DUBBEL||[]).filter(g=>g.some(id=>used.has(id))).flat());return p.filter(d=>!weg.has(d[3]));};
 function fill(b,used,pre){
  const need=SPL[S.dur][b],items=(pre||[]).slice();let sum=items.reduce((a,d)=>a+d[2],0);
- let p=pool(b).filter(d=>!used.has(d[3]));
+ let p=dubbelVrij(pool(b).filter(d=>!used.has(d[3])),used);
  if(!p.length)p=pool(b);
  while(p.length&&sum<need-2&&items.length<4){
-  const d=rnd(p);items.push(d);used.add(d[3]);sum+=d[2];p=p.filter(x=>x!==d);
+  const d=rnd(p);items.push(d);used.add(d[3]);sum+=d[2];p=dubbelVrij(p.filter(x=>x!==d),used);
  }
  return items;
 }
@@ -55,7 +61,7 @@ function gen(){if(miniEerst(gen)){S.later=false;return;}S.later=false; // vastge
 }
 function swap(b,i){
  const u=new Set(S.slots.flat().map(d=>d[3]));
- const p=pool(b).filter(d=>!u.has(d[3]));
+ const p=dubbelVrij(pool(b).filter(d=>!u.has(d[3])),u);
  if(!p.length){toast('Geen andere oefening beschikbaar in deze selectie');return;}
  S.pins.delete(S.slots[b][i][3]);S.slots[b][i]=rnd(p);render();
 }
@@ -146,8 +152,8 @@ function openPick(b,i){PK={b,i};$('pq').value='';const cnt={};D.filter(d=>d[0]==
  pickList();const dg=$('pick');if(dg.showModal)dg.showModal();else dg.setAttribute('open','');}
 function pickClose(){const dg=$('pick');if(dg.close)dg.close();else dg.removeAttribute('open');}
 // zoekvelden van een mini-oefening (titel weegt het zwaarst)
-const miniVelden=d=>{const x=d.eigen||X[d[3]]||{},lijst=a=>(Array.isArray(a)?a:a?[a]:[]).map(v=>Array.isArray(v)?v.join(': '):v).join('. ');
- return [[5,d[1]],[3,LL[d[5]]||''],[1.5,lijst([].concat(x.opzet||[],x.i||[]))],[1,lijst([].concat(x.u||[],x.stappen||[]))],[1,lijst([].concat(x.a||[],x.aandacht||[]))],[.8,lijst([].concat(x.m||[],x.h||[],x.variatie||[]))],[.8,(x.b||[]).map(b=>Array.isArray(b)?b[0]:b).join(', ')]];};
+const miniVelden=d=>{const x=d.eigen||X[d[3]]||{},q=aanv(d[3])||{},lijst=a=>(Array.isArray(a)?a:a?[a]:[]).map(v=>Array.isArray(v)?v.join(': '):v).join('. ');
+ return [[5,d[1]],[3,LL[d[5]]||''],[1.5,lijst([].concat(x.opzet||[],x.i||[]))],[1,lijst([].concat(x.u||[],x.stappen||[]))],[1,lijst([].concat(x.a||[],x.aandacht||[],q.v||[],q.u||[]))],[.8,lijst([].concat(x.m||[],x.h||[],x.variatie||[]))],[.8,(x.b||[]).concat(q.s||[]).map(b=>Array.isArray(b)?b[0]:b).join(', ')]];};
 function pickList(){const q=$('pq').value.trim(),ll=$('pl').value,inT=new Set(S.slots.flat().map(d=>d[3]));
  const eig=window.eigenMinis?window.eigenMinis(S.lvl):[];
  const basis=eig.concat(D.filter(d=>d[0]===S.lvl)).filter(d=>ll==='all'||d[5]===ll);
