@@ -2,7 +2,8 @@
 // mijn.js tekent de pagina en roept hier trainerHtml / spelerHtml / ouderHtml aan (en koppel voor de knoppen).
 // Online gegevens (tools/firestore.rules, zie ook spelers.js):
 //   spelersinfo/<team>  tt   = trainingstijden [{d:dag 0-6 (0 = zondag), u:'19:00', m:duur in minuten, z:zaal, v:veld}]
-//                       prik = prikbord [{i:id, x:tekst, d:door, t:ms, p:1 = vastgepind, m:1 = pushmelding}]
+//                       prik = prikbord [{i:id, x:tekst, d:door, t:ms, p:1 = vastgepind, m:1 = pushmelding,
+//                              v:ev = deze training gaat niet door, r:reden (VERVALT), g:aantal gemailde ouders}]
 //   teamdata/<team>     log  = getrainde thema's [{d:'jjjj-mm-dd', n:naam training, th:{thema:minuten}, door}]
 //   aanwezig/<team>_<ev>_<uid>  {team, ev (t|w + jjjjmmddhhmm), uid, naam, st ja|nee, reden, door, tijd}
 //   focus/<team>_<uid>  {team, uid, naam, x (focuspunt), door, tijd}: alleen de trainers en die speler zelf
@@ -61,10 +62,10 @@ async function zetTijden(team,l){
 }
 // komende trainingen (uit de tijden) en wedstrijden (Nevobo via home.js) van een team, oplopend
 function komend(team,dagen){
- dagen=dagen||14;const uit=[],nu=Date.now(),T=tijden(team);
+ dagen=dagen||14;const uit=[],nu=Date.now(),T=tijden(team),V=vervallen(team);
  for(let i=0;i<=dagen;i++){const d=new Date(nu+i*864e5);
   T.forEach(x=>{if(d.getDay()!==x.d)return;const [h,m]=x.u.split(':').map(Number);const w=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m);
-   if(w.getTime()+(x.m||90)*60e3<nu)return;uit.push({soort:'t',wanneer:w,team,zaal:x.z,veld:x.v,duur:x.m,ev:evKey('t',w)});});}
+   if(w.getTime()+(x.m||90)*60e3<nu)return;uit.push({soort:'t',wanneer:w,team,zaal:x.z,veld:x.v,duur:x.m,ev:evKey('t',w),weg:V.find(p=>p.v===evKey('t',w))||null});});}
  const D=HM()&&HM().D;
  if(D&&Array.isArray(D.p))D.p.filter(w=>w.team===team&&w.t>=nu-2*3600e3&&w.t<nu+(dagen+1)*864e5).forEach(w=>uit.push({soort:'w',wanneer:new Date(w.t),team,zaal:[w.zaal,w.plaats].filter(Boolean).join(', '),veld:'',w,ev:evKey('w',w.t)}));
  return uit.sort((a,b)=>a.wanneer-b.wanneer);
@@ -160,6 +161,62 @@ function prikHtml(team,trainer){
 let prikFout='',zeker=null;
 const jeugd=team=>!!(SV()&&SV().jeugd(team));
 
+// ---------- training gaat niet door (december 2026) ----------
+// Een vervallen training is een prikbordbericht met v = ev: zo ziet het hele team het, gaat de gewone prikbordmelding uit en is er geen
+// nieuwe Firestore-regel nodig. Weghalen van dat bericht = de training gaat weer door. tools/push-opkomst.mjs slaat hem over.
+// Bij jeugd en mini's mailt de Worker (tools/mail/worker.js, /vervalt) de ouders met akkoord; de trainer ziet hun adressen niet.
+const VERVALT=[['zaal','Zaal niet beschikbaar'],['trainer','Trainer verhinderd'],['weinig','Te weinig spelers'],['vakantie','Vakantie'],['','Andere reden (niet vermelden)']];
+const vervallen=team=>{const i=SV()&&SV().info(team);return (i&&Array.isArray(i.prik)?i.prik:[]).filter(x=>x&&x.v);};
+const redenTekst=r=>r?(VERVALT.find(x=>x[0]===r)||['',''])[1]:'';
+const lang=d=>new Date(d).toLocaleDateString('nl-NL',Object.assign({weekday:'long',day:'numeric',month:'long'},TZ))+' '+hhmm(d);
+let vvOpen='',vvBezig='',vvFout='';
+async function mailOuders(team,ev,toch){
+ const r=await F().mailhulp('/vervalt',toch?{team:teamId(team),ev,toch:true}:{team:teamId(team),ev},60000);
+ // onthouden bij het bericht, zodat ook een andere trainer ziet dat de ouders gemaild zijn
+ if(!toch&&!r.mis)try{await prikZet(team,L=>L.map(x=>x.v===ev?Object.assign({},x,{g:r.aantal||(r.al?-1:0)}):x));}catch(e){}
+ return r;
+}
+const gemaild=r=>r.al?'de ouders waren al gemaild':r.aantal?r.aantal+(r.aantal===1?' ouder':' ouders')+' gemaild'+(r.mis?', '+r.mis+' niet gelukt':''):'geen ouders om te mailen';
+async function laatVervallen(team,e,reden,mail){
+ vvBezig=e.ev;vvFout='';ververs();
+ try{
+  await prikZet(team,L=>L.some(x=>x.v===e.ev)?L:[{i:Date.now().toString(36)+Math.random().toString(36).slice(2,5),x:'Training '+lang(e.wanneer)+' gaat niet door.'+(reden?' Reden: '+redenTekst(reden).toLowerCase()+'.':''),d:voornaam().slice(0,40)||'Trainer',t:Date.now(),p:0,m:1,v:e.ev,r:reden}].concat(L));
+  vvOpen='';let t='Staat op het prikbord';
+  if(mail)try{t+='; '+gemaild(await mailOuders(team,e.ev));}catch(x){vvFout='De training staat op vervallen, maar de mail aan de ouders is niet verstuurd. Probeer het zo nog eens met Mail de ouders.';}
+  melding(t);
+ }catch(x){vvFout=fout403(x)?'Dat kan alleen een trainer van dit team.':'Opslaan lukte niet, probeer het opnieuw.';}
+ vvBezig='';ververs();
+}
+async function tochDoor(team,ev){
+ vvBezig=ev;vvFout='';ververs();
+ try{
+  const d=evDatum(ev),komt=d&&d>Date.now();
+  await prikZet(team,L=>{const r=L.filter(x=>x.v!==ev);return komt?[{i:Date.now().toString(36)+Math.random().toString(36).slice(2,5),x:'Training '+lang(d)+' gaat toch door.',d:voornaam().slice(0,40)||'Trainer',t:Date.now(),p:0,m:1}].concat(r):r;});
+  let t=komt?'De training gaat weer door':'Bericht weggehaald';
+  if(komt&&jeugd(team))try{const r=await mailOuders(team,ev,true);if(r.aantal)t+='; '+gemaild(r);}catch(x){vvFout='De training gaat weer door, maar de mail daarover aan de ouders is niet verstuurd. Laat het ze zelf weten.';}
+  melding(t);
+ }catch(x){vvFout='Opslaan lukte niet, probeer het opnieuw.';}
+ vvBezig='';ververs();
+}
+// regel(s) boven de kaarten: welke komende trainingen niet doorgaan
+function vervallenHtml(team,E,trainer){
+ const W=E.filter(x=>x.weg);
+ let h=W.map(e=>'<div class="rs-k rs-weg"><div class="rs-kop"><div><div class="rs-eb">Training '+esc(team)+'</div><h3 class="rs-groot">'+esc(dagTekst(e.wanneer))+' '+esc(hhmm(e.wanneer))+'</h3>'+(e.weg.r?'<p class="rs-mut">'+esc(redenTekst(e.weg.r))+'</p>':'')+'</div><span class="rs-bad rs-ro">Gaat niet door</span></div>'
+  +(trainer?(e.weg.g>0?'<p class="rs-mut">'+e.weg.g+(e.weg.g===1?' ouder is':' ouders zijn')+' gemaild.</p>':'')+'<div class="rs-act">'+(jeugd(team)&&e.weg.g==null?'<button type="button" data-r="vvmail" data-ev="'+esc(e.ev)+'"'+(vvBezig?' disabled':'')+'>Mail de ouders</button>':'')
+   +'<button type="button" class="rs-2" data-r="vvtoch" data-ev="'+esc(e.ev)+'"'+(vvBezig?' disabled':'')+'>'+(zeker==='vv'+e.ev?'Zeker weten?':'Gaat toch door')+'</button></div>':'')+'</div>').join('');
+ if(trainer&&vvFout)h+='<p class="rs-mut rs-rood" role="alert">'+esc(vvFout)+'</p>';
+ return h;
+}
+function vervalForm(team,E){
+ const T=E.filter(x=>x.soort==='t'&&!x.weg&&x.wanneer>Date.now());if(!T.length)return '';
+ if(vvOpen!==team)return '<div class="rs-act"><button type="button" class="rs-2" data-r="vvopen">Training gaat niet door&hellip;</button></div>';
+ return '<form class="rs-focf rs-vvf" data-r="vvf" novalidate><label>Welke training gaat niet door?<select name="e">'+T.map(x=>'<option value="'+esc(x.ev)+'">'+esc(hoofd(lang(x.wanneer)))+'</option>').join('')+'</select></label>'
+  +'<label>Reden<select name="r">'+VERVALT.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select></label>'
+  +(jeugd(team)?'<label class="rs-sw"><input type="checkbox" name="m" checked> Ouders ook een mail sturen</label>':'')
+  +'<p class="rs-mut">Het komt op het prikbord. Wie Teamberichten aan heeft staan, krijgt een melding.'+(jeugd(team)?' De mail gaat naar ouders met toegang tot dit team.':'')+'</p>'
+  +'<div class="rs-act" style="margin:0"><button type="submit"'+(vvBezig?' disabled':'')+'>'+(vvBezig?'Bezig&hellip;':'Training laten vervallen')+'</button><button type="button" class="rs-2" data-r="vvdicht">Annuleren</button></div></form>';
+}
+
 // ---------- getrainde thema's (teamdata log; ook op dit apparaat, vvw.rooster.log) ----------
 const LGK='vvw.rooster.log';
 let logT={},logBezig={};
@@ -213,7 +270,7 @@ function themaHtml(team){
 // ---------- eerstvolgende training of wedstrijd van de trainer (voor de zaalweergave) ----------
 function eerstvolgende(){
  const nu=Date.now();let best=null;
- trainerTeams().forEach(t=>{const e=komend(t.team,8).find(x=>x.wanneer.getTime()+((x.duur||90)*60e3)>nu);if(e&&(!best||e.wanneer<best.wanneer))best=e;});
+ trainerTeams().forEach(t=>{const e=komend(t.team,8).find(x=>!x.weg&&x.wanneer.getTime()+((x.duur||90)*60e3)>nu);if(e&&(!best||e.wanneer<best.wanneer))best=e;});
  return best?{team:best.team,wanneer:best.wanneer,soort:best.soort==='t'?'training':'wedstrijd',zaal:best.zaal||'',veld:best.veld||'',duur:best.duur||0}:null;
 }
 
@@ -255,9 +312,9 @@ setInterval(()=>{const e=document.querySelectorAll('.rs-k [data-wt]');if(!e.leng
 let ttOpen=false,ttFout='',focSel='';
 function trainerHtml(t,namen){
  if(!t||!online(t))return '';
- const team=t.team,P=spelersVan(t,namen),E=komend(team),e=E[0],L=aanwTeam(team);
+ const team=t.team,P=spelersVan(t,namen),EA=komend(team),E=EA.filter(x=>!x.weg),e=E[0],L=aanwTeam(team);
  const S=SV();if(S&&!S.lijst(team)&&!trGehaald[team]){trGehaald[team]=1;S.laadLijst(team);}
- let h='<div class="rs">';
+ let h='<div class="rs">'+vervallenHtml(team,EA,true);
  // eerstvolgende actie
  if(e){const tel={ja:0,nee:0,on:0};P.forEach(p=>{const a=statusVan(L,e.ev,p);if(!a)tel.on++;else tel[a.st==='ja'?'ja':'nee']++;});
   const n=tel.ja||P.length;
@@ -265,7 +322,7 @@ function trainerHtml(t,namen){
    +'<h3 class="rs-groot">'+esc(dagTekst(e.wanneer))+' '+esc(hhmm(e.wanneer))+' · '+esc(evTitel(e))+'</h3>'+(e.zaal?'<p class="rs-mut">'+esc(e.zaal)+'</p>':'')+'</div>'+(e.veld?'<span class="rs-bad rs-acc">'+esc(e.veld)+'</span>':'')+'</div>';
   if(L&&L.fout==='regels')h+='<p class="rs-mut">Aanwezigheid bijhouden is nog niet beschikbaar.</p>';
   else h+='<div class="rs-tel"><span><i class="g"></i>'+tel.ja+' aanwezig</span><span><i class="r"></i>'+tel.nee+' afwezig</span><span><i class="o"></i>'+tel.on+' onbekend</span></div>';
-  h+='<div class="rs-act">'+(e.soort==='t'||!e.w?'<button type="button" class="rs-vol" data-r="maak" data-n="'+n+'">Maak training voor '+n+' spelers</button>':'<button type="button" class="rs-vol" data-r="wed" data-ev="'+esc(e.ev)+'">Zaal, route en live stand</button>')+'</div></div>';
+  h+='<div class="rs-act">'+(e.soort==='t'||!e.w?'<button type="button" class="rs-vol" data-r="maak" data-n="'+n+'">Maak training voor '+n+' spelers</button>':'<button type="button" class="rs-vol" data-r="wed" data-ev="'+esc(e.ev)+'">Zaal, route en live stand</button>')+'</div>'+vervalForm(team,E)+'</div>';
  }else h+='<div class="rs-k rs-hero"><div class="rs-eb">Eerstvolgende actie · '+esc(team)+'</div><p>Geen training of wedstrijd in de komende twee weken. Zet hieronder je trainingstijden, dan staat je eerstvolgende training hier.</p></div>';
  h+=opkHtml(team,E);
  // aanwezigheid
@@ -325,8 +382,8 @@ function rolVanMij(team,naam){
 const POSN={SV:'Spelverdeler',PL:'Passer-loper',MID:'Midden',DIA:'Diagonaal',LIB:'Libero'};
 function spelerHtml(team){
  const S=SV();if(!S)return '';const sta=S.status(team);if(sta.status!=='ok')return '';
- const E=komend(team),e=E[0],M=aanwIk();
- let h='<div class="rs">';
+ const EA=komend(team),E=EA.filter(x=>!x.weg),e=E[0],M=aanwIk();
+ let h='<div class="rs">'+vervallenHtml(team,EA);
  if(e){const a=M&&M.l.find(x=>x.ev===e.ev&&x.team===teamId(team)),stt=a?a.st:'';
   h+='<div class="rs-k rs-hero"><div class="rs-kop"><div><div class="rs-eb">Eerstvolgende '+(e.soort==='t'?'training':'wedstrijd')+' · '+esc(team)+'</div><h3 class="rs-groot">'+esc(dagTekst(e.wanneer))+' '+esc(hhmm(e.wanneer))+' · '+esc(evTitel(e))+'</h3>'
    +(e.zaal||e.veld?'<p class="rs-mut">'+esc([e.zaal,e.veld].filter(Boolean).join(' · '))+'</p>':'')+'</div>'+(stt?'<span class="rs-bad '+(stt==='ja'?'rs-gr':'rs-ro')+'">'+(stt==='ja'?'Aanwezig':'Afwezig')+'</span>':'')+'</div>';
@@ -397,7 +454,7 @@ function ouderHtml(A){
  const G=[];A.forEach(a=>komend(a.team,7).forEach(e=>G.push(Object.assign({a},e))));G.sort((x,y)=>x.wanneer-y.wanneer);
  const kids=A.map(a=>esc(a.kind||a.naam||'')+' · '+esc(a.team));
  h+='<div class="rs-k"><div class="rs-kop"><div><h3>Gezinsagenda</h3><p class="rs-mut">De komende 7 dagen'+(A.length>1?' voor al je kinderen':'')+'.</p></div></div><div class="rs-kids">'+kids.map(k=>'<span class="rs-bad">'+k+'</span>').join('')+'</div>';
- h+=G.length?'<ul class="rs-ag">'+G.map(e=>'<li><b>'+esc(dagTekst(e.wanneer))+'<small>'+esc(hhmm(e.wanneer))+'</small></b><span>'+esc(e.a.kind||'')+' <small>('+esc(e.team)+')</small><br>'+esc(evTitel(e))+(e.zaal?' <small>· '+esc(e.zaal)+'</small>':'')+'</span></li>').join('')+'</ul>'
+ h+=G.length?'<ul class="rs-ag">'+G.map(e=>'<li><b>'+esc(dagTekst(e.wanneer))+'<small>'+esc(hhmm(e.wanneer))+'</small></b><span>'+esc(e.a.kind||'')+' <small>('+esc(e.team)+')</small><br>'+(e.weg?'<s>'+esc(evTitel(e))+'</s> <span class="rs-bad rs-ro">Gaat niet door</span>':esc(evTitel(e))+(e.zaal?' <small>· '+esc(e.zaal)+'</small>':''))+'</span></li>').join('')+'</ul>'
   :'<p class="rs-mut">Geen wedstrijden of trainingen in de komende 7 dagen.</p>';
  h+='</div>';
  h+=takenHtml(A,'Rij- &amp; wasrooster');
@@ -468,7 +525,14 @@ function koppel(v,ctx){
   try{await prikNieuw(t.team,x,f.m.checked);melding(f.m.checked?'Geplaatst; abonnees krijgen binnen een half uur een melding':'Geplaatst op het prikbord');}
   catch(er){prikFout=fout403(er)?'Het prikbord is nog niet beschikbaar (de nieuwe regels staan nog niet aan).':'Plaatsen lukte niet, probeer het opnieuw.';}ververs();});
  on('prikpin',b=>doe(()=>prikPin(t.team,b.dataset.i)));
- on('prikweg',b=>{const k='p'+b.dataset.i;if(zeker!==k){zeker=k;ververs();return;}zeker=null;doe(()=>prikWeg(t.team,b.dataset.i),'Bericht weggehaald');});
+ on('prikweg',b=>{const k='p'+b.dataset.i;if(zeker!==k){zeker=k;ververs();return;}zeker=null;const q=t&&vervallen(t.team).find(x=>x.i===b.dataset.i);if(q)return tochDoor(t.team,q.v);doe(()=>prikWeg(t.team,b.dataset.i),'Bericht weggehaald');});
+ // training gaat niet door
+ on('vvopen',()=>{if(!t)return;vvOpen=t.team;vvFout='';ververs();});
+ on('vvdicht',()=>{vvOpen='';ververs();});
+ v.querySelectorAll('form[data-r="vvf"]').forEach(f=>f.onsubmit=x=>{x.preventDefault();if(!t||vvBezig)return;const e=komend(t.team).find(y=>y.ev===f.e.value);if(e)laatVervallen(t.team,e,f.r.value,!!(f.m&&f.m.checked));});
+ on('vvtoch',b=>{const k='vv'+b.dataset.ev;if(zeker!==k){zeker=k;ververs();return;}zeker=null;if(t)tochDoor(t.team,b.dataset.ev);});
+ on('vvmail',async b=>{if(!t||vvBezig)return;vvBezig=b.dataset.ev;vvFout='';ververs();
+  try{melding(hoofd(gemaild(await mailOuders(t.team,b.dataset.ev))));}catch(x){vvFout='Mailen lukt nu niet. Probeer het later opnieuw.';}vvBezig='';ververs();});
  // trainingstijden
  v.querySelectorAll('[data-r="ttdet"]').forEach(d=>d.ontoggle=()=>{ttOpen=d.open;});
  v.querySelectorAll('form[data-r="ttf"]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!t)return;if(!/^\d\d:\d\d$/.test(f.u.value)){f.u.focus();return;}
@@ -525,6 +589,7 @@ function opkTeken(){
   inlog:['Log eerst in','<p class="rs-mut">Log in, daarna geef je bij Mijn aan of je komt.</p><div class="rs-act">'+knop('inlog','Inloggen')+knop('sluit','Sluiten','rs-2')+'</div>'],
   geen:['Dit team hoort niet bij jouw account','<p class="rs-mut">Aan- en afmelden kan alleen als speler van dit team.</p>'+sluit],
   voorbij:['Deze training is al geweest',sluit],
+  vervalt:['Deze training gaat niet door','<p class="rs-mut">Je hoeft je niet aan of af te melden.</p>'+sluit],
   fout:['Dat lukte niet','<p class="rs-mut">Je antwoord is niet bewaard. Heb je internet? Probeer het dan opnieuw.</p><div class="rs-act">'+knop('opnieuw','Probeer opnieuw')+knop('sluit','Sluiten','rs-2')+'</div>']}[V.stap];
  opkDlg.innerHTML='<div class="rs" aria-live="polite"><div><div class="rs-eb">'+esc(V.team||V.id.toUpperCase())+(d?' · '+esc(dagTekst(d))+' '+esc(hhmm(d)):'')+'</div><h3 id="rsOpkT" class="rs-groot">'+S[0]+'</h3></div><div>'+S[1]+'</div></div>';
  if(!opkDlg.open){try{opkDlg.showModal();}catch(e){opkDlg.setAttribute('open','');}}
@@ -555,6 +620,8 @@ async function opkOpen(id,ev,antw){
   let a=zoek();if(!a){await SV().laadMijn();a=zoek();}
   if(!a)return opkStap(V,navigator.onLine===false?'fout':'geen');
   V.uid=u.uid;V.team=a.team;V.naam=a.naam||voornaam()||'Speler';
+  try{await SV().leesInfo(a.team);}catch(e){}
+  if(vervallen(a.team).some(x=>x.v===ev))return opkStap(V,'vervalt');
  }catch(e){return opkStap(V,'fout');}
  if(opkV!==V)return;
  if(antw==='ja')opkBewaar(V,'ja','');else opkStap(V,antw==='nee'?'reden':'vraag');
@@ -574,6 +641,7 @@ window.addEventListener('hashchange',hash);hash();
  if(document.getElementById('rsCss'))return;const s=document.createElement('style');s.id='rsCss';
  s.textContent='.rs{display:grid;gap:12px;margin:0 0 14px;min-width:0}.rs-k{border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--card);min-width:0}'
  +'.rs-hero{border-color:rgba(255,209,0,.55);background:linear-gradient(180deg,rgba(255,209,0,.07),transparent 70%),var(--card)}'
+ +'.rs-weg{border-color:rgba(239,68,68,.5)}.rs-vvf{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.rs .rs-focf .rs-sw{display:flex}'
  +'.rs h3{margin:0;font:800 18px/1.2 var(--disp);text-transform:none}.rs-groot{font-size:21px!important;text-transform:uppercase;letter-spacing:.01em;margin-top:4px!important}'
  +'.rs-kop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0 0 10px}.rs-kop>div{min-width:0}'
  +'.rs-eb{font:700 11.5px var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}'

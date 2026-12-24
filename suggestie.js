@@ -120,17 +120,21 @@ function fb(){
  const p=fbp;
  return opTijd(p,20000,'inlog-bibliotheek laden').catch(e=>{if(fbp===p)fbp=null;throw e;});
 }
-// bevestigingsmail vanuit de postbus van de vereniging (Cloudflare Worker, tools/mail). Leeg of storing: dan verstuurt Firebase hem.
+// mail vanuit de postbus van de vereniging (Cloudflare Worker, tools/mail). Bevestigen en wachtwoord: leeg of storing, dan verstuurt Firebase de mail.
 const MAILHULP='https://volleybalapp-mail.yannick-bruggink.workers.dev';
 const FBVAN='noreply@'+FB.projectId+'.firebaseapp.com';
+// vraag de Worker om te mailen; geen verbinding of een storing = een fout (status 0 of 5xx)
+async function mailhulp(pad,body,ms){
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||15000);
+ try{const r=await fetch(MAILHULP+pad,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal}),j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(j.fout||'mail'),{status:r.status,code:r.status===429?'auth/too-many-requests':'mail'});return j;}
+ finally{clearTimeout(t);}
+}
 async function stuurBev(auth,U){
- const u=auth.currentUser;let van=FBVAN;
+ const u=auth.currentUser;
  if(MAILHULP){
-  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);let r=null;
-  try{r=await fetch(MAILHULP+'/bevestig',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await u.getIdToken()}),signal:c.signal});
-   if(r.ok)van=(await r.json()).van||'';}catch(e){r=null;}finally{clearTimeout(t);}
-  if(r&&r.status===429)throw Object.assign(new Error('te vaak'),{code:'auth/too-many-requests'});
-  if(r&&r.ok){if(van)LS.set('vvw.mailvan',van);return;}
+  try{const j=await mailhulp('/bevestig',{idToken:await u.getIdToken()});if(j.van)LS.set('vvw.mailvan',j.van);return;}
+  catch(e){if(e&&e.status===429)throw e;}
  }
  U.useDeviceLanguage(auth);await U.sendEmailVerification(u);LS.set('vvw.mailvan',null);
 }
@@ -143,7 +147,10 @@ const AUTH={
  async bevestig(){const {auth,U}=await fb();if(auth.currentUser)await stuurBev(auth,U);},
  // na het klikken op de link in de mail: gegevens opnieuw ophalen en een nieuw token, zodat de regels het zien
  async ververs(){const {auth}=await fb();const u=auth.currentUser;if(!u)return false;await u.reload();if(u.emailVerified)await u.getIdToken(true);return !!u.emailVerified;},
- async reset(adres){const {auth,U}=await fb();U.useDeviceLanguage(auth);await U.sendPasswordResetEmail(auth,adres);},
+ // nieuw wachtwoord: geeft het adres van de afzender terug
+ async reset(adres){
+  if(MAILHULP)try{const j=await mailhulp('/wachtwoord',{email:adres});return j.van||FBVAN;}catch(e){if(e&&e.status===429)throw e;}
+  const {auth,U}=await fb();U.useDeviceLanguage(auth);await U.sendPasswordResetEmail(auth,adres);return FBVAN;},
  async token(){try{const {auth}=await fb();return auth.currentUser?await opTijd(auth.currentUser.getIdToken(),15000,'inlogsleutel vernieuwen'):null;}catch(e){if(e&&e.tijd)throw e;return null;}},
  async logout(){try{const {auth,U}=await fb();await U.signOut(auth);}catch(e){}}
 };
@@ -514,7 +521,7 @@ function tmHtml(){
     +'<p class="m">Spelers met akkoord ('+ok.filter(x=>x.rol!=='ouder').length+'): '+(ok.some(x=>x.rol!=='ouder')?esc(ok.filter(x=>x.rol!=='ouder').map(x=>x.naam||'?').join(', ')):'nog geen')+'</p>'+(ok.some(x=>x.rol==='ouder')?'<p class="m">Ouders met akkoord: '+ok.filter(x=>x.rol==='ouder').length+'</p>':'')
     +(u.length?'<p class="m">Open uitnodigingen: '+u.length+'</p>':'')
     +'<div class="sgr" style="flex-wrap:wrap"><button type="button" data-tl="'+esc(n)+'">Teamlink delen</button>'+(jeugdNaam(n)?'<button type="button" data-ol="'+esc(n)+'">Ouderlink delen</button>':'')+'<button type="button" data-sl="'+esc(n)+'">Speler-link maken</button></div>'
-    +(spNieuw&&spNieuw.team===n?(spNieuw.fout?'<p class="err" role="alert">'+esc(spNieuw.fout)+'</p>':'<div class="sgx"><b>Speler-link voor '+esc(n)+'</b><p style="word-break:break-all"><small>'+esc(spNieuw.link)+'</small></p><div class="sgr"><button type="button" class="sgo" data-slw="'+esc(spNieuw.link)+'" data-slt="'+esc(n)+'">Delen via WhatsApp</button><button type="button" data-slk="'+esc(spNieuw.link)+'">Kopieer link</button></div></div>'):'')
+    +(spNieuw&&spNieuw.team===n?(spNieuw.fout?'<p class="err" role="alert">'+esc(spNieuw.fout)+'</p>':'<div class="sgx"><b>Speler-link voor '+esc(n)+'</b><p style="word-break:break-all"><small>'+esc(spNieuw.link)+'</small></p><div class="sgr"><button type="button" class="sgo" data-slw="'+esc(spNieuw.link)+'" data-slt="'+esc(n)+'">Delen via WhatsApp</button>'+(window.vvwMail?vvwMail.knop('speler',spNieuw.code,n):'')+'<button type="button" data-slk="'+esc(spNieuw.link)+'">Kopieer link</button></div></div>'):'')
     +'<div class="sgr"><button type="button" data-uv="'+esc(n)+'">Trainer uitnodigen</button>'+(nw.length?'<button type="button" class="sgo" data-ga="spelers">Aanmeldingen bekijken</button>':'')+'</div></div>';}).join('')+'</div>'
    :'<p class="sgsub">Nog geen teams.</p>');
 }
@@ -573,10 +580,10 @@ const uitWeg=code=>authed(DB+'/uitnodigingen/'+encodeURIComponent(code)+KEY,{met
 const uitTekst=u=>'Hoi'+(u.naam?' '+u.naam:'')+'! Je bent uitgenodigd als trainer'+(u.team?' van '+u.team:'')+' in de app van VV Woudenberg. Open deze link en log in met Google of e-mail:\n'+uitLink(u.code,u.team);
 function uitHtml(){
  const ct=clubTeams();
- let h='<div class="sgi"><h3 style="margin:0 0 4px">Trainer uitnodigen</h3><p class="sgsub" style="margin:0 0 8px">Maak een link voor een nieuwe trainer en stuur die via WhatsApp. Wie de link opent en inlogt, is meteen trainer van dat team (ook trainers kunnen dit zelf bij Mijn team > Spelers). Een link werkt 14 dagen en één keer. Wie zonder uitnodiging inlogt, is speler (of ouder) en staat bij zijn team of bij Overige accounts.</p>'
+ let h='<div class="sgi"><h3 style="margin:0 0 4px">Trainer uitnodigen</h3><p class="sgsub" style="margin:0 0 8px">Maak een link voor een nieuwe trainer en stuur die via WhatsApp of mail. Wie de link opent en inlogt, is meteen trainer van dat team (ook trainers kunnen dit zelf bij Mijn team > Spelers). Een link werkt 14 dagen en één keer. Wie zonder uitnodiging inlogt, is speler (of ouder) en staat bij zijn team of bij Overige accounts.</p>'
   +'<div class="sgr" style="flex-wrap:wrap"><input data-un maxlength="60" placeholder="Naam (bijv. Niels)" style="width:150px"><select data-ut><option value="">Kies het team</option>'+ct.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select><button type="button" class="sgo" data-um>Maak link</button></div>';
- if(uitNieuw)h+='<div class="sgx"><b>Link voor '+esc(uitNieuw.naam||'de trainer')+(uitNieuw.team?' ('+esc(uitNieuw.team)+')':'')+'</b><p style="word-break:break-all"><small>'+esc(uitLink(uitNieuw.code,uitNieuw.team))+'</small></p><div class="sgr"><button type="button" class="sgo" data-uw="'+esc(uitNieuw.code)+'">Delen via WhatsApp</button><button type="button" data-uk="'+esc(uitNieuw.code)+'">Kopieer link</button></div></div>';
- if(UIT.length)h+='<details style="margin-top:8px"><summary>Openstaande uitnodigingen ('+UIT.length+')</summary>'+UIT.map(u=>'<div class="sgr" style="justify-content:space-between;border-top:1px solid var(--line,#ddd);padding-top:6px;margin-top:6px"><span>'+esc(u.naam||'(geen naam)')+' <small>'+esc(u.team||'geen team')+' · '+esc(when(u.tijd))+(u.door?' · door '+esc(u.door):'')+'</small></span><span class="sgr"><button type="button" data-uw="'+esc(u.code)+'">WhatsApp</button><button type="button" data-uk="'+esc(u.code)+'">Kopieer</button><button type="button" data-ux="'+esc(u.code)+'">Intrekken</button></span></div>').join('')+'</details>';
+ if(uitNieuw)h+='<div class="sgx"><b>Link voor '+esc(uitNieuw.naam||'de trainer')+(uitNieuw.team?' ('+esc(uitNieuw.team)+')':'')+'</b><p style="word-break:break-all"><small>'+esc(uitLink(uitNieuw.code,uitNieuw.team))+'</small></p><div class="sgr"><button type="button" class="sgo" data-uw="'+esc(uitNieuw.code)+'">Delen via WhatsApp</button>'+(window.vvwMail&&uitNieuw.team?vvwMail.knop('trainer',uitNieuw.code,uitNieuw.team):'')+'<button type="button" data-uk="'+esc(uitNieuw.code)+'">Kopieer link</button></div></div>';
+ if(UIT.length)h+='<details style="margin-top:8px"><summary>Openstaande uitnodigingen ('+UIT.length+')</summary>'+UIT.map(u=>'<div class="sgr" style="justify-content:space-between;border-top:1px solid var(--line,#ddd);padding-top:6px;margin-top:6px"><span>'+esc(u.naam||'(geen naam)')+' <small>'+esc(u.team||'geen team')+' · '+esc(when(u.tijd))+(u.door?' · door '+esc(u.door):'')+'</small></span><span class="sgr"><button type="button" data-uw="'+esc(u.code)+'">WhatsApp</button>'+(window.vvwMail&&u.team?vvwMail.knop('trainer',u.code,u.team):'')+'<button type="button" data-uk="'+esc(u.code)+'">Kopieer</button><button type="button" data-ux="'+esc(u.code)+'">Intrekken</button></span></div>').join('')+'</details>';
  return h+'</div>';
 }
 // naam wijzigen (december 2026): de weergavenaam staat in rollen/<uid>.naam (alleen de beheerder schrijft daar; geen regelwijziging nodig),
@@ -698,7 +705,7 @@ function draw(){
  d.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{const n=b.dataset.ol;wa('Hoi ouders van '+n+'! In de app van VV Woudenberg geef je op wanneer je kunt rijden of de shirts kunt wassen. Open deze link, log in met Google of e-mail en meld je aan als ouder; de trainer geeft daarna akkoord:\n'+appUrl()+'#ouders='+encodeURIComponent(n));});
  d.querySelectorAll('[data-sl]').forEach(b=>b.onclick=async()=>{const n=b.dataset.sl;if(!confirm('Een speler-link maakt iemand meteen speler van '+n+', zonder akkoord van de trainer. Zet hem alleen in een besloten groep. Link maken?'))return;b.disabled=true;
   try{const c=uitCode();await authed(DB+'/spelerlinks/'+c+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{team:str(String(n).slice(0,40)),teamid:str(teamId(n)),door:str('Beheerder'),tijd:{timestampValue:new Date().toISOString()}}})});
-   spNieuw={team:n,link:appUrl()+'#speler='+c+'&t='+encodeURIComponent(n)+'&r=speler'};}
+   spNieuw={team:n,code:c,link:appUrl()+'#speler='+c+'&t='+encodeURIComponent(n)+'&r=speler'};}
   catch(e){spNieuw={team:n,fout:e&&e.status===403?'Link maken mag niet (Firestore-regels). Zijn de regels voor speler-links gepubliceerd?':'Link maken lukte niet'+(e&&e.status?' (fout '+e.status+')':'')+'. Probeer het opnieuw.'};}
   const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;});
  // een net gemaakte speler-link delen: eigen tik, dus WhatsApp wordt niet door de browser geblokkeerd
@@ -923,7 +930,9 @@ setInterval(()=>{try{if(!document.hidden&&dlg&&dlg.open&&dlg.querySelector('[dat
 // online bewaren voor de beheerder (tabblad Aanval, aanval.js): één eigen document per Google-account.
 // Wie mag lezen en schrijven staat in tools/firestore.rules (alleen de beheerder, alleen zijn eigen document).
 if(ON)window.vvwFire={
- login:()=>AUTH.login(),logout:()=>AUTH.logout(),mail:(a,w,n)=>AUTH.mail(a,w,n),reset:a=>AUTH.reset(a),bevestig:()=>AUTH.bevestig(),mailVan:()=>LS.get('vvw.mailvan')||FBVAN,ververs:()=>AUTH.ververs(),
+ login:()=>AUTH.login(),logout:()=>AUTH.logout(),mail:(a,w,n)=>AUTH.mail(a,w,n),reset:a=>AUTH.reset(a),bevestig:()=>AUTH.bevestig(),mailVan:()=>LS.get('vvw.mailvan')||FBVAN,
+ // mail door de Worker laten versturen als deze gebruiker (mail.js, rooster.js)
+ mailhulp:async(pad,o,ms)=>{const t=await AUTH.token();if(!t)throw Object.assign(new Error('niet ingelogd'),{status:401});return mailhulp(pad,Object.assign({idToken:t},o),ms);},ververs:()=>AUTH.ververs(),
  // hangt de inlogcontrole (tijd:true), dan de fout doorgeven: niet stilletjes uitloggen
  async user(){try{const {auth}=await fb();const u=auth.currentUser;return u?{uid:u.uid,email:u.email||'',naam:u.displayName||'',bevestigd:!!u.emailVerified}:null;}catch(e){if(e&&e.tijd)throw e;return null;}},
  async lees(col,id){try{return await authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY);}catch(e){if(e.status===404)return null;throw e;}},
