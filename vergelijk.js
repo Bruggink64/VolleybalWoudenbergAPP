@@ -213,8 +213,8 @@ function bouw(){const el=$('v_gf');if(!el||klaar)return;klaar=true;
   +'<section class="card gf-tips"><h2>Zo leer je het aan</h2><ul id="gfTips"></ul></section>');
  $('gfGroep').onclick=e=>{const b=e.target.closest('[data-g]');if(b&&b.dataset.g!==nu.g)kies(LIJST.find(x=>x.g===b.dataset.g).id);};
  $('gfLijst').onclick=e=>{const b=e.target.closest('[data-id]');if(b){kies(b.dataset.id);naarBeeld();}};
- // tik op een beeld: pauze of verder (de knop eronder doet hetzelfde)
- $('v_gf').querySelector('.gf-duo').addEventListener('click',e=>{if(e.target.closest('.gf-veld')&&!e.target.closest('button'))$('gfSpeel').click();});
+ // tik op een beeld: pauze of verder (de knop eronder doet hetzelfde); een tik op een speler opent zijn ogen (3d.js)
+ $('v_gf').querySelector('.gf-duo').addEventListener('click',e=>{if(e.target.closest('.gf-veld')&&!e.target.closest('button')&&!document.querySelector('dialog[open]'))$('gfSpeel').click();});
  $('gfSpeel').onclick=()=>{if(!speelt&&klok>=duur(nu)-.01)klok=0;speelt=!speelt;knoppen();};
  $('gfOpnieuw').onclick=()=>{klok=0;speelt=true;knoppen();beeld();};
  $('gfTraag').onclick=()=>{traag=!traag;knoppen();};

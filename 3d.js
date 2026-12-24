@@ -401,10 +401,10 @@ function build(model){
   const arms=[-1,1].map(s=>M(R.arm,vcol,s*.26,1.38,0));arms.forEach((a,i)=>{a.rotation.z=(i?1:-1)*.08;});
   const legs=[-1,1].map(s=>M(R.leg,vcol,s*.105,.76,0));
   fig.scale.setScalar(k);body.add(fig);g.add(body);
-  if(it.label||it.tag){const lb=label(THREE,it.naam||it.label||it.tag,it.tag?'#ffffff':it.color);lb.position.y=2.12*k;g.add(lb);}
+  let lab=null;if(it.label||it.tag){const lb=lab=label(THREE,it.naam||it.label||it.tag,it.tag?'#ffffff':it.color);lb.position.y=2.12*k;g.add(lb);}
   const ring=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({map:ringT,color:it.color,transparent:true,depthWrite:false}));ring.position.y=.018;ring.scale.setScalar(k);scene.add(ring);
   let hl=null;if(it.ring){hl=new THREE.Mesh(new THREE.RingGeometry(.55,.62,40),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.9,depthWrite:false}));hl.rotation.x=-Math.PI/2;hl.position.y=.02;scene.add(hl);}
-  scene.add(g);actors.push({it,g,body,fig,legs,arms,ring,hl,k,ang:null,amp:0,dist:0,prev:null});
+  scene.add(g);actors.push({it,rol:it0.color,g,body,fig,lab,legs,arms,ring,hl,k,ang:null,amp:0,dist:0,prev:null});
  });
  // bal: geel met blauwe banen, draait mee; een taps toelopende gele lichtstreep erachter
  const ballT=tex(THREE,256,128,(g,w,h)=>{g.fillStyle=C.ball;g.fillRect(0,0,w,h);
@@ -476,7 +476,7 @@ function build(model){
   for(const G of gd)G.grp.visible=f>=G.g.t0-.004&&f<G.g.t1+.012;
  }
  function dispose(){scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});}
- return {scene,update,dispose};
+ return {scene,update,dispose,spelers:actors.filter(a=>a.fig),balls};
 }
 // standpunten: afstand, draaiing om het veld, hoek vanaf boven, middelpunt (meters); k = schaal (mini's kleiner)
 const VIEWS={achter:{r:17,th:0,ph:.78,tz:1.2},boven:{r:25,th:0,ph:.02,tz:0},zij:{r:17,th:Math.PI/2,ph:.85,tz:0},overkant:{r:17,th:Math.PI,ph:.78,tz:-1.2}};
@@ -487,6 +487,60 @@ function aim(O,name,asp,model){const v=VIEWS[name],k=(model&&model.k)||1;
 function place(O,camera){O.ph=Math.max(.02,Math.min(1.5,O.ph));O.r=Math.max(3,Math.min(45,O.r));
  camera.position.set(O.tg.x+O.r*Math.sin(O.ph)*Math.sin(O.th),O.tg.y+O.r*Math.cos(O.ph),O.tg.z+O.r*Math.sin(O.ph)*Math.cos(O.th));camera.lookAt(O.tg);}
 
+// ---------- door de ogen van een speler ----------
+// Tik op een speler (in het gewone veld of in het grote venster) en je kijkt vanaf zijn plek mee. De blik volgt de bal;
+// slepen is zelf rondkijken. E = {a: speler, yaw, pitch: blik, dy, dp: zelf gedraaid, bal: gevolgde bal}
+const OOG=1.63,HFOV=82; // ooghoogte (meter, keer de schaal van de speler) en kijkhoek in de breedte (graden)
+const klem=(v,a,b)=>Math.max(a,Math.min(b,v));
+const hoek=d=>{while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d;};
+const naamVan=(B,a)=>a.it.naam||a.it.label||a.it.tag||'Speler '+(B.spelers.indexOf(a)+1);
+// welke speler staat er onder je vinger? x,y in pixels binnen een beeld van w bij h; ruim genomen, want spelers zijn klein
+function spelerBij(B,camera,x,y,w,h,niet){
+ const v=new window.THREE.Vector3();let best=null,bd=1e9;
+ camera.updateMatrixWorld();
+ B.spelers.forEach(a=>{if(a===niet||!a.g.visible)return;const p=a.g.position,q=[0,1.95].map(m=>{v.set(p.x,p.y+m*a.k,p.z);const d=v.distanceTo(camera.position);v.project(camera);return {x:(v.x+1)/2*w,y:(1-v.y)/2*h,z:v.z,d};});
+  if(q[0].z>1||q[1].z>1)return;
+  const dx=q[1].x-q[0].x,dy=q[1].y-q[0].y,L=dx*dx+dy*dy,u=L?klem(((x-q[0].x)*dx+(y-q[0].y)*dy)/L,0,1):0;
+  const d=Math.hypot(x-q[0].x-u*dx,y-q[0].y-u*dy),breed=Math.max(24,.35*a.k*h/2/Math.tan(camera.fov*Math.PI/360)/q[0].d);
+  if(d<breed&&d/breed+q[0].d*.01<bd){bd=d/breed+q[0].d*.01;best=a;}});
+ return best;
+}
+// waar kijkt de speler naar? Naar de bal; bij meer set-opties tegelijk naar de eigen bal, anders naar het midden ervan
+function kijkpunt(B,E,oog){
+ const z=B.balls.filter(o=>o.m.visible);if(!z.length){E.bal=null;return null;}
+ const eigen=z.find(o=>o.b.color&&o.b.color===E.a.rol);if(eigen)return eigen.m.position;
+ if(z.length>1&&z.every(o=>o.b.color)){const c=new window.THREE.Vector3();z.forEach(o=>c.add(o.m.position));return c.divideScalar(z.length);}
+ // meer ballen (mini's): de dichtstbijzijnde, en pas wisselen als een andere duidelijk dichterbij is
+ const d=o=>o.m.position.distanceTo(oog),n=z.reduce((a,b)=>d(b)<d(a)?b:a);
+ if(!E.bal||!z.includes(E.bal)||d(n)<d(E.bal)*.55)E.bal=n;
+ return E.bal.m.position;
+}
+function oogStand(B,E,camera,dt,speelt){
+ const a=E.a,g=a.g.position,yaw0=a.ang||0;
+ const oog=new window.THREE.Vector3(g.x,g.y+OOG*a.k,g.z),doel=kijkpunt(B,E,oog);
+ let wy=yaw0,wp=-.1;
+ if(doel){const dx=doel.x-oog.x,dz=doel.z-oog.z,L=Math.hypot(dx,dz);
+  // bal bij het eigen lichaam of recht boven het hoofd: niet wild meedraaien
+  wy=L>.7?Math.atan2(-dx,-dz):E.yaw==null?yaw0:E.yaw;
+  // de bal hoog in beeld houden in plaats van in het midden: dan blijf je ook het veld, het net en je teamgenoten zien
+  const el=Math.atan2(doel.y-oog.y,Math.max(L,.7));wp=klem(el>-.1?Math.max(-.1,el-camera.fov*Math.PI/180*.3):el,-.6,.6);}
+ else if(a.it.kid){
+  // mini's zonder bal (tikspel, estafette): half in de looprichting, half naar de andere kinderen, zodat je het spel ziet
+  let x=0,z=0,n=0;B.spelers.forEach(o=>{if(o!==a&&o.g.visible){x+=o.g.position.x-oog.x;z+=o.g.position.z-oog.z;n++;}});
+  const L=Math.hypot(x,z)||1;if(n){const vx=x/L-Math.sin(yaw0)*.8,vz=z/L-Math.cos(yaw0)*.8;wy=Math.hypot(vx,vz)>.4?Math.atan2(-vx,-vz):E.yaw==null?yaw0:E.yaw;}}
+ const t=E.yaw==null?1:1-Math.exp(-dt*(doel?5:2.5));
+ E.yaw=E.yaw==null?wy:E.yaw+hoek(wy-E.yaw)*t;E.pitch=E.pitch==null?wp:E.pitch+(wp-E.pitch)*t;
+ // zelf rondgekeken: na het loslaten rustig terug naar de bal, behalve op pauze
+ if(speelt&&!E.sleept&&performance.now()-E.los>2000){const b=Math.exp(-dt*1.5);E.dy=hoek(E.dy)*b;E.dp*=b;}
+ camera.position.copy(oog);camera.rotation.set(klem(E.pitch+E.dp,-1.3,1.3),E.yaw+E.dy,0,'YXZ');
+}
+// de speler zelf niet tekenen (je zit in zijn hoofd), labels vlakbij kleiner en een bal tegen je neus weglaten
+function oogBeeld(B,E,camera){
+ B.spelers.forEach(a=>{const zelf=!!E&&a===E.a;a.body.visible=!zelf;if(!a.lab)return;
+  const s=E?klem(a.g.position.distanceTo(camera.position)/7,.3,1):1;a.lab.visible=!zelf;a.lab.scale.set(1.15*s,.575*s,1);});
+ if(E)B.balls.forEach(o=>{if(o.m.position.distanceTo(camera.position)<.45){o.m.visible=o.trail.visible=false;if(o.ring)o.ring.visible=false;}});
+}
+
 // ---------- groot venster: zelf draaien, zoomen, standpunt, pauze, snelheid ----------
 const CSS='#d3{border:0;padding:0;margin:0;width:100vw;max-width:100vw;height:100%;max-height:100dvh;background:var(--bg,#fff);color:inherit}'
  +'#d3[open]{display:flex;flex-direction:column}#d3::backdrop{background:rgba(0,0,0,.6)}'
@@ -496,6 +550,8 @@ const CSS='#d3{border:0;padding:0;margin:0;width:100vw;max-width:100vw;height:10
  +'#d3 canvas{display:block;width:100%;height:100%;cursor:grab}#d3 .d3msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-align:center;padding:20px}'
  +'#d3 .d3cap{margin:8px 12px 0;font-size:15px;min-height:1.3em}'
  +'#d3 .d3bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px}#d3 .d3bar .on{outline:2px solid var(--acc,#0089fe)}'
+ +'#d3 .d3oog{position:absolute;top:10px;left:10px;max-width:calc(100% - 20px);box-sizing:border-box;padding:6px 14px;border-radius:99px;border:2px solid #ffd100;background:rgba(10,12,18,.86);color:#fff;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}'
+ +'#d3 .d3bar [data-cam],#d3 .d3bar [data-oog=in]{padding:6px 9px}#d3 [hidden]{display:none!important}'
  +'#d3 .d3n{margin:0 12px calc(10px + env(safe-area-inset-bottom));font-size:12.5px;opacity:.75}'
  // ingebouwde 3D over de 2D-animatie
  +'.a3w{position:relative}.a3w>canvas.a3c{position:absolute;display:none;pointer-events:none;border-radius:10px}'
@@ -514,33 +570,61 @@ function ui(){
  dlg.innerHTML='<div class="d3h"><b></b><button type="button" data-d3="close" aria-label="Sluiten">&#10005; Sluiten</button></div>'
   +'<div class="d3c"><div class="d3msg">3D laden&hellip;</div></div>'
   +'<p class="d3cap" aria-live="polite"></p>'
-  +'<div class="d3bar" role="group" aria-label="Standpunt"><button type="button" data-cam="achter">Achter</button><button type="button" data-cam="boven">Boven</button><button type="button" data-cam="zij">Zij</button><button type="button" data-cam="overkant">Overkant</button></div>'
+  +'<div class="d3bar" role="group" aria-label="Standpunt"><button type="button" data-cam="achter">Achter</button><button type="button" data-cam="boven">Boven</button><button type="button" data-cam="zij">Zij</button><button type="button" data-cam="overkant">Overkant</button><button type="button" data-oog="in" aria-label="Door de ogen van een speler">Speler</button></div>'
+  +'<div class="d3bar" role="group" aria-label="Door de ogen van een speler" hidden><button type="button" data-oog="uit" class="on">&#8592; Terug naar het veld</button><button type="button" data-oog="-1" aria-label="Vorige speler">&#9664;</button><button type="button" data-oog="1" aria-label="Volgende speler">&#9654;</button></div>'
   +'<div class="d3bar" role="group" aria-label="Afspelen"><button type="button" data-d3="play" aria-label="Pauze">&#10074;&#10074;</button><button type="button" data-d3="reset" aria-label="Opnieuw">&#8634;</button><button type="button" data-spd=".25">0,25x</button><button type="button" data-spd=".5">0,5x</button><button type="button" data-spd="1">1x</button></div>'
-  +'<p class="d3n">Sleep om te draaien, knijp of scroll om in te zoomen.</p>';
+  +'<p class="d3n d3tip"></p>';
  document.body.appendChild(dlg);
  dlg.addEventListener('close',stop);
+ // Esc: eerst uit de spelersogen, daarna pas het venster dicht
+ dlg.addEventListener('cancel',e=>{if(V&&V.E){e.preventDefault();ogen(null);}});
  dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!V)return;
   if(b.dataset.d3==='close')dlg.close();
   else if(b.dataset.d3==='play'){V.play=!V.play;mark();}
   else if(b.dataset.d3==='reset'){V.t=0;V.play=true;mark();}
   else if(b.dataset.spd){V.spd=+b.dataset.spd;mark();}
+  else if(b.dataset.oog){const l=V.B.spelers.filter(a=>a.g.visible),i=V.E?l.indexOf(V.E.a):-1,o=b.dataset.oog;
+   ogen(o==='uit'||!l.length?null:o==='in'?l[0]:l[(i+ +o+l.length)%l.length]);}
   else if(b.dataset.cam){V.view=b.dataset.cam;aim(V.O,V.view,V.asp,V.model);place(V.O,V.camera);mark();}});
  return dlg;
+}
+// naar de ogen van speler a (null = terug naar het veld), met een korte vlucht van de camera
+function ogen(a,direct){
+ if(!V)return;const c=V.camera,was=!!V.E;
+ V.E=a?{a,yaw:null,pitch:null,dy:0,dp:0,bal:null,sleept:false,los:0}:null;
+ const rustig=direct||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+ V.vlucht=rustig?null:{t:performance.now(),p:c.position.clone(),q:c.quaternion.clone(),fov:c.fov};
+ mark();
+ // de knop waar je op tikte is nu verborgen: de focus naar de knop die ervoor in de plaats komt
+ if(was!==!!a&&!direct)document.querySelector('#d3 [data-oog='+(a?'uit':'in')+']').focus({preventScroll:true});
+}
+function camera3(dt){
+ const {camera:c,E,O}=V,vf=E?klem(2*Math.atan(Math.tan(HFOV*Math.PI/360)*V.asp)*180/Math.PI,64,84):45;
+ if(E)oogStand(V.B,E,c,dt,V.play);else place(O,c);
+ let u=1;const F=V.vlucht;
+ if(F){u=Math.min(1,(performance.now()-F.t)/550);const e=ease(u);c.position.lerpVectors(F.p,c.position,e);c.quaternion.copy(F.q.clone().slerp(c.quaternion,e));if(u===1)V.vlucht=null;
+  F.nu=F.fov+(vf-F.fov)*e;}
+ const fov=F?F.nu:vf;if(c.fov!==fov){c.fov=fov;c.updateProjectionMatrix();}
+ oogBeeld(V.B,E&&u>.75?E:null,c);
 }
 function mark(){const dlg=document.getElementById('d3');if(!dlg||!V)return;
  const pb=dlg.querySelector('[data-d3=play]');pb.innerHTML=V.play?'&#10074;&#10074;':'&#9654;';pb.setAttribute('aria-label',V.play?'Pauze':'Afspelen');
  dlg.querySelectorAll('[data-spd]').forEach(b=>b.classList.toggle('on',+b.dataset.spd===V.spd));
- dlg.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('on',b.dataset.cam===V.view));}
-function open(model,t0){
+ dlg.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('on',b.dataset.cam===V.view));
+ const E=V.E;dlg.querySelector('[data-oog=in]').parentNode.hidden=!!E;dlg.querySelector('[data-oog=uit]').parentNode.hidden=!E;
+ dlg.querySelector('[data-oog=in]').hidden=!V.B.spelers.length;
+ dlg.querySelector('.d3tip').textContent=E?'Je blik volgt de bal. Sleep om zelf rond te kijken, tik op een andere speler om te wisselen.':(V.B.spelers.length?'Tik op een speler om door zijn of haar ogen te kijken. ':'')+'Sleep om te draaien, knijp of scroll om in te zoomen.';
+ const p=dlg.querySelector('.d3oog');if(p){p.hidden=!E;if(E){p.textContent='Door de ogen van '+naamVan(V.B,E.a);p.style.borderColor=E.a.it.color;}}}
+function open(model,t0,oog){
  const dlg=ui();vLoss=0;
  dlg.querySelector('.d3h b').textContent=model.title;
  const box=dlg.querySelector('.d3c');box.innerHTML='<div class="d3msg">3D laden&hellip;</div>';
  dlg.querySelector('.d3cap').textContent='';
  if(!dlg.open)dlg.showModal();
- loadThree().then(()=>{if(dlg.open)start(model,box,t0||0);})
+ loadThree().then(()=>{if(dlg.open)start(model,box,t0||0,oog);})
   .catch(()=>{box.innerHTML='<div class="d3msg">3D kon niet geladen worden (geen internet?). De 2D-animatie werkt gewoon.</div>';});
 }
-function start(model,box,t0){
+function start(model,box,t0,oog){
  const THREE=window.THREE;
  stop();
  box.innerHTML='';
@@ -548,23 +632,30 @@ function start(model,box,t0){
  try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){box.innerHTML='<div class="d3msg">Dit toestel kan geen 3D tonen. De 2D-animatie werkt gewoon.</div>';return;}
  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
  box.appendChild(renderer.domElement);
+ box.insertAdjacentHTML('beforeend','<div class="d3oog" role="status" hidden></div>');
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>{if(V&&V.renderer===renderer)herstelVenster();},300);},false);
  const B=build(model);
  const camera=new THREE.PerspectiveCamera(45,1,.1,200);
  const O={r:20,th:0,ph:1.05,tg:new THREE.Vector3(0,.8,0)};
- V={renderer,B,camera,model,O,t:t0,play:true,spd:1,view:'achter',asp:1,raf:0,last:0,ro:null,frames:0,slow:0};
+ V={renderer,B,camera,model,O,t:t0,play:true,spd:1,view:'achter',asp:1,raf:0,last:0,ro:null,E:null,vlucht:null,frames:0,slow:0};
  window.__d3=V;
  const size=()=>{const w=box.clientWidth||300,h=box.clientHeight||300;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();V.asp=h/w;};
- const el=renderer.domElement,pts=new Map();let pinch=0;
- el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);}if(V)V.view='';mark();});
+ const el=renderer.domElement,pts=new Map();let pinch=0,tik=null;
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);tik=pts.size===1?[e.clientX,e.clientY,performance.now()]:null;if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);}if(V&&V.E)V.E.sleept=true;});
  el.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;
+  // pas echt slepen na een paar pixels: een tik op een speler mag het beeld niet verdraaien
+  if(tik){if(Math.hypot(e.clientX-tik[0],e.clientY-tik[1])<8)return;tik=null;pts.set(e.pointerId,[e.clientX,e.clientY]);if(V&&!V.E&&V.view){V.view='';mark();}return;}
+  if(V&&V.E){if(pts.size===1){const s=camera.fov*Math.PI/180/(el.clientHeight||300);V.E.dy+=(e.clientX-p[0])*s;V.E.dp=klem(V.E.dp+(e.clientY-p[1])*s,-1.3,1.3);}pts.set(e.pointerId,[e.clientX,e.clientY]);return;}
   if(pts.size===1){O.th-=(e.clientX-p[0])*.008;O.ph-=(e.clientY-p[1])*.006;place(O,camera);}
   pts.set(e.pointerId,[e.clientX,e.clientY]);
-  if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){O.r*=pinch/d;place(O,camera);}pinch=d;}});
- const up=e=>{pts.delete(e.pointerId);pinch=0;};
+  if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){O.r*=pinch/d;place(O,camera);if(V&&V.view){V.view='';mark();}}pinch=d;}});
+ const up=e=>{pts.delete(e.pointerId);pinch=0;if(V&&V.E&&!pts.size){V.E.sleept=false;V.E.los=performance.now();}
+  if(tik&&e.type==='pointerup'&&performance.now()-tik[2]<600&&V&&V.renderer===renderer){const r=el.getBoundingClientRect(),a=spelerBij(V.B,camera,e.clientX-r.left,e.clientY-r.top,r.width,r.height,V.E&&V.E.a);if(a)ogen(a);}
+  tik=null;};
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
- el.addEventListener('wheel',e=>{e.preventDefault();O.r*=Math.exp(e.deltaY*.001);place(O,camera);},{passive:false});
+ el.addEventListener('wheel',e=>{e.preventDefault();if(V&&V.E)return;O.r*=Math.exp(e.deltaY*.001);place(O,camera);},{passive:false});
  V.view=model.view||'achter';size();aim(O,V.view,V.asp,model);place(O,camera);
+ if(oog!=null&&B.spelers[oog]){B.update((t0/model.dur)%1,camera);ogen(B.spelers[oog],true);}
  V.ro=new ResizeObserver(()=>{size();if(V&&V.view)aim(O,V.view,V.asp,model);place(O,camera);});V.ro.observe(box);
  mark();
  const capEl=document.getElementById('d3').querySelector('.d3cap');
@@ -575,7 +666,7 @@ function start(model,box,t0){
   if(V.play)V.t+=dt*V.spd;
   if(model.seek)model.seek(V.t);
   const f=(V.t/model.dur)%1;
-  B.update(f,camera);
+  B.update(f,camera);camera3(dt);
   const c=model.cap(f);if(capEl._c!==c){capEl._c=c;capEl.textContent=c;}
   renderer.render(B.scene,camera);
   if(dt){V.frames++;if(dt>.07)V.slow++;if(V.frames===90&&V.slow>45)capEl.insertAdjacentHTML('afterend','<p class="d3n">Deze telefoon heeft moeite met 3D. Tik op Sluiten en daarna op 2D voor de gewone animatie.</p>');}
@@ -585,10 +676,10 @@ function start(model,box,t0){
 // groot venster: WebGL kwijt? Opnieuw beginnen op dezelfde plek in de animatie (max. 3 keer, daarna een melding)
 let vLoss=0;
 function herstelVenster(){
- if(!V)return;const m=V.model,t=V.t,box=V.renderer.domElement.parentNode;stop();
+ if(!V)return;const m=V.model,t=V.t,oog=V.E?V.B.spelers.indexOf(V.E.a):null,box=V.renderer.domElement.parentNode;stop();
  if(!box)return;
  if(++vLoss>3){box.innerHTML='<div class="d3msg">3D lukt nu niet op dit toestel. Sluit het venster; de 2D-animatie werkt gewoon.</div>';return;}
- start(m,box,t);
+ start(m,box,t,oog);
 }
 function stop(){
  if(!V)return;cancelAnimationFrame(V.raf);if(V.ro)V.ro.disconnect();
@@ -654,6 +745,11 @@ function addHost(kind,target){
  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.a3==='mode'){want3d=!want3d;store.set(want3d?'3d':'2d');if(want3d)ensure();refresh();}
   else if(b.dataset.a3==='open'){const m=modelOf(h);if(!m)return;open(m,h.kind==='mini'?m.now():frameOf(h)*m.dur);}});
+ // tik op een speler in het gewone veld: meteen het grote venster, door de ogen van die speler
+ // (de luisteraar hangt aan het blok zelf; bij opnieuw opbouwen niet dubbel)
+ wrap._a3h=h;if(!wrap._a3t){wrap._a3t=true;wrap.addEventListener('click',e=>{const h=wrap._a3h;if(!on()||!h||!h.B||!h.cam||h.small||V||e.target.closest('button,a'))return;
+  const r=h.cv.getBoundingClientRect(),a=spelerBij(h.B,h.cam,e.clientX-r.left,e.clientY-r.top,r.width,r.height);if(!a)return;
+  const m=modelOf(h);if(!m)return;e.preventDefault();e.stopPropagation();open(m,h.kind==='mini'?m.now():frameOf(h)*m.dur,h.B.spelers.indexOf(a));});}
  if(io)io.observe(wrap);if(ro)ro.observe(wrap);
  return h;
 }
