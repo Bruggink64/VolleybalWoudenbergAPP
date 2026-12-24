@@ -98,6 +98,7 @@ function start(n){
  }).catch(()=>{window.vvwRondleidingBezig=false;/* geen internet: dan geen rondleiding */});
 }
 window.vvwRondleiding=start;
+start.gezien=()=>{const d=LSJ.get();d[niveau()]=1;LSJ.zet(d);}; // overgeslagen in de onboarding (onboard.js): niet alsnog vanzelf starten
 
 // vanzelf: één keer per rol op dit apparaat (speler/ouder, trainer, beheerder), op Home nadat iemand een account heeft.
 // Een gast krijgt hem niet vanzelf: die ziet eerst de kaart 'Maak een gratis account' (account.js) en kan hem starten via

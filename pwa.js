@@ -64,8 +64,27 @@ setInterval(()=>{if(!document.hidden){laatst=Date.now();controleer();}},30*60e3)
 let prompt=null;
 const losseApp=()=>window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const iPhone=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;home();});
-window.addEventListener('appinstalled',()=>{prompt=null;LS.set('vvw.pwa.weg',String(Date.now()+3650*864e5));home();});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;home();if(window.vvwOnboarding)vvwOnboarding.ververs();});
+window.addEventListener('appinstalled',()=>{prompt=null;LS.set('vvw.pwa.weg',String(Date.now()+3650*864e5));home();if(window.vvwOnboarding)vvwOnboarding.ververs();});
+
+// uitleg per toestel (ook voor onboard.js)
+function instUitleg(){
+ const ua=navigator.userAgent,android=/android/i.test(ua),windows=/windows/i.test(ua),inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger/i.test(ua);
+ const edge=/edg\//i.test(ua),ff=/firefox|fxios/i.test(ua),mac=/Macintosh/.test(ua)&&!iPhone;
+ let uitleg;
+ const dl='Dan opent hij als een gewone app met een eigen icoon, en werkt hij ook zonder internet in de zaal.';
+ if(prompt){uitleg=dl+' Op '+(iPhone?'iPhone':android?'Android':windows?'Windows':'je apparaat')+' gaat dat met één tik.';}
+ else if(inApp)uitleg='Open deze pagina eerst in je gewone browser (Chrome of Safari, via het menu met de drie puntjes of <b>Open in browser</b>). Daarna kun je de app installeren.';
+ else if(iPhone)uitleg='Tik onderin (of rechtsboven) op <b>Deel</b> (vierkantje met pijl omhoog), scroll en kies <b>Zet op beginscherm</b>, daarna <b>Voeg toe</b>. '+dl;
+ else if(android)uitleg=ff?'Tik op het menu <b>⋮</b> en kies <b>Installeren</b>. ':'Tik op het menu <b>⋮</b> en kies <b>App installeren</b> (of <b>Toevoegen aan startscherm</b>). ';
+ else if(windows&&(edge||/chrome/i.test(ua)))uitleg='Klik rechts in de adresbalk op het icoon <b>App installeren</b>, of open het menu <b>⋮</b> en kies <b>'+(edge?'Apps &gt; Deze site als app installeren':'Opslaan en delen &gt; Installeren')+'</b>. '+dl;
+ else if(mac)uitleg='Kies in Safari <b>Bestand &gt; Zet in Dock</b>, of installeer de app via het menu van Chrome of Edge. '+dl;
+ else uitleg='Open het menu van je browser en kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>. '+dl;
+ if(android&&!prompt)uitleg+=dl;
+ return uitleg;
+}
+async function instVraag(){if(!prompt)return;prompt.prompt();try{await prompt.userChoice;}catch(e){}prompt=null;home();}
+window.vvwInstall={los:losseApp,kan:()=>!!prompt,uitleg:instUitleg,vraag:instVraag};
 
 // ---------- blokjes onderaan Home ----------
 // home.js tekent Home steeds opnieuw; daarom kijkt dit of het blok er nog staat
@@ -75,18 +94,7 @@ function blok(){
  const verborgen=w&&Date.now()-Number(w)<14*864e5;
  let h='';
  if(!losseApp()&&!verborgen){
-  const ua=navigator.userAgent,android=/android/i.test(ua),windows=/windows/i.test(ua),inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger/i.test(ua);
-  const edge=/edg\//i.test(ua),ff=/firefox|fxios/i.test(ua),mac=/Macintosh/.test(ua)&&!iPhone;
-  let uitleg,knop='';
-  const dl='Dan opent hij als een gewone app met een eigen icoon, en werkt hij ook zonder internet in de zaal.';
-  if(prompt){uitleg=dl+' Op '+(iPhone?'iPhone':android?'Android':windows?'Windows':'je apparaat')+' gaat dat met één tik.';knop='<button type="button" data-p="in" class="vvw-pwa-ok">Installeer als app</button>';}
-  else if(inApp)uitleg='Open deze pagina eerst in je gewone browser (Chrome of Safari, via het menu met de drie puntjes of <b>Open in browser</b>). Daarna kun je de app installeren.';
-  else if(iPhone)uitleg='Tik onderin (of rechtsboven) op <b>Deel</b> (vierkantje met pijl omhoog), scroll en kies <b>Zet op beginscherm</b>, daarna <b>Voeg toe</b>. '+dl;
-  else if(android)uitleg=ff?'Tik op het menu <b>⋮</b> en kies <b>Installeren</b>. ':'Tik op het menu <b>⋮</b> en kies <b>App installeren</b> (of <b>Toevoegen aan startscherm</b>). ';
-  else if(windows&&(edge||/chrome/i.test(ua)))uitleg='Klik rechts in de adresbalk op het icoon <b>App installeren</b>, of open het menu <b>⋮</b> en kies <b>'+(edge?'Apps &gt; Deze site als app installeren':'Opslaan en delen &gt; Installeren')+'</b>. '+dl;
-  else if(mac)uitleg='Kies in Safari <b>Bestand &gt; Zet in Dock</b>, of installeer de app via het menu van Chrome of Edge. '+dl;
-  else uitleg='Open het menu van je browser en kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>. '+dl;
-  if(android&&!prompt)uitleg+=dl;
+  const uitleg=instUitleg(),knop=prompt?'<button type="button" data-p="in" class="vvw-pwa-ok">Installeer als app</button>':'';
   h+='<div class="vvw-pwa"><div><b>Zet de app op je beginscherm</b><span>'+uitleg+'</span></div>'+knop+'<button type="button" data-p="weg" title="14 dagen niet meer tonen">Niet nu</button></div>';
  }
  return h;
@@ -104,7 +112,7 @@ function home(){
   if(ins.parentNode!==v||(top&&ins.previousSibling!==top)||(!top&&v.firstChild!==ins))v.insertBefore(ins,top?na:v.firstChild);}
  if(el.parentNode!==v||v.lastElementChild!==el)v.appendChild(el);
  [el,ins].forEach(x=>x.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{const a=b.dataset.p;
-  if(a==='in'&&prompt){prompt.prompt();try{await prompt.userChoice;}catch(e){}prompt=null;home();}
+  if(a==='in')instVraag();
   else if(a==='weg'){LS.set('vvw.pwa.weg',String(Date.now()));home();}
   else if(a==='nieuw')watNieuw();}));
 }

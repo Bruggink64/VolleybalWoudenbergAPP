@@ -249,7 +249,8 @@ async function planSchrijf(team,items,plek){
 // De link (#uitnodiging=<code>) werkt 14 dagen en één keer: wie hem opent en inlogt, koppelt zichzelf aan dit team (account.js).
 let uitL={};
 const nieuweCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',r=new Uint8Array(20);crypto.getRandomValues(r);return Array.from(r,x=>a[x%a.length]).join('');};
-const uitLink=c=>location.origin+location.pathname+'#uitnodiging='+c;
+// t en r in een link: team en rol, zodat de onboarding (onboard.js) ze al vóór het inloggen kan noemen
+const uitLink=(c,team)=>location.origin+location.pathname+'#uitnodiging='+c+(team?'&t='+encodeURIComponent(team):'');
 const uitnodigingen=team=>uitL[teamId(team)]||null;
 async function laadUit(team){
  const f=F(),id=teamId(team);if(!f||!f.vraag||!id)return [];
@@ -263,7 +264,7 @@ async function nodigUit(team,naam){
  const u={code,naam:String(naam||''),door:naamIk(),tijd:nu};(uitL[id]=uitL[id]||{l:[]}).l.unshift(u);ververs();return u;
 }
 async function trekIn(team,code){const f=F();if(!f)return;await f.wis('uitnodigingen',code);const x=uitL[teamId(team)];if(x)x.l=x.l.filter(u=>u.code!==code);ververs();}
-const uitTekst=(team,u)=>'Hoi'+(u.naam?' '+u.naam:'')+'! Je bent uitgenodigd als trainer van '+team+' in de app van VV Woudenberg. Open deze link en log in met Google of e-mail (de link werkt 14 dagen):\n'+uitLink(u.code);
+const uitTekst=(team,u)=>'Hoi'+(u.naam?' '+u.naam:'')+'! Je bent uitgenodigd als trainer van '+team+' in de app van VV Woudenberg. Open deze link en log in met Google of e-mail (de link werkt 14 dagen):\n'+uitLink(u.code,team);
 
 // ---------- speler-links (december 2026): wie de link opent en inlogt wordt meteen speler van dat team (spelerlinks/<code>) ----------
 // Sinds 1.68 ook ouder-links (veld rol 'ouder', alleen jeugd en mini's). Een link werkt LINKDAGEN dagen (ook in de Firestore-regels).
@@ -271,7 +272,7 @@ const LINKDAGEN=30;
 const linkTot=tijd=>{const t=Date.parse(tijd);return isNaN(t)?0:t+LINKDAGEN*864e5;};
 const linkVerlopen=tijd=>{const e=linkTot(tijd);return !!e&&Date.now()>e;};
 let slL={};
-const spLink=c=>location.origin+location.pathname+'#speler='+c;
+const spLink=(c,team,rol)=>location.origin+location.pathname+'#speler='+c+(team?'&t='+encodeURIComponent(team):'')+(rol?'&r='+rol:'');
 const spelerLinks=team=>slL[teamId(team)]||null;
 async function laadSpelerLinks(team){
  const f=F(),id=teamId(team);if(!f||!f.vraag||!id)return [];
@@ -288,10 +289,10 @@ async function maakSpelerLink(team,rol){
  const u={code,door:naamIk(),tijd:nu,rol};(slL[id]=slL[id]||{l:[]}).l.unshift(u);ververs();return u;
 }
 async function trekSpelerLinkIn(team,code){const f=F();if(!f)return;await f.wis('spelerlinks',code);const x=slL[teamId(team)];if(x)x.l=x.l.filter(u=>u.code!==code);ververs();}
-// de speler: wat is dit voor een link? {team, teamid} of null (bestaat niet meer / niet ingelogd)
+// de speler: wat is dit voor een link? {team, teamid, tijd, rol} of null (bestaat niet meer); geen internet = een fout
 async function leesSpelerLink(code){
- const f=F();if(!f||!f.lees)return null;
- try{const d=await f.lees('spelerlinks',code);const x=d&&d.fields;if(!x)return null;return {team:v(x.team),teamid:v(x.teamid),tijd:v(x.tijd),rol:v(x.rol)==='ouder'?'ouder':'speler'};}catch(e){return null;}
+ const f=F();if(!f||!f.lees)throw new Error('geen verbinding');
+ const d=await f.lees('spelerlinks',code);const x=d&&d.fields;if(!x)return null;return {team:v(x.team),teamid:v(x.teamid),tijd:v(x.tijd),rol:v(x.rol)==='ouder'?'ouder':'speler'};
 }
 window.vvwSpelers={nrSchoon,zetNr,dubbelNr,mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,hulpOver,hulpRuil,zetPlekken,zetVertrek,planRW,planSchrijf,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink,LINKDAGEN,linkTot,linkVerlopen};
 })();

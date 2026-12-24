@@ -120,11 +120,8 @@ function opTijd(p,ms){let t;return Promise.race([p,new Promise((_,nee)=>{t=setTi
 // heeft of officieel is, wordt gewoon bijgewerkt (eens per 12 uur, of direct bij inloggen).
 const UK='vvw.uitnodiging';
 const uitCode=()=>{try{return localStorage.getItem(UK)||'';}catch(e){return '';}};
-// uitnodigingslink geopend: code onthouden, de link uit de adresbalk halen en naar Home (daar log je in)
-(function(){const m=/^#uitnodiging=([A-Za-z0-9]{16,32})$/.exec(location.hash||'');if(!m)return;
- try{localStorage.setItem(UK,m[1]);}catch(e){}
- try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
- setTimeout(()=>{try{if(typeof setView==='function')setView('home');scrollTo(0,0);if(typeof toast==='function')toast('Je bent uitgenodigd als trainer. Log in bij Mijn account om de uitnodiging aan te nemen.');}catch(e){}},400);})();
+// uitnodigingslink geopend: code nu al onthouden, want start() onderaan kan hem meteen nodig hebben; onboard.js leest de link daarna ook en toont de onboarding
+(function(){const m=/^#uitnodiging=([A-Za-z0-9]{16,32})(?:&|$)/.exec(location.hash||'');if(m)try{localStorage.setItem(UK,m[1]);}catch(e){}})();
 async function schrijfAanmelding(u){
  const F=window.vvwFire,code=uitCode();
  const velden={naam:{stringValue:String(u.naam||voornaam(u)).slice(0,80)},email:{stringValue:String(u.email||'').slice(0,200)},tijd:{timestampValue:new Date().toISOString()}};
@@ -180,7 +177,10 @@ let bevBezig=false;
 const wegKijk=()=>{if(!user||document.hidden)return;verwijderdCheck(user);
  if(!user.bevestigd&&!bevBezig){bevBezig=true;const u=user;bevestigdCheck(u).then(ok=>{if(ok&&u===user){rol(u,false).then(()=>{herteken();try{if(window.mijnVerversen)mijnVerversen();}catch(e){}});ui();melding('E-mailadres bevestigd');}}).finally(()=>{bevBezig=false;});}};
 setInterval(wegKijk,5*60e3);document.addEventListener('visibilitychange',wegKijk);
-async function rol(u,inloggen){
+// rolN: hoe vaak rol() nu loopt (onboard.js wacht daarop bij een uitnodiging als trainer)
+let rolN=0;
+async function rol(u,inloggen){rolN++;try{return await rolHaal(u,inloggen);}finally{rolN--;try{if(window.vvwOnboarding)vvwOnboarding.ververs();}catch(e){}}}
+async function rolHaal(u,inloggen){
  const F=window.vvwFire;if(!F)return;
  if(await verwijderdCheck(u))return;
  // eigen rol en de teams die de beheerder aan je heeft gekoppeld (team.js deelt Mijn team met de andere trainers van dat team)
@@ -233,7 +233,7 @@ async function rol(u,inloggen){
  try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}
  try{if(!r&&window.leerlijnWis)window.leerlijnWis();}catch(e){}
  try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
- try{if(window.vvwWieBen)vvwWieBen.misschien();}catch(e){} // eerste keer ingelogd en nog geen rol: 'Wie ben je?' (wieben.js)
+ try{if(!(window.vvwOnboarding&&vvwOnboarding.loopt(!!inloggen))&&window.vvwWieBen)vvwWieBen.misschien();}catch(e){} // eerste keer ingelogd en nog geen rol: 'Wie ben je?' (wieben.js)
 }
 async function schrijf(netGelezen){
  const F=window.vvwFire;if(!F||!user)return false;
@@ -327,6 +327,7 @@ function ui(){
  if(!window.vvwFire)return;
  try{kopKnop();}catch(e){}
  try{uitn();}catch(e){}
+ try{if(window.vvwOnboarding)vvwOnboarding.ververs();}catch(e){}
  ['saved','s_saved'].forEach(id=>{
   const lijst=document.getElementById(id);
   if(lijst&&!document.getElementById(id+'_acc')){const el=document.createElement('div');el.id=id+'_acc';el.className='acc noprint';lijst.insertAdjacentElement('afterend',el);}
@@ -398,6 +399,9 @@ window.vvwAcc={
  trainerVerzoek,trainerGevraagdTeams:tvLees,
  rolOpnieuw:()=>user?rol(user,false):Promise.resolve(),
  voornaam:()=>user?voornaam(user):'',
+ // voor de onboarding (onboard.js): inloggen, account maken en e-mailadres bevestigen in een eigen scherm
+ login:()=>start(true),mail:mailActie,mailFout:()=>mailMsg,mailWis:()=>{mailMsg='';},fout:()=>fout,bezig:()=>bezig,rolBezig:()=>rolN>0,
+ async bevestigdNu(){const u=user;if(!u)return false;if(!u.bevestigd){if(!await bevestigdCheck(u)||u!==user)return false;ui();await rol(u,false);herteken();}return true;},
  // uitnodiging als trainer ontvangen (link van de beheerder)? trainerGevraagd: staat er een aanmelding als trainer?
  uitnodiging:()=>!!uitCode(),
  trainerGevraagd:()=>{if(!user)return false;try{const st=JSON.parse(localStorage.getItem(AANK)||'{}');return st.uid===user.uid&&!!st.ja;}catch(e){return false;}},
