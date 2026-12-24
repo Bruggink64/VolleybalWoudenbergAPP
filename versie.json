@@ -1,7 +1,8 @@
 {
-  "versie": "1.80.0",
+  "versie": "1.80.1",
   "datum": "2026-12",
   "nieuw": [
+    "Beheer: de knop Sluiten werkt weer altijd. Het venster ging soms meteen opnieuw open, na het tikken op een melding of als je sloot terwijl de lijst nog aan het laden was.",
     "Training gaat niet door? Trainers melden dat bij Mijn, onder de eerstvolgende training. Het hele team ziet het, het komt op het prikbord met een melding, en bij jeugd en mini’s kunnen de ouders meteen een mail krijgen. Gaat hij toch door, dan zet je hem met één tik terug. Voor een vervallen training gaat geen opkomstmelding meer uit.",
     "Uitnodigen per mail: bij elke speler-, ouder- en trainerlink staat nu ook de knop Mailen. Vul een e-mailadres in en Volleybal Woudenberg stuurt de uitnodiging.",
     "Wachtwoord vergeten: de mail komt nu van Volleybal Woudenberg zelf (VolleybalApp@volleybalwoudenberg.nl).",
