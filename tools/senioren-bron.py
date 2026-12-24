@@ -1322,6 +1322,10 @@ N += NIEUW_2112
 exec((pathlib.Path(__file__).resolve().parent / 'extra-2312.py').read_text())
 N += NIEUW_2312
 
+# 24-12-2026: 12 oefeningen voor onderwerpen die ontbraken na de grote controle (tools/extra-2412.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-2412.py').read_text())
+N += NIEUW_2412
+
 # Titels en niveaus van de oude oefeningen opschonen
 OUD = {
  's1': ('Vlinder: service, pass en doorlopen', None), 's2': ('Driehoeks-pepper over het net', None),
@@ -1334,7 +1338,7 @@ OUD = {
 f = pathlib.Path(__file__).resolve().parent.parent / 'senioren.js'
 txt = f.read_text()
 head, data = txt.split('window.SEN=', 1)
-sen = json.loads(data.strip().rstrip(';'))
+sen = json.loads(data.split('\nwindow.SENWEG=')[0].strip().rstrip(';'))
 sen = [d for d in sen if not d['id'].startswith('n')]
 for d in sen:
     if d['id'] in OUD:
@@ -1359,7 +1363,7 @@ CORR_P = {
  's14': {'LIB': [[200, 540], [200, 540], [405, 440], [405, 440]]},
  's19': {'K3': [[250, 440], [250, 440], [255, 400], [250, 370]]},
 }
-CORR_BAL = {'s16': {3: [152, 462]}}
+CORR_BAL = {}
 for d in sen:
     if not d['id'].startswith('s'):
         continue
@@ -1416,11 +1420,14 @@ for d in sen:
         d['p'].append(['TR', TR, [list(b0)] * 4])
         print('aangooier toegevoegd:', d['id'], d['t'])
 # Aantal spelers dat een oefening tegelijk nodig heeft (trainer en materiaal tellen niet mee)
+# 24-12-2026 (keuze Yannick): vormen die voor zes tegen zes zijn geschreven tonen we vanaf 6 spelers (3 tegen 3), de andere wedstrijdvormen vanaf 4
+ZES = re.compile(r'zes tegen zes|6 tegen 6|6v6|zestal|zes spelers|(teams?|basisteam|systeemteam|ploeg) van zes|\brotatie|verdedigingsopstelling|wedstrijdopstelling', re.I)
+ZES_OOK = {'s20', 'n135', 'n186'}
 OBJ = {'K', 'M', 'M2', 'M1', 'M5', 'M6', 'Z', 'GZ', 'BOX', 'P1', 'P2'}
 OBJNEW = re.compile(r'^(PN|KG|KE|HP|KO|BX|LAD|LINT|ZN|KAR|KT)\d*$')
 for d in sen:
     k = sum(1 for nm, kl, _ in d['p'] if kl != TR and nm not in OBJ and not OBJNEW.match(nm) and not (nm == 'P' and kl == BL))
-    d['need'] = 4 if d['blok'] in ('zes', 'eind') else max(2, min(k, 12))
+    d['need'] = (6 if ZES.search(d['opzet']) or d['id'] in ZES_OOK else 4) if d['blok'] in ('zes', 'eind') else max(2, min(k, 12))
     if 'needx' in d: d['need'] = d.pop('needx')  # vast minimum, ook als de animatie meer spelers toont
     d.pop('niv', None)
     if d['id'] in ('n105', 'n106', 'n108', 'n109', 'n110', 'n111'): d['vast'] = True  # n108-n111: actie loopt de hele animatie door
@@ -1446,7 +1453,10 @@ for d in sen:
     if ro:
         d['ro'] = ro
         d['rol'] = {r: sum(1 for x in ro.values() if x == r) for r in dict.fromkeys(ro.values())}
-f.write_text(head + 'window.SEN=' + json.dumps(sen, ensure_ascii=False, separators=(',', ':')).replace('},{"id"', '},\n{"id"') + ';\n')
+# 24-12-2026: dubbele oefeningen samengevoegd (tools/samenvoegen.py)
+exec((pathlib.Path(__file__).resolve().parent / 'samenvoegen.py').read_text())
+f.write_text(head + 'window.SEN=' + json.dumps(sen, ensure_ascii=False, separators=(',', ':')).replace('},{"id"', '},\n{"id"') + ';\n'
+             + 'window.SENWEG=' + json.dumps(WEG, separators=(',', ':')) + ';\n')
 import collections
 c = collections.Counter(d['blok'] for d in sen)
 print(len(sen), dict(c))

@@ -998,7 +998,7 @@ async function bouwProef(sha,oid){
  h=h.replace(/<script\s+src="([^"]+)"[^>]*><\/script>/g,(m,f)=>skip.test(f)||f==='suggestie.js'?'':'<script>'+txt[f].replace(/<\/script/gi,'<\\/script')+'<\/script>');
  h=h.replace(/<link\s+rel="stylesheet"\s+href="([^"]+)"[^>]*>/g,(m,f)=>skip.test(f)?m:'<style>'+txt[f]+'</style>');
  // bij een Jeugd & Senioren-oefening direct de goede oefening tonen
- if(oid){const spring=function(id){try{setView('sen');var d=SEN.find(function(x){return x.id===id;});if(!d)return;
+ if(oid){const spring=function(id){try{setView('sen');id=(window.SENWEG||{})[id]||id;var d=SEN.find(function(x){return x.id===id;});if(!d)return;
    senPick(['wu','insp','tech','spel','zes','eind'].indexOf(d.blok),-1);senTake(id);
    setTimeout(function(){var e=document.querySelector('.dr[data-oid="'+id+'"]');if(!e)return;
     var x=e.querySelector('.owexp');if(x&&e.classList.contains('closed'))x.click();

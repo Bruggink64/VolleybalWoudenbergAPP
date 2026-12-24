@@ -63,8 +63,6 @@ fill('s6', opp=6)
 rename('s9', 'M1', 'ZN1'); rename('s9', 'M6', 'ZN2'); rename('s9', 'M5', 'ZN3')  # doelzones, geen matten
 add('s9', 'BK', Y, (470, 560))                     # het balkind
 add('s13', 'BK', Y, (480, 90))                     # balkind dat de bal terugbrengt
-add('s16', 'TR', TR, (165, 318)); add('s16', 'BX1', W, (165, 318))  # coachblok op een box
-fill('s17', opp=3); add('s17', 'M', W, (190, 120))
 fill('s19', opp=3); add('s19', 'M', W, (405, 125))
 # ---------------------------------------------------------------- n-oefeningen
 fill('n6', opp=3)
