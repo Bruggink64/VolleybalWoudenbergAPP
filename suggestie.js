@@ -788,11 +788,11 @@ function draw(){
   const sc=d.scrollTop;draw();d.scrollTop=sc;});
  d.querySelectorAll('[data-nnok]').forEach(b=>b.onclick=async()=>{const t=TR.find(x=>x.id===b.dataset.nnok);if(!t)return;const inp=b.parentNode.querySelector('[data-nn]'),nm=inp.value.trim().replace(/\s+/g,' ').slice(0,60);
   if(!nm){msg('Vul een naam in');return;}
-  const oud=t.naam;b.disabled=true;t.naam=nm;
-  try{await setRol(t,!!t.officieel);if(t.officieel||t.id===ikUid)for(const n of (t.teams||[])){try{await teamTrainers(n);}catch(e){}}
-   const aant=await naamDoorzetten(t,nm);
+  const oud=t.naam;t.naam=nm;
+  try{let aant=0;await VVW.opslaan('[data-nnok="'+VVW.attr(t.id)+'"]',async()=>{await setRol(t,!!t.officieel);if(t.officieel||t.id===ikUid)for(const n of (t.teams||[])){try{await teamTrainers(n);}catch(e){}}
+   aant=await naamDoorzetten(t,nm);});
    msg('Naam gewijzigd naar '+nm+(aant?' (ook in '+aant+' ranglijst'+(aant===1?'':'en')+')':''));const sc=d.scrollTop;draw();d.scrollTop=sc;}
-  catch(e){t.naam=oud;b.disabled=false;msg('Naam wijzigen lukte niet');}});
+  catch(e){t.naam=oud;msg('Naam wijzigen lukte niet');}});
  d.querySelectorAll('[data-trw]').forEach(b=>b.onclick=async()=>{if(!(await sure(b)))return;const t=TR.find(x=>x.id===b.dataset.trw);if(!t)return;
   try{const uit=await trainerWeg(t);TR=TR.filter(x=>x!==t);msg(uit?'Verwijderd. Diegene wordt vanzelf uitgelogd zodra de app opent of binnen 5 minuten.':'Verwijderd, maar het uitlogsignaal lukte niet. Vernieuw deze pagina en probeer het opnieuw.');draw();}catch(e){msg('Verwijderen lukte niet');}});
  // speler ook trainer maken: naar Trainers, met zijn kaart (en de teamkeuze) bovenaan het zoekresultaat

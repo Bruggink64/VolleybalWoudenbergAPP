@@ -441,7 +441,7 @@ hangIn();
 function koppel(v,ctx){
  ctx=ctx||{};
  const on=(r,fn)=>v.querySelectorAll('[data-r="'+r+'"]').forEach(b=>b.onclick=e=>{e.preventDefault();fn(b);});
- const doe=async(f,ok)=>{try{await f();if(ok)melding(ok);}catch(e){melding(fout403(e)?'Dat kan nog niet (de nieuwe regels staan nog niet aan)':e&&e.status===401?'Log eerst in bij Mijn account':'Dat lukte niet, probeer het opnieuw');}ververs();};
+ const doe=async(f,ok,plek)=>{try{await (plek?VVW.opslaan(plek,async()=>{await f();}):f());if(ok)melding(ok);}catch(e){melding(fout403(e)?'Dat kan nog niet (de nieuwe regels staan nog niet aan)':e&&e.status===401?'Log eerst in bij Mijn account':'Dat lukte niet, probeer het opnieuw');}ververs();};
  const t=ctx.t,P=t?spelersVan(t,ctx.namen):[];
  on('maak',b=>{const n=+b.dataset.n||12,niv=t&&t.niv||'';
   if(/^cmv/.test(niv)){if(typeof setView==='function')setView('gen');}
@@ -455,7 +455,7 @@ function koppel(v,ctx){
   doe(async()=>{if(a&&a.uid!==uid)await zetAanw(t.team,b.dataset.ev,a.uid,p.naam,'');await zetAanw(t.team,b.dataset.ev,uid,p.naam,nxt,'');});});
  v.querySelectorAll('[data-r="focdet"]').forEach(d=>d.ontoggle=()=>{focOpen=d.open;});
  v.querySelectorAll('form[data-r="focf"]').forEach(f=>{f.u.onchange=()=>{focSel=f.u.value;ververs();};
-  f.onsubmit=e=>{e.preventDefault();const p=P.find(x=>x.uid===f.u.value);if(!p||!t)return;doe(()=>zetFocus(t.team,p.uid,p.naam,f.x.value),f.x.value.trim()?'Focuspunt voor '+p.naam+' bewaard':'Focuspunt gewist');};});
+  f.onsubmit=e=>{e.preventDefault();const p=P.find(x=>x.uid===f.u.value);if(!p||!t)return;doe(()=>zetFocus(t.team,p.uid,p.naam,f.x.value),f.x.value.trim()?'Focuspunt voor '+p.naam+' bewaard':'Focuspunt gewist','form[data-r="focf"] button');};});
  // wisselhelper
  const W=()=>t?wisStaat(t,P):null;
  on('wset',b=>{const w=W();if(!w)return;wisTel(w);w.set=+b.dataset.n;wisSel=null;wisBewaar(t,w);ververs();});
@@ -473,7 +473,7 @@ function koppel(v,ctx){
  v.querySelectorAll('[data-r="ttdet"]').forEach(d=>d.ontoggle=()=>{ttOpen=d.open;});
  v.querySelectorAll('form[data-r="ttf"]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!t)return;if(!/^\d\d:\d\d$/.test(f.u.value)){f.u.focus();return;}
   const l=tijden(t.team).concat([{d:+f.d.value,u:f.u.value,m:+f.m.value,z:f.z.value.trim(),v:f.v.value.trim()}]).sort((a,b)=>((a.d+6)%7)-((b.d+6)%7)||a.u.localeCompare(b.u));ttOpen=true;
-  const r=await zetTijden(t.team,l);ttFout=r==='online'?'':r==='regels'?'Bewaard op dit apparaat. Delen met je team kan nog niet (de nieuwe regels staan nog niet aan).':'Bewaard op dit apparaat; delen lukte niet (geen internet?).';
+  let r='net';await VVW.opslaan('form[data-r="ttf"] button',async()=>{r=await zetTijden(t.team,l);return r==='online';});ttFout=r==='online'?'':r==='regels'?'Bewaard op dit apparaat. Delen met je team kan nog niet (de nieuwe regels staan nog niet aan).':'Bewaard op dit apparaat; delen lukte niet (geen internet?).';
   melding(r==='online'?'Trainingstijd bewaard':'Trainingstijd bewaard op dit apparaat');ververs();});
  // automatische opkomstmelding (kaart opkHtml): aan/uit, aantal en eenheid per trainingstijd
  const opkZet=async(i,o)=>{if(!t)return;const l=tijden(t.team);if(!l[i])return;l[i].o=opkOk(o);const r=await zetTijden(t.team,l);

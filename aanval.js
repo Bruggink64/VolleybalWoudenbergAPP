@@ -406,8 +406,8 @@ async function onlineStart(inloggen){
 }
 async function onlineSchrijf(){
  const F=window.vvwFire;if(!F||!online)return;
- try{await F.schrijf('aanvalcombis',online.uid,{lijst:{stringValue:JSON.stringify(opslag.get())},tijd:{timestampValue:new Date().toISOString()}});}
- catch(e){melding('Online bewaren lukt nu niet; hij staat wel op dit apparaat');}
+ try{await F.schrijf('aanvalcombis',online.uid,{lijst:{stringValue:JSON.stringify(opslag.get())},tijd:{timestampValue:new Date().toISOString()}});return true;}
+ catch(e){melding('Online bewaren lukt nu niet; hij staat wel op dit apparaat');return false;}
 }
 function onlineUI(){
  const el=$('avOnline');if(!el)return;
@@ -423,7 +423,7 @@ function onlineUI(){
 function bewaar(){
  const naam=($('avNaam').value||'').trim()||C.naam||('Combinatie '+C.rijen.map(r=>r.code).join(' + '));
  C.naam=naam;const a=opslag.get().filter(c=>c.naam!==naam);a.unshift({naam,rijen:C.rijen,doel:C.doel});
- if(opslag.set(a.slice(0,40))){melding(online?'Bewaard (ook online): '+naam:'Bewaard: '+naam);lijstUI();$('avNaam').value=naam;if(online)onlineSchrijf();}else melding('Bewaren lukt niet in deze browser');
+ if(opslag.set(a.slice(0,40))){melding(online?'Bewaard (ook online): '+naam:'Bewaard: '+naam);lijstUI();$('avNaam').value=naam;VVW.opslaan('#avBewaar',async()=>online?onlineSchrijf():true);}else{melding('Bewaren lukt niet in deze browser');VVW.knopStand('#avBewaar','fout');}
 }
 function code(){return 'aanval='+encodeURIComponent(C.naam||'').replace(/%20/g,'+')+'~'+C.rijen.map(r=>r.rol+r.code).join('.')+'~'+C.doel;}
 function link(){return location.origin+location.pathname+'#'+code();}

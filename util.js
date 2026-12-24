@@ -22,6 +22,45 @@ window.VVW=Object.assign(window.VVW||{},{
   return !(n('vvw.trainingen')+n('vvw.senioren.bewaard')+n('vvw.eigen')+n('vvw.mijnteam'));}catch(e){return false;}}
 });
 })();
+// ---------- opslaanknoppen (december 2026, 1.80.0) ----------
+// Een opslaanknop laat zelf zien wat er gebeurt: Bezig…, daarna ✓ Opgeslagen, Op dit apparaat (online lukte niet) of Niet gelukt.
+// De knop wordt aangewezen met een selector, want na het opslaan tekenen de meeste schermen zichzelf opnieuw: zolang de stand
+// loopt, zet een MutationObserver hem ook op de nieuwe knop. Geen knop? Een leeg <span> met een eigen data-attribuut mag ook.
+//   await VVW.opslaan('#knop',async()=>{...})   werk mislukt (gooit een fout): Niet gelukt, en de fout gaat door naar de aanroeper;
+//                                               werk geeft false: Op dit apparaat; al het andere: Opgeslagen (pas als het werk klaar is)
+//   VVW.knopStand('#knop','ok')                 alleen de stand tonen
+//   VVW.attr(id)                                waarde veilig in een selector: '[data-x="'+VVW.attr(id)+'"]'
+(function(){
+'use strict';
+const TEKST={bezig:'Bezig\u2026',ok:'\u2713 Opgeslagen',lokaal:'Op dit apparaat',fout:'Niet gelukt'},DUUR={ok:2500,lokaal:4000,fout:4000};
+const actief=new Map(); // selector -> {st,klok}
+let kijk=null;
+function zet(e,st){
+ if(e._vk&&e._vk.st===st)return;
+ if(!e._vk){e._vk={html:e.innerHTML,mw:e.style.minWidth};if(e.offsetWidth&&e.tagName==='BUTTON')e.style.minWidth=Math.ceil(e.getBoundingClientRect().width)+'px';e.setAttribute('aria-live','polite');}
+ e._vk.st=st;e.classList.add('vk');['bezig','ok','lokaal','fout'].forEach(k=>e.classList.toggle('vk-'+k,k===st));
+ e.textContent=TEKST[st];if('disabled' in e)e.disabled=st==='bezig';
+}
+function terug(e){const o=e._vk;if(!o)return;delete e._vk;e.innerHTML=o.html;e.style.minWidth=o.mw;e.removeAttribute('aria-live');e.classList.remove('vk','vk-bezig','vk-ok','vk-lokaal','vk-fout');if('disabled' in e)e.disabled=false;}
+const alle=()=>actief.forEach((a,sel)=>document.querySelectorAll(sel).forEach(e=>zet(e,a.st)));
+VVW.knopStand=(sel,st)=>{
+ const a=actief.get(sel);if(a)clearTimeout(a.klok);
+ const n={st,klok:0};actief.set(sel,n);
+ if(DUUR[st])n.klok=setTimeout(()=>{actief.delete(sel);document.querySelectorAll(sel).forEach(terug);if(!actief.size&&kijk){kijk.disconnect();kijk=null;}},DUUR[st]);
+ if(!kijk){kijk=new MutationObserver(alle);kijk.observe(document.documentElement,{childList:true,subtree:true});}
+ alle();};
+VVW.opslaan=async(sel,werk)=>{
+ VVW.knopStand(sel,'bezig');
+ try{const r=await werk();VVW.knopStand(sel,r===false?'lokaal':'ok');return r;}
+ catch(e){VVW.knopStand(sel,'fout');throw e;}};
+VVW.attr=v=>String(v).replace(/["\\]/g,'\\$&');
+VVW.wacht=ms=>new Promise(r=>setTimeout(r,ms));
+// staat het al op dit apparaat: wachten tot het ook in het account (account.js) en bij het gedeelde team (team.js) staat.
+// false = dat lukte niet of duurt te lang (account.js en team.js proberen het later vanzelf opnieuw)
+VVW.online=()=>Promise.race([(async()=>{
+ const a=window.vvwAcc?await vvwAcc.bewaard():null,t=window.vvwTeam&&vvwTeam.nu?await vvwTeam.nu():null;
+ return a!==false&&t!==false;})().catch(()=>false),VVW.wacht(20000).then(()=>false)]);
+})();
 // Geen trainer (VVW.speler: speler, ouder of niet ingelogd zonder eigen trainingen): geen trainingen (december 2026, 1.30.0/1.30.1). Mini's, Jeugd & Senioren, Leerlijn,
 // Mijn trainingen en Mijn oefeningen zijn weg uit de onderbalk, Home en het menu, en ook een link (#jstr=, #eigen=,
 // mini-training, Terug-knop) opent ze niet: setView (app.js) stuurt door naar Home of Mijn team.

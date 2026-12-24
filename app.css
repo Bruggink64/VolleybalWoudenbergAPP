@@ -2558,3 +2558,11 @@ header .acc-kop.ingelogd .acc-av{font:800 15px var(--disp,inherit)}
 @media (max-width:374px){.hi-lx{font-size:10.5px}.hi-lb{width:22px;height:22px;font-size:14px}}
 .hm-hist{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:8px;border-top:1px solid var(--line);width:100%;padding-top:4px;font:700 14px var(--disp);color:var(--ink)}
 .hm-hist:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* opslaanknoppen: Bezig, Opgeslagen, Op dit apparaat, Niet gelukt (VVW.opslaan in util.js) */
+button.vk{opacity:1!important;min-width:max-content!important;white-space:nowrap;transition:none!important}
+button.vk-bezig{cursor:progress;opacity:.7!important}
+button.vk-ok{background:#15803d!important;border-color:#15803d!important;color:#fff!important}
+button.vk-lokaal{background:#92400e!important;border-color:#92400e!important;color:#fff!important}
+button.vk-fout{background:#b91c1c!important;border-color:#b91c1c!important;color:#fff!important}
+.mj-nrw{display:inline-flex;flex-direction:column;align-items:center}.mj .mj-nrs{font-size:12px;font-weight:700;white-space:nowrap}.mj .mj-nrs:empty{display:none}.mj .mj-nrs.vk-ok{color:#22c55e}.mj .mj-nrs.vk-fout{color:#f87171}
+:root[data-theme="light"] .mj .mj-nrs.vk-ok{color:#15803d}:root[data-theme="light"] .mj .mj-nrs.vk-fout{color:#b91c1c}

@@ -132,7 +132,7 @@ function koppel(){
  on('[data-tr]',b=>{lees();const t=b.dataset.tr,i=st.trT.indexOf(t);if(i>=0)st.trT.splice(i,1);else st.trT.push(t);teken();});
  on('[data-kx]',b=>{lees();st.kids.splice(+b.dataset.kx,1);teken();});
  on('[data-weg]',b=>trekIn(b.dataset.weg));
- on('[data-nrok]',async b=>{const id=b.dataset.nrok,i=d.querySelector('[data-nrid="'+id+'"]');if(!i||!S())return;b.disabled=true;try{const n=await S().zetNr(id,i.value);msg(n?'Rugnummer '+n+' opgeslagen':'Rugnummer gewist');}catch(e){msg(e&&e.status===403?'Rugnummer opslaan kan nog niet (regels worden bijgewerkt)':'Dat lukte niet, probeer het opnieuw');}b.disabled=false;teken();});
+ on('[data-nrok]',async b=>{const id=b.dataset.nrok,i=d.querySelector('[data-nrid="'+id+'"]');if(!i||!S())return;st.fout='';try{const n=await VVW.opslaan('[data-nrok="'+VVW.attr(id)+'"]',()=>S().zetNr(id,i.value));msg(n?'Rugnummer '+n+' opgeslagen':'Rugnummer gewist');}catch(e){if(st)st.fout=e&&e.status===403?'Rugnummer opslaan kan nog niet (regels worden bijgewerkt)':'Rugnummer opslaan lukte niet. Probeer het opnieuw.';}teken();});
  on('[data-w]',b=>{const w=b.dataset.w;
   if(w==='later'){sluit(true);return;}
   if(w==='sluit'){sluit(false);return;}

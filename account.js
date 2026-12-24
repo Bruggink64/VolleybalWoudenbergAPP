@@ -19,6 +19,7 @@ const vlag=k=>({get(){try{return localStorage.getItem(k)==='1';}catch(e){return 
 const aan=vlag(VLAG),vuil=vlag(VUIL);
 const esc=VVW.esc; // util.js
 const melding=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};
+let bewaarT=null;
 let user=null,bezig=false,fout='',open=false,mailOpen=true,mailMsg='',mailAdres='',mailWw='';
 
 // voornaam: eerste woord van de Google-naam, anders het begin van het e-mailadres (jan.jansen@... -> Jan)
@@ -406,7 +407,9 @@ window.vvwAcc={
  uitnodiging:()=>!!uitCode(),
  trainerGevraagd:()=>{if(!user)return false;try{const st=JSON.parse(localStorage.getItem(AANK)||'{}');return st.uid===user.uid&&!!st.ja;}catch(e){return false;}},
  // aanroepen na bewaren of verwijderen van een training
- bewaard(){if(user)schrijf();else if(aan.get())vuil.set(true);}
+ // geeft (als belofte) true = staat online, false = alleen op dit apparaat, null = niet ingelogd
+ // meerdere aanroepen in dezelfde tik (training bewaren + delen met het team) worden één keer schrijven
+ bewaard(){if(user)return bewaarT||(bewaarT=Promise.resolve().then(()=>{bewaarT=null;return schrijf();}));if(aan.get()){vuil.set(true);return Promise.resolve(false);}return Promise.resolve(null);}
 };
 if(aan.get())start(false);else ui();
 })();
