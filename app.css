@@ -142,7 +142,7 @@ svg{width:100%;height:auto;max-height:260px;border-radius:10px;background:var(--
 .sbron .note{margin:0 0 6px}
 a{color:var(--link)}
 /*! display el.style */
-#t_rot,#t_def,#t_aanval{display:none!important}
+#t_rot,#t_def,#t_aanval,#t_gf{display:none!important}
 @media (min-width:1100px) and (pointer:fine){body{padding-left:var(--nl-side)}}
 .klaar-h .note{margin:0}
 .klaar-k.on small::before{content:"\2713  Gekozen \00b7  "}
@@ -1862,6 +1862,31 @@ header.kop-home{position:absolute;left:0;right:0;top:0}
 .fstap button.on{color:var(--ink)}
 .fstap button:focus-visible{outline:2px solid var(--acc)}
 @media (hover:hover){.fstap button:hover{color:var(--ink)}}
+/* Goed/fout (vergelijk.js): twee beelden tegelijk; op de telefoon onder elkaar zodat ze samen op één scherm passen, vanaf 700px naast elkaar */
+#v_gf{grid-template-columns:minmax(0,1fr)}
+.gf-lijst{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+.gf-lijst button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--nl-s2);color:var(--ink);font:700 14px/1.2 var(--f-tekst);min-width:0}
+.gf-lijst button.on{background:var(--acc);border-color:transparent;color:var(--op-geel)}
+.gf-lijst button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.gf-beeld h2{margin:0;font-size:24px}
+#gfKijk{margin:4px 0 12px}
+.gf-duo{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.gf-duo figure{--gf:#15803d;position:relative;margin:0;min-width:0}
+.gf-duo .gf-fout{--gf:#dc2626}
+.gf-duo figcaption{position:absolute;left:8px;top:8px;z-index:3;display:flex;align-items:center;gap:5px;padding:5px 12px 5px 8px;border-radius:var(--r-pil);background:#fff;color:var(--gf);font:800 15px/1 var(--f-tekst)}
+.gf-duo figcaption svg{background:none;border-radius:0;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.gf-veld{cursor:pointer;border-radius:var(--r-m);overflow:hidden;box-shadow:0 0 0 3px var(--gf)}
+.gf-veld svg.gf3{display:block;width:100%;height:auto;aspect-ratio:580/414;max-height:340px;background:#2b303b}
+.gf-duo figure>p{margin:9px 2px 0;font-size:15px;line-height:1.45}
+.gf-bed input[type=range]{width:100%}
+.gf-bed .fbed{margin-top:8px}
+#gfTraag[aria-pressed="true"]{background:var(--acc)!important;color:var(--op-geel)!important}
+.gf-tips h2{margin-top:0}
+.gf-tips ul{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.45}
+.gf-naar{margin-top:14px;width:100%;min-height:46px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--nl-s2);color:var(--ink);font-weight:700}
+@media (min-width:700px){.gf-duo{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.gf-lijst{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:420px){.nl-sys:not(.nl-trn):not(.nl-mijn) button{font-size:13px}}
+@media (max-width:359px){.nl-sys:not(.nl-trn):not(.nl-mijn) button{font-size:11.5px;letter-spacing:-.2px}}
 /* afspelen / opnieuw */
 /*! display el.style */
 .fbed{display:flex!important;gap:8px}
@@ -1875,9 +1900,9 @@ header.kop-home{position:absolute;left:0;right:0;top:0}
 .blk .bh{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:10px}
 :root[data-theme="dark"] :where(.card,.hm-card),:root:not([data-theme]) :where(.card,.hm-card){box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 40px -18px rgba(0,0,0,.6)}
 /* gewone knoppen (zonder eigen klasse) overal gelijk */
-:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn,dialog,aside) button:where(:not([class])),:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn,dialog,aside) button.quiet{border-radius:var(--r-m);border:1px solid var(--line);background:var(--nl-s2);color:var(--ink);font-weight:600;min-height:42px;transition:border-color .2s,transform .15s,background .2s}
-@media (hover:hover){:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn,dialog,aside) button:where(:not([class])):hover{border-color:var(--acc)}}
-:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn,dialog,aside) button:where(:not([class])):active{transform:scale(.97)}
+:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_gf,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn,dialog,aside) button:where(:not([class])),:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_gf,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn,dialog,aside) button.quiet{border-radius:var(--r-m);border:1px solid var(--line);background:var(--nl-s2);color:var(--ink);font-weight:600;min-height:42px;transition:border-color .2s,transform .15s,background .2s}
+@media (hover:hover){:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_gf,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn,dialog,aside) button:where(:not([class])):hover{border-color:var(--acc)}}
+:where(#v_gen,#v_sen,#v_rot,#v_def,#v_aanval,#v_gf,#v_mijn,#v_mijntr,#v_mijnoef,#v_leerlijn,dialog,aside) button:where(:not([class])):active{transform:scale(.97)}
 /* aan/uit-knoppen: altijd geel gevuld, nooit alleen gele letters */
 /*! background style=""; color style="" … */
 :where(.row,.seg) > button.on,#dZones.on{background:var(--acc)!important;color:var(--op-geel)!important;border-color:transparent!important}

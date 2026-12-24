@@ -29,7 +29,7 @@ window.vvwMeer=window.vvwMeer||{meldingen:[]};
 if(!Array.isArray(window.vvwMeer.meldingen))window.vvwMeer.meldingen=[];
 
 // ---------- Systeem: één knop in de onderbalk, keuzebalk bovenin ----------
-const SYS=[['rot','5-1'],['def','Verdediging'],['aanval','Aanval']];
+const SYS=[['rot','5-1'],['def','Verdediging'],['aanval','Aanval'],['gf','Goed/fout']];
 function sysKnop(){const sen=$('t_sen');if(!sen||$('t_sys'))return;
  const b=document.createElement('button');b.id='t_sys';b.type='button';b.title='Systeem';
  b.innerHTML='<span class="ic">'+svg(P.sys)+'</span><span class="long">Systeem</span><span class="short">Systeem</span>';
@@ -40,7 +40,7 @@ function sysKnop(){const sen=$('t_sen');if(!sen||$('t_sys'))return;
  // aan/uit volgt de verborgen knoppen
  const sync=()=>{sysBalk();const on=SYS.some(([k])=>{const t=$('t_'+k);return t&&t.className==='on';});b.className=on?'on':'';
   SYS.forEach(([k])=>{const t=$('t_'+k);if(t&&t.className==='on')LS.set('vvw.nl.sys',k);});
-  document.querySelectorAll('.nl-sys button').forEach(x=>{const t=$('t_'+x.dataset.v);x.toggleAttribute('aria-current',false);if(t&&t.className==='on')x.setAttribute('aria-current','page');});};
+  document.querySelectorAll('.nl-sys:not(.nl-trn):not(.nl-mijn) button').forEach(x=>{const t=$('t_'+x.dataset.v);x.toggleAttribute('aria-current',false);if(t&&t.className==='on')x.setAttribute('aria-current','page');});};
  const mo=new MutationObserver(sync);SYS.forEach(([k])=>{const t=$('t_'+k);if(t)mo.observe(t,{attributes:true,attributeFilter:['class']});});sync();}
 function sysBalk(){SYS.forEach(([k])=>{const v=$('v_'+k);if(!v||v.querySelector(':scope>.nl-sys'))return;
  const n=document.createElement('nav');n.className='nl-sys noprint';n.setAttribute('aria-label','Systeem');
@@ -80,7 +80,7 @@ function mijnBalk(){if($('nlMijn'))return;const v=$('v_mijn');if(!v)return;
 const ICO_TRN='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M4.6 9c4.2 1 7.6 3.6 9.8 7.8M12 3c.8 4.4-.2 8.7-3 12.2M19.4 9c-3.8 1.5-7.4 1.7-11 .4"/></svg>';
 const ICO_MEER='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 const TRN=[['gen','Mini’s'],['sen','Jeugd & Sen'],['tactiek','Tactiek']];
-const TACTIEK=['rot','def','aanval'],TRNV=['gen','sen','rot','def','aanval','leerlijn'];
+const TACTIEK=['rot','def','aanval','gf'],TRNV=['gen','sen','rot','def','aanval','gf','leerlijn'];
 const zicht=k=>{const e=$('v_'+k);return !!e&&e.style.display!=='none';};
 const isSpeler=()=>!!(window.VVW&&VVW.speler&&VVW.speler());
 function trainenNaar(k){

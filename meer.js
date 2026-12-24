@@ -101,7 +101,7 @@ const rij=(titel,uitleg,rechts,extra)=>'<div class="nl-mr'+(extra?' '+extra:'')+
 const knop=(a,t,geel)=>'<button type="button" class="nl-mk'+(geel?' geel':'')+'" data-a="'+a+'">'+t+'</button>';
 const HULP=[
  ['Waar maak ik een training?','Tik onderin op Trainen. Kies bovenin Mini’s of Jeugd & Sen en tik op Nieuwe training. Bewaarde trainingen staan bij Mijn.'],
- ['Waar staan de rotaties en de aanval?','Bij Trainen onder Tactiek: 5-1 rotaties, Verdediging en Aanval.'],
+ ['Waar staan de rotaties en de aanval?','Bij Trainen onder Tactiek: 5-1 rotaties, Verdediging, Aanval en Goed/fout (twee animaties naast elkaar).'],
  ['Ik zie geen trainingen','Trainingen zijn alleen voor trainers. Log in en vraag de beheerder of je trainer van een team bent.'],
  ['Werkt de app zonder internet?','Ja, nadat je hem één keer hebt geopend. Zet hem op je beginscherm, dan opent hij als een gewone app.'],
  ['Iets werkt niet of je hebt een idee?','Stuur het in via Suggestie insturen hierboven. We kijken er altijd naar.']];
