@@ -1,2 +1,0 @@
-klein
-Clubscherm voor de tv: de knoppen onderin blijven werken en sluiten geeft geen fout meer.
