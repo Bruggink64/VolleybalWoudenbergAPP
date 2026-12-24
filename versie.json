@@ -1,8 +1,9 @@
 {
-  "versie": "1.78.1",
+  "versie": "1.79.1",
   "datum": "2026-12",
   "nieuw": [
     "Beheer: de knop Sluiten werkt weer altijd. Het venster ging soms meteen opnieuw open, na het tikken op een melding of als je sloot terwijl de lijst nog aan het laden was.",
+    "Meldingen komen nu bijna meteen: meestal binnen een minuut na een aanmelding, trainer-verzoek, bericht op het prikbord met pushmelding, aangeboden rij- of wasbeurt of nieuwe suggestie. Dat was tot een kwartier. Tussen 23 en 7 uur wachten ze tot de ochtend.",
     "Aangemeld bij een team en nog geen akkoord? Je ziet nu wat er gebeurt, je kunt een melding krijgen zodra er akkoord is en je kunt meteen de rondleiding doen. Na het akkoord helpt de app je verder.",
     "Inloggen met e-mail: het wachtwoordveld ziet er nu net zo uit als het e-mailveld.",
     "Account maken met e-mail: de bevestigingsmail komt nu van Volleybal Woudenberg zelf (VolleybalApp@volleybalwoudenberg.nl), zodat hij minder snel in de spam belandt.",

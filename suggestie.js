@@ -144,14 +144,38 @@ const AUTH={
  // na het klikken op de link in de mail: gegevens opnieuw ophalen en een nieuw token, zodat de regels het zien
  async ververs(){const {auth}=await fb();const u=auth.currentUser;if(!u)return false;await u.reload();if(u.emailVerified)await u.getIdToken(true);return !!u.emailVerified;},
  async reset(adres){const {auth,U}=await fb();U.useDeviceLanguage(auth);await U.sendPasswordResetEmail(auth,adres);},
- async token(){try{const {auth}=await fb();return auth.currentUser?await opTijd(auth.currentUser.getIdToken(),15000,'inlogsleutel vernieuwen'):null;}catch(e){if(e&&e.tijd)throw e;return null;}},
+ async token(){try{const {auth}=await fb();accNu=(auth.currentUser&&Date.parse(auth.currentUser.metadata&&auth.currentUser.metadata.creationTime))||0;return auth.currentUser?await opTijd(auth.currentUser.getIdToken(),15000,'inlogsleutel vernieuwen'):null;}catch(e){if(e&&e.tijd)throw e;return null;}},
  async logout(){try{const {auth,U}=await fb();await U.signOut(auth);}catch(e){}}
 };
 async function authed(url,opt){
  const t=await AUTH.token();if(!t){const e=new Error('niet ingelogd');e.status=401;throw e;}
  opt=opt||{};opt.headers=Object.assign({'Authorization':'Bearer '+t},opt.headers||{});
- return api(url,opt);
+ const j=await api(url,opt);if(geeftMelding(url,opt))seintje(t);
+ return j;
 }
+// ---------- meldingen meteen (december 2026) ----------
+// Na een wijziging waar een melding bij hoort krijgt de wekker (tools/planner/worker.js) een seintje; die start de meldingen-taak dan
+// meteen (tools/push-beheer.mjs). Lukt dat niet, dan vindt de controle van elk kwartier hem. Nieuwe soort melding in die taak? Zet hem hier ook bij.
+const WEKKER='https://meldingen-wekker.yannick-bruggink.workers.dev/nu';
+function geeftMelding(url,opt){
+ if(!opt||!/^(PATCH|POST)$/.test(opt.method||'')||typeof opt.body!=='string'||/:runQuery/.test(url))return false;
+ const b=opt.body,m=/\/documents\/(\w+)\//.exec(url),col=m?m[1]:'',st=x=>new RegExp('"status":\\{"stringValue":"('+x+')"').test(b);
+ if(col==='teamspeler')return st('nieuw|ok|nee');                          // aanmelding, en akkoord of weigering daarop
+ if(col==='rollen')return b.includes('"officieel":{"booleanValue":true');   // trainer geworden
+ if(col==='aanmeldingen')return b.includes('"trainer":')||versAccount();      // trainer-verzoek, nieuw account
+ if(col==='spelersinfo')return b.includes('"prik":')&&b.includes('\\"m\\":1'); // prikbord met pushmelding
+ if(col==='teamhulp')return /"ruil":\{"booleanValue":true/.test(b);         // rij- of wasbeurt aangeboden
+ if(col==='suggesties')return st('verwerkt');                              // inzender: staat live
+ return false;
+}
+let accNu=0; // tijdstip waarop het ingelogde account is gemaakt
+const versAccount=()=>accNu>Date.now()-10*60e3;
+let seinT=0;
+function seintje(tok){
+ clearTimeout(seinT); // meerdere wijzigingen vlak na elkaar: één seintje
+ seinT=setTimeout(()=>{try{fetch(WEKKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:tok}),keepalive:true}).catch(()=>{});}catch(e){}},700);
+}
+const seinAnoniem=()=>{try{window.vvwAnoniem.sessie().then(s=>seintje(s.tok)).catch(()=>{});}catch(e){}};
 // mailmelding via Web3Forms (publieke sleutel; het ontvangende adres staat bij Web3Forms, niet hier)
 const MAILKEY='bf125108-ba1e-4acc-a8e0-274d913dd738';
 function meld(d){
@@ -165,7 +189,7 @@ function send(d){
  if(!window.vvwAnoniem)return Promise.reject(new Error('anoniem.js ontbreekt'));
  const id=nieuwDocId();
  return window.vvwAnoniem.stuur('suggestie',[{pad:'suggesties/'+id,fields:{
-  oefening:str(d.oefening),soort:str(d.soort),tekst:str(d.tekst),naam:str(d.naam),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}}]).then(()=>id);
+  oefening:str(d.oefening),soort:str(d.soort),tekst:str(d.tekst),naam:str(d.naam),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}}]).then(()=>{seinAnoniem();return id;});
 }
 // ---------- pushmelding (december 2026): wie een suggestie instuurt kan een melding krijgen zodra hij live staat ----------
 // Geen account nodig; zie push.js (pushsug) en tools/push-beheer.mjs. Had iemand dit al aangezet, dan gaat een nieuwe suggestie stil mee.
@@ -469,7 +493,7 @@ function pushBeheerHtml(){
  if(k==='ios-beginscherm')t='Op een iPhone kan dit alleen als de app op je beginscherm staat: tik in Safari op Deel en kies Zet op beginscherm. Open de app daarna vanaf je beginscherm en zet de melding daar aan.';
  else if(k==='nee')t='Deze browser kan geen meldingen ontvangen. Probeer Chrome (Android) of zet de app op je beginscherm (iPhone).';
  else if(k==='geblokkeerd'&&!aan)t='Meldingen staan uit voor deze app. Zet ze aan in de instellingen van je telefoon of browser.';
- else t=aan?'Aan op dit apparaat: je krijgt een melding bij een nieuwe suggestie, trainer-verzoek, nieuw account, aanmelding van een speler of ouder, klaar voorstel of gedeelde oefening. Die komt meestal binnen een kwartier, en ’s nachts pas na 7 uur.':'Krijg een melding op dit apparaat bij een nieuwe suggestie, trainer-verzoek, nieuw account, aanmelding van een speler of ouder, klaar voorstel of een met de club gedeelde oefening.';
+ else t=aan?'Aan op dit apparaat: je krijgt een melding bij een nieuwe suggestie, trainer-verzoek, nieuw account, aanmelding van een speler of ouder, klaar voorstel of gedeelde oefening. Die komt meestal binnen een minuut, en ’s nachts pas na 7 uur.':'Krijg een melding op dit apparaat bij een nieuwe suggestie, trainer-verzoek, nieuw account, aanmelding van een speler of ouder, klaar voorstel of een met de club gedeelde oefening.';
  const knop=(k==='ok'||(k==='geblokkeerd'&&aan))?'<button type="button" class="'+(aan?'':'sgo')+'" data-pb>'+(aan?'Zet uit':'Toestaan')+'</button>'+(aan?' <button type="button" data-pbt>Proefmelding</button>':''):'';
  return '<section class="bhvak"><h2>&#128276; Meldingen op dit apparaat</h2><p class="sgsub">'+esc(t)+'</p>'+(knop?'<div class="sgr">'+knop+'</div>':'')+'<p class="sgsub" data-pbm></p></section>';
 }
@@ -955,6 +979,7 @@ if(ON)window.vvwClub={
   if(!window.vvwAnoniem)throw new Error('anoniem.js ontbreekt');
   await window.vvwAnoniem.stuur('club',[{pad:'cluboefeningen/'+o.id,fields:{
    naam:str(o.naam),soort:str(o.soort),data:str(o.data),door:str(o.door),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}}]);
+  seinAnoniem();
   try{fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
    body:JSON.stringify({access_key:MAILKEY,subject:'Oefening gedeeld met de club: '+String(o.naam).slice(0,80),from_name:'VolleybalApp',
     message:'Oefening: '+o.naam+'\nVoor: '+(o.soort==='mini'?"Mini's":'Jeugd & Senioren')+'\nGedeeld door: '+o.door+'\n\nBekijken en goedkeuren: '+location.origin+location.pathname+'#beheer (tabblad Club)'})}).catch(()=>{});}catch(e){}
