@@ -188,7 +188,7 @@ function anim(d){
   +S2D.court560({zones:ZONES})+'<text x="122" y="62" fill="#fff" fill-opacity=".7" font-size="14" font-weight="700">overkant</text><text x="122" y="628" fill="#fff" fill-opacity=".7" font-size="14" font-weight="700">eigen veld</text>';
  const v=verdeling(d),ord=doorOrder(d),start=nm=>{const p=d.p.find(x=>x[0]===nm);return p?p[2][0]:null;};
  // rij: links naast het veld. Staat de eerste doordraaier zelf buiten het veld (een wissel die de trainer heeft neergezet)? Dan sluit de rij achter hem aan.
- const s0=ord.length?start(ord[0]):null,buiten=!!(s0&&(s0[0]<104||s0[0]>456||s0[1]<34||s0[1]>646));
+ const s0=ord.length?start(ord[0]):null,buiten=!!(s0&&(s0[0]<104||s0[0]>456||((d.eigen||d.club)&&(s0[1]<34||s0[1]>646)))); // een serveerder achter de achterlijn: rij gewoon naast het veld, niet dwars door het veld
  let gap=Math.min(34,240/Math.max(1,v.rij-1)),ry=i=>420+i*gap,RX=55;
  if(buiten&&v.rij){const neer=665-s0[1],op=s0[1]-15,dir=neer>=op?1:-1;gap=Math.min(34,(dir>0?neer:op)/v.rij);RX=Math.max(18,Math.min(542,s0[0]));ry=i=>s0[1]+dir*(i+1)*gap;}
  // waar gaat elke speler heen bij het doordraaien?
@@ -227,7 +227,8 @@ function anim(d){
  if(d.tx&&window.vvwTeken)o+=window.vvwTeken.txSvg(d.tx); // tekst op het veld (tekenbord, teken.js)
  const b=d.bal;o+=balBaan(d,b);
  const rm=rolMap(d);
- d.p.filter(p=>!isObj(p)).forEach(p=>{const q=p[2],to=dest[p[0]]||q[0],vs0=q.length>=7?[...q,q[q.length-1]]:[...q,q[3],to,to,q[0]];
+ d.p.filter(p=>!isObj(p)).forEach(p=>{const q=p[2],to=dest[p[0]]||q[0],mee=q.length===7&&!d.eigen&&!d.club&&dest[p[0]]&&Math.hypot(q[6][0]-q[0][0],q[6][1]-q[0][1])<8, // 7 plekken en geen eigen eindplek: loopt bij het doordraaien mee met de pijl
+   vs0=mee?[...q.slice(0,6),to,to]:q.length>=7?[...q,q[q.length-1]]:[...q,q[3],to,to,q[0]];
   // zelf getrokken route (tekenbord, d.lr): extra tussenpunten met eigen tijden
   const R=d.lr&&d.lr[p[0]]&&q.length>=7&&window.vvwTeken?window.vvwTeken.route(vs0,kt.split(';').map(Number),d.lr[p[0]]):null,vs=R?R.v:vs0,ktp=R?R.t.map(x=>+x.toFixed(4)).join(';'):kt,vx=vs.map(v=>v[0]).join(';'),vy=vs.map(v=>v[1]).join(';');
   const ty=S2D.tdy(p[0],17,11),an=(n,v)=>'<animate attributeName="'+n+'" values="'+v+'" keyTimes="'+ktp+'" dur="'+D+'s" repeatCount="indefinite"/>';
@@ -286,7 +287,7 @@ function kaart(it,i){const d=it.d;
   +(d.eigen?'<button onclick="eigen.open({soort:\'sen\',id:\''+d.id+'\'})">Bewerk</button>':'<button title="Maak een eigen oefening op basis van deze" onclick="eigen.open({soort:\'sen\',th:\''+it.th+'\',b:'+bOf(it.th)+',i:'+i+',van:\''+d.id+'\'})">Eigen versie</button>')
   +(i>0?'<button onclick="senMv('+i+',-1)">Eerder</button>':'')+(i<T.items.length-1?'<button onclick="senMv('+i+',1)">Later</button>':'')
   +'<button aria-label="Verwijder '+esc(d.t)+'" onclick="senDel('+i+')">Verwijder</button></div></div>'
-  +'<div class="meta">'+chips(d)+'</div><div class="body"><div>'+badge(d)+(d.p.length?stpWrap(d,anim(d)):'<p class="note">Geen tekening nodig: zie de uitleg.</p>')+(d.geenTek?'':(d.eb?LEGS.replace('</span><span><i style="background:#ffcc00">','</span><span><i style="background:#ffd60a;box-shadow:inset 0 0 0 2px #fff;transform:scale(.8)"></i>extra bal in de hand</span><span><i style="background:#ffcc00">'):LEGS)+(T.pm?LEGP:''))+'</div><div>'+(d.geenTek?'':'<p class="plan">'+esc(plan(d))+'</p>')+detail(d,false)+'</div></div></div>';}
+  +'<div class="meta">'+chips(d)+'</div><div class="body"><div>'+badge(d)+(d.p.length?stpWrap(d,anim(d)):'<p class="note">Geen tekening nodig: zie de uitleg.</p>')+(d.geenTek?'':(d.eb?LEGS.replace('</span><span><i style="background:#ffcc00">','</span><span><i style="background:#ffd60a;box-shadow:inset 0 0 0 2px #fff;transform:scale(.8)"></i>extra bal</span><span><i style="background:#ffcc00">'):LEGS)+(T.pm?LEGP:''))+'</div><div>'+(d.geenTek?'':'<p class="plan">'+esc(plan(d))+'</p>')+detail(d,false)+'</div></div></div>';}
 function render(){
  let t0=0;
  $('s_out').innerHTML=teller()+T.items.map((it,i)=>{const start=t0;t0+=it.min;
