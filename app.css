@@ -234,6 +234,9 @@ header p{margin:2px 0 0;font-size:13px;color:#4d4300}
 .acc-mail input{width:100%}
 .acc-info p{margin:6px 0}
 .acc-warn{color:#b45309}
+.mailhulp{margin:8px 0;font-size:14px;line-height:1.45}
+.mailhulp ol{margin:4px 0 0;padding-left:20px}
+.mailhulp .mailvan{font-weight:600;overflow-wrap:anywhere}
 @media (max-width:560px){
  .logo{height:46px}
  header h1{font-size:18px}
@@ -1042,7 +1045,7 @@ aside input[type=text],#pq{font:inherit;flex:3;min-width:0;border:1px solid var(
 #plist i.zk,#s_plist i.zk{display:block;font-style:normal;font-size:12.5px;line-height:1.35;margin:2px 0 1px}
 .zkn{margin:2px 6px 6px}
 /*! color tegen #hall .hbar; padding tegen !.hm-team div … */
-#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);border-radius:var(--r-pil);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99;max-width:92vw;text-align:center;color:var(--wit)!important;border:1px solid rgba(255,255,255,.1);font-weight:600;padding:12px 18px 12px 30px!important;background:#16181c!important;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 6px 16px -6px rgba(0,0,0,.6)!important}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);border-radius:var(--r-pil);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:210;max-width:92vw;text-align:center;color:var(--wit)!important;border:1px solid rgba(255,255,255,.1);font-weight:600;padding:12px 18px 12px 30px!important;background:#16181c!important;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 6px 16px -6px rgba(0,0,0,.6)!important}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 @media (max-width:560px){
  .brand{flex:1;min-width:0}
