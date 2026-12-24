@@ -1,7 +1,8 @@
 {
-  "versie": "1.77.1",
+  "versie": "1.78.0",
   "datum": "2026-12",
   "nieuw": [
+    "Aangemeld bij een team en nog geen akkoord? Je ziet nu wat er gebeurt, je kunt een melding krijgen zodra er akkoord is en je kunt meteen de rondleiding doen. Na het akkoord helpt de app je verder.",
     "Inloggen met e-mail: het wachtwoordveld ziet er nu net zo uit als het e-mailveld.",
     "Account maken met e-mail: de bevestigingsmail komt nu van Volleybal Woudenberg zelf (VolleybalApp@volleybalwoudenberg.nl), zodat hij minder snel in de spam belandt.",
     "Beheer > Mensen staat nu per team: bij elk team zie je de trainers, de spelers en bij de jeugd de ouders (met de naam van hun kind). Alle mini’s staan samen in één blok. Wie bij meer teams hoort, staat bij elk van die teams, met de rol die hij daar heeft. Zoeken op een team toont nu alleen de mensen van dat team.",

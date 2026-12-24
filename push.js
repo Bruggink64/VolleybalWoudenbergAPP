@@ -51,16 +51,26 @@ const alleenWed=k=>!k||(k.length===1&&k[0]==='wed');
 // zonder: team-id's waarvoor de wedstrijdmelding uit staat terwijl andere meldingen voor dat team aan staan.
 // Die gaan als '<team-id>~' mee in teams; de taken lezen dat met teamsVan (tools/push-hulp.mjs).
 const uniek=a=>a.filter((n,i)=>teamId(n)&&a.findIndex(x=>teamId(x)===teamId(n))===i);
-async function schrijf(teams,keuze,zonder){
+// Wachten op akkoord (akkoord.js): '<team-id>?' in teams = melden zodra mijn aanmelding als speler of ouder is beoordeeld,
+// '<team-id>?t' = zodra ik trainer van dat team ben. Dat mag ook met een lege keuze: dan komt alleen die ene melding.
+// Berichten van het team krijgt dit apparaat dan nog niet; dat kan pas na het akkoord.
+const AKK='vvw.pushakk';
+const akkLees=()=>{try{const a=JSON.parse(localStorage.getItem(AKK)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
+const akkZet=a=>{try{if(a.length)localStorage.setItem(AKK,JSON.stringify(a));else localStorage.removeItem(AKK);}catch(e){}};
+const akkId=x=>teamId(x.team)+(x.rol==='trainer'?'?t':'?');
+async function accUid(){try{const u=window.vvwFire&&vvwFire.user?await vvwFire.user():null;return u&&/^[A-Za-z0-9]{1,128}$/.test(u.uid||'')?u.uid:'';}catch(e){return '';}}
+async function schrijf(teams,keuze,zonder,akk){
  if(!window.vvwAnoniem||!vvwAnoniem.sessie)throw new Error('anoniem.js ontbreekt');
  const sub=await abonnement();
  teams=uniek(teams).slice(-5);
  const ids=teams.map(teamId),s=await vvwAnoniem.sessie();
+ akk=(akk||akkLees()).slice(0,5-ids.length); // de regels staan 5 teams toe
  zonder=(zonder||[]).filter(x=>ids.includes(x));
- const fields={sub:{stringValue:JSON.stringify(sub.toJSON())},teams:{arrayValue:{values:ids.map(x=>({stringValue:x+(zonder.includes(x)?'~':'')}))}},tijd:{timestampValue:new Date().toISOString()}};
+ const fields={sub:{stringValue:JSON.stringify(sub.toJSON())},teams:{arrayValue:{values:ids.map(x=>({stringValue:x+(zonder.includes(x)?'~':'')})).concat(akk.map(x=>({stringValue:x})))}},tijd:{timestampValue:new Date().toISOString()}};
  if(!alleenWed(keuze))fields.keuze={arrayValue:{values:keuze.map(x=>({stringValue:x}))}};
  // opkomstmelding (opk): de taak slaat een apparaat over als de speler die training al heeft ingevuld; daarvoor hoort bij het apparaat de account-uid (acc)
- if(fields.keuze&&keuze.includes('opk')){try{const u=window.vvwFire&&vvwFire.user?await vvwFire.user():null;if(u&&/^[A-Za-z0-9]{1,128}$/.test(u.uid||''))fields.acc={stringValue:u.uid};}catch(e){}}
+ // en voor de melding bij akkoord: zo vindt de taak je eigen aanmelding
+ if(akk.length||(fields.keuze&&keuze.includes('opk'))){const u=await accUid();if(u)fields.acc={stringValue:u};}
  try{await fs('PATCH',s,{fields});}catch(e){if(e.status===403&&fields.keuze)e.code='regels';throw e;}
  bewaar(Object.assign({teams:ids,namen:teams,t:Date.now()},keuze?{keuze}:{},zonder.length?{zonder}:{}));return true;
 }
@@ -85,6 +95,7 @@ async function uit(team){
 }
 // alle meldingen van pushabo uit. Lukt wissen niet (geen internet), dan een fout: anders staat de schakelaar uit en komen de meldingen nog
 async function alles(){
+ if(akkLees().length)return schrijf([],[]); // nog wel de melding bij akkoord
  const s=await vvwAnoniem.sessie();await fs('DELETE',s);
  bewaar(null);await opzeggen();return true;
 }
@@ -102,6 +113,21 @@ async function zetSoort(soort,aanZet,teams){
   namen=namen.concat(erbij);}
  if(alleenWed(k)){namen=namen.filter(n=>!zonder.includes(teamId(n)));zonder=[];if(!namen.length)return alles();}
  return schrijf(namen,k,zonder);
+}
+
+// melding zodra de trainer of beheerder akkoord geeft; L = [{team,rol}]
+const akkoordStaatAan=x=>akkLees().includes(akkId(x))&&mag();
+async function akkoordAan(L){
+ const v=lees(),a=akkLees().concat(L.map(akkId)).filter((x,i,b)=>b.indexOf(x)===i);
+ if(!await accUid())throw Object.assign(new Error('niet ingelogd'),{status:401});
+ if(namenVan(v).length+a.length>5)throw new Error('te veel teams');
+ await schrijf(namenVan(v),v?v.keuze||null:[],v&&v.zonder,a);akkZet(a);return true;
+}
+// beoordeeld of ingetrokken: niet meer nodig
+async function akkoordWeg(L){
+ const oud=akkLees(),weg=L.map(akkId),a=oud.filter(x=>!weg.includes(x));if(a.length===oud.length)return false;
+ akkZet(a);const v=lees();if(!v)return true;
+ return keuzeVan(v).length||a.length?schrijf(namenVan(v),v.keuze||null,v.zonder):alles();
 }
 
 // ---- beheerder (pushbeheer/<uid>) en trainer (pushtrainer/<uid>): per account één document, met alle apparaten van dat account ----
@@ -205,6 +231,6 @@ const wisInbox=()=>naarSw('vvw-meldingen-wis');
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='vvw-melding')laadInbox();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)laadInbox();});
 laadInbox();
-window.vvwPush={kan,aan,uit,staatAan,wedTeams,soortAan,zetSoort,ios,losseApp,abonnement,apparaatAan,apparaatUit,apparaatStaatAan,bijhouden,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan,
+window.vvwPush={kan,aan,uit,staatAan,wedTeams,soortAan,zetSoort,akkoordAan,akkoordWeg,akkoordStaatAan,ios,losseApp,abonnement,apparaatAan,apparaatUit,apparaatStaatAan,bijhouden,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan,
  inbox:()=>inbox,ongelezen,gelezen,wisInbox};
 })();
