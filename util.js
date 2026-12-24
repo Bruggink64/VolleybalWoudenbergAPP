@@ -22,7 +22,7 @@ window.VVW=Object.assign(window.VVW||{},{
   return !(n('vvw.trainingen')+n('vvw.senioren.bewaard')+n('vvw.eigen')+n('vvw.mijnteam'));}catch(e){return false;}}
 });
 })();
-// ---------- opslaanknoppen (december 2026, 1.80.0) ----------
+// ---------- opslaanknoppen (december 2026, 1.81.0) ----------
 // Een opslaanknop laat zelf zien wat er gebeurt: Bezig…, daarna ✓ Opgeslagen, Op dit apparaat (online lukte niet) of Niet gelukt.
 // De knop wordt aangewezen met een selector, want na het opslaan tekenen de meeste schermen zichzelf opnieuw: zolang de stand
 // loopt, zet een MutationObserver hem ook op de nieuwe knop. Geen knop? Een leeg <span> met een eigen data-attribuut mag ook.
