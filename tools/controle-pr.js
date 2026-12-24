@@ -72,6 +72,8 @@ for(const f of ['manifest.webmanifest','versie.json']){try{const j=JSON.parse(fs
  if(f==='versie.json'&&(!j.versie||!Array.isArray(j.nieuw)))fout('versie.json: versie of nieuw ontbreekt');
  if(f==='manifest.webmanifest')(j.icons||[]).forEach(i=>{if(!fs.existsSync(path.join(ROOT,i.src)))fout('manifest: icoon '+i.src+' bestaat niet');});}
  catch(e){fout(f+': '+e.message);}}
+// 5b2. nieuwtjes die nog in versie.json moeten (nieuw/*.txt, zie nieuw/LEESMIJ.md)
+try{const {lees}=require('./versie.js');lees().forEach(n=>info.push('nieuwtje '+n.naam+' ('+n.soort+', '+n.regels.length+' regel(s))'));}catch(e){fout(e.message);}
 // 5c. gedeelde hulpfuncties (util.js), opstelling (mijn-opst.js), poster (poster.js) en printstijl (print.css)
 if(!fs.existsSync(path.join(ROOT,'print.css'))||!fs.readFileSync(path.join(ROOT,'print.css'),'utf8').includes('@media print'))fout('print.css ontbreekt of bevat geen @media print');
 try{
@@ -92,6 +94,8 @@ try{
 const naar=(p,v)=>p.evaluate(v=>{const w=window.VVW&&VVW.laadVoor?VVW.laadVoor(v):null;window.setView(v);return w?w.then(()=>1):0;},v);
 const alsTrainer=()=>{try{localStorage.setItem('vvw.rol','trainer');}catch(e){}};
 // 6. de app openen in een browser: geen JavaScript-fouten bij het laden en bij elk scherm
+// wacht op alles, ook als er één mislukt (anders sluit de browser onder de rest vandaan), en geef daarna de fout door
+const samen=async L=>{for(const x of await Promise.allSettled(L))if(x.status==='rejected')fout('browser: '+String(x.reason&&x.reason.message||x.reason).split('\n')[0]);};
 async function browser(){
  let chromium;try{({chromium}=require('playwright'));}catch(e){fout('Playwright niet gevonden (npm i playwright), browsercontrole overgeslagen');return;}
  const http=require('http');
@@ -103,7 +107,8 @@ async function browser(){
  const url='http://127.0.0.1:'+srv.address().port+'/index.html';
  const b=await chromium.launch();
  try{
-  for(const [naam,vp] of [['telefoon',{width:390,height:844}],['computer',{width:1366,height:900}]]){
+  // alles met een eigen browservenster loopt tegelijk: dat scheelt de helft van de tijd en er valt geen controle weg
+  const schermen=[['telefoon',{width:390,height:844}],['computer',{width:1366,height:900}]].map(async([naam,vp])=>{
    const p=await b.newPage({viewport:vp});const err=[];await p.addInitScript(alsTrainer);
    p.on('pageerror',e=>err.push(e.message));
    await p.goto(url,{waitUntil:'load'});
@@ -115,16 +120,19 @@ async function browser(){
    err.forEach(e=>fout('browser ('+naam+'): '+e));
    info.push('app geopend op '+naam+': '+(err.length?err.length+' fout(en)':'geen fouten'));
    await p.close();
-  }
-  await handelingen(b,url);
+  });
+  await samen([...schermen,handelingen(b,url)]);
  }finally{await b.close();srv.close();}
 }
 
 // 7. echte handelingen nalopen (versie 1.0): training maken, bewaren, herladen en openen; venster sluit bij ander tabblad;
 // offline werken; melding bij een laadfout; toegankelijkheid (axe, als axe-core geïnstalleerd is)
+const extra=()=>{const d=path.join(__dirname,'controle');return fs.existsSync(d)?fs.readdirSync(d).filter(f=>f.endsWith('.js')).sort().map(f=>path.join(d,f)):[];};
 async function handelingen(b,url){
  const blok=/nevobo|googleapis|gstatic|web3forms|github|firestore|identitytoolkit|securetoken|cdnjs|openstreetmap/;
  const stap=async(naam,fn)=>{try{await fn();info.push(naam);}catch(e){fout(naam+': '+String(e&&e.message||e).split('\n')[0]);}};
+ // los = stappen met een eigen venster, die naast de hoofdlijn (p) lopen; onderaan wordt op allemaal gewacht
+ const los=[];
  const ctx=await b.newContext({viewport:{width:390,height:844}});await ctx.route(blok,r=>r.abort());
  const p=await ctx.newPage();const err=[];p.on('pageerror',e=>err.push(e.message));
  const klaar=()=>p.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});
@@ -136,7 +144,7 @@ async function handelingen(b,url){
   const r=await p.evaluate(()=>({gen:document.getElementById('v_gen').style.display!=='none',knop:!!document.getElementById('t_gen').offsetParent}));
   if(r.gen||r.knop)throw new Error('Mini’s nog zichtbaar');});
  // 1.84: foutmelder (foutmelder.js): één melding per fout, zonder persoonsgegevens, en geen melding bij geen internet
- await stap('foutmelder: telt één keer, zonder persoonsgegevens',async()=>{
+ los.push(stap('foutmelder: telt één keer, zonder persoonsgegevens',async()=>{
   const c2=await b.newContext();await c2.route(blok,r=>r.abort());await c2.addInitScript(()=>{window.__foutTest=1;});
   const q=await c2.newPage();await q.goto(url);await q.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});
   const r=await q.evaluate(async()=>{const uit=[];window.vvwAnoniem.stuur=async(s,d)=>{uit.push(d[0].schrijf('R'));};
@@ -151,7 +159,7 @@ async function handelingen(b,url){
   await c2.close();
   const j=JSON.stringify(r.t);if(/Jan|jan@|06123|Abcdef/.test(j)||!/spelers/.test(r.t[1])||!/a\.b\.c/.test(r.t[7]))throw new Error('schoon: '+j);
   if(r.uit.length!==1)throw new Error(r.uit.length+' meldingen in plaats van 1: '+JSON.stringify(r.uit).slice(0,300));
-  const f=r.uit[0].update.fields;if(f.plek.stringValue!=='app.js:12:34'||f.versie.stringValue!==r.basis||/Jan/.test(JSON.stringify(r.uit)))throw new Error(JSON.stringify(f));});
+  const f=r.uit[0].update.fields;if(f.plek.stringValue!=='app.js:12:34'||f.versie.stringValue!==r.basis||/Jan/.test(JSON.stringify(r.uit)))throw new Error(JSON.stringify(f));}));
  // 1.56: een bezoeker laadt de zware delen niet (Jeugd & Senioren, Mini's, tekenbord)
  await stap('bezoeker laadt senioren.js, data.js en teken.js niet',async()=>{
   const L=await js(),te=['senioren.js','senioren-app.js','stappen.js','data.js','minis-extra.js','teken.js'].filter(f=>L.includes(f));
@@ -191,6 +199,22 @@ async function handelingen(b,url){
   const n=await p.evaluate(()=>document.querySelectorAll('#s_out .dr').length);if(n<3)throw new Error('maar '+n+' oefeningen');
   await p.evaluate(()=>{const i=document.getElementById('s_name');if(i)i.value='Controle J&S';senSave();});
   const m=await p.evaluate(()=>JSON.parse(localStorage.getItem('vvw.senioren.bewaard')||'[]').length);if(m!==1)throw new Error(m+' bewaard');});
+ // toegankelijkheid in een eigen venster, met de trainingen die hierboven zijn bewaard (dan staan de lijsten niet leeg)
+ const opslag=await ctx.storageState();
+ let axe=null;try{axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');}catch(e){}
+ if(axe)los.push(stap('toegankelijkheid (WCAG A en AA) op alle tabbladen',async()=>{const fouten=[];
+  const c4=await b.newContext({viewport:{width:390,height:844},storageState:opslag});await c4.route(blok,r=>r.abort());await c4.addInitScript(alsTrainer);
+  const p=await c4.newPage();p.on('pageerror',e=>err.push(e.message));await p.goto(url);await p.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});
+  for(const v of ['home','gen','sen','rot','def','aanval','gf','leerlijn','mijn','mijntr','mijnoef','meer','privacy','historie']){
+   await p.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await naar(p,v);await p.waitForTimeout(400);
+   // wachten tot de binnenkomst-animaties (beweging.js) klaar zijn: axe meet het contrast van de rustige pagina, niet van halfdoorzichtige kaarten
+   await p.waitForFunction(()=>!document.getAnimations||document.getAnimations().every(a=>a.playState!=='running'||a.effect.getComputedTiming().iterations===Infinity),null,{timeout:4000}).catch(()=>{});
+   if(!await p.evaluate(()=>!!window.axe))await p.evaluate(axe);
+   const r=await p.evaluate(async v=>(await axe.run('#v_'+v+', header, nav',{runOnly:['wcag2a','wcag2aa']})).violations.map(x=>x.id+' ('+x.nodes.length+')'),v);
+   r.forEach(x=>fouten.push(v+': '+x));}
+  await c4.close();
+  if(fouten.length)throw new Error(fouten.join(', '));}));
+ else info.push('toegankelijkheid overgeslagen (npm i axe-core)');
  // navigatie 1.54: 4 knoppen, Trainen met schakelaar, laatste keuze onthouden, Meer en Privacyverklaring (echte klikken)
  await stap('onderbalk Home, Trainen, Mijn, Meer; schakelaar Mini’s | Jeugd & Sen | Tactiek; Meer en Privacyverklaring',async()=>{
   const dicht=()=>p.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
@@ -266,7 +290,7 @@ async function handelingen(b,url){
    return f;});
   if(r.length)throw new Error(r.join('; '));});
  // 1.59: Home met nep-gegevens van de Nevobo op een speeldag (thuiswedstrijden) en op een maandag
- await stap('Home 1.59: Vandaag in De Camp op een speeldag, Stunt & Team van de week op maandag, geen zijwaarts scrollen',async()=>{
+ los.push(stap('Home 1.59: Vandaag in De Camp op een speeldag, Stunt & Team van de week op maandag, geen zijwaarts scrollen',async()=>{
   const at=s=>Date.parse(s+':00+01:00'),rfc=t=>new Date(t).toUTCString();
   const rss=l=>'<?xml version="1.0"?><rss version="2.0"><channel>'+l.map(x=>'<item><title>'+x[1]+'</title><link>https://api.nevobo.nl/competitie/wedstrijden/'+x[0]+'</link><description>'+x[2]+'</description><pubDate>'+rfc(at(x[0]))+'</pubDate></item>').join('')+'</channel></rss>';
   const camp='Speellocatie: Sporthal De Camp, Camp 1, 3931AB Woudenberg';
@@ -297,7 +321,7 @@ async function handelingen(b,url){
     if(r.camp.length)throw new Error('maandag: Vandaag in De Camp hoort er niet te staan');
     if(!/Krapste 5-setter/.test(r.stunt)||!/HS 1 won met 3-2/.test(r.stunt))throw new Error('maandag: Stunt & Team van de week klopt niet: '+r.stunt);
    }
-  }});
+  }}));
  await stap('rotaties, verdediging, aanval en opstelling werken zonder fouten',async()=>{
   await p.evaluate(()=>{setView('rot');if(typeof setRot==='function')setRot(3);});await p.waitForTimeout(200);
   await p.evaluate(()=>{setView('def');if(typeof setDefMode==='function')setDefMode('attack_coverage');});await p.waitForTimeout(200);
@@ -331,31 +355,27 @@ async function handelingen(b,url){
   try{await p.evaluate(()=>VVW.laad(['sen','mini','tactiek']));await naar(p,'sen');await p.waitForTimeout(300);}finally{await ctx.setOffline(false);}
   if(await p.evaluate(()=>window.SEN.length)<100)throw new Error('oefeningen niet geladen');
   if(await p.evaluate(()=>!!document.getElementById('laadfout')))throw new Error('laadfout offline');});
- let axe=null;try{axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');}catch(e){}
- if(axe)await stap('toegankelijkheid (WCAG A en AA) op alle tabbladen',async()=>{const fouten=[];
-  for(const v of ['home','gen','sen','rot','def','aanval','gf','leerlijn','mijn','mijntr','mijnoef','meer','privacy','historie']){
-   await p.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await naar(p,v);await p.waitForTimeout(400);
-   // wachten tot de binnenkomst-animaties (beweging.js) klaar zijn: axe meet het contrast van de rustige pagina, niet van halfdoorzichtige kaarten
-   await p.waitForFunction(()=>!document.getAnimations||document.getAnimations().every(a=>a.playState!=='running'||a.effect.getComputedTiming().iterations===Infinity),null,{timeout:4000}).catch(()=>{});
-   if(!await p.evaluate(()=>!!window.axe))await p.evaluate(axe);
-   const r=await p.evaluate(async v=>(await axe.run('#v_'+v+', header, nav',{runOnly:['wcag2a','wcag2aa']})).violations.map(x=>x.id+' ('+x.nodes.length+')'),v);
-   r.forEach(x=>fouten.push(v+': '+x));}
-  if(fouten.length)throw new Error(fouten.join(', '));});
- else info.push('toegankelijkheid overgeslagen (npm i axe-core)');
- err.forEach(e=>fout('browser (handelingen): '+e));
- await ctx.close();
  // laadfout: app.js komt niet binnen
+ los.push((async()=>{
  const c2=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c2.route(blok,r=>r.abort());await c2.route(/\/app\.js/,r=>r.abort());
  const p2=await c2.newPage();await p2.goto(url);
  await stap('bij een laadfout verschijnt "Opnieuw laden"',async()=>{await p2.waitForSelector('#laadfout',{timeout:15000});});
  await c2.close();
+ })());
  // laadfout in een deel dat later laadt (senioren.js): ook dan "Opnieuw laden", geen eeuwige "Even laden..."
+ los.push((async()=>{
  const c3=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c3.route(blok,r=>r.abort());await c3.route(/\/senioren\.js/,r=>r.abort());
  await c3.addInitScript(alsTrainer);const p3=await c3.newPage();await p3.goto(url);
  await stap('laadfout bij later laden (Jeugd & Senioren) geeft "Opnieuw laden"',async()=>{
   await p3.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});await p3.evaluate(()=>setView('sen'));
   await p3.waitForSelector('#laadfout',{timeout:15000});});
  await c3.close();
+ })());
+ // eigen controles per onderwerp (tools/controle/*.js, zie LEESMIJ.md daar)
+ for(const f of extra())los.push((async()=>{await require(f)({b,url,blok,stap,alsTrainer,naar,fout,info});})());
+ await samen(los);
+ err.forEach(e=>fout('browser (handelingen): '+e));
+ await ctx.close();
 }
 
 (async()=>{

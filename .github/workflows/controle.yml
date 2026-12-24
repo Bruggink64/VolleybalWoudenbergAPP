@@ -21,12 +21,13 @@ jobs:
       - name: Playwright installeren
         run: |
           npm install --no-save --no-package-lock playwright@1.48.2 axe-core@4
-          npx playwright install --with-deps chromium
+          npx playwright install chromium   # de systeembibliotheken staan al op ubuntu-latest
       - name: Controleren
         run: |
           node tools/test-push.mjs
           node tools/test-mail.mjs
           node tools/test-seizoen.mjs
+          node tools/test-versie.js
           node tools/controle-pr.js
   # de Firestore-regels testen in de Firebase-emulator (gratis, draait alleen op GitHub; verandert niets aan de echte database)
   regels:
