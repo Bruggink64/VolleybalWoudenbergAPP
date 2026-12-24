@@ -1,7 +1,8 @@
 {
-  "versie": "1.74.0",
+  "versie": "1.75.0",
   "datum": "2026-12",
   "nieuw": [
+    "Account maken met e-mail: de bevestigingsmail komt nu van Volleybal Woudenberg zelf (VolleybalApp@volleybalwoudenberg.nl), zodat hij minder snel in de spam belandt.",
     "Uitnodigingslink: wie de link van een trainer opent, krijgt nu één doorlopend welkomstscherm met het team al ingevuld: account maken, inschrijven (naam, rugnummer of je kind), meldingen aanzetten, de app op het beginscherm en daarna de rondleiding. Dit werkt voor speler-, ouder-, team- en trainerlinks. Tussendoor stoppen kan; bij Mijn ga je verder waar je was.",
     "Bevestigingsmail niet gezien? Na het maken van een account met e-mail zie je nu meteen stap voor stap hoe je de mail in je spammap terugvindt, met het adres van de afzender. De mail voor een nieuw wachtwoord komt voortaan in de taal van je toestel.",
     "Kerstjasje: sneeuw en een lichtsnoer in de banner op Home en een kerstmuts op het clublogo. Er ligt nu ook sneeuw: onderaan de banner, op de wedstrijdkaart en op de telefoon op de onderbalk. Na 1 januari verdwijnt het vanzelf. Staat minder beweging aan op je toestel, dan staan de lampjes stil en sneeuwt het niet.",

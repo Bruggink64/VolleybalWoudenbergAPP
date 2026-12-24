@@ -26,8 +26,10 @@ Test-ServicePrincipalAuthorization -Identity $obj -Resource "VolleybalApp@volley
 
 ## 3. Cloudflare
 1. KV-opslag `mail-rem` en een Worker `volleybalapp-mail` met de code van `worker.js`. Koppel de KV-opslag als `REM`.
-2. Variabelen: `MAILVAN` (VolleybalApp@volleybalwoudenberg.nl), `MS_TENANT` (Tenant ID), `MS_CLIENT` (Application ID).
+2. Variabelen: `MAILVAN` (VolleybalApp@volleybalwoudenberg.nl), `MS_TENANT` (volleybalwoudenberg.nl), `MS_CLIENT` (Application ID).
 3. Geheimen: `MS_SECRET` (waarde van het clientgeheim) en `FIREBASE_SA` (hele inhoud van het JSON-bestand). Verwijder daarna het bestand van je pc.
 4. Zet het adres van de Worker in `suggestie.js` bij `MAILHULP`.
+
+Stand 24-12-2026: rol en serviceaccount (Google), KV-opslag, Worker, `MAILVAN` en `MS_TENANT` zijn klaargezet. Wijzig je `worker.js`, plak hem dan ook in Cloudflare en kies Deploy.
 
 Zet sleutels nooit in de code of in een bericht. Fout zoeken: Cloudflare > Worker > Logs, "Microsoft-inlog antwoordt 401" betekent dat het clientgeheim verlopen is.

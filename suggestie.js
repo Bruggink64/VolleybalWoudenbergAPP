@@ -120,7 +120,7 @@ function fb(){
  return opTijd(p,20000,'inlog-bibliotheek laden').catch(e=>{if(fbp===p)fbp=null;throw e;});
 }
 // bevestigingsmail vanuit de postbus van de vereniging (Cloudflare Worker, tools/mail). Leeg of storing: dan verstuurt Firebase hem.
-const MAILHULP='';
+const MAILHULP='https://volleybalapp-mail.yannick-bruggink.workers.dev';
 const FBVAN='noreply@'+FB.projectId+'.firebaseapp.com';
 async function stuurBev(auth,U){
  const u=auth.currentUser;let van=FBVAN;
