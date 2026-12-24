@@ -234,6 +234,9 @@ header p{margin:2px 0 0;font-size:13px;color:#4d4300}
 .acc-mail input{width:100%}
 .acc-info p{margin:6px 0}
 .acc-warn{color:#b45309}
+.mailhulp{margin:8px 0;font-size:14px;line-height:1.45}
+.mailhulp ol{margin:4px 0 0;padding-left:20px}
+.mailhulp .mailvan{font-weight:600;overflow-wrap:anywhere}
 @media (max-width:560px){
  .logo{height:46px}
  header h1{font-size:18px}
