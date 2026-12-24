@@ -71,7 +71,8 @@ service cloud.firestore {
     }
     // limiet tegen spam (anoniem.js, december 2026): wie iets instuurt zonder account krijgt onzichtbaar een anoniem
     // Firebase-account. Elke inzending zet in dezelfde schrijfactie een tijdstempel in limiet/<uid>:
-    // s = suggestie, c = club-oefening (elk minstens 60 seconden na de vorige), l = live stand (minstens 2 seconden).
+    // s = suggestie, c = club-oefening (elk minstens 60 seconden na de vorige), l = live stand (minstens 2 seconden),
+    // f = foutmelding van de app (minstens 10 seconden).
     // De inzending zelf mag alleen als die tijdstempel in dezelfde schrijfactie op "nu" wordt gezet (getAfter).
     function limietVeranderd() {
       return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys();
@@ -87,8 +88,34 @@ service cloud.firestore {
     match /limiet/{uid} {
       allow read, delete: if false;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['s','c','l'])
-        && (limietOk('s', 60) || limietOk('c', 60) || limietOk('l', 2));
+        && request.resource.data.keys().hasOnly(['s','c','l','f'])
+        && (limietOk('s', 60) || limietOk('c', 60) || limietOk('l', 2) || limietOk('f', 10));
+    }
+    // automatische foutmeldingen (foutmelder.js, december 2026): één document per fout + plek + versie (document-id = vingerafdruk).
+    // Geen persoonsgegevens en geen account-id. De app hoogt alleen tellers op: n (totaal) en toestellen (per soort toestel), steeds
+    // precies 1 erbij, via een anoniem account met limiet f. Fout, plek en versie liggen daarna vast. Lezen en wissen: alleen de beheerder.
+    function foutOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['fout','plek','versie','scherm','toestel','browser','n','toestellen','laatst'])
+        && d.fout is string && d.fout.size() > 0 && d.fout.size() <= 200
+        && d.plek is string && d.plek.matches('^(onbekend|[A-Za-z0-9_.-]{1,40}:[0-9]{1,7}:[0-9]{1,7})$')
+        && d.versie is string && d.versie.matches('^[0-9.]{1,12}$')
+        && d.scherm is string && d.scherm.matches('^[a-z]{0,20}$')
+        && d.browser is string && d.browser.matches('^[A-Za-z0-9 ]{1,40}$')
+        && d.toestel in ['iphone','ipad','android','androidtablet','windows','mac','anders']
+        && d.laatst == request.time;
+    }
+    match /fouten/{id} {
+      allow read, delete: if beheerder();
+      allow create: if netGemeld('f') && id.matches('^[0-9a-f]{16}$') && foutOk()
+        && request.resource.data.n == 1
+        && request.resource.data.toestellen.keys().hasOnly([request.resource.data.toestel])
+        && request.resource.data.toestellen[request.resource.data.toestel] == 1;
+      allow update: if netGemeld('f') && foutOk()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['scherm','toestel','browser','n','toestellen','laatst'])
+        && request.resource.data.n == resource.data.n + 1
+        && request.resource.data.toestellen.diff(resource.data.toestellen).affectedKeys().hasOnly([request.resource.data.toestel])
+        && request.resource.data.toestellen[request.resource.data.toestel] == resource.data.toestellen.get(request.resource.data.toestel, 0) + 1;
     }
     match /suggesties/{id} {
       // iedereen mag een nieuwe suggestie insturen (via een anoniem account, één per minuut), alleen met deze velden en binnen de maximale lengte
