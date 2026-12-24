@@ -297,9 +297,10 @@ async function trainers(){
 // teams van een trainer (team.js): in rollen/<uid> staan de team-id's (teams, voor de Firestore-regels) en de teamnamen (voor de weergave).
 // Team-id = teamnaam zonder spaties, hoofdletters en clubnaam: "DS 3" -> ds3 (zelfde als in mijn.js en team.js).
 const teamId=n=>String(n||'').toLowerCase().replace(/v\.?v\.?\s|volleybalvereniging|woudenberg/g,'').replace(/[^a-z0-9]/g,'').slice(0,30);
+const rolVelden=(t,aan)=>({officieel:{booleanValue:!!aan},naam:str(String(t.naam||t.email).slice(0,80)),
+  teams:{arrayValue:{values:(t.teams||[]).map(n=>str(teamId(n)))}},teamnamen:str(JSON.stringify(t.teams||[])),tijd:{timestampValue:new Date().toISOString()}});
 const setRol=(t,aan)=>authed(DB+'/rollen/'+encodeURIComponent(t.id)+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},
- body:JSON.stringify({fields:{officieel:{booleanValue:!!aan},naam:str(String(t.naam||t.email).slice(0,80)),
-  teams:{arrayValue:{values:(t.teams||[]).map(n=>str(teamId(n)))}},teamnamen:str(JSON.stringify(t.teams||[])),tijd:{timestampValue:new Date().toISOString()}}})});
+ body:JSON.stringify({fields:rolVelden(t,aan)})});
 // namen van de trainers in het gedeelde teamdocument zetten (alleen dat veld; de rest van het team blijft staan)
 async function teamTrainers(naam){
  const id=teamId(naam);if(!id)return;
@@ -366,7 +367,7 @@ let trOpen='',sf='nieuw',mRol='alle',mTeam='',trZoek='',filt='overzicht',items=[
 // aanmeldingen van spelers bij een team (spelers.js, tools/firestore.rules teamspeler): de beheerder ziet ze allemaal
 async function spelerLijst(){let out=[],pt='';
  do{const j=await authed(DB+'/teamspeler'+KEY+'&pageSize=300'+(pt?'&pageToken='+encodeURIComponent(pt):''));
-  (j.documents||[]).forEach(d=>{const f=d.fields||{};out.push({id:d.name.split('/').pop(),team:val(f.team),teamnaam:val(f.teamnaam),naam:val(f.naam),uid:val(f.uid)||String(d.name.split('/').pop()).split('_').pop(),status:val(f.status)||'nieuw',door:val(f.door),tijd:val(f.tijd),rol:val(f.rol)||'speler',kind:val(f.kind)});});
+  (j.documents||[]).forEach(d=>{const f=d.fields||{};out.push({id:d.name.split('/').pop(),team:val(f.team),teamnaam:val(f.teamnaam),naam:val(f.naam),uid:val(f.uid)||String(d.name.split('/').pop()).split('_').pop(),status:val(f.status)||'nieuw',door:val(f.door),tijd:val(f.tijd),rol:val(f.rol)||'speler',kind:val(f.kind),nr:val(f.nr)});});
   pt=j.nextPageToken||'';}while(pt&&out.length<3000);
  return out.sort((a,b)=>(a.status==='nieuw'?0:1)-(b.status==='nieuw'?0:1)||String(a.teamnaam).localeCompare(String(b.teamnaam))||String(b.tijd).localeCompare(String(a.tijd)));}
 const spelerZet=(id,st)=>authed(DB+'/teamspeler/'+encodeURIComponent(id)+KEY+'&updateMask.fieldPaths=status&updateMask.fieldPaths=door&updateMask.fieldPaths=tijd',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{status:str(st),door:str('Beheerder'),tijd:{timestampValue:new Date().toISOString()}}})});
@@ -688,6 +689,11 @@ function trHtml(){
   +blok('over','Overige accounts',over,'<p class="sgsub">Nog geen rol: iemand die is ingelogd maar zich niet bij een team heeft aangemeld. Traint iemand van hen een team? Kies bij <b>+ Team</b> het team: dan is hij meteen trainer van dat team.</p>')
   +'<p class="sgsub" data-trleeg'+(F.length||trFout?' hidden':'')+'>Niemand gevonden.</p>';
 }
+// seizoenswissel (seizoen.js): wat dat tabblad van de beheerpagina nodig heeft
+const SZ={tr:()=>TR,sp:()=>SPL,ik:()=>ikUid,teams:()=>alleTeams(),teamTrainers:n=>teamTrainers(n),zeg:t=>msg(t),
+ rolVelden:(uid,r)=>rolVelden(Object.assign({},TR.find(t=>t.id===uid),{teams:r.teams}),r.off),
+ async herlaad(){const [s,t,u]=await Promise.all([spelerLijst(),trainers(),uitLijst()]);SPL=s;TR=t;UIT=u;},
+ teken:boven=>{if(!dlg||!dlg.open||filt!=='seizoen')return;const sc=dlg.scrollTop;draw();dlg.scrollTop=boven?0:sc;}};
 function draw(){
  if(!dlg||!dlg.open)return; // intussen gesloten (bijvoorbeeld tijdens het opslaan): dicht laten
  const n=s=>items.filter(i=>inTab(i,s)).length;
@@ -698,7 +704,7 @@ function draw(){
   if(i.status!=='afgewezen'&&i.status!=='verwerkt')b.push('<button type="button" data-a="afgewezen">Afwijzen</button>');
   if(i.status!=='nieuw')b.push('<button type="button" data-a="nieuw">Terug naar nieuw</button>');
   b.push('<button type="button" data-a="weg">Verwijderen</button>');return b.join('');};
- const TABS=[['overzicht','Overzicht',0],['mensen','Mensen',nieuwAcc().length],['teams','Teams',0],['spelers','Aanmeldingen spelers',SPL.filter(x=>x.status==='nieuw').length],
+ const TABS=[['overzicht','Overzicht',0],['mensen','Mensen',nieuwAcc().length],['teams','Teams',0],...(window.vvwSeizoen?[['seizoen','Seizoenswissel',vvwSeizoen.open()]]:[]),['spelers','Aanmeldingen spelers',SPL.filter(x=>x.status==='nieuw').length],
   ['sugg','Suggesties',items.filter(i=>i.status==='nieuw').length],['club','Club-oefeningen',CL.filter(c=>c.status==='nieuw').length]];
  if(!TABS.some(t=>t[0]===filt))filt='overzicht';
  const sug=()=>'<h1 class="bhh1">Suggesties</h1><div class="sgtabs">'+['nieuw','bezig','verwerkt','afgewezen','alles'].map(t=>'<button type="button" data-sf="'+t+'" class="'+(t===sf?'on':'')+'">'+(ST[t]||'Alles')+' ('+n(t)+')</button>').join('')+'</div>'
@@ -708,7 +714,7 @@ function draw(){
     +'<div class="sgo2" hidden><label>Wat moet er anders?</label><textarea maxlength="1000"></textarea><div class="sgr" style="margin-top:6px"><button type="button" class="sgo" data-a="opmsend">Versturen</button><button type="button" data-a="opmx">Annuleren</button></div></div>'
     +'<div class="sgr">'+act(i)+'</div></div>').join('')
    :'<p class="sgsub">Geen suggesties in deze lijst.</p>');
- const body=filt==='overzicht'?ovHtml():filt==='teams'?tmHtml():filt==='spelers'?'<h1 class="bhh1">Aanmeldingen spelers</h1>'+splHtml():filt==='mensen'?trHtml():filt==='club'?'<h1 class="bhh1">Club-oefeningen</h1>'+clHtml():sug();
+ const body=filt==='overzicht'?ovHtml():filt==='teams'?tmHtml():filt==='seizoen'?vvwSeizoen.html(SZ):filt==='spelers'?'<h1 class="bhh1">Aanmeldingen spelers</h1>'+splHtml():filt==='mensen'?trHtml():filt==='club'?'<h1 class="bhh1">Club-oefeningen</h1>'+clHtml():sug();
  show('<div class="sgb bhp"><div class="bhkop"><div><h2>Beheer</h2><small>VV Woudenberg · alleen voor de beheerder</small></div><span class="sgr"><button type="button" data-rt>Vernieuwen</button><button type="button" data-x>Sluiten</button></span></div>'
   +'<nav class="bhnav" aria-label="Beheer">'+TABS.map(([id,nm,k])=>'<button type="button" data-f="'+id+'" class="'+(id===filt?'on':'')+'"'+(id===filt?' aria-current="page"':'')+'><span>'+esc(nm)+'</span>'+(k?'<b>'+k+'</b>':'')+'</button>').join('')
   +'<button type="button" class="lnk" data-out>Uitloggen</button></nav><main class="bhmain">'+body+'</main></div>');
@@ -716,7 +722,8 @@ function draw(){
  const d=dlg;
  d.querySelector('[data-x]').onclick=close;
  d.querySelector('[data-out]').onclick=async()=>{await AUTH.logout();close();msg('Uitgelogd');};
- d.querySelector('[data-rt]').onclick=()=>admin(true);
+ d.querySelector('[data-rt]').onclick=()=>{if(window.vvwSeizoen&&vvwSeizoen.bezig()){msg('Even wachten tot de seizoenswissel klaar is');return;}admin(true);};
+ if(filt==='seizoen')vvwSeizoen.koppel(SZ,d);
  const naar=(f,na)=>{filt=f;draw();dlg.scrollTop=0;if(na)na();};
  d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>naar(b.dataset.f));
  pushBeheerKoppel(d);
@@ -955,7 +962,7 @@ async function badge(){
 badge();setInterval(()=>{if(!document.hidden)badge();},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(window.__sgBadgeT||0)>300000){window.__sgBadgeT=Date.now();badge();}});
 // de lijst ververst zichzelf elke 5 minuten zolang het beheervenster openstaat (niet tijdens het typen of de proefversie)
-setInterval(()=>{try{if(!document.hidden&&dlg&&dlg.open&&dlg.querySelector('[data-rt]')&&!dlg.querySelector('.sgo2:not([hidden])')&&!(pdlg&&pdlg.open))admin('auto');}catch(e){}},300000);
+setInterval(()=>{try{if(!document.hidden&&dlg&&dlg.open&&dlg.querySelector('[data-rt]')&&!dlg.querySelector('.sgo2:not([hidden])')&&!(pdlg&&pdlg.open)&&!(window.vvwSeizoen&&vvwSeizoen.bezig()))admin('auto');}catch(e){}},300000);
 // online bewaren voor de beheerder (tabblad Aanval, aanval.js): één eigen document per Google-account.
 // Wie mag lezen en schrijven staat in tools/firestore.rules (alleen de beheerder, alleen zijn eigen document).
 if(ON)window.vvwFire={

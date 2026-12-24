@@ -115,6 +115,16 @@ async function zetSoort(soort,aanZet,teams){
  return schrijf(namen,k,zonder);
 }
 
+// van team veranderd (spelers.js verhuisd): de meldingen van de oude teams gaan uit en, als ze aan stonden, aan voor de nieuwe
+async function wissel(weg,erbij){
+ const W=weg.map(teamId),v=lees(),sp=spelLees();
+ if(v&&mag()&&namenVan(v).some(n=>W.includes(teamId(n)))){
+  const Z=v.zonder||[],oud=namenVan(v).filter(n=>W.includes(teamId(n))),wedUit=oud.every(n=>Z.includes(teamId(n)));
+  const namen=namenVan(v).filter(n=>!W.includes(teamId(n))).concat(erbij);
+  if(namen.length)await schrijf(namen,v.keuze||null,Z.concat(wedUit?erbij.map(teamId):[]));else await alles();}
+ if(sp&&(sp.teams||[]).some(x=>W.includes(x)))await spelSchrijf(sp.teams.filter(x=>!W.includes(x)).concat(erbij.map(teamId)).slice(-5));
+}
+
 // melding zodra de trainer of beheerder akkoord geeft; L = [{team,rol}]
 const akkoordStaatAan=x=>akkLees().includes(akkId(x))&&mag();
 async function akkoordAan(L){
@@ -231,6 +241,6 @@ const wisInbox=()=>naarSw('vvw-meldingen-wis');
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='vvw-melding')laadInbox();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)laadInbox();});
 laadInbox();
-window.vvwPush={kan,aan,uit,staatAan,wedTeams,soortAan,zetSoort,akkoordAan,akkoordWeg,akkoordStaatAan,ios,losseApp,abonnement,apparaatAan,apparaatUit,apparaatStaatAan,bijhouden,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan,
+window.vvwPush={kan,aan,uit,staatAan,wedTeams,soortAan,zetSoort,akkoordAan,akkoordWeg,akkoordStaatAan,wissel,ios,losseApp,abonnement,apparaatAan,apparaatUit,apparaatStaatAan,bijhouden,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan,
  inbox:()=>inbox,ongelezen,gelezen,wisInbox};
 })();
