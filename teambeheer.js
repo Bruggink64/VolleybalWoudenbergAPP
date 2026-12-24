@@ -79,7 +79,7 @@ function trHtml(T){
   +'<div class="sgr" style="flex-wrap:wrap"><input data-un maxlength="60" placeholder="Naam (bijv. Niels)" style="width:170px">'
   +(T.length>1?'<select data-ut aria-label="Team">'+T.map(t=>'<option'+(t===team?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>':'')
   +'<button type="button" class="sgo" data-um>Maak link</button></div>';
- if(nieuw&&s)h+='<div class="sgx"><b>Link voor '+esc(nieuw.u.naam||'de trainer')+' ('+esc(nieuw.t)+')</b><p style="word-break:break-all"><small>'+esc(s.uitLink(nieuw.u.code))+'</small></p><div class="sgr"><button type="button" class="sgo" data-uw="'+esc(nieuw.u.code)+'">Delen via WhatsApp</button><button type="button" data-uk="'+esc(nieuw.u.code)+'">Kopieer link</button></div></div>';
+ if(nieuw&&s)h+='<div class="sgx"><b>Link voor '+esc(nieuw.u.naam||'de trainer')+' ('+esc(nieuw.t)+')</b><p style="word-break:break-all"><small>'+esc(s.uitLink(nieuw.u.code,nieuw.t))+'</small></p><div class="sgr"><button type="button" class="sgo" data-uw="'+esc(nieuw.u.code)+'">Delen via WhatsApp</button><button type="button" data-uk="'+esc(nieuw.u.code)+'">Kopieer link</button></div></div>';
  h+='</div>';
  T.forEach(t=>{const x=U(t),l=x.l||[];
   h+='<h3>Openstaande uitnodigingen '+esc(t)+' ('+l.length+')</h3>'+fout(x)+(l.length?l.map(u=>'<div class="bhrij"><span><b>'+esc(u.naam||'(geen naam)')+'</b><small>'+esc(when(u.tijd))+(u.door?' · door '+esc(u.door):'')+'</small></span><span class="sgr"><button type="button" data-uw="'+esc(u.code)+'">WhatsApp</button><button type="button" data-uk="'+esc(u.code)+'">Kopieer</button><button type="button" data-ux="'+esc(u.code)+'" data-ut2="'+esc(t)+'">Intrekken</button></span></div>').join(''):'<p class="sgsub">Geen.</p>');});
@@ -117,7 +117,7 @@ function teken(){
   try{const u=await s.nodigUit(t,nm);nieuw={t,u};teken();msg('Link gemaakt: stuur hem naar '+(nm||'de trainer'));}
   catch(e){um.disabled=false;msg(e&&e.status===403?'Uitnodigen mag niet met dit account.':'Maken lukte niet');}};
  $$('[data-uw]').forEach(b=>b.onclick=()=>{const x=zoekUit(b.dataset.uw);if(x)try{window.open('https://wa.me/?text='+encodeURIComponent(s.uitTekst(x.t,x.u)),'_blank','noopener');}catch(e){}});
- $$('[data-uk]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(s.uitLink(b.dataset.uk));msg('Link gekopieerd');}catch(e){msg('Kopiëren lukte niet');}});
+ $$('[data-uk]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(s.uitLink(b.dataset.uk,(zoekUit(b.dataset.uk)||{}).t));msg('Link gekopieerd');}catch(e){msg('Kopiëren lukte niet');}});
  $$('[data-ux]').forEach(b=>b.onclick=async()=>{if(b.dataset.z!=='1'){b.dataset.z='1';b.textContent='Zeker weten?';return;}
   try{await s.trekIn(b.dataset.ut2,b.dataset.ux);if(nieuw&&nieuw.u.code===b.dataset.ux)nieuw=null;teken();msg('Uitnodiging ingetrokken');}catch(e){msg('Intrekken lukte niet');}});
 }

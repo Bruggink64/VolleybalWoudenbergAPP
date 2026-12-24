@@ -552,15 +552,15 @@ let UIT=[],uitNieuw=null;
 async function uitLijst(){const j=await authed(DB+'/uitnodigingen'+KEY+'&pageSize=300');
  return (j.documents||[]).map(d=>{const f=d.fields||{};return {code:d.name.split('/').pop(),team:val(f.team),naam:val(f.naam),door:val(f.door),tijd:val(f.tijd)};}).sort((a,b)=>String(b.tijd).localeCompare(String(a.tijd)));}
 const uitCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',r=new Uint8Array(20);crypto.getRandomValues(r);return Array.from(r,x=>a[x%a.length]).join('');};
-const uitLink=c=>location.origin+location.pathname+'#uitnodiging='+c;
+const uitLink=(c,team)=>location.origin+location.pathname+'#uitnodiging='+c+(team?'&t='+encodeURIComponent(team):''); // t: zie onboard.js
 const uitMaak=async(team,naam)=>{const code=uitCode();await authed(DB+'/uitnodigingen/'+code+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{team:str(String(team).slice(0,40)),teamid:str(teamId(team)),naam:str(String(naam||'').slice(0,60)),door:str('Beheerder'),tijd:{timestampValue:new Date().toISOString()}}})});return {code,team,naam,door:'Beheerder',tijd:new Date().toISOString()};};
 const uitWeg=code=>authed(DB+'/uitnodigingen/'+encodeURIComponent(code)+KEY,{method:'DELETE'});
-const uitTekst=u=>'Hoi'+(u.naam?' '+u.naam:'')+'! Je bent uitgenodigd als trainer'+(u.team?' van '+u.team:'')+' in de app van VV Woudenberg. Open deze link en log in met Google of e-mail:\n'+uitLink(u.code);
+const uitTekst=u=>'Hoi'+(u.naam?' '+u.naam:'')+'! Je bent uitgenodigd als trainer'+(u.team?' van '+u.team:'')+' in de app van VV Woudenberg. Open deze link en log in met Google of e-mail:\n'+uitLink(u.code,u.team);
 function uitHtml(){
  const ct=clubTeams();
  let h='<div class="sgi"><h3 style="margin:0 0 4px">Trainer uitnodigen</h3><p class="sgsub" style="margin:0 0 8px">Maak een link voor een nieuwe trainer en stuur die via WhatsApp. Wie de link opent en inlogt, is meteen trainer van dat team (ook trainers kunnen dit zelf bij Mijn team > Spelers). Een link werkt 14 dagen en één keer. Wie zonder uitnodiging inlogt, is speler (of ouder) en staat bij Spelers, Ouders of Overige accounts.</p>'
   +'<div class="sgr" style="flex-wrap:wrap"><input data-un maxlength="60" placeholder="Naam (bijv. Niels)" style="width:150px"><select data-ut><option value="">Kies het team</option>'+ct.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select><button type="button" class="sgo" data-um>Maak link</button></div>';
- if(uitNieuw)h+='<div class="sgx"><b>Link voor '+esc(uitNieuw.naam||'de trainer')+(uitNieuw.team?' ('+esc(uitNieuw.team)+')':'')+'</b><p style="word-break:break-all"><small>'+esc(uitLink(uitNieuw.code))+'</small></p><div class="sgr"><button type="button" class="sgo" data-uw="'+esc(uitNieuw.code)+'">Delen via WhatsApp</button><button type="button" data-uk="'+esc(uitNieuw.code)+'">Kopieer link</button></div></div>';
+ if(uitNieuw)h+='<div class="sgx"><b>Link voor '+esc(uitNieuw.naam||'de trainer')+(uitNieuw.team?' ('+esc(uitNieuw.team)+')':'')+'</b><p style="word-break:break-all"><small>'+esc(uitLink(uitNieuw.code,uitNieuw.team))+'</small></p><div class="sgr"><button type="button" class="sgo" data-uw="'+esc(uitNieuw.code)+'">Delen via WhatsApp</button><button type="button" data-uk="'+esc(uitNieuw.code)+'">Kopieer link</button></div></div>';
  if(UIT.length)h+='<details style="margin-top:8px"><summary>Openstaande uitnodigingen ('+UIT.length+')</summary>'+UIT.map(u=>'<div class="sgr" style="justify-content:space-between;border-top:1px solid var(--line,#ddd);padding-top:6px;margin-top:6px"><span>'+esc(u.naam||'(geen naam)')+' <small>'+esc(u.team||'geen team')+' · '+esc(when(u.tijd))+(u.door?' · door '+esc(u.door):'')+'</small></span><span class="sgr"><button type="button" data-uw="'+esc(u.code)+'">WhatsApp</button><button type="button" data-uk="'+esc(u.code)+'">Kopieer</button><button type="button" data-ux="'+esc(u.code)+'">Intrekken</button></span></div>').join('')+'</details>';
  return h+'</div>';
 }
@@ -654,7 +654,7 @@ function draw(){
  d.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{const n=b.dataset.ol;wa('Hoi ouders van '+n+'! In de app van VV Woudenberg geef je op wanneer je kunt rijden of de shirts kunt wassen. Open deze link, log in met Google of e-mail en meld je aan als ouder; de trainer geeft daarna akkoord:\n'+appUrl()+'#ouders='+encodeURIComponent(n));});
  d.querySelectorAll('[data-sl]').forEach(b=>b.onclick=async()=>{const n=b.dataset.sl;if(!confirm('Een speler-link maakt iemand meteen speler van '+n+', zonder akkoord van de trainer. Zet hem alleen in een besloten groep. Link maken?'))return;b.disabled=true;
   try{const c=uitCode();await authed(DB+'/spelerlinks/'+c+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{team:str(String(n).slice(0,40)),teamid:str(teamId(n)),door:str('Beheerder'),tijd:{timestampValue:new Date().toISOString()}}})});
-   spNieuw={team:n,link:appUrl()+'#speler='+c};}
+   spNieuw={team:n,link:appUrl()+'#speler='+c+'&t='+encodeURIComponent(n)+'&r=speler'};}
   catch(e){spNieuw={team:n,fout:e&&e.status===403?'Link maken mag niet (Firestore-regels). Zijn de regels voor speler-links gepubliceerd?':'Link maken lukte niet'+(e&&e.status?' (fout '+e.status+')':'')+'. Probeer het opnieuw.'};}
   const sc=dlg.scrollTop;draw();dlg.scrollTop=sc;});
  // een net gemaakte speler-link delen: eigen tik, dus WhatsApp wordt niet door de browser geblokkeerd
@@ -710,7 +710,7 @@ function draw(){
  const um=d.querySelector('[data-um]');if(um)um.onclick=async()=>{const tm=d.querySelector('[data-ut]').value,nm=d.querySelector('[data-un]').value.trim();if(!tm){d.querySelector('[data-ut]').focus();msg('Kies eerst het team');return;}
   um.disabled=true;try{uitNieuw=await uitMaak(tm,nm);UIT.unshift(uitNieuw);const sc=d.scrollTop;draw();d.scrollTop=sc;msg('Link gemaakt: stuur hem naar '+(nm||'de trainer'));}catch(e){um.disabled=false;msg(e.status===403?'Uitnodigingen staan nog niet aan (Firestore-regels).':'Maken lukte niet');}};
  d.querySelectorAll('[data-uw]').forEach(b=>b.onclick=()=>{const u=UIT.find(x=>x.code===b.dataset.uw);if(u)try{window.open('https://wa.me/?text='+encodeURIComponent(uitTekst(u)),'_blank','noopener');}catch(e){}});
- d.querySelectorAll('[data-uk]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(uitLink(b.dataset.uk));msg('Link gekopieerd');}catch(e){msg('Kopiëren lukte niet');}});
+ d.querySelectorAll('[data-uk]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(uitLink(b.dataset.uk,(UIT.find(x=>x.code===b.dataset.uk)||{}).team));msg('Link gekopieerd');}catch(e){msg('Kopiëren lukte niet');}});
  d.querySelectorAll('[data-ux]').forEach(b=>b.onclick=async()=>{const c=b.dataset.ux;if(b.dataset.z!=='1'){b.dataset.z='1';b.textContent='Zeker weten?';return;}
   try{await uitWeg(c);UIT=UIT.filter(x=>x.code!==c);if(uitNieuw&&uitNieuw.code===c)uitNieuw=null;const sc=d.scrollTop;draw();d.scrollTop=sc;msg('Uitnodiging ingetrokken');}catch(e){msg('Intrekken lukte niet');}});
  d.querySelectorAll('[data-tg]').forEach(b=>b.onclick=async()=>{const t=TR.find(x=>x.id===b.dataset.tg);if(!t)return;const u=UIT.find(x=>x.code===t.code);b.disabled=true;
