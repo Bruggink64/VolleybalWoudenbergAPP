@@ -2,10 +2,11 @@
 // 1. Beheerder: kijkt wat er nieuw is (suggestie, trainer-verzoek, nieuw account, met de club gedeelde oefening) en stuurt dat naar de
 //    apparaten die in pushbeheer staan (Beheer > Overzicht > Meldingen > Toestaan). Wat al gemeld is, staat in pushstatus/beheer.
 // 2. Inzender: als een suggestie van een apparaat in pushsug op Verwerkt (live) staat, krijgt dat apparaat één melding.
+// 3. Speler, ouder of nieuwe trainer: één melding zodra de aanmelding is beoordeeld (knop in akkoord.js). 4. Teams: prikbord en ruilen.
 // Zelfde account en geheimen als tools/push-wedstrijd.mjs. Zonder de geheimen doet de taak niets.
 import webpush from 'web-push';
 import { createHash } from 'node:crypto';
-import { stuurNaar, teamsVan, isNacht } from './push-hulp.mjs';
+import { stuurNaar, teamsVan, wachtVan, isNacht } from './push-hulp.mjs';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const ROOT = 'projects/vv-woudenberg-trainersapp/databases/(default)/documents';
 const FS = 'https://firestore.googleapis.com/v1/' + ROOT;
@@ -155,7 +156,40 @@ await deel('Inzenders', async () => {
   console.log('Inzenders: ' + abo.length + ' apparaten, verstuurd: ' + ok + ', opgeruimd: ' + weg);
 });
 
-// ---------- 3. teams: prikbord en aangeboden rij- en wasbeurten (1.54, rooster.js) ----------
+// ---------- 3. akkoord op je aanmelding (akkoord.js, push.js akkoordAan) ----------
+// Een apparaat dat wacht heeft '<team>?' (speler, ouder) of '<team>?t' (trainer) in teams, met het account in acc. Per wachtend
+// apparaat lezen we alleen de eigen aanmelding of rol. Wat al gemeld is: pushstatus/akkoord; de app haalt het wachten weg zodra
+// iemand hem opent. 's Nachts niet, net als bij de teams.
+let aboNu; const pushabo = () => aboNu ??= lijst('pushabo');
+if (!isNacht(Date.now()) || PROEF) await deel('Akkoord', async () => {
+  const wie = (await pushabo()).map(d => ({ d, acc: v(d.fields?.acc), W: wachtVan((d.fields?.teams?.arrayValue?.values || []).map(x => x.stringValue || '')) }))
+    .filter(x => x.W.length && /^[A-Za-z0-9]{1,128}$/.test(x.acc));
+  const st = await fetch(FS + '/pushstatus/akkoord', { headers: H }).then(r => r.json());
+  let gezien = []; try { gezien = JSON.parse(v(st.fields?.gezien) || '[]'); } catch (e) {}
+  const lees = async pad => { const r = await fetch(FS + '/' + pad, { headers: H }); if (r.status === 404) return {}; if (!r.ok) throw new Error(pad.split('/')[0] + ': HTTP ' + r.status); return (await r.json()).fields || {}; };
+  const houd = []; let ok = 0, fout = 0;
+  for (const { d, acc, W } of wie) for (const { team, trainer } of W) {
+    const basis = id(d) + ':' + team + (trainer ? '?t' : '') + ':';
+    if (gezien.includes(basis + 'ok')) { houd.push(basis + 'ok'); continue; }
+    let status = '', naam = team.toUpperCase();
+    if (trainer) { const f = await lees('rollen/' + acc), i = (f.teams?.arrayValue?.values || []).findIndex(x => x.stringValue === team);
+      if (f.officieel?.booleanValue === true && i >= 0) { status = 'ok'; try { naam = JSON.parse(v(f.teamnamen))[i] || naam; } catch (e) {} } }
+    else { const f = await lees('teamspeler/' + team + '_' + acc); status = v(f.status); naam = v(f.teamnaam) || naam; }
+    if (status !== 'ok' && status !== 'nee') continue;
+    if (gezien.includes(basis + status)) { houd.push(basis + status); continue; }
+    const data = status === 'ok' ? { titel: 'Je hoort bij ' + naam + '!', tekst: (trainer ? 'De beheerder heeft je trainer gemaakt.' : 'Er is akkoord op je aanmelding.') + ' Tik om je team te openen.', url: APP + '#mijn', tag: 'akkoord-' + team }
+      : { titel: 'Je aanmelding bij ' + naam, tekst: 'Er is geen akkoord gegeven. Klopt dat niet? Vraag het je trainer.', url: APP + '#mijn', tag: 'akkoord-' + team };
+    if (PROEF) { console.log('PROEF zou apparaat ' + id(d).slice(0, 6) + ' melden: ' + data.titel); continue; }
+    const r = await stuur(v(d.fields?.sub), data, 24 * 3600);
+    if (r === true) { ok++; houd.push(basis + status); }
+    else if (r === 'weg') { await fetch(FS + '/pushabo/' + id(d), { method: 'DELETE', headers: H }); break; }
+    else fout++; // volgende keer opnieuw
+  }
+  console.log('Akkoord: ' + wie.length + ' apparaten wachten, verstuurd: ' + ok + ', mislukt: ' + fout);
+  if (!PROEF && JSON.stringify(houd) !== JSON.stringify(gezien)) await bewaar('akkoord', houd);
+});
+
+// ---------- 4. teams: prikbord en aangeboden rij- en wasbeurten (1.54, rooster.js) ----------
 // Prikbord: een trainer plaatst bij Mijn een bericht met "Pushmelding sturen" aan (spelersinfo/<team>, veld prik, m = melding).
 // Rij- en wasbeurt: een ouder biedt zijn beurt aan (teamhulp, ruil = true); een andere ouder kan hem overnemen.
 // Alleen naar apparaten in pushabo die dat team volgen en die melding aan hebben (keuze prik of rij). Wat al gemeld is: pushstatus/teams.
@@ -163,7 +197,7 @@ await deel('Inzenders', async () => {
 if (!isNacht(Date.now()) || PROEF) await deel('Teams', async () => {
   const [info, ruil, abo, st] = await Promise.all([lijst('spelersinfo'),
     vraag('teamhulp', { fieldFilter: { field: { fieldPath: 'ruil' }, op: 'EQUAL', value: { booleanValue: true } } }),
-    lijst('pushabo'), fetch(FS + '/pushstatus/teams', { headers: H }).then(r => r.json())]);
+    pushabo(), fetch(FS + '/pushstatus/teams', { headers: H }).then(r => r.json())]);
   const TZ = { timeZone: 'Europe/Amsterdam' }, vandaag = new Date().toLocaleDateString('sv-SE', TZ), grens = Date.now() - 2 * 864e5;
   const dag = w => { const d = new Date(w + 'T12:00:00Z'); return isNaN(d) ? w : d.toLocaleDateString('nl-NL', { ...TZ, weekday: 'long', day: 'numeric', month: 'long' }); };
   const namen = {}, nu = new Map();

@@ -455,7 +455,7 @@ function aanmeldHtml(naam,st){
  if(st.status==='uit')return kop+'<p>Log in op Home bij <b>Mijn account</b> en meld je hier aan bij '+esc(naam)+'. Na akkoord van je trainer zie je ook de opstelling en berichten van je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="home">Naar Home</button></div></div>';
  if(st.fout==='regels'&&st.status!=='ok'&&st.status!=='nieuw')return kop+'<p class="mj-geen">Aanmelden bij je team is nog niet beschikbaar.</p></div>';
  if(st.status==='onbekend')return kop+'<p class="mj-geen">Even kijken of je al bent aangemeld&hellip;</p></div>';
- if(st.status==='nieuw')return kop+'<p>&#9203; Je aanmelding bij '+esc(naam)+(st.naam?' (als '+esc(st.naam)+')':'')+' wacht op akkoord van je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding intrekken</button></div></div>';
+ if(st.status==='nieuw')return kop+'<p>&#9203; Je aanmelding bij '+esc(naam)+(st.naam?' (als '+esc(st.naam)+')':'')+' wacht op akkoord van je trainer.</p>'+(window.vvwAkkoord?vvwAkkoord.html():'')+'<div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding intrekken</button></div></div>';
  if(st.status==='nee')return kop+'<p>Je trainer heeft je aanmelding bij '+esc(naam)+' niet goedgekeurd. Klopt dat niet? Vraag het je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding verwijderen</button></div></div>';
  if(st.status==='ok')return ''; // bij akkoord is de kaart overbodig: tabblad Team staat in de tabbalk
  if(st.bevestigd===false)return kop+'<p>Bevestig eerst je e-mailadres met de link in de mail die je kreeg. Daarna kun je je hier aanmelden bij '+esc(naam)+'.</p>'+(window.vvwAcc&&vvwAcc.mailHulp?vvwAcc.mailHulp():'')+'</div>';
@@ -471,7 +471,7 @@ function ouderAanHtml(naam,st,kop){
  if(st.fout==='regels'&&st.status!=='ok'&&st.status!=='nieuw')return kop+'<p class="mj-geen">Aanmelden als ouder is nog niet beschikbaar.</p></div>';
  if(st.status==='onbekend')return kop+'<p class="mj-geen">Even kijken of je al bent aangemeld&hellip;</p></div>';
  const wie=st.naam?' (als '+esc(st.naam)+(st.kind?', ouder van '+esc(st.kind):'')+')':'';
- if(st.status==='nieuw')return kop+'<p>&#9203; Je aanmelding bij '+esc(naam)+wie+' wacht op akkoord van de trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding intrekken</button></div></div>';
+ if(st.status==='nieuw')return kop+'<p>&#9203; Je aanmelding bij '+esc(naam)+wie+' wacht op akkoord van de trainer.</p>'+(window.vvwAkkoord?vvwAkkoord.html():'')+'<div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding intrekken</button></div></div>';
  if(st.status==='nee')return kop+'<p>De trainer heeft je aanmelding bij '+esc(naam)+' niet goedgekeurd. Klopt dat niet? Vraag het de trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding verwijderen</button></div></div>';
  if(st.status==='ok')return ''; // rw en trn staan al als tabblad in de tabbalk
  if(st.bevestigd===false)return kop+'<p>Bevestig eerst je e-mailadres met de link in de mail die je kreeg. Daarna kun je je hier aanmelden bij '+esc(naam)+'.</p>'+(window.vvwAcc&&vvwAcc.mailHulp?vvwAcc.mailHulp():'')+'</div>';
