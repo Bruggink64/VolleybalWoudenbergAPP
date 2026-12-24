@@ -35,6 +35,7 @@ const CSS=`
 #clubtv .ct-l li:first-child{border-top:0}
 #clubtv .ct-t{font:800 calc(var(--u)*6)/1 "Barlow Condensed",Poppins,sans-serif;font-variant-numeric:tabular-nums}
 #clubtv .ct-t small{display:block;font:600 calc(var(--u)*2.5)/1.2 Inter,system-ui,sans-serif;color:var(--stil)}
+#clubtv .ct-td{font-size:calc(var(--u)*4.6)}#clubtv .ct-td small{font-size:calc(var(--u)*2.2)}
 #clubtv .ct-m{font:700 calc(var(--u)*5.4)/1.1 "Barlow Condensed",Poppins,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #clubtv .ct-m b{font-weight:800}
 #clubtv .ct-m span{color:var(--stil)}
@@ -113,7 +114,9 @@ function dagRijen(thuis){
   if(m){if(!m.teams.includes(x.w.team))m.teams.push(x.w.team);if(x.st!=='klaar')m.st=x.st==='straks'&&m.st==='klaar'?'bezig':m.st;return;}
   uit.push(mini[k]={w:x.w,st:x.st==='live'?'bezig':x.st,veld:'',teams:[x.w.team]});
  });
- return uit;
+ // de Nevobo zet soms alle wedstrijden van hetzelfde tijdstip op Veld 1: dan klopt het veld niet en laten we het weg
+ const vk=x=>x.w.t+'|'+x.veld,tel={};uit.forEach(x=>{tel[vk(x)]=(tel[vk(x)]||0)+1;});
+ return uit.map(x=>x.veld&&tel[vk(x)]>1?{...x,veld:''}:x);
 }
 function dagRij(x,thuis){
  const w=x.w;let r='';
@@ -134,10 +137,11 @@ function dagSchermen(){
   for(let i=0;i<k;i++)uit.push({s:'dag',kleur:'geel',duur:DUUR.lijst,maak:()=>{const d=stukken(dagRijen(thuis),PER,3)[i]||[];return kop(titel)+lijst(d.map(x=>dagRij(x,thuis)).join(''));}});
  });
  if(uit.length)return uit;
- const L=komend().slice(0,PER);if(!L.length)return [];
- return [{s:'dag',kleur:'geel',duur:DUUR.lijst,maak:()=>kop('Volgende wedstrijden')+lijst(L.map(w=>'<li><span class="ct-t"><small>'+esc(kortDag(w.t))+'</small>'+esc(H.tijd(new Date(w.t)))+'</span><span class="ct-m">'+duel(w)+'</span><span class="ct-w"></span><span class="ct-w" style="justify-self:end">'+esc(H.isThuis(w)?'De Camp':w.plaats||'')+'</span></li>').join(''))}];
+ const L=komend();if(!L.length)return [];
+ return stukken(L,PER,2).map(d=>({s:'dag',kleur:'geel',duur:DUUR.lijst,maak:()=>kop('Volgende wedstrijden')+lijst(d.map(w=>'<li><span class="ct-t ct-td"><small>'+esc(kortDag(w.t))+'</small>'+esc(H.tijd(new Date(w.t)))+'</span><span class="ct-m">'+duel(w)+'</span><span class="ct-w"></span><span class="ct-w" style="justify-self:end">'+esc(H.isThuis(w)?'De Camp':w.plaats||'')+'</span></li>').join(''))}));
 }
-const komend=()=>H.D.p.filter(w=>clubW(w)&&!H.mini(w.team)&&w.t>Date.now()).sort((a,b)=>a.t-b.t);
+// per team alleen de eerstvolgende: een jeugdtoernooi met veel korte wedstrijden zou anders het hele scherm vullen
+const komend=()=>{const T={};return H.D.p.filter(w=>clubW(w)&&!H.mini(w.team)&&w.t>Date.now()).sort((a,b)=>a.t-b.t).filter(w=>!T[w.team]&&(T[w.team]=1));};
 const gespeeld=()=>H.D.u.filter(w=>clubW(w)&&!H.mini(w.team)).sort((a,b)=>b.t-a.t);
 function uitslagSchermen(){
  const alle=gespeeld(),week=alle.filter(w=>Date.now()-w.t<7*864e5),L=week.length?week:alle.slice(0,PER);if(!L.length)return [];
