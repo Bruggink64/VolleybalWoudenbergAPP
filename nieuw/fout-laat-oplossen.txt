@@ -1,0 +1,2 @@
+klein
+Beheer: bij een foutmelding zit nu de knop Laat oplossen. Claude zoekt de fout dan uit en zet de oplossing live.
