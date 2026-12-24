@@ -1,7 +1,8 @@
 {
-  "versie": "1.77.0",
+  "versie": "1.77.1",
   "datum": "2026-12",
   "nieuw": [
+    "Inloggen met e-mail: het wachtwoordveld ziet er nu net zo uit als het e-mailveld.",
     "Account maken met e-mail: de bevestigingsmail komt nu van Volleybal Woudenberg zelf (VolleybalApp@volleybalwoudenberg.nl), zodat hij minder snel in de spam belandt.",
     "Beheer > Mensen staat nu per team: bij elk team zie je de trainers, de spelers en bij de jeugd de ouders (met de naam van hun kind). Alle mini’s staan samen in één blok. Wie bij meer teams hoort, staat bij elk van die teams, met de rol die hij daar heeft. Zoeken op een team toont nu alleen de mensen van dat team.",
     "Net-duik: onder de Top 3 van de club staat nu de knop Alle scores tonen. Daarmee zie je de beste score van iedereen in de vereniging, met je eigen plek gemarkeerd. Met Alleen de top 3 tonen klap je de lijst weer dicht. De knop staat op Home en bij Mijn team > Spel.",

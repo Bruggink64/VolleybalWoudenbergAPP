@@ -1610,7 +1610,7 @@ header h1,.nl-d,.bh h2,.hm-h,.sec-h,#v_home h2,#v_mijn h2,#v_mijntr h2,#v_mijnoe
 .go,.startbar .go,button.go{background:var(--acc)!important;color:var(--op-geel)!important;border:0!important;border-radius:16px!important;font-family:var(--f-tekst)!important;font-weight:700!important}
 /*! border-radius tegen !:where(.card,.dr) */
 .chip{background:var(--chip);border-radius:99px!important}
-select,input[type=text],input[type=search],input[type=email],input[type=number],textarea{background:var(--nl-s2);color:var(--ink);border:1px solid var(--line);min-height:44px;padding-left:12px;transition:border-color .2s,box-shadow .2s}
+select,input[type=text],input[type=search],input[type=email],input[type=password],input[type=number],textarea{background:var(--nl-s2);color:var(--ink);border:1px solid var(--line);min-height:44px;padding-left:12px;transition:border-color .2s,box-shadow .2s}
 /*! background style=""; color style="" */
 .tools .owsw{background:var(--acc)!important;color:var(--op-geel)!important}
 /*! background tegen .dr>.body .swap */
@@ -1883,7 +1883,7 @@ header.kop-home{position:absolute;left:0;right:0;top:0}
 :where(.row,.seg) > button.on,#dZones.on{background:var(--acc)!important;color:var(--op-geel)!important;border-color:transparent!important}
 /* invoervelden en keuzelijsten */
 /*! border-radius tegen #v_home .hm-kop select */
-select,input[type=text],input[type=search],input[type=email],input[type=number],textarea{border-radius:var(--r-m)!important}
+select,input[type=text],input[type=search],input[type=email],input[type=password],input[type=number],textarea{border-radius:var(--r-m)!important}
 /*! border-color tegen #v_home .hm-kop select */
 select:focus,input:focus,textarea:focus{outline:none;border-color:var(--acc)!important}
 /*! font tegen .dr>.body .swap */
