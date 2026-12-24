@@ -797,7 +797,7 @@ function ctHtml(){
 const ctKop=()=>ct.open?'Alle scores van de club':'Top 3 van de club';
 function ctTeken(){document.querySelectorAll('[data-ctkop]').forEach(e=>{e.textContent=ctKop();});document.querySelectorAll('.ct').forEach(e=>{const h=ctHtml();if(e.__h===h)return;const foc=e.contains(document.activeElement);e.innerHTML=h;e.__h=h;if(foc){const b=e.querySelector('[data-ct]');if(b)b.focus({preventScroll:true});}});}
 document.addEventListener('click',async e=>{
- const b=e.target.closest&&e.target.closest('[data-ct]');if(!b)return;
+ const b=e.target.closest&&e.target.closest('.ct [data-ct]');if(!b)return; // alleen de ranglijst: het clubscherm (clubtv.js) heeft ook knoppen met data-ct
  const vak=b.closest('.ct');
  if(ct.open){ // dicht: bij een lange lijst terug naar het begin van het blok
   ct.open=false;ctTeken();
