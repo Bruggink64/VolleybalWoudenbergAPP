@@ -1,7 +1,8 @@
 {
-  "versie": "1.81.0",
+  "versie": "1.82.0",
   "datum": "2026-12",
   "nieuw": [
+    "Kijk door de ogen van een speler: tik in het 3D-veld op een speler en je ziet de oefening, rotatie of verdediging vanaf zijn of haar plek. Je blik volgt de bal, met slepen kijk je zelf rond, met de pijltjes wissel je van speler en met Terug naar het veld zie je weer alles. Het werkt bij Mini’s, Jeugd & Senioren, 5-1, Verdediging en in het grote venster van Aanval.",
     "Opslaanknoppen laten nu zelf zien of het gelukt is: eerst Bezig, daarna groen met Opgeslagen, zodra het echt is opgeslagen. Lukt het online niet, dan staat er Op dit apparaat of Niet gelukt. Dit werkt bij trainingen, eigen oefeningen, rugnummers, notities, trainingstijden, spelerkaarten en in Beheer.",
     "Beheer: de knop Sluiten werkt weer altijd. Het venster ging soms meteen opnieuw open, na het tikken op een melding of als je sloot terwijl de lijst nog aan het laden was.",
     "Training gaat niet door? Trainers melden dat bij Mijn, onder de eerstvolgende training. Het hele team ziet het, het komt op het prikbord met een melding, en bij jeugd en mini’s kunnen de ouders meteen een mail krijgen. Gaat hij toch door, dan zet je hem met één tik terug. Voor een vervallen training gaat geen opkomstmelding meer uit.",
