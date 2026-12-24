@@ -109,6 +109,7 @@ async function fbLink(env, requestType, email) {
   let j;
   try { j = await post('Firebase', IT + 'projects/' + PROJECT + '/accounts:sendOobCode', JSON.stringify({ requestType, email, returnOobLink: true, continueUrl: APPURL }), { ...JS, Authorization: 'Bearer ' + await google(env) }); }
   catch (e) { if (/EMAIL_NOT_FOUND|USER_NOT_FOUND/.test(e.info || '')) return null; throw e; }
+  if (!j.oobLink && requestType === 'PASSWORD_RESET') return null; // zo antwoordt Firebase echt bij een onbekend adres (bescherming tegen adressen raden)
   if (!j.oobLink) throw fout(502, 'Firebase gaf geen link');
   const link = new URL(j.oobLink); link.searchParams.set('lang', 'nl');
   return link.href;

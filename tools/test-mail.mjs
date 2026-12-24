@@ -26,6 +26,7 @@ globalThis.fetch = async (url, o) => {
   }
   if (url.includes('login.microsoftonline.com/tenant1/')) return antwoord(200, { access_token: 'ms', expires_in: 3600 });
   if (url.includes('sendOobCode') && JSON.parse(o.body).email === 'onbekend@test.nl') return antwoord(400, { error: { code: 400, message: 'EMAIL_NOT_FOUND' } });
+  if (url.includes('sendOobCode') && JSON.parse(o.body).email === 'zonderlink@test.nl') return antwoord(200, { kind: 'x', email: 'zonderlink@test.nl' });
   if (url.includes('sendOobCode')) return antwoord(200, { oobLink: 'https://x.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=abc&lang=en' });
   if (url.includes('graph.microsoft.com')) return antwoord(202, null);
   throw new Error('onverwacht adres ' + url);
@@ -66,6 +67,7 @@ assert.deepEqual(await ww(t, ' Jan@Test.nl '), [200, { ok: true, van: 'app@club.
 assert.deepEqual(naarWie(), ['jan@test.nl']); assert.equal(JSON.parse(log.find(x => x[0].includes('sendOobCode'))[1].body).requestType, 'PASSWORD_RESET');
 assert.equal((await ww(t, 'JAN@test.nl'))[0], 429, 'zelfde adres niet twee keer binnen een minuut');
 assert.deepEqual(await ww(t, 'onbekend@test.nl'), [200, { ok: true, van: 'app@club.nl' }], 'verklapt niet of een adres bekend is'); assert.equal(mails().length, 1, 'geen mail naar een adres zonder account');
+assert.deepEqual(await ww(t, 'zonderlink@test.nl', '3.3.3.3'), [200, { ok: true, van: 'app@club.nl' }], 'antwoord zonder link = onbekend adres'); assert.equal(mails().length, 1);
 for (const e of ['', 'x', 'a@b', 'a@b.nl,c@d.nl', 'a@b.nl;c@d.nl', 'A <a@b.nl>', 'a b@c.nl', 'a@b.nl\nBcc: c@d.nl', ['a@b.nl'], null, 'a'.repeat(200) + '@b.nl']) assert.equal((await ww(t, e))[0], 400, 'geen geldig adres: ' + e);
 for (let i = 0; i < 18; i++) assert.equal((await ww(t, 'p' + i + '@test.nl'))[0], 200);
 assert.equal((await ww(t, 'q@test.nl'))[0], 429, 'hoogstens 20 per internetadres'); assert.equal((await ww(t, 'q@test.nl', '2.2.2.2'))[0], 200);
