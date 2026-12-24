@@ -275,7 +275,7 @@ const MAILFOUT={'auth/invalid-email':'Dat e-mailadres klopt niet.','auth/missing
  'auth/too-many-requests':'Te vaak geprobeerd. Wacht even en probeer het opnieuw.','auth/operation-not-allowed':'Inloggen met e-mail staat nog niet aan. Gebruik voorlopig Google.',
  'auth/network-request-failed':'Geen internet. Probeer het opnieuw als je verbinding hebt.'};
 // bevestigingsmail niet gezien? Die belandt vaak in de spam (standaardafzender van Firebase). Ook gebruikt in wieben.js en mijn.js.
-// De bevestigingsmail kan ook uit de postbus van de vereniging komen (suggestie.js, mailVan); een nieuw wachtwoord loopt altijd via Firebase (MAILVAN).
+// De bevestigingsmail kan ook uit de postbus van de vereniging komen (suggestie.js, mailVan); bij een nieuw wachtwoord geeft F.reset het adres van de afzender terug.
 const MAILVAN='noreply@vv-woudenberg-trainersapp.firebaseapp.com';
 function mailHulp(){return '<div class="mailhulp"><b>&#128233; Geen mail gezien?</b> Kijk in je map Spam of Ongewenste e-mail.<ol><li>Zoek de mail van <span class="mailvan">'+esc(window.vvwFire&&vvwFire.mailVan?vvwFire.mailVan():MAILVAN)+'</span>.</li><li>Open hem en kies <b>Geen spam</b> (of <b>Geen ongewenste e-mail</b>). In de spammap werkt de link vaak niet.</li><li>Tik op de link in de mail en kom hier terug.</li></ol></div>';}
 // uitkomst van 'Stuur de mail opnieuw' in gewone woorden
@@ -284,7 +284,7 @@ async function mailActie(m,adres,ww){
  const F=window.vvwFire;if(!F||bezig)return;mailMsg='';
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adres)){mailMsg='Vul eerst je e-mailadres in.';ui();return;}
  if(m==='reset'){
-  try{await F.reset(adres);mailMsg='Als er een account met dit adres is, staat er nu een mail klaar om een nieuw wachtwoord te kiezen. Niet gezien? Kijk in je map Spam of Ongewenste e-mail, bij afzender '+MAILVAN+'.';}
+  try{const van=await F.reset(adres);mailMsg='Als er een account met dit adres is, staat er nu een mail klaar om een nieuw wachtwoord te kiezen. Niet gezien? Kijk in je map Spam of Ongewenste e-mail, bij afzender '+(van||MAILVAN)+'.';}
   catch(e){mailMsg=MAILFOUT[e&&e.code]||'Versturen lukt nu niet, probeer het later opnieuw.';}
   ui();return;
  }

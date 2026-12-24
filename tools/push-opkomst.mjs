@@ -50,6 +50,9 @@ let volgende = 0;
 const aanDeBeurt = new Map(); // sleutel -> {team, naam, start, zaal, veld}
 for (const d of info) {
   const team = id(d); let T = []; try { T = JSON.parse(v(d.fields?.tt) || '[]'); } catch (e) {} if (!Array.isArray(T)) continue;
+  // een training die niet doorgaat staat als bericht met v = ev op het prikbord (rooster.js)
+  let P = []; try { P = JSON.parse(v(d.fields?.prik) || '[]'); } catch (e) {}
+  const vervalt = new Set((Array.isArray(P) ? P : []).map(x => x && x.v).filter(Boolean));
   for (const x of T) {
     const o = +x?.o; if (!(Number.isInteger(o) && o >= 60 && o <= 4320) || !/^\d\d:\d\d$/.test(x.u || '') || !(x.d >= 0 && x.d <= 6)) continue;
     const [u, mi] = x.u.split(':').map(Number);
@@ -57,7 +60,7 @@ for (const d of info) {
       const dp = delen(nu + i * 864e5); if (WD[dp.weekday] !== x.d) continue;
       const start = wand(+dp.year, +dp.month, +dp.day, u, mi), moment = start - o * 60e3;
       if (nu < moment) { if (!volgende || moment < volgende) volgende = moment; continue; }
-      if (nu >= start) continue;
+      if (nu >= start || vervalt.has('t' + dp.year + dp.month + dp.day + x.u.replace(':', ''))) continue;
       aanDeBeurt.set(team + ':t' + dp.year + dp.month + dp.day + x.u.replace(':', '') + ':' + o, { team, ev: 't' + dp.year + dp.month + dp.day + x.u.replace(':', ''), naam: v(d.fields?.naam) || team.toUpperCase(), start, zaal: String(x.z || ''), veld: String(x.v || ''), dag: x.d });
     }
   }

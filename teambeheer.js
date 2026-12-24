@@ -75,14 +75,14 @@ function spHtml(T){
 }
 function trHtml(T){
  const s=S();if(!team||!T.includes(team))team=T[0]||'';
- let h='<h1 class="bhh1">Trainers uitnodigen</h1><div class="sgi"><p class="sgsub" style="margin:0 0 8px">Maak een link voor een (assistent-)trainer van jouw team en stuur die via WhatsApp. Wie de link opent en inlogt, is meteen trainer van dat team. Een link werkt 14 dagen en één keer.</p>'
+ let h='<h1 class="bhh1">Trainers uitnodigen</h1><div class="sgi"><p class="sgsub" style="margin:0 0 8px">Maak een link voor een (assistent-)trainer van jouw team en stuur die via WhatsApp of mail. Wie de link opent en inlogt, is meteen trainer van dat team. Een link werkt 14 dagen en één keer.</p>'
   +'<div class="sgr" style="flex-wrap:wrap"><input data-un maxlength="60" placeholder="Naam (bijv. Niels)" style="width:170px">'
   +(T.length>1?'<select data-ut aria-label="Team">'+T.map(t=>'<option'+(t===team?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>':'')
   +'<button type="button" class="sgo" data-um>Maak link</button></div>';
- if(nieuw&&s)h+='<div class="sgx"><b>Link voor '+esc(nieuw.u.naam||'de trainer')+' ('+esc(nieuw.t)+')</b><p style="word-break:break-all"><small>'+esc(s.uitLink(nieuw.u.code,nieuw.t))+'</small></p><div class="sgr"><button type="button" class="sgo" data-uw="'+esc(nieuw.u.code)+'">Delen via WhatsApp</button><button type="button" data-uk="'+esc(nieuw.u.code)+'">Kopieer link</button></div></div>';
+ if(nieuw&&s)h+='<div class="sgx"><b>Link voor '+esc(nieuw.u.naam||'de trainer')+' ('+esc(nieuw.t)+')</b><p style="word-break:break-all"><small>'+esc(s.uitLink(nieuw.u.code,nieuw.t))+'</small></p><div class="sgr"><button type="button" class="sgo" data-uw="'+esc(nieuw.u.code)+'">Delen via WhatsApp</button>'+(window.vvwMail?vvwMail.knop('trainer',nieuw.u.code,nieuw.t):'')+'<button type="button" data-uk="'+esc(nieuw.u.code)+'">Kopieer link</button></div></div>';
  h+='</div>';
  T.forEach(t=>{const x=U(t),l=x.l||[];
-  h+='<h3>Openstaande uitnodigingen '+esc(t)+' ('+l.length+')</h3>'+fout(x)+(l.length?l.map(u=>'<div class="bhrij"><span><b>'+esc(u.naam||'(geen naam)')+'</b><small>'+esc(when(u.tijd))+(u.door?' · door '+esc(u.door):'')+'</small></span><span class="sgr"><button type="button" data-uw="'+esc(u.code)+'">WhatsApp</button><button type="button" data-uk="'+esc(u.code)+'">Kopieer</button><button type="button" data-ux="'+esc(u.code)+'" data-ut2="'+esc(t)+'">Intrekken</button></span></div>').join(''):'<p class="sgsub">Geen.</p>');});
+  h+='<h3>Openstaande uitnodigingen '+esc(t)+' ('+l.length+')</h3>'+fout(x)+(l.length?l.map(u=>'<div class="bhrij"><span><b>'+esc(u.naam||'(geen naam)')+'</b><small>'+esc(when(u.tijd))+(u.door?' · door '+esc(u.door):'')+'</small></span><span class="sgr"><button type="button" data-uw="'+esc(u.code)+'">WhatsApp</button>'+(window.vvwMail?vvwMail.knop('trainer',u.code,t):'')+'<button type="button" data-uk="'+esc(u.code)+'">Kopieer</button><button type="button" data-ux="'+esc(u.code)+'" data-ut2="'+esc(t)+'">Intrekken</button></span></div>').join(''):'<p class="sgsub">Geen.</p>');});
  return h;
 }
 function zoekUit(code){for(const t of teams()){const u=(U(t).l||[]).find(x=>x.code===code);if(u)return {t,u};}return nieuw&&nieuw.u.code===code?nieuw:null;}
