@@ -182,7 +182,8 @@ const PRIV=[
   +'<li><b>Aanwezigheid:</b> of je er bent bij een training of wedstrijd.</li>'
   +'<li><b>Spelervolgkaarten:</b> notities van de trainer over hoe een speler groeit. Alleen trainers van dat team zien ze.</li>'
   +'<li><b>Meldingen:</b> zet je ze aan, dan bewaren we een code van je apparaat, je teams en soms je accountnummer (voor de melding bij akkoord en bij opkomst). Geen naam. De laatste 20 ontvangen meldingen staan alleen op je eigen apparaat.</li>'
-  +'<li><b>Fouten in de app:</b> loopt de app vast op een fout, dan meldt hij dat zelf: welke fout, welke versie, welk scherm en welk soort toestel en browser. Zonder je naam, account of team. De beheerder ziet dit. Komt een fout 90 dagen niet meer voor, dan halen we hem weg.</li></ul>'
+  +'<li><b>Fouten in de app:</b> loopt de app vast op een fout, dan meldt hij dat zelf: welke fout, welke versie, welk scherm en welk soort toestel en browser. Zonder je naam, account of team. De beheerder ziet dit. Komt een fout 90 dagen niet meer voor, dan halen we hem weg.</li>'
+  +'<li><b>Gebruik van de app:</b> we tellen per week hoe vaak elk scherm wordt geopend, door gasten, spelers, ouders en trainers. Dat zijn alleen aantallen, zonder je naam, account, team of toestel. Na een jaar halen we ze weg.</li></ul>'
   +'<p>Zonder account blijft alles op je eigen apparaat, zoals bewaarde trainingen en je favoriete teams. Dat sturen we nergens heen.</p>'],
  ['Waar staan ze?',
   '<p>In Google Firebase, in een datacentrum in Nederland (europe-west4). De verbinding is altijd versleuteld.</p>'],
@@ -212,7 +213,7 @@ function privTeken(){
   +'<section class="nl-mkaart"><h2>Privacyverklaring</h2><p class="nl-plead">In deze app bewaren we zo weinig mogelijk over jou. Hier lees je welke gegevens dat zijn, waar ze staan en wie ze ziet.</p>'
   +PRIV.map(([k,t])=>'<h3>'+k+'</h3>'+t).join('')
   +'<div class="nl-pknop">'+knop('idee2','Vraag of verzoek insturen',true)+'</div>'
-  +'<p class="nl-pdat">Bijgewerkt op 24 december 2026.</p></section></div>';
+  +'<p class="nl-pdat">Bijgewerkt op 25 december 2026.</p></section></div>';
 }
 window.privacyView=on=>{if(on)privTeken();};
 // link naar de privacyverklaring, Meer of Clubhistorie: #privacy, #meer, #historie

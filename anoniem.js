@@ -35,8 +35,8 @@ async function sessie(){
  })();
  try{return await bezig;}finally{bezig=null;}
 }
-const veld={suggestie:'s',club:'c',live:'l',fout:'f'};
-// docs: [{pad:'suggesties/<id>', fields:{...}}]; soort: 'suggestie' | 'club' | 'live' | 'fout'.
+const veld={suggestie:'s',club:'c',live:'l',fout:'f',gebruik:'g'};
+// docs: [{pad:'suggesties/<id>', fields:{...}}]; soort: 'suggestie' | 'club' | 'live' | 'fout' | 'gebruik'.
 // Een doc met schrijf:(root)=>({...}) levert zelf de schrijfactie (foutmelder.js: tellers ophogen in plaats van een nieuw document)
 async function stuur(soort,docs){
  const k=veld[soort];if(!k)throw new Error('onbekende soort');

@@ -72,7 +72,7 @@ service cloud.firestore {
     // limiet tegen spam (anoniem.js, december 2026): wie iets instuurt zonder account krijgt onzichtbaar een anoniem
     // Firebase-account. Elke inzending zet in dezelfde schrijfactie een tijdstempel in limiet/<uid>:
     // s = suggestie, c = club-oefening (elk minstens 60 seconden na de vorige), l = live stand (minstens 2 seconden),
-    // f = foutmelding van de app (minstens 10 seconden).
+    // f = foutmelding van de app (minstens 10 seconden), g = teller welke schermen gebruikt zijn (minstens 60 seconden).
     // De inzending zelf mag alleen als die tijdstempel in dezelfde schrijfactie op "nu" wordt gezet (getAfter).
     function limietVeranderd() {
       return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys();
@@ -88,8 +88,8 @@ service cloud.firestore {
     match /limiet/{uid} {
       allow read, delete: if false;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['s','c','l','f'])
-        && (limietOk('s', 60) || limietOk('c', 60) || limietOk('l', 2) || limietOk('f', 10));
+        && request.resource.data.keys().hasOnly(['s','c','l','f','g'])
+        && (limietOk('s', 60) || limietOk('c', 60) || limietOk('l', 2) || limietOk('f', 10) || limietOk('g', 60));
     }
     // automatische foutmeldingen (foutmelder.js, december 2026): één document per fout + plek + versie (document-id = vingerafdruk).
     // Geen persoonsgegevens en geen account-id. De app hoogt alleen tellers op: n (totaal) en toestellen (per soort toestel), steeds
@@ -332,6 +332,7 @@ service cloud.firestore {
           && id in get(/databases/$(database)/documents/rollen/$(request.auth.uid)).data.get('teams', [])));
     }
     match /teamdata/{id} {
+      allow list: if beheerder(); // back-up (kopie.js): per document mocht de beheerder dit al lezen
       allow read: if id.matches('^[a-z0-9]{1,30}$') && teamlid(id);
       allow delete: if beheerder();
       // de tweede beheerder zet alleen de namen van de trainers (hij kan het team niet lezen)
@@ -362,11 +363,31 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/teamspeler/$(id + '_' + request.auth.uid))
         && get(/databases/$(database)/documents/teamspeler/$(id + '_' + request.auth.uid)).data.get('status', '') == 'ok';
     }
+    // namenlijst per team (tools/teamnamen.mjs, december 2026): precies wat de app aan teamgenoten laat zien, een JSON-lijst met
+    // voornaam, rugnummer en of het een kind van een ouder in de app is. De meldingen-taak houdt hem bij; niemand anders schrijft.
+    match /teamnamen/{id} {
+      allow get: if request.auth != null && (pushTaak() || (id.matches('^[a-z0-9]{1,30}$') && (teamlid(id) || spelerOk(id))));
+      allow list, delete: if pushTaak() || beheerder();
+      allow create, update: if pushTaak() && id.matches('^[a-z0-9]{1,30}$')
+        && request.resource.data.keys().hasOnly(['l','tijd'])
+        && request.resource.data.l is string && request.resource.data.l.size() <= 10000 && request.resource.data.tijd is timestamp;
+    }
+    // tellen welke schermen gebruikt worden (gebruik.js, december 2026): één document per week en scherm, met alleen tellers per rol.
+    // Geen account, toestel of team. Elke keer precies 1 erbij, via een anoniem account met limiet g. Lezen en wissen: alleen de beheerder.
+    match /gebruik/{id} {
+      allow read, delete: if beheerder();
+      allow create, update: if netGemeld('g') && id.matches('^20[0-9]{2}w[0-9]{2}_[a-z]{1,20}(-[a-z]{1,12})?$')
+        && request.resource.data.keys().hasOnly(['gast','speler','ouder','trainer'])
+        && (gebruikOk('gast') || gebruikOk('speler') || gebruikOk('ouder') || gebruikOk('trainer'));
+    }
+    function gebruikOk(k) {
+      return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly([k])
+        && request.resource.data.get(k, 0) == (resource == null ? 0 : resource.data.get(k, 0)) + 1;
+    }
     match /teamspeler/{doc} {
-      // teamgenoten (december 2026): een speler met akkoord ziet de andere spelers met akkoord van zijn team (alleen voornaam);
-      // in een lijst-vraag moet dan ook op status == 'ok' gefilterd worden
-      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team) || pushTaak()
-        || (resource.data.status == 'ok' && spelerOk(resource.data.team)) || reserve());
+      // teamgenoten lezen dit niet: hier staan ook rol, account-id en de naam van een ouder in. Zij krijgen alleen de namenlijst
+      // van hun team (teamnamen hieronder)
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team) || pushTaak() || reserve());
       allow create: if bevestigd()
         && request.resource.data.keys().hasOnly(['team','teamnaam','naam','uid','status','tijd','rol','kind','nr'])
         && request.resource.data.get('nr', '') is string && request.resource.data.get('nr', '').matches('^[0-9]{0,2}$')
@@ -564,6 +585,7 @@ service cloud.firestore {
     // Schrijven: trainers van dat team en de beheerder. Lezen: zij, spelers en ouders met akkoord (teamspeler status ok)
     // en de meldingen-taak (prikbord-melding, tools/push-beheer.mjs).
     match /spelersinfo/{id} {
+      allow list: if beheerder(); // back-up (kopie.js): per document mocht de beheerder dit al lezen
       allow read: if pushTaak() || (id.matches('^[a-z0-9]{1,30}$') && (teamlid(id) || spelerOk(id)));
       allow delete: if id.matches('^[a-z0-9]{1,30}$') && teamlid(id);
       allow create, update: if id.matches('^[a-z0-9]{1,30}$') && teamlid(id)
@@ -590,6 +612,7 @@ service cloud.firestore {
       return jeugdTeam(team) && (teamlid(team) || spelerOk(team));
     }
     match /teamhulp/{doc} {
+      allow list: if beheerder(); // back-up (kopie.js): per document mocht de beheerder dit al lezen
       allow read: if request.auth != null && (hulpMag(resource.data.team) || pushTaak());
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['team','w','soort','naam','plek','uid','tijd','voor','ruil'])
