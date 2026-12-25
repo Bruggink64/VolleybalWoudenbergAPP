@@ -162,7 +162,7 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
   <div class="row fstap" id="rotSt" style="margin-top:8px"><button onclick="scrubRot(0.1)">1. Service</button><button onclick="scrubRot(1.1)">2. Pass naar SV</button><button onclick="scrubRot(2.1)">3. Set-up en aanloop</button></div>
   <div class="row fbed" style="margin-top:8px"><button id="rotPlay" class="on" onclick="toggleRot()">Pauzeer</button><button onclick="restartRot()">Opnieuw</button></div>
  </div>
- <div class="card"><h2 id="rotTitle" style="margin-top:0;font-size:17px"></h2><p id="rotSummary"></p><div id="rotRoles"></div><button type="button" class="gf-naar noprint" onclick="setView('gf')">Veelgemaakte fouten: goed naast fout</button></div>
+ <div class="card"><h2 id="rotTitle" style="margin-top:0;font-size:17px"></h2><p id="rotSummary"></p><div data-posu></div><div id="rotRoles"></div><button type="button" class="gf-naar noprint" onclick="setView('gf')">Veelgemaakte fouten: goed naast fout</button></div>
 </div>
 <div class="wrap2" id="v_def" role="main" style="display:none">
  <div class="card" style="grid-column:1/-1">
@@ -177,8 +177,8 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
   <div class="row fbed" style="margin-top:8px"><button id="dPlayBtn" class="on" onclick="toggleDef()">Pauzeer</button><button onclick="restartDef()">Opnieuw</button></div>
  </div>
  <div class="card">
-  <h2 id="dTitle" style="margin-top:0;font-size:17px"></h2><p id="dSummary"></p>
-  <div class="row" style="align-items:center"><b class="note" style="flex:2">Klik op een speler of vak voor de taak</b><button id="dZones" class="on" onclick="toggleZones()">Alle vakken aan</button></div>
+  <h2 id="dTitle" style="margin-top:0;font-size:17px"></h2><p id="dSummary"></p><div data-posu></div>
+  <div class="row" style="align-items:center"><b class="note" style="flex:2">Tik op een speler of vak voor de taak</b><button id="dZones" class="on" onclick="toggleZones()">Alle vakken aan</button></div>
   <div class="row" id="dRoleBtns" style="margin:8px 0"></div>
   <div class="plan" id="dCard"></div><div id="dAll"></div><button type="button" class="gf-naar noprint" onclick="setView('gf')">Veelgemaakte fouten: goed naast fout</button>
  </div>
@@ -255,6 +255,7 @@ eigen.js
 seizoen.js
 gebruik.js
 kopie.js
+alles.js
 suggestie.js
 mail.js
 account.js

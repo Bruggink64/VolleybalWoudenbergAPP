@@ -205,7 +205,7 @@ try{nu=LIJST.find(x=>x.id===localStorage.getItem(LSK))||nu;}catch(e){}
 const rustig=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 const ICO={goed:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',fout:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'};
 function bouw(){const el=$('v_gf');if(!el||klaar)return;klaar=true;
- el.insertAdjacentHTML('beforeend','<section class="card gf-kies"><div class="fmode" id="gfGroep" role="group" aria-label="Onderwerp"></div><div id="gfLijst" class="gf-lijst" role="group" aria-label="Vergelijking"></div></section>'
+ el.insertAdjacentHTML('beforeend','<section class="card gf-kies"><div class="fmode" id="gfGroep" role="group" aria-label="Onderwerp"></div><div id="gfLijst" class="gf-lijst" role="group" aria-label="Vergelijking"></div>'+(window.vvwPosUitleg?vvwPosUitleg():'')+'</section>'
   +'<section class="card gf-beeld"><h2 id="gfTitel"></h2><p id="gfKijk"></p><div class="gf-duo">'
   +['goed','fout'].map(k=>'<figure class="gf-'+k+'"><figcaption>'+ICO[k]+(k==='goed'?'Goed':'Fout')+'</figcaption><div id="gf_'+k+'" class="gf-veld" data-anim></div><p id="gfx_'+k+'"></p></figure>').join('')
   +'</div><div class="gf-bed"><p class="ffase"><b id="gfFase"></b></p><input type="range" id="gfTijd" aria-label="Tijdlijn van beide animaties" min="0" max="1" step="0.002" value="0">'

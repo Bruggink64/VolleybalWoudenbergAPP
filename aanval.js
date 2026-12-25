@@ -301,6 +301,7 @@ function bouw(){
   +'<div class="av-snel" role="group" aria-label="Snelheid">'+['1','2','3'].map(s=>'<button type="button" data-snel="'+s+'">'+boogje(s)+'<span><b>'+s+'</b> '+SNEL[s].naam+'</span></button>').join('')+'</div>'
   +'<div class="av-code"><b id="avCode"></b><span id="avTekst"></span></div>'
   +'<div id="avAnim1"></div>'
+  +(window.vvwPosUitleg?vvwPosUitleg():'')
   +'<details class="av-meer" open><summary>Uitleg plekken en snelheden</summary>'
   +'<h3>Plek (eerste teken)</h3><ul>'
   +'<li><b>Langs het net, vóór de spelverdeler:</b> 5 buiten bij de antenne, dan 4, 3 en 2 steeds verder naar binnen, en 1 vlak voor de spelverdeler (midden).</li>'

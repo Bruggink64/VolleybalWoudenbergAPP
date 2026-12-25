@@ -300,6 +300,13 @@ function rotP4(n,k,lt){
  const s=e((lt-.4)/.45);return [lerp(b[0],c[0],s),lerp(b[1],c[1],s)];
 }
 const rotCap4=n=>'Fase 4: punt gescoord! Volgende serveerder: '+rotSrv(n)+'. Het team draait een positie door: '+rotSrv(n)+' (Pos 2) loopt naar Pos 1 en serveert';
+// posities voluit (Tactiek): de letters op het veld, de naam en in één zin wat diegene doet. P1 = de diagonaal bij Verdediging
+const POSU={SV:['Spelverdeler','Raakt de tweede bal en kiest wie er aanvalt.'],PL:['Passer-loper','Past de service en valt links aan. Er staan er twee.'],MID:['Midden','Blokt in het midden en valt daar snel aan. Er staan er twee.'],DIA:['Diagonaal','Valt rechts aan en staat altijd tegenover de spelverdeler.'],LIB:['Libero','Past en verdedigt achterin, in een ander shirt. Valt niet aan.']};
+const posNaam=k=>{const m=/^(SV|PL|MID|DIA|LIB|P(?=1$))(\d?)$/.exec(k);if(!m)return k;return m[1]==='P'?'Diagonaal':POSU[m[1]][0]+(m[2]?' '+m[2]:'');};
+// de eerste keer dat een afkorting in een tekst staat, komt de naam erachter (niet binnen haakjes)
+function posTekst(t){const al={};let d=0;return String(t).replace(/[()]|\b(?:(?:SV|PL|MID|DIA|LIB)\d?|P1)\b(?! \()/g,m=>{if(m==='('){d++;return m;}if(m===')'){d--;return m;}
+ const n=posNaam(m).replace(/ \d$/,'').toLowerCase();if(d||n===m.toLowerCase()||al[n])return m;al[n]=1;return m+' ('+n+')';});}
+const posUitleg=()=>'<details class="posu"><summary>Wat betekenen de letters?</summary><dl>'+Object.entries(POSU).map(([k,[n,u]])=>'<div><dt><span class="tag">'+k+'</span> '+n+'</dt><dd>'+u+'</dd></div>').join('')+'</dl><p>Een cijfer erachter, zoals PL1 en PL2, is de eerste of tweede speler op die plek. Pos 1 tot en met 6 zijn de plekken op het veld: 1 is rechtsachter (daar serveer je), daarna tegen de klok in.</p></details>';
 let rotN=1,rotF=0,rotPlay=true;
 function setView(v){const weg=window.VVW&&VVW.trainingWeg?VVW.trainingWeg(v):'';if(weg){v=weg;if(!/^#(mijn$|(opkomst|speler|team|ouders|uitnodiging)=)/.test(location.hash))toast('Trainingen en oefeningen zijn alleen voor trainers.');}
  // (1.56) nog niet geladen wat dit tabblad nodig heeft (index.html VVW.laadVoor): tabblad al tonen met "Even laden...", daarna opnieuw
@@ -310,11 +317,11 @@ function setView(v){const weg=window.VVW&&VVW.trainingWeg?VVW.trainingWeg(v):'';
 const rotNaam=k=>{const R=window.vvwRotNamen;return R&&R.n&&R.n[k]?String(R.n[k]).slice(0,10):'';};
 const rotNaamTxt=(x,y,k)=>{const n=rotNaam(k);return n?'<text x="'+x+'" y="'+(y+29)+'" fill="#fff" font-size="11" font-weight="800" text-anchor="middle" paint-order="stroke" stroke="#0b1220" stroke-width="3.5">'+esc(n)+'</text>':'';};
 function rotView(){
- $('rotBtns').innerHTML=[1,2,3,4,5,6].map(r=>'<button class="'+(r===rotN?'on':'')+'" onclick="rotN='+r+';rotF=0;rotView()" aria-label="Rotatie '+r+', spelverdeler op positie '+[1,6,5,4,3,2][r-1]+'"><small>Rotatie</small><b>'+r+'</b><span>SV op '+[1,6,5,4,3,2][r-1]+'</span></button>').join('');
+ $('rotBtns').innerHTML=[1,2,3,4,5,6].map(r=>'<button class="'+(r===rotN?'on':'')+'" onclick="rotN='+r+';rotF=0;rotView()" aria-label="Rotatie '+r+', spelverdeler op positie '+[1,6,5,4,3,2][r-1]+'"><small>Rotatie</small><b>'+r+'</b><span>Spelverdeler op '+[1,6,5,4,3,2][r-1]+'</span></button>').join('');
  const R=ROT[rotN];
- $('rotTitle').textContent=R.title;$('rotSummary').textContent=R.summary+' Na een gescoord punt (fase 4) draait het team door: '+rotSrv(rotN)+' staat dan op Pos 2, loopt naar Pos 1 en serveert. Scoort het team op eigen service, dan serveert dezelfde speler gewoon opnieuw.';
+ $('rotTitle').textContent=R.title;$('rotSummary').textContent=posTekst(R.summary)+' Na een gescoord punt (fase 4) draait het team door: '+rotSrv(rotN)+' staat dan op Pos 2, loopt naar Pos 1 en serveert. Scoort het team op eigen service, dan serveert dezelfde speler gewoon opnieuw.';
  const RN=window.vvwRotNamen;
- $('rotRoles').innerHTML=(RN&&RN.n?'<div class="plan rotnm">Met de namen van <b>'+esc(RN.team||'je team')+'</b> <button type="button" onclick="window.vvwRotNamen=null;rotView()">Zonder namen</button></div>':'')+Object.entries(R.players).map(([k,o])=>'<div class="rl"><span class="tag" style="background:'+o.c+'">'+k+'</span><span>'+(rotNaam(k)?'<b>'+esc(rotNaam(k))+'</b>: ':'')+esc(o.role)+'</span></div>').join('');
+ $('rotRoles').innerHTML=(RN&&RN.n?'<div class="plan rotnm">Met de namen van <b>'+esc(RN.team||'je team')+'</b> <button type="button" onclick="window.vvwRotNamen=null;rotView()">Zonder namen</button></div>':'')+Object.entries(R.players).map(([k,o])=>'<div class="rl"><span class="tag" style="background:'+o.c+'">'+k+'</span><span>'+(rotNaam(k)?'<b>'+esc(rotNaam(k))+'</b> &middot; ':'')+'<b>'+esc(posNaam(k))+'</b><br>'+esc(o.role)+'</span></div>').join('');
  rotDraw();
 }
 // staat de 3D-weergave over de 2D-tekening heen, dan hoeft de (verborgen) 2D-tekening niet elk beeldje opnieuw: dat maakt 3D vloeiender
@@ -367,6 +374,8 @@ function rotLoop(ts){
  requestAnimationFrame(rotLoop);
 }
 requestAnimationFrame(rotLoop);
+document.querySelectorAll('[data-posu]').forEach(e=>{e.outerHTML=posUitleg();});
+window.vvwPosUitleg=posUitleg;
 const Z=(poly,fill,stroke,lx,ly,label)=>({poly,fill,stroke,lx,ly,label});
 const OA=(a,m,d,act)=>({B_P4:{label:'BUIT',kf:a,active:act==='P4'},B_MID:{label:'MID',kf:m,active:act==='M'},B_DIA:{label:'DIA',kf:d,active:act==='D'}});
 const OK4=[[442,118],[436,132],[426,158]],OKM=[[280,118],[280,134],[280,156]],OKD=[[118,118],[124,132],[134,158]];
@@ -400,14 +409,14 @@ function getDef(){
 }
 function defView(){
  $('dm_f').className=dMode==='field_defense'?'on':'';$('dm_c').className=dMode==='attack_coverage'?'on':'';
- const items=dMode==='field_defense'?[['left_attack','Buitenaanval (hun Pos 4)'],['middle_attack','1e-tempo midden (hun Pos 3)'],['right_attack','Diagonaalaanval (hun Pos 2)'],['all_three_cycle','Cyclus: buiten → midden → dia']]:[['cov_pos4','Eigen aanval Pos 4 (buiten)'],['cov_mid','Eigen 1e-tempo midden (Pos 3)'],['cov_pos2','Eigen aanval Pos 2 (dia)']];
+ const items=dMode==='field_defense'?[['left_attack','Buitenaanval (hun Pos 4)'],['middle_attack','1e-tempo midden (hun Pos 3)'],['right_attack','Diagonaal\u00adaanval (hun Pos 2)'],['all_three_cycle','Cyclus: buiten → midden → dia']]:[['cov_pos4','Eigen aanval Pos 4 (buiten)'],['cov_mid','Eigen 1e-tempo midden (Pos 3)'],['cov_pos2','Eigen aanval Pos 2 (dia)']];
  $('dBtns').innerHTML=items.map(i=>{const m=/^(.*?)\s*\((.*)\)$/.exec(i[1]);return '<button class="'+(dSc===i[0]?'on':'')+'" onclick="pickDef(\''+i[0]+'\')"><b>'+(m?m[1]:i[1])+'</b>'+(m?'<span>'+m[2]+'</span>':'')+'</button>';}).join('');
  const sc=getDef().sc;
- $('dTitle').textContent=sc.title;$('dSummary').textContent=sc.summary;
- $('dRoleBtns').innerHTML=DROLES.map(r=>'<button onclick="inspDef(\''+r+'\')" style="background:'+sc.players[r].c+';color:#1d1d1b;font-weight:800;'+(r===dInsp?'outline:3px solid var(--ink)':'')+'">'+r+'</button>').join('');
+ $('dTitle').textContent=sc.title;$('dSummary').textContent=posTekst(sc.summary);
+ $('dRoleBtns').innerHTML=DROLES.map(r=>'<button onclick="inspDef(\''+r+'\')" style="background:'+sc.players[r].c+';color:#1d1d1b;font-weight:800;'+(r===dInsp?'outline:3px solid var(--ink)':'')+'">'+r+'<small>'+posNaam(r)+'</small></button>').join('');
  const o=sc.players[dInsp]||sc.players.LIB;
- $('dCard').innerHTML='<b>'+esc(dInsp)+': taak en verdedigingsvak</b><br>'+esc(o.role);
- $('dAll').innerHTML=DROLES.map(r=>'<div class="rl" style="cursor:pointer" onclick="inspDef(\''+r+'\')"><span class="tag" style="background:'+sc.players[r].c+'">'+r+'</span><span>'+esc(sc.players[r].role)+'</span></div>').join('');
+ $('dCard').innerHTML='<b>'+esc(posNaam(dInsp))+' ('+esc(dInsp)+'): taak en verdedigingsvak</b><br>'+esc(o.role);
+ $('dAll').innerHTML=DROLES.map(r=>'<div class="rl" style="cursor:pointer" onclick="inspDef(\''+r+'\')"><span class="tag" style="background:'+sc.players[r].c+'">'+r+'</span><span><b>'+esc(posNaam(r))+'</b><br>'+esc(sc.players[r].role)+'</span></div>').join('');
  defDraw();
 }
 function defDraw(){

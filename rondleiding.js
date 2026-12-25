@@ -28,7 +28,7 @@ const STIJL='svg.driver-overlay{position:fixed!important;inset:0!important;width
  +'.driver-popover.vvw-tour{background:var(--card,#16181d);color:var(--ink,#f3f3ef);border-radius:16px;padding:18px 18px 14px;max-width:320px;box-shadow:0 18px 50px #0008;font-family:inherit}'
  +'.vvw-tour .driver-popover-title{font:800 20px/1.15 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase;letter-spacing:.01em}'
  +'.vvw-tour .driver-popover-description{font-size:15px;line-height:1.5;color:inherit;opacity:.9;margin-top:6px}'
- +'.vvw-tour .driver-popover-progress-text{font-size:13px;color:inherit;opacity:.7}'
+ +'.vvw-tour .driver-popover-progress-text{font-size:14px;color:inherit;opacity:.7}'
  +'.vvw-tour .driver-popover-footer button{min-height:40px;padding:0 14px;border-radius:10px;font:600 14px Inter,sans-serif;text-shadow:none;border:1px solid #8886;background:transparent;color:inherit}'
  +'.vvw-tour .driver-popover-footer .driver-popover-next-btn{background:#ffd100;border-color:#ffd100;color:#111}'
  +'.vvw-tour .driver-popover-close-btn{color:inherit;width:36px;height:36px;font-size:22px}'
@@ -66,7 +66,7 @@ function lijst(n){
  else S.push(
   {v:'rot',el:'#t_trainen',t:'Tactiek',x:'De 5-1 rotaties, verdediging en aanval van de club in 3D. Draai het veld met je vinger, of tik op een speler en kijk door zijn of haar ogen mee.'},
   {v:'mijn',el:'#t_mijn',t:'Mijn team',x:'Bovenaan staat je eerstvolgende training of wedstrijd: geef meteen aan of je er bent. Ouders zien daar de wedstrijdpas. Programma, stand en tegenstander staan bij Wedstrijden, en Rijden & wassen bij Team.'});
- S.push({v:'meer',el:'#t_meer',t:'Meer',x:'Licht of donker, meldingen aan (bijvoorbeeld om je opkomst in te vullen), Club-Toto, een idee insturen, de privacyverklaring en wat er nieuw is.'});
+ S.push({v:'meer',el:'#t_meer',t:'Meer',x:'Alles wat de app kan op een rij. Verder licht of donker, meldingen aan (bijvoorbeeld om je opkomst in te vullen), een idee insturen, de privacyverklaring en wat er nieuw is.'});
  if(n==='beheerder')S.push({v:'meer',el:'#v_meer',t:'Clubbeheer',x:'Als beheerder zie je hier Clubbeheer: suggesties goedkeuren, mensen en teams beheren en oefeningen van de club goedkeuren.'});
  else if(n==='trainer')S.push({v:'meer',el:'#v_meer',t:'Teambeheer',x:'Bij Teambeheer geef je spelers en ouders akkoord en nodig je andere trainers van je team uit.'});
  if(n==='gast')S.push({v:'meer',el:'.acc-kop',t:'Inloggen',x:'Log in met Google of e-mail om je bewaarde trainingen en favoriete teams op al je apparaten te hebben, of om je aan te melden bij je team.'});
