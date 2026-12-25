@@ -181,7 +181,8 @@ setInterval(wegKijk,5*60e3);document.addEventListener('visibilitychange',wegKijk
 // rolN: hoe vaak rol() nu loopt (onboard.js wacht daarop bij een uitnodiging als trainer)
 let rolN=0;
 // geen tweede beheerder meer (weggehaald of uitgelogd): de knop Beheer weg
-const resUit=()=>{try{if(localStorage.getItem('sgReserve')==='1'){localStorage.removeItem('sgReserve');localStorage.removeItem('sgAdmin');}}catch(e){}};
+// geen beheerder (meer) op dit toestel: uitgelogd of een ander account
+const resUit=()=>{try{localStorage.removeItem('sgReserve');localStorage.removeItem('sgAdmin');}catch(e){}};
 async function rol(u,inloggen){rolN++;try{return await rolHaal(u,inloggen);}finally{rolN--;try{if(window.vvwOnboarding)vvwOnboarding.ververs();}catch(e){}}}
 async function rolHaal(u,inloggen){
  const F=window.vvwFire;if(!F)return;
@@ -231,7 +232,9 @@ async function rolHaal(u,inloggen){
  // alleen de beheerder en een tweede beheerder (beheerders/<uid>, suggestie.js) mogen de lijst lezen. De tweede houdt buiten Beheer
  // zijn gewone rol: hij ziet niet, zoals de beheerder, de gegevens van elk team. sgReserve zet alleen de knop Beheer aan.
  try{if(F.lijst){await F.lijst('aanmeldingen',1);let b=null;try{b=await F.lees('beheerders',u.uid);}catch(e){}
-  if(b){localStorage.setItem('sgAdmin','1');localStorage.setItem('sgReserve','1');}else{localStorage.removeItem('sgReserve');r='beheerder';}}}
+  const nieuw=localStorage.getItem('sgAdmin')!=='1';localStorage.setItem('sgAdmin','1');
+  if(b)localStorage.setItem('sgReserve','1');else{localStorage.removeItem('sgReserve');r='beheerder';}
+  if(nieuw&&window.vvwBeheerBadge)vvwBeheerBadge();}} // nieuw toestel: 'Wacht op jou' op Home meteen vullen, niet pas na het openen van Beheer
  catch(e){if(e&&e.status===403)resUit();}
  try{if(!r&&localStorage.getItem('sgAdmin')==='1'&&localStorage.getItem('sgReserve')!=='1')r='beheerder';}catch(e){}
  try{if(r)localStorage.setItem(ROLK,r);else localStorage.removeItem(ROLK);}catch(e){}
