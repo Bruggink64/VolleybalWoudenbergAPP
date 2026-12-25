@@ -1,7 +1,9 @@
 {
-  "versie": "1.90.2",
+  "versie": "1.91.0",
   "datum": "2026-12",
   "nieuw": [
+    "Wedstrijdposters: 13 nieuwe ontwerpen erbij, van reuzenhaan boven de stad tot arcadespel, speelkaart en stripverhaal. Met \"Andere poster\" zie je ze allemaal voorbijkomen.",
+    "De losse zinnetjes op de posters zijn weg: alleen het beeld en de wedstrijdgegevens blijven over.",
     "Beheer: bij een foutmelding zit nu de knop Laat oplossen. Claude zoekt de fout dan uit en zet de oplossing live.",
     "Clubscherm voor de tv: de knoppen onderin blijven werken en sluiten geeft geen fout meer.",
     "15 nieuwe oefeningen bij Jeugd & Senioren, onder andere verdedigen met een speler vlak achter het blok, dekken achter het midden, een aanvalscombinatie met kruisende aanvallers en harde services passen met drie of vier passers.",
