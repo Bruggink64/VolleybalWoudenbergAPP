@@ -1,7 +1,7 @@
 // Test van de meldingen-taken zonder internet: node tools/test-push.mjs (draait mee in .github/workflows/controle.yml)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { stuurNaar, teamsVan, wachtVan, wedAanDeBeurt, isNacht } from './push-hulp.mjs';
+import { stuurNaar, teamsVan, wachtVan, wilNieuws, nieuwsTijd, nieuwsTekst, wedAanDeBeurt, isNacht } from './push-hulp.mjs';
 const id = x => x.toLowerCase().replace(/\W/g, ''), at = s => Date.parse(s), gezien = new Set();
 const W = [{ t: at('2026-12-19T14:00+01:00'), team: 'DS 1' }, { t: at('2026-12-20T13:00+01:00'), team: 'HS 1' }];
 const beurt = (s, g = gezien) => wedAanDeBeurt(W, at(s), g, id).map(w => w.team).join();
@@ -17,6 +17,14 @@ assert.ok(isNacht(at('2026-07-01T23:30+02:00')) && !isNacht(at('2026-07-01T22:30
 assert.deepEqual(teamsVan(['ds1', 'mb1~'], 'wed'), ['ds1']); assert.deepEqual(teamsVan(['ds1', 'mb1~']), ['ds1', 'mb1']);
 assert.deepEqual(teamsVan(['ds1', 'hs3?', 'mb1?t']), ['ds1'], 'wachten op akkoord: nog geen berichten van het team');
 assert.deepEqual(wachtVan(['ds1', 'mb1~', 'hs3?', 'mb1?t', '../x?']), [{ team: 'hs3', trainer: false }, { team: 'mb1', trainer: true }]);
+// clubnieuws op maandag
+assert.deepEqual([teamsVan(['ds1', '!nieuws']), wilNieuws(['ds1', '!nieuws']), wilNieuws(['ds1']), wachtVan(['!nieuws'])], [['ds1'], true, false, []]);
+assert.deepEqual(['2026-12-21T07:59+01:00', '2026-12-21T08:01+01:00', '2026-12-21T21:00+01:00', '2026-12-22T09:00+01:00'].map(s => nieuwsTijd(at(s))), [false, true, false, false]);
+const U = (t, a, b, sa, sb) => ({ t: at(t), a, b, sa, sb }), ma = at('2026-12-21T08:05+01:00');
+assert.deepEqual(nieuwsTekst([U('2026-12-19T14:00+01:00', 'Woudenberg DS 3', 'VC X DS 4', 4, 0), U('2026-12-19T15:00+01:00', 'Club Z MB 1', 'Woudenberg MB 1', 1, 3), U('2026-12-19T16:00+01:00', 'Woudenberg HS 2', 'Spirit HS 3', 0, 4),
+  U('2026-12-19T09:00+01:00', 'Woudenberg L5 1', 'Y L5 1', 2, 1), U('2026-12-12T09:00+01:00', 'Woudenberg DS 1', 'Y DS 1', 4, 0)], ma),
+  { titel: 'Woudenberg won 2 van de 3 wedstrijden', tekst: 'Dames 3 won met 4-0 van VC X DS 4. Meiden B 1 won met 3-1 van Club Z MB 1. Lees de rest op Home.' });
+assert.equal(nieuwsTekst([U('2026-12-12T09:00+01:00', 'Woudenberg DS 1', 'Y DS 1', 4, 0)], ma), null, 'niet gespeeld: geen melding');
 const a = e => ({ endpoint: e, keys: { p256dh: 'x', auth: 'y' }, t: 1 });
 const nep = codes => { const n = []; return { n, async sendNotification(s, b, o) { n.push(s.endpoint); assert.equal(o.urgency, 'high'); assert.ok(!('t' in s)); const c = codes[s.endpoint].shift(); if (c) throw Object.assign(new Error('x'), { statusCode: c }); } }; };
 const stuur = async (sub, codes) => { const w = nep(codes); return [await stuurNaar(w, JSON.stringify(sub), {}, 60, { wacht: 1 }), w.n.join()]; };

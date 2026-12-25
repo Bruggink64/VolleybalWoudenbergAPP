@@ -1,4 +1,4 @@
-# Melding op de telefoon de avond vóór een wedstrijd (push.js in de app, tools/push-wedstrijd.mjs).
+# Melding op de telefoon de avond vóór een wedstrijd (push.js in de app, tools/push-wedstrijd.mjs), en op maandag het clubnieuws.
 # GitHub start een geplande taak vaak uren te laat of slaat hem over. Daarom meer starttijden (UTC): 's middags en 's avonds voor morgen,
 # 's ochtends voor wat gemist is. De taak wacht zelf tot 17:30 en verstuurt niets dubbel (pushstatus/wedstrijd).
 # Geheimen (Settings > Secrets and variables > Actions): PUSH_VAPID_PUBLIC, PUSH_VAPID_PRIVATE en PUSH_WACHTWOORD. Zonder die doet de taak niets.
@@ -28,6 +28,14 @@ jobs:
           node-version: 20
       - run: npm install --no-save --no-package-lock web-push@3
       - run: node tools/push-wedstrijd.mjs
+        env:
+          PUSH_VAPID_PRIVATE: ${{ secrets.PUSH_VAPID_PRIVATE }}
+          PUSH_WACHTWOORD: ${{ secrets.PUSH_WACHTWOORD }}
+          PUSH_VAPID_PUBLIC: ${{ secrets.PUSH_VAPID_PUBLIC }}
+          PROEF: ${{ github.event.inputs.proef || '0' }}
+      # op maandag van 8 tot 21 uur één keer het clubnieuws van de afgelopen week (tools/push-nieuws.mjs); andere dagen stopt hij meteen
+      - if: always()
+        run: node tools/push-nieuws.mjs
         env:
           PUSH_VAPID_PRIVATE: ${{ secrets.PUSH_VAPID_PRIVATE }}
           PUSH_WACHTWOORD: ${{ secrets.PUSH_WACHTWOORD }}

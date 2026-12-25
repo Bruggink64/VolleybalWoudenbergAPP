@@ -762,13 +762,17 @@ function oefenHtml(){
 }
 // melding de dag vóór een wedstrijd (push.js)
 // (1.92) meldingen staan op één plek: Meer. Hier alleen wat er aan staat, met een knop erheen.
-function meldingHtml(){
+// Sinds 25-12 alleen nog zolang er niets aanstaat. Een speler krijgt de vraag direct na Aanwezig of Afwezig (rooster.js), een ouder hier;
+// wijzigen kan bij Meer.
+function meldingHtml(naam){
  const P=window.vvwPush;if(!P||P.kan()==='uit')return '';
+ const st=naam&&SV()?SV().status(naam):null;
+ if(st&&st.status==='ok'){if(st.rol!=='ouder'||!window.vvwAlles)return '';const v=vvwAlles.vraag('Wil je de dag ervoor een seintje met tijd en zaal?');return v?'<div class="card">'+v+'</div>':'';}
  const M=((window.vvwMeer&&vvwMeer.meldingen)||[]).filter(m=>{if(!m||!['wedstrijd','rij','opk','prik'].includes(m.id))return false;try{return !m.zichtbaar||m.zichtbaar()!==false;}catch(e){return false;}});
  if(!M.length)return '';
- const aan=M.filter(m=>{try{return m.aan();}catch(e){return false;}}).map(m=>esc(m.titel));
- return '<div class="mj-push"><div><b>&#128276; Meldingen</b><small>'+(aan.length?'Aan: '+aan.join(', ')+'.':'Er staat nog niets aan. Krijg bericht over je wedstrijd, je training of het prikbord.')+'</small></div>'
-  +'<button type="button" class="mj-2" data-a="meldingen">'+(aan.length?'Wijzigen':'Aanzetten')+'</button></div>';
+ if(M.some(m=>{try{return m.aan();}catch(e){return false;}}))return '';
+ return '<div class="mj-push"><div><b>&#128276; Meldingen</b><small>Krijg de avond voor een wedstrijd bericht, met tijd en zaal.</small></div>'
+  +'<button type="button" class="mj-2" data-a="meldingen">Aanzetten</button></div>';
 }
 function spCss(){
  if($('mjSpCss'))return;const s=document.createElement('style');s.id='mjSpCss';
@@ -832,7 +836,7 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  // wedstrijdpas), dan wedstrijd en vorm, dan de club (club.js: MVP, challenge, Toto). Wat bovenaan staat, komt niet nog eens lager.
  const SC=ou?'mijn-ou':'mijn-sp',ok=st.status==='ok',R=window.vvwRooster;if(ok)h+=IK(SC);let boven=false;
  try{if(R&&ok){h+=IB(SC,'rooster',ou?'Wedstrijdpas en gezinsagenda':'Aanwezigheid en jouw rol',ou?R.ouderHtml(spAanm()):R.spelerHtml(naam));boven=R.toontWed(naam,ou?spAanm():null);}}catch(e){}
- h+=(boven?'':IB(SC,'wed','Volgende wedstrijd',wedHtml(t)))+IB(SC,'melding','Meldingen',meldingHtml());
+ h+=(boven?'':IB(SC,'wed','Volgende wedstrijd',wedHtml(t)))+IB(SC,'melding','Meldingen',meldingHtml(naam));
  {const c=cijfersHtml(t,[]);if(c)h+=IB(SC,'vorm','Stand en vorm','<div class="mj-held">'+c+'</div>');}
  const U=spUitslagen(t).slice(0,2);
  if(U.length)h+=IB(SC,'uitslagen','Laatste uitslagen','<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>');

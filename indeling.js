@@ -8,9 +8,9 @@ const SL='vvw.indeling',esc=VVW.esc;
 const NAMEN={home:'Home','mijn-tr':'Mijn (trainer)','mijn-sp':'Mijn (speler)','mijn-ou':'Mijn (ouder)'};
 const lijstVan=a=>Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,40):[];
 const alles=()=>{const o=VVW.get(SL,{});return o&&typeof o==='object'&&!Array.isArray(o)?o:{};};
-// Standaardindeling voor wie nog niets zelf heeft ingedeeld: Club-Toto en Welkom bovenaan (keuze Yannick, 22-12), daarna
+// Standaardindeling voor wie nog niets zelf heeft ingedeeld: het clubnieuws (voorpagina.js, 25-12), Club-Toto en Welkom bovenaan (keuze Yannick, 22-12), daarna
 // programma, uitslagen en stand, en pas dan de clubblokken (totaallijst punt 9, 25-12)
-const STANDAARD={home:{o:['toto','welkom','wedstrijden','stand','teller','club','top3'],w:[]}};
+const STANDAARD={home:{o:['nieuws','toto','welkom','wedstrijden','stand','club','top3'],w:[]}};
 const lees=s=>{const o=alles()[s]||STANDAARD[s]||{};return {o:lijstVan(o.o),w:lijstVan(o.w)};};
 function bewaar(s,v){const o=alles();if(!v.o.length&&!v.w.length)delete o[s];else o[s]={o:v.o,w:v.w};VVW.put(SL,Object.keys(o).length?o:null);}
 

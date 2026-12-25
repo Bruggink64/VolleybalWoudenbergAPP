@@ -2297,9 +2297,9 @@ header .acc-kop:not(.ingelogd){border:1px solid var(--line)}
 /* ==================== Home 1.59 ==================== */
 /* Vandaag in De Camp, Kraker van het weekend, Stunt & Team van de week en de Club-seizoensteller (home.js, clubBlok).
    Mobiel eerst: alles onder elkaar en nooit breder dan het scherm; op de pc Kraker en Stunt naast elkaar. */
-#v_home .hm-club,#v_home .hm-kpis{margin:0 0 14px}
+#v_home .hm-club{margin:0 0 14px}
 .hm-club>.card{margin:0}
-.hm-camp,.hm-kr,.hm-sw,.hm-kpis{min-width:0}
+.hm-camp{min-width:0}
 .hm-ck{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;margin:0 0 8px}
 .hm-ck h3{margin:0;font:800 20px/1.1 var(--nl-d);text-transform:uppercase;letter-spacing:.2px;color:var(--ink)}
 .hm-ck-s{font-size:14px;color:var(--mut)}
@@ -2344,34 +2344,6 @@ header .acc-kop:not(.ingelogd){border:1px solid var(--line)}
  .hm-club.n2,.hm-club.n3{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
  .hm-club.n3>.hm-camp{grid-column:1/-1}
 }
-.hm-kr{display:flex;flex-direction:column}
-.hm-kr-soort{font:700 11px var(--disp);text-transform:uppercase;letter-spacing:.05em;color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);border-radius:6px;padding:3px 8px}
-.hm-kr-vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin:6px 0 4px;text-align:center}
-.hm-kr-team{min-width:0;display:flex;flex-direction:column;align-items:center}
-.hm-kr-p{font:800 38px/1 var(--nl-d);font-variant-numeric:tabular-nums;color:var(--ink)}
-.hm-kr-team.wij .hm-kr-p{color:var(--acc)}
-.hm-kr-team b{font:700 14.5px/1.25 var(--disp);color:var(--ink);margin-top:4px;overflow-wrap:anywhere}
-.hm-kr-team small{font-size:14px;color:var(--mut)}
-.hm-kr-x{font:800 22px var(--nl-d);color:var(--mut)}
-.hm-kr-vs{margin-top:auto}
-.hm-kr-u{margin:8px 0 10px;font-size:14px;line-height:1.45;color:var(--ink);text-align:center}
-.hm-kr-b{margin-top:auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
-.hm-kr-b span{min-width:0}
-.hm-kr-k{all:unset;box-sizing:border-box;cursor:pointer;min-height:40px;padding:0 14px;display:inline-flex;align-items:center;border-radius:var(--r-s);background:var(--acc);color:var(--op-geel);font:700 14px var(--disp)}
-.hm-kr-k:hover{filter:brightness(1.05)}
-.hm-kr-k:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.hm-sw ul{list-style:none;margin:0;padding:0}
-.hm-sw li+li{border-top:1px solid var(--line)}
-.hm-sw li>button,.hm-sw li>div{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:10px 6px;border-radius:10px;color:var(--ink)}
-.hm-sw li>button{cursor:pointer}
-.hm-sw li>button:hover{background:var(--chip)}
-.hm-sw li>button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-.hm-sw-ic{flex:none;width:36px;height:36px;border-radius:10px;background:var(--chip);display:grid;place-items:center;font-size:18px;line-height:1}
-.hm-sw-t{flex:1;min-width:0;display:flex;flex-direction:column}
-.hm-sw-t small{font:700 11px var(--disp);text-transform:uppercase;letter-spacing:.05em;color:var(--acc)}
-.hm-sw-t b{font-size:14px;line-height:1.4;font-weight:600;overflow-wrap:anywhere}
-.hm-sw-t em{display:block;font-style:normal;font-weight:400;font-size:14px;color:var(--mut)}
-.hm-sw li i{flex:none;font-style:normal;font-size:22px;line-height:1;color:var(--mut)}
 /* seizoensteller: 2 x 2 op de telefoon, 4 naast elkaar vanaf tablet */
 .hm-kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-radius:12px;overflow:hidden;margin:2px 0 10px}
 .hm-kpi>div{background:var(--card);padding:12px 12px 10px;min-width:0;display:flex;flex-direction:column}
@@ -2379,23 +2351,18 @@ header .acc-kop:not(.ingelogd){border:1px solid var(--line)}
 .hm-kpi>div:first-child b{color:var(--acc)}
 .hm-kpi span{font-size:14px;line-height:1.3;color:var(--ink);margin-top:4px}
 .hm-kpi small{font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hm-kpis .hm-uitleg{margin:0}
 @media (min-width:701px){.hm-kpi{grid-template-columns:repeat(4,minmax(0,1fr))}.hm-kpi b{font-size:38px}}
 @media (max-width:700px){
- .hm-camp,.hm-kr,.hm-sw,.hm-kpis{padding:14px}
- #v_home .hm-club,#v_home .hm-kpis{margin:0 0 12px}
+ .hm-camp{padding:14px}
+ #v_home .hm-club{margin:0 0 12px}
  .hm-club{gap:12px}
  .hm-tl-i button{grid-template-columns:40px 12px minmax(0,1fr) auto;gap:0 8px;padding:8px 2px}
  .hm-tl-ts{font-size:14px}
 }
-@media (max-width:360px){.hm-kr-p{font-size:32px}.hm-kpi b{font-size:28px}}
+@media (max-width:360px){.hm-kpi b{font-size:28px}}
 :root[data-theme="light"] .hm-tl-st.tl-klaar.tl-win{color:#047857}
 :root[data-theme="light"] .hm-tl-st.tl-klaar.tl-verlies{color:#b42318}
-:root[data-theme="light"] .hm-kr-team.wij .hm-kr-p,:root[data-theme="light"] .hm-kpi>div:first-child b{color:var(--ink)}
-:root[data-theme="light"] .hm-kr-soort,:root[data-theme="light"] .hm-sw-t small{color:#8a6a00;box-shadow:inset 0 0 0 1px #c9a200}
-:root[data-theme="light"] .hm-sw-t small{box-shadow:none}
-@media (prefers-color-scheme:light){:root:not([data-theme]) .hm-kr-soort,:root:not([data-theme]) .hm-sw-t small{color:#8a6a00}}
-@media print{.hm-camp,.hm-club,.hm-kpis{display:none!important}}
+@media print{.hm-camp,.hm-club,.nw{display:none!important}}
 :root[data-theme="light"] .hm-ck-s b,:root[data-theme="light"] .hm-tl-st.tl-bezig{color:#b42318}
 /* ===== Club (1.59, club.js): MVP-stemronde, Club-Toto (tabblad, Home-blok, kantinescherm) en thuis-challenge ===== */
 .cl{display:grid;gap:12px;margin:0 0 14px;min-width:0}
@@ -2650,3 +2617,38 @@ button.vk-fout{background:#b91c1c!important;border-color:#b91c1c!important;color
 .al-meld{margin:0 0 14px}.al-meld h3{margin:0 0 6px}.al-meld p{margin:0 0 12px;font-size:15px;line-height:1.45}.al-meld .al-fout{border-left:4px solid #f59e0b;padding:6px 10px}
 .al-kn,.al-plak{display:flex;flex-wrap:wrap;gap:8px;margin:0}.al-kn button,.al-plak button{min-height:46px;padding:8px 16px;border-radius:12px;font-weight:700}.al-plak input{flex:1 1 200px;min-width:0;font-size:16px}
 .al-kn .al-ja,.al-plak .al-ja{background:var(--acc);border-color:var(--acc);color:#1d1d1b;flex:1 1 180px}
+/* clubnieuws op Home (voorpagina.js): één groot bericht op een clubfoto, daaronder korte regels */
+.nw{padding:0!important;overflow:hidden;margin:0 0 14px}
+.nw-g{position:relative;display:grid;align-items:end;min-height:340px;background:#101216;isolation:isolate}
+.nw-g>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;z-index:-2}
+.nw-feest>img{height:130%;top:-22%;bottom:auto}.nw-klaar>img{object-position:62% 20%}.nw-smash>img{object-position:55% 0}.nw-s{white-space:nowrap}
+.nw-g{overflow:hidden}.nw-g::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,rgba(10,12,15,.05) 0,rgba(10,12,15,.72) 52%,rgba(10,12,15,.96) 100%)}
+.nw-t{padding:120px 16px 16px;color:#fff;min-width:0}
+.nw-k{display:inline-flex;align-items:center;gap:7px;font:700 14px var(--f-tekst);color:#ffd100}
+#v_home .nw h3{margin:4px 0 8px;font:800 clamp(34px,10vw,46px)/1 var(--nl-d);letter-spacing:0;text-transform:none;color:#fff;text-wrap:balance;overflow-wrap:anywhere}
+.nw-t p{margin:0;font-size:15px;line-height:1.45;color:#e9ebef;max-width:60ch}
+.nw .nw-b{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.55);background:rgba(16,18,22,.55);color:#fff;font:700 15px var(--f-tekst)}
+.nw .nw-b::after{content:"";position:absolute;inset:0} /* het hele bericht is de knop */
+.nw .nw-b:hover{background:rgba(16,18,22,.85)}.nw .nw-b:focus-visible{outline:3px solid #ffd100;outline-offset:2px}
+#v_home .nw h4{margin:16px 16px 2px;font:800 20px/1.15 var(--nl-d);color:var(--ink);text-transform:none;letter-spacing:0}
+.nw ul{list-style:none;margin:0;padding:0 16px}
+.nw li+li{border-top:1px solid var(--line)}
+.nw li>button,.nw li>div{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:9px 0;color:var(--ink)}
+.nw li>button{cursor:pointer}.nw li>button:hover b{text-decoration:underline}.nw li>button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.nw li span{flex:1;min-width:0}.nw li b{display:block;font:700 16px/1.3 var(--f-tekst);overflow-wrap:anywhere}.nw li small{display:block;font-size:14px;color:var(--mut);margin-top:1px}
+.nw li em{flex:none;font:800 24px/1 var(--nl-d);font-style:normal;font-variant-numeric:tabular-nums}
+.nw .nw-p{flex:none;font-style:normal;font-size:22px;line-height:1;color:var(--mut)}
+.nw .nw-n{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--geel);margin-right:7px;vertical-align:1px}
+:root[data-theme="light"] .nw .nw-n{box-shadow:0 0 0 1px #8a6a00}
+.nw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.nw-z{margin:12px 16px 0;font-size:14px;line-height:1.45;color:var(--mut)}
+.nw .hm-hist{width:calc(100% - 32px);margin:10px 16px 6px}
+@media (min-width:900px){
+ .nw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;align-items:start}
+ .nw-g{grid-row:1/-1;align-self:stretch;min-height:420px}.nw-t{padding:160px 28px 28px}
+ #v_home .nw h3{font-size:54px}#v_home .nw h4{margin:22px 24px 4px;font-size:24px}.nw ul{padding:0 24px}.nw-z{margin:12px 24px 0}.nw .hm-hist{width:calc(100% - 48px);margin:10px 24px;align-self:end}
+}
+/* account op Home: één regel (account.js) */
+.acc-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.acc-r p{flex:1 1 220px;margin:0;font-size:15px;line-height:1.4}.acc-r p b{display:block}.acc-r .row{flex:0 1 auto}.acc-r button{min-height:44px;flex:1 1 auto!important;white-space:nowrap}
+/* vraag na Aanwezig of Afwezig: meldingen aan? (alles.js) */
+.al-vr{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line)}.al-vr p{margin:0 0 10px;font-size:15px;line-height:1.45}.al-vr p b{display:block}

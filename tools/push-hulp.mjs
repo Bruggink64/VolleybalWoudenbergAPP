@@ -5,7 +5,10 @@ export const uurNu = ms => { const [u, m] = new Date(ms).toLocaleTimeString('en-
 export const isNacht = ms => { const u = uurNu(ms); return u >= 23 || u < 7; }; // dan geen meldingen naar spelers en ouders
 
 // Teams van een abonnement in pushabo. '<team>~' = dit team hoort erbij, maar zonder de wedstrijdmelding (push.js).
-export const teamsVan = (lijst, soort) => lijst.filter(x => !x.includes('?')).filter(x => soort !== 'wed' || !x.endsWith('~')).map(x => x.replace(/~$/, ''));
+export const teamsVan = (lijst, soort) => lijst.filter(x => !/[?!]/.test(x)).filter(x => soort !== 'wed' || !x.endsWith('~')).map(x => x.replace(/~$/, ''));
+
+// '!nieuws' = wil op maandag het clubnieuws (push.js zetNieuws, push-nieuws.mjs)
+export const wilNieuws = lijst => lijst.includes('!nieuws');
 
 // Wachten op akkoord: '<team>?' = als speler of ouder aangemeld, '<team>?t' = gevraagd om trainer te worden (push.js akkoordAan).
 export const wachtVan = lijst => lijst.map(x => /^([a-z0-9]{1,30})\?(t?)$/.exec(x)).filter(Boolean).map(m => ({ team: m[1], trainer: !!m[2] }));
@@ -39,4 +42,23 @@ export function wedAanDeBeurt(W, nu, gezien, id) {
   if (u < 8 || u >= 23) return [];
   return W.filter(w => { const d = datum(w.t);
     return ((d === morgen && u >= VANAF) || (d === vandaag && w.t > nu + 30 * 60e3)) && !gezien.has(wedSleutel(w, id)); });
+}
+
+// Clubnieuws op maandag (push-nieuws.mjs). R = uitslagen [{t, a, b, sa, sb}] met de namen van de Nevobo. Mini's (L1 t/m L5) tellen niet mee.
+// Alleen teams en uitslagen, nooit namen. null = er is niets te melden (niet gespeeld): dan gaat er ook geen melding uit.
+export const nieuwsTijd = ms => new Date(ms).toLocaleDateString('en-US', { timeZone: TZ, weekday: 'short' }) === 'Mon' && uurNu(ms) >= 8 && uurNu(ms) < 21;
+const TEAMS = { DS: 'Dames', HS: 'Heren', MA: 'Meiden A', MB: 'Meiden B', MC: 'Meiden C', MD: 'Meiden D', JA: 'Jongens A', JB: 'Jongens B', JC: 'Jongens C', JD: 'Jongens D' };
+export function nieuwsTekst(R, nu) {
+  const wb = s => /woudenberg\s+(.+)$/i.exec(s), L = [];
+  for (const w of R) {
+    const a = wb(w.a), b = wb(w.b); if (!(w.t > nu - 7 * 864e5 && w.t <= nu) || !!a === !!b) continue;
+    const team = (a || b)[1].trim(); if (/^L\d/i.test(team)) continue;
+    const ons = a ? w.sa : w.sb, zij = a ? w.sb : w.sa, m = /^([A-Z]{2})\s*(\d+)$/.exec(team);
+    L.push({ naam: m && TEAMS[m[1]] ? TEAMS[m[1]] + ' ' + m[2] : team, teg: a ? w.b : w.a, ons, zij });
+  }
+  if (!L.length) return null;
+  const W = L.filter(x => x.ons > x.zij).sort((x, y) => (y.ons - y.zij) - (x.ons - x.zij)), n = W.length;
+  const titel = n ? 'Woudenberg won ' + n + ' van de ' + L.length + (L.length === 1 ? ' wedstrijd' : ' wedstrijden') : 'Het clubnieuws van deze week';
+  const tekst = n ? W.slice(0, 2).map(x => x.naam + ' won met ' + x.ons + '-' + x.zij + ' van ' + x.teg).join('. ') + '. Lees de rest op Home.' : 'Bekijk de uitslagen en de nieuwe stand op Home.';
+  return { titel, tekst: tekst.slice(0, 220) };
 }
