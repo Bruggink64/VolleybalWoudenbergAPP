@@ -60,12 +60,12 @@ function lijst(n){
   {v:'gen',el:'#nlTrn',t:'Trainen: Mini’s',x:'Trainingen voor de mini’s, level 1 tot en met 5, met animaties van elke oefening. Kies een level en je krijgt een training van een uur; wissel oefeningen of kies ze zelf.'},
   {v:'sen',el:'#nlTrn',t:'Trainen: Jeugd & Senioren',x:'Een training van 90 minuten op één veld, van 2e klasse tot en met 2e divisie. Je ziet elke oefening animatie voor animatie in 2D of 3D. Zelf een oefening tekenen en delen kan ook.'},
   {v:'rot',el:'#nlTrn',t:'Trainen: Tactiek',x:'De 5-1 rotaties, verdediging en aanval van de club in 3D. Draai het veld met je vinger en kies het standpunt dat jij wilt. Tik op een speler en je kijkt door zijn of haar ogen mee.'},
-  {v:'mijn',el:'#t_mijn',t:'Mijn team',x:'Jouw team: tegenstander, leerdoelen, opstelling per set, kaarten, spelers, trainingstijden en de automatische opkomstmelding. Spelers en ouders melden zich aan en jij geeft akkoord, of je deelt een uitnodigingslink: dan horen ze er meteen bij.'},
+  {v:'mijn',el:'#t_mijn',t:'Mijn team',x:'Jouw team, in vier groepen: Overzicht (eerstvolgende training, aanwezigheid, prikbord), Spelers (ook kaarten en leerdoelen), Wedstrijd (opstelling, tegenstander) en Trainingen. Spelers en ouders melden zich aan en jij geeft akkoord, of je deelt een uitnodigingslink: dan horen ze er meteen bij.'},
   {v:'mijntr',el:'#nlMijn,#nlMijnSub',t:'Mijn trainingen',x:'Hier staan je bewaarde trainingen. Online bewaren kan met je account, dan heb je ze op elk apparaat.'},
   {v:'mijnoef',el:'#nlMijn,#nlMijnSub',t:'Mijn oefeningen',x:'Je eigen oefeningen. Maak er een met het tekenbord en deel hem met een link of met de club.'});}
  else S.push(
   {v:'rot',el:'#t_trainen',t:'Tactiek',x:'De 5-1 rotaties, verdediging en aanval van de club in 3D. Draai het veld met je vinger, of tik op een speler en kijk door zijn of haar ogen mee.'},
-  {v:'mijn',el:'#t_mijn',t:'Mijn team',x:'Alles over jouw team: programma, stand, de tegenstander, en je geeft aan of je er bij een training bent. Ouders vinden hier ook Rijden & wassen.'});
+  {v:'mijn',el:'#t_mijn',t:'Mijn team',x:'Bovenaan staat je eerstvolgende training of wedstrijd: geef meteen aan of je er bent. Ouders zien daar de wedstrijdpas. Programma, stand en tegenstander staan bij Wedstrijden, en Rijden & wassen bij Team.'});
  S.push({v:'meer',el:'#t_meer',t:'Meer',x:'Licht of donker, meldingen aan (bijvoorbeeld om je opkomst in te vullen), Club-Toto, een idee insturen, de privacyverklaring en wat er nieuw is.'});
  if(n==='beheerder')S.push({v:'meer',el:'#v_meer',t:'Clubbeheer',x:'Als beheerder zie je hier Clubbeheer: suggesties goedkeuren, mensen en teams beheren en oefeningen van de club goedkeuren.'});
  else if(n==='trainer')S.push({v:'meer',el:'#v_meer',t:'Teambeheer',x:'Bij Teambeheer geef je spelers en ouders akkoord en nodig je andere trainers van je team uit.'});

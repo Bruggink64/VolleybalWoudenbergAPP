@@ -518,6 +518,16 @@ header.kop-home .brand{flex:1 1 auto!important;min-width:0!important;overflow:hi
 /* ==================== Mijn ==================== */
 /*! font tegen !.blk .bh h2 */
 .mj .mj-held h2.mj-hn{font:800 52px/.9 var(--nl-d),'Barlow Condensed',sans-serif!important;text-transform:uppercase;margin:0;letter-spacing:.5px}
+/* onderdelen van de gekozen tabgroep (1.92) */
+.mj .mj-sub{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.mj .mj-sub button{flex:1 1 auto;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--chip);color:var(--ink);font:600 14px/1.2 var(--disp)}
+.mj .mj-tg-u{margin-bottom:12px}
+.mj .mj-sub button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d1d1b}
+/* Home: training maken (trainers) */
+.hm-maak{display:flex;gap:10px;margin:12px 0}
+.hm-maak button{flex:1 1 0;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:700 16px/1.2 var(--disp)}
+.hm-maak .hm-maak-1{background:var(--acc);border-color:var(--acc);color:#1d1d1b}
+@media(min-width:760px){.hm-maak{max-width:460px}}
 /*! margin tegen .dr>.body .swap */
 .mj-held>.mj-niv{margin:8px 0 0!important}
 .mj-vb li.w i{bottom:50%;background:var(--w);border-radius:4px 4px 0 0}
@@ -1711,6 +1721,7 @@ header.kop-home{position:absolute;left:0;right:0;top:0}
  .nl-top{position:relative;margin-bottom:18px}
  .nl-held{min-height:440px;padding-right:520px}
  .nl-top .nl-spot{position:absolute;right:32px;bottom:32px;width:440px;margin:0}
+ .nl-top:has(>.hm-maak)>.nl-spot{margin-bottom:60px!important}
 }
 /*! background tegen .dr>.body .swap; color tegen .owmenu .owlist .owdel */
 .tm{background:var(--acc)!important;color:var(--op-geel)!important}
