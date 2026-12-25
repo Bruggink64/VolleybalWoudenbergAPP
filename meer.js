@@ -78,10 +78,16 @@ M.meldingen.splice(1,0,...[['pushtrainer','Aanmeldingen voor je team','Melding a
 
 // ---------- ontvangen meldingen (push.js inbox) en het getal op de knop Meer ----------
 const wanneer=t=>{const d=new Date(t),n=new Date(),u=d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'Vandaag '+u:d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'})+' '+u;};
+const KORT=2;let alles=false; // de lijst toont de nieuwste 2; de knop eronder klapt de rest uit
 function inboxHtml(){
  const L=P()&&P().inbox?P().inbox():[];if(!L.length)return '';
  return '<section class="nl-mkaart" aria-labelledby="nlMeerO"><h2 id="nlMeerO">Ontvangen meldingen</h2>'
-  +L.slice(0,8).map((x,i)=>rij(x.titel,(x.tekst?x.tekst+' · ':'')+wanneer(x.t),(x.g&&!vers.has(x.i)?'':'<span class="nl-mbadge">nieuw</span>')+(/#/.test(x.url||'')?'<button type="button" class="nl-mk" data-a="open" data-i="'+i+'">Open</button>':''))).join('')+'</section>';
+  +(alles?L:L.slice(0,KORT)).map((x,i)=>rij(x.titel,(x.tekst?x.tekst+' · ':'')+wanneer(x.t),(x.g&&!vers.has(x.i)?'':'<span class="nl-mbadge">nieuw</span>')+(/#/.test(x.url||'')?'<button type="button" class="nl-mk" data-a="open" data-i="'+i+'">Open</button>':''))).join('')+meerKnop(L)+'</section>';
+}
+function meerKnop(L){
+ const rest=L.slice(KORT);if(!rest.length)return '';
+ const n=alles?0:rest.filter(x=>!x.g||vers.has(x.i)).length;
+ return '<div class="nl-mr nl-malles"><button type="button" class="nl-mk" data-a="alles" aria-expanded="'+alles+'">'+(alles?'Minder tonen':'Toon alle '+L.length+' meldingen')+'</button>'+(n?'<span class="nl-mbadge">nog '+n+' nieuw</span>':'')+'</div>';
 }
 const vers=new Set(); // net gelezen: blijft "nieuw" heten zolang je op de pagina bent
 function teller(){
@@ -153,13 +159,14 @@ function klik(e){
  else if(w==='historie')naar('historie');
  else if(w==='clubtv')clubTv(true);
  else if(w==='open'){const x=P().inbox()[+a.dataset.i];if(x){const u=new URL(x.url,document.baseURI);if(u.origin===location.origin){if(location.hash===u.hash)history.replaceState(null,'',location.pathname+location.search);location.hash=u.hash;}}}
+ else if(w==='alles'){alles=!alles;teken();const k=$('v_meer').querySelector('[data-a="alles"]');if(k){k.focus({preventScroll:true});if(!alles)k.scrollIntoView({block:'nearest'});}}
  else if(w==='nieuw'){if(window.vvwWatNieuw)vvwWatNieuw();}
  else if(w==='acc'){if(window.vvwAcc&&vvwAcc.dlg)vvwAcc.dlg();}
  else if(w==='terug')naar('meer');
  else if(w==='idee2'){const g=[...document.querySelectorAll('header .sugg')].find(b=>/idee/i.test(b.textContent));if(g)g.click();}
 }
 ['v_meer','v_privacy'].forEach(id=>{const v=$(id);if(v)v.addEventListener('click',klik);});
-window.meerView=on=>{if(on){lijstGezien();teken();}else vers.clear();};
+window.meerView=on=>{if(on){lijstGezien();teken();}else{vers.clear();alles=false;}};
 window.addEventListener('vvwmeldingen',()=>{lijstGezien();teller();ververs();});teller();
 // opnieuw tekenen als er iets verandert dat op de pagina staat
 ['vvwthema','vvwbeheeropen','vvwversie','storage'].forEach(n=>window.addEventListener(n,ververs));

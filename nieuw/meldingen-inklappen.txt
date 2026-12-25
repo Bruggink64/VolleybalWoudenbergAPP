@@ -1,0 +1,2 @@
+klein
+Meer: bij Ontvangen meldingen zie je de laatste 2. Met "Toon alle meldingen" klap je de rest uit.
