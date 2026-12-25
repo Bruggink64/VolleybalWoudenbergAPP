@@ -117,7 +117,7 @@ function kiesHtml(B){
  const ord={speler:0,ouder:1,trainer:2};
  return '<p class="sgsub">Kies per team waar de spelers volgend seizoen spelen. Gaat iemand ergens anders heen, open dan het team en kies het bij die persoon. Er verandert nog niets: je controleert eerst de hele lijst. Je keuzes blijven op dit apparaat staan, dus je kunt later verder.</p>'
   +'<p class="sgsub">Ouders gaan met hun kind mee. <b>Trainers blijven bij hun team</b>, tenzij je bij de trainer iets anders kiest. Opstelling, prikbord en spelervolgkaarten blijven bij het team.</p>'
-  +(wacht?'<div class="sgx"><b>'+mv(wacht,'aanmelding wacht','aanmeldingen wachten')+' nog op akkoord</b><p>Die gaan niet mee. Handel ze eerst af bij Aanmeldingen spelers.</p></div>':'')
+  +(wacht?'<div class="sgx"><b>'+mv(wacht,'aanmelding wacht','aanmeldingen wachten')+' nog op akkoord</b><p>Die gaan niet mee. Handel ze eerst af bij Aanmeldingen.</p></div>':'')
   +(L.length?L.map(g=>{const t=c.t[g.id]||'',n=x=>g.l.filter(r=>r.rol===x).length,eigen=g.l.filter(r=>c.p[r.k]).length,sp=n('speler')+n('ouder');
    return '<section class="szt'+(t||eigen?' an':'')+'"><div class="szr"><span><b>'+esc(g.naam)+'</b><small>'+[[n('speler'),'speler','spelers'],[n('ouder'),'ouder','ouders'],[n('trainer'),'trainer','trainers']].filter(x=>x[0]).map(x=>mv(...x)).join(' · ')+'</small></span>'
     +(sp?'<select data-szt="'+esc(g.id)+'" aria-label="Nieuw team voor de spelers van '+esc(g.naam)+'">'+opties(B,c,t,[['','Blijft '+g.naam],[STOP,'Hele team stopt']])+'</select>':'')+'</div>'

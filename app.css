@@ -2638,7 +2638,7 @@ button.vk-fout{background:#b91c1c!important;border-color:#b91c1c!important;color
 .posu dl{margin:0 0 10px;display:grid;gap:10px}.posu dt{font-weight:700}.posu dd{margin:2px 0 0;color:var(--mut)}.posu p{margin:0 0 12px;color:var(--mut);font-size:14px}
 .posu .tag{display:inline-block;background:var(--acc);margin-right:4px}
 .rl .tag{align-self:flex-start;flex:none}
-#dRoleBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#dRoleBtns small{display:block;font-size:12px;font-weight:600;line-height:1.2}
+#dRoleBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#dRoleBtns button{padding-left:2px;padding-right:2px}#dRoleBtns small{display:block;font-size:12px;font-weight:600;line-height:1.2}
 @media (min-width:701px){#dRoleBtns{grid-template-columns:repeat(6,1fr)}}
 /* Alles in de app en de meldingenkaart (alles.js) */
 .al .al-in{margin:0 0 6px;color:var(--mut);font-size:14px}
