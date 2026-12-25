@@ -93,6 +93,11 @@ try{
 // naar(p,v) opent een tabblad en wacht tot wat daarvoor nodig is geladen is
 const naar=(p,v)=>p.evaluate(v=>{const w=window.VVW&&VVW.laadVoor?VVW.laadVoor(v):null;window.setView(v);return w?w.then(()=>1):0;},v);
 const alsTrainer=()=>{try{localStorage.setItem('vvw.rol','trainer');}catch(e){}};
+// loopt een stap vast, dan bleef de controle stil tot GitHub hem na 10 minuten afbrak, zonder te zeggen waar.
+// Daarom na 4 minuten (normaal duurt het nog geen halve minuut) zelf stoppen, rood, met de stappen die nog bezig waren.
+const bezig=new Set();
+const waak=()=>setTimeout(()=>{info.forEach(t=>console.log('✓ '+t));fouten.forEach(t=>console.log('✗ '+t));
+ console.log('✗ vastgelopen na 4 minuten; nog bezig: '+([...bezig].join(' | ')||'openen of sluiten van een venster'));process.exit(1);},240000).unref();
 // 6. de app openen in een browser: geen JavaScript-fouten bij het laden en bij elk scherm
 // wacht op alles, ook als er één mislukt (anders sluit de browser onder de rest vandaan), en geef daarna de fout door
 const samen=async L=>{for(const x of await Promise.allSettled(L))if(x.status==='rejected')fout('browser: '+String(x.reason&&x.reason.message||x.reason).split('\n')[0]);};
@@ -109,7 +114,7 @@ async function browser(){
  try{
   // alles met een eigen browservenster loopt tegelijk: dat scheelt de helft van de tijd en er valt geen controle weg
   const schermen=[['telefoon',{width:390,height:844}],['computer',{width:1366,height:900}]].map(async([naam,vp])=>{
-   const p=await b.newPage({viewport:vp});const err=[];await p.addInitScript(alsTrainer);
+   bezig.add('app openen op '+naam);const p=await b.newPage({viewport:vp});const err=[];await p.addInitScript(alsTrainer);
    p.on('pageerror',e=>err.push(e.message));
    await p.goto(url,{waitUntil:'load'});
    await p.waitForFunction(()=>window.__appKlaar&&typeof window.setView==='function'&&typeof window.leerlijnView==='function',null,{timeout:30000});
@@ -119,7 +124,7 @@ async function browser(){
    if(!await p.evaluate(()=>!!(window.SEN&&window.VWX&&window.vvwTeken&&window.aanvalView&&window.__a3)))err.push('na alle tabbladen is niet alles geladen');
    err.forEach(e=>fout('browser ('+naam+'): '+e));
    info.push('app geopend op '+naam+': '+(err.length?err.length+' fout(en)':'geen fouten'));
-   await p.close();
+   await p.close();bezig.delete('app openen op '+naam);
   });
   await samen([...schermen,handelingen(b,url)]);
  }finally{await b.close();srv.close();}
@@ -130,7 +135,7 @@ async function browser(){
 const extra=()=>{const d=path.join(__dirname,'controle');return fs.existsSync(d)?fs.readdirSync(d).filter(f=>f.endsWith('.js')).sort().map(f=>path.join(d,f)):[];};
 async function handelingen(b,url){
  const blok=/nevobo|googleapis|gstatic|web3forms|github|firestore|identitytoolkit|securetoken|cdnjs|openstreetmap/;
- const stap=async(naam,fn)=>{try{await fn();info.push(naam);}catch(e){fout(naam+': '+String(e&&e.message||e).split('\n')[0]);}};
+ const stap=async(naam,fn)=>{bezig.add(naam);try{await fn();info.push(naam);}catch(e){fout(naam+': '+String(e&&e.message||e).split('\n')[0]);}finally{bezig.delete(naam);}};
  // los = stappen met een eigen venster, die naast de hoofdlijn (p) lopen; onderaan wordt op allemaal gewacht
  const los=[];
  const ctx=await b.newContext({viewport:{width:390,height:844}});await ctx.route(blok,r=>r.abort());
@@ -379,6 +384,7 @@ async function handelingen(b,url){
 }
 
 (async()=>{
+ waak();
  if(!process.argv.includes('--zonder-browser'))await browser();
  info.forEach(t=>console.log('✓ '+t));
  if(fouten.length){console.log('\n'+fouten.length+' probleem/problemen:');fouten.forEach(t=>console.log('✗ '+t));process.exit(1);}
