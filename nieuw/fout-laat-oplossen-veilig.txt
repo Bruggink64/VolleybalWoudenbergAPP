@@ -1,0 +1,2 @@
+klein
+Beheer: foutmeldingen via Laat oplossen gaan voortaan als voorstel (pas live na akkoord) en de bevestigingsmelding blijft zichtbaar.
