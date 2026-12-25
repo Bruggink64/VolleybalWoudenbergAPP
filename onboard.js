@@ -78,6 +78,12 @@ const WAT={
  speler:[['📅','Programma, uitslagen en stand van je team'],['✅','Laat weten of je bij de training bent'],['📣','Berichten en opstelling van je trainer'],['🎮','Doe mee met Net-duik en Club-Toto']],
  ouder:[['📅','Programma, uitslagen en stand van het team van je kind'],['🚗','Zie wanneer je rijdt of de shirts wast, en ruil met andere ouders'],['📣','Berichten van de trainer']],
  trainer:[['📋','Kant-en-klare trainingen met animaties van elke oefening'],['👥','Je spelers, opkomst en opstelling per set'],['📣','Berichten en meldingen naar je team']]};
+// iPhone in Safari: de app op het beginscherm heeft een eigen opslag. Eerst inloggen en dan installeren = twee keer inloggen.
+// Daarom: uitnodiging kopiëren, app op het beginscherm, daar plakken (alles.js) en dan pas inloggen.
+const linkVan=()=>location.origin+location.pathname+(o.soort==='team'?'#'+(o.rol==='ouder'?'ouders':'team')+'='+encodeURIComponent(o.team):'#'+(o.soort==='trainer'?'uitnodiging':'speler')+'='+o.code+(o.team?'&t='+encodeURIComponent(o.team):'')+(o.soort==='speler'&&o.rol?'&r='+o.rol:''));
+const eerstApp=()=>!!P()&&P().kan()==='ios-beginscherm'&&!appLos()&&!A().gebruiker();
+let gekopieerd=false;
+const appHtml=()=>'<section class="obvak"><b>\u{1F4F1} Zet eerst de app op je beginscherm</b><p>Dan hoef je maar één keer in te loggen en kun je meldingen krijgen.</p><ol class="obnrs"><li>'+knop('kopieer',gekopieerd?'\u2713 Uitnodiging gekopieerd':'Kopieer je uitnodiging',!gekopieerd)+'</li><li>Tik in Safari op <b>Deel</b> (vierkantje met pijl omhoog) en kies <b>Zet op beginscherm</b>.</li><li>Open de app vanaf je beginscherm en plak daar je uitnodiging.</li></ol>'+foutHtml(fout)+'</section>';
 function welkomHtml(){
  const kies=o.soort==='team'&&!o.rol,u=A().gebruiker();
  const als=o.rol==='trainer'?'als trainer':o.rol==='ouder'?'als ouder':o.rol==='speler'?'als speler':'';
@@ -85,6 +91,7 @@ function welkomHtml(){
  if(kies)return h+'<h3>Wie ben je?</h3><div class="obkies">'
   +'<button type="button" class="obk" data-rol="speler"><span aria-hidden="true">🏐</span><span><b>Speler</b><small>Ik speel in '+esc(o.team)+'</small></span></button>'
   +'<button type="button" class="obk" data-rol="ouder"><span aria-hidden="true">👨‍👩‍👧</span><span><b>Ouder</b><small>Mijn kind speelt in '+esc(o.team)+'</small></span></button></div><div class="obact">'+later+'</div>';
+ if(eerstApp())return h+appHtml()+'<div class="obact">'+knop('start','Liever hier in Safari verder')+later+'</div>';
  return h+punten(WAT[o.rol]||WAT.speler)+'<div class="obact">'+knop('start','Aan de slag',1)+later+'</div>';
 }
 function loginHtml(){
@@ -162,16 +169,16 @@ function css(){
  +'@media (max-width:640px){dialog.ob{width:100vw;height:100dvh;border-radius:0!important}}'
  +'.ob .obin{padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;min-height:100%;box-sizing:border-box}'
  +'.ob .obbalk{display:flex;gap:6px;margin:0;padding:0;list-style:none}.ob .obbalk li{flex:1;height:5px;border-radius:3px;background:var(--line,#2a3650)}.ob .obbalk li.aan{background:#ffd100}'
- +'.ob .obnu{margin:-8px 0 0;font-size:13px;color:var(--mut,#94a3b8)}'
+ +'.ob .obnu{margin:-8px 0 0;font-size:14px;color:var(--mut,#94a3b8)}'
  +'.ob h2{margin:0;font-size:28px;line-height:1.15}.ob h2:focus{outline:none}.ob h3{margin:0;font-size:17px}.ob p{margin:0}.ob .obsub{font-size:16px;line-height:1.5;color:var(--mut,#94a3b8)}.ob .obsub b{color:var(--ink,#e8eefc);overflow-wrap:anywhere}'
  +'.ob .oblijst{list-style:none;margin:4px 0;padding:0;display:grid;gap:14px}.ob .oblijst li{display:flex;gap:14px;align-items:flex-start;font-size:16px;line-height:1.4}.ob .oblijst li>span:first-child{font-size:22px;line-height:1.1;flex:none}'
  +'.ob .obkies{display:grid;gap:10px}.ob .obk{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:16px;border-radius:14px;border:2px solid var(--line,#2a3650);background:transparent;color:inherit;font:inherit;cursor:pointer}.ob .obk>span:first-child{font-size:28px;line-height:1}.ob .obk b{display:block;font-size:18px}.ob .obk small{font-size:14px;color:var(--mut,#94a3b8)}'
  +'.ob button{min-height:48px}.ob .obgo,.ob .obgoogle{background:#ffd100;color:#111;border-color:#ffd100;font-weight:700}.ob .obgoogle{width:100%;background:#fff;border-color:#bbb}'
  +'.ob .obof{text-align:center;font-size:14px;color:var(--mut,#94a3b8)}'
- +'.ob .obform{display:flex;flex-direction:column;gap:12px;margin:0}.ob .obform label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--mut,#94a3b8)}.ob .obform input{font-size:16px;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line,#2a3650);background:rgba(127,127,127,.08);color:var(--ink,#e8eefc);min-height:48px}.ob .obform small{font-size:13px}.ob .obform input[name=nr]{width:110px}'
+ +'.ob .obform{display:flex;flex-direction:column;gap:12px;margin:0}.ob .obform label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--mut,#94a3b8)}.ob .obform input{font-size:16px;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line,#2a3650);background:rgba(127,127,127,.08);color:var(--ink,#e8eefc);min-height:48px}.ob .obform small{font-size:14px}.ob .obform input[name=nr]{width:110px}'
  +'.ob .obact{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:auto;padding-top:8px}.ob .obact .obgo{flex:1 1 100%}.ob .oblnk{background:none;border:0;box-shadow:none;color:var(--mut,#94a3b8);text-decoration:underline;padding:8px 4px}'
  +'.ob .obvak{border:1px solid var(--line,#2a3650);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.45}.ob .obvak>b{font-size:17px}.ob .obok{font-weight:700;color:#22c55e}'
- +'.ob .obfout{border-left:4px solid #f59e0b;padding:8px 10px;background:rgba(245,158,11,.1);border-radius:6px;font-size:15px}.ob .obklein{font-size:13px;color:var(--mut,#94a3b8)}';
+ +'.ob .obfout{border-left:4px solid #f59e0b;padding:8px 10px;background:rgba(245,158,11,.1);border-radius:6px;font-size:15px}.ob .obnrs{margin:0;padding-left:22px;display:grid;gap:12px}.ob .obklein{font-size:14px;color:var(--mut,#94a3b8)}';
  document.head.appendChild(c);
 }
 function teken(){
@@ -197,6 +204,7 @@ async function doe(w){
  if(w==='later'){uitstel();return;}
  if(w==='stop'){wis();sluit();markeer();naar('home');return;}
  if(w==='start'){o.gezien=1;bewaar();volgende();return;}
+ if(w==='kopieer'){try{await navigator.clipboard.writeText(linkVan());gekopieerd=true;}catch(e){fout='Kopiëren lukte niet. Kopieer de link uit het bericht van je trainer.';}teken();return;}
  if(w==='google'){a.login();return;}
  if(w==='wissel'){leesV();v.nieuw=!v.nieuw;a.mailWis();teken();return;}
  if(w==='reset'){leesV();a.mail('reset',v.m.trim(),'');return;}

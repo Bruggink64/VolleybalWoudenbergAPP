@@ -115,6 +115,8 @@ function teken(){
  const v=$('v_meer');if(!v)return;
  const lijst=M.meldingen.filter(m=>{if(!m||!m.id)return false;if(!m.zichtbaar)return true;try{return m.zichtbaar()!==false;}catch(e){return false;}});
  let h='<div class="nl-meer">'+inboxHtml();
+ // eerst: meldingen in één tik, een gekopieerde uitnodiging en alles wat de app kan (alles.js)
+ if(window.vvwAlles)h+=vvwAlles.plakKaart()+vvwAlles.kaart(true)+vvwAlles.html();
  // kaart 1: weergave en meldingen
  h+='<section class="nl-mkaart" aria-labelledby="nlMeerW"><h2 id="nlMeerW">Weergave &amp; meldingen</h2>'
   +rij('Donker','Zaalvriendelijk. Uit is licht. Rechtsboven kun je ook Automatisch kiezen.',schakel('thema','Donker',isDonker()));
@@ -127,9 +129,6 @@ function teken(){
   +rij('Suggestie insturen','Idee voor een oefening of iets dat beter kan?',knop('idee','Stuur in'));
  if(isBeheerder())h+=rij('Clubbeheer (TC)','Suggesties, mensen, teams en oefeningen van de club goedkeuren.',(n>0?'<span class="nl-mbadge">'+n+' open</span>':'')+knop('beheer','Open'));
  if(isTrainer())h+=rij('Teambeheer','Spelers akkoord geven en trainers uitnodigen voor je team.',knop('team','Open'));
- if(window.vvwToto&&window.vvwAcc&&vvwAcc.aan&&vvwAcc.aan())h+=rij('Club-Toto','Voorspel de uitslagen van de club en bekijk de ranglijst. Alleen voor de lol.',knop('toto','Open'));
- h+=rij('Clubhistorie','Eindstanden, kampioenen en het verloop per team van eerdere seizoenen.',knop('historie','Open'));
- h+=rij('Clubscherm voor de tv','Wedstrijden, uitslagen, standen en posters op volledig scherm, voor de tv in de kantine. Wisselt vanzelf.',knop('clubtv','Open'));
  h+=rij('Rondleiding','Een rondleiding door alles wat de app kan, passend bij jouw rol.',knop('tour','Start'))
   +'<details class="nl-mr nl-hulp"><summary><span class="nl-mt"><b>Hulp</b><small>Antwoord op de meest gestelde vragen.</small></span></summary>'
   +HULP.map(([q,a])=>'<p><b>'+esc(q)+'</b><br>'+esc(a)+'</p>').join('')+'</details>'
@@ -149,7 +148,7 @@ function klik(e){
   bezig.add(id);s.setAttribute('aria-checked',String(nu));s.disabled=true;
   Promise.resolve().then(()=>m.zet(nu)).catch(err=>{melding(err&&err.melding||'Dat lukte niet. Probeer het opnieuw.');}).then(()=>{bezig.delete(id);ververs();});
   return;}
- const a=e.target.closest('[data-a]');if(!a)return;const w=a.dataset.a;
+ const al=e.target.closest('[data-al^="a:"]'),a=e.target.closest('[data-a]')||al;if(!a)return;const w=al?al.dataset.al.slice(2):a.dataset.a;
  if(w==='idee'){const g=[...document.querySelectorAll('header .sugg')].find(b=>/idee/i.test(b.textContent));if(g)g.click();else melding('Even geduld, de app is nog aan het laden');}
  else if(w==='beheer'){if(window.vvwBeheer)vvwBeheer();}
  else if(w==='team'){if(window.vvwTeamBeheer)vvwTeamBeheer();}

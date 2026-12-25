@@ -896,7 +896,7 @@ function teken(){
  // Leerlijn alleen voor officiële trainers en de beheerder (rol uit account.js)
  let llOk=false;try{llOk=!!localStorage.getItem('vvw.rol');}catch(e){}
  const hb=heldBlok(naam),oudH=el.querySelector(':scope>.nl-top>.nl-held');
- const html='<div class="nl-top">'+hb+spotBlok(team)+maakBlok()+'</div><div id="hm_acties" class="noprint"></div>'+(window.VVW&&VVW.indeling?VVW.indeling.knop('home'):'')+'<section class="card hm-uitn noprint" id="hm_uitn" style="display:none"></section>'+clubBlok()+tellerBlok()+topBlok()+B('welkom','Welkom en snelknoppen','<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
+ const html='<div class="nl-top">'+hb+spotBlok(team)+maakBlok()+'</div><div id="hm_acties" class="noprint"></div><div id="hm_meld" class="noprint"></div>'+(window.VVW&&VVW.indeling?VVW.indeling.knop('home'):'')+'<section class="card hm-uitn noprint" id="hm_uitn" style="display:none"></section>'+clubBlok()+tellerBlok()+topBlok()+B('welkom','Welkom en snelknoppen','<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
   +'<div class="hm-snel"><button type="button" data-v="gen">Training mini’s</button><button type="button" data-v="sen">Training jeugd &amp; senioren</button>'+(window.VVW&&VVW.speler&&VVW.speler()?'<button type="button" data-v="mijn">Mijn team</button>':'<button type="button" data-v="mijntr">Mijn trainingen</button><button type="button" data-v="mijnoef">Mijn oefeningen</button>')
   +'<button type="button" data-v="rot">5-1 rotaties</button><button type="button" data-v="def">Verdediging</button><button type="button" data-v="aanval">Aanval</button>'+(llOk?'<button type="button" data-v="leerlijn">Leerlijn</button>':'')+'</div>'+(llOk?'<button type="button" class="hm-llk" data-v="leerlijn">Leerlijn per niveau &#8250;</button>':'')+'</section>')
   +B('wedstrijden','Team, programma en uitslagen','<div class="hm-kop"><label for="hm_team">Team</label><select id="hm_team" aria-label="Team">'+opt+'</select><button type="button" id="hm_ver" class="hm-ver" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span>Vernieuwen</span></button>'
@@ -960,6 +960,7 @@ function teken(){
 // Wacht op jou (1.60): wat voor de beheerder (suggestie.js) of de trainer (teambeheer.js) openstaat, bovenaan Home.
 // De lijsten komen uit window.vvwActies (zelf gezet door die bestanden, alleen voor wie ze mag zien).
 function vulActies(){
+ if(window.vvwAlles)vvwAlles.home(); // meldingen aanzetten of een uitnodiging plakken (alles.js)
  const el=$('hm_acties');if(!el)return;
  const A=window.vvwActies||{},L=[].concat((A.beheer||[]).map(x=>({...x,w:'b'})),(A.beheer||[]).some(x=>x.ga==='spelers')?[]:(A.trainer||[]).map(x=>({...x,w:'t'})));
  if(!L.length){el.innerHTML='';return;}

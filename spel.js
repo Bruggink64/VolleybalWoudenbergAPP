@@ -45,7 +45,7 @@ function css(){
  +'.sp-rang li button{border:0;background:none;color:var(--mut,#9aa4b2);font-size:12px;text-decoration:underline;padding:4px}'
  +'.sp-modus{display:flex;gap:6px;margin:6px 0}.sp-modus button{border:1px solid var(--line,#2a3340);background:var(--card,#141b24);color:var(--mut,#9aa4b2);border-radius:999px;padding:8px 14px;font:600 14px var(--disp,inherit)}.sp-modus button[aria-selected=true]{background:var(--acc,#f5c518);color:#111;border-color:var(--acc,#f5c518)}'
  +'.sp-kaart{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--line,#2a3340);background:var(--card,#141b24)}'
- +'.sp-kaart p{margin:0}.sp-kaart small{display:block;color:var(--mut,#9aa4b2)}';
+ +'.sp-kaart p{margin:0}.sp-kaart small{display:block;font-size:14px;color:var(--mut,#9aa4b2)}';
  document.head.appendChild(s);
 }
 
