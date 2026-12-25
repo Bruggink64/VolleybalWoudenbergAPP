@@ -315,6 +315,8 @@ function html(home){
  // je was ingelogd, maar het ophalen hing of mislukte: niet de inlogknoppen tonen (je bent niet uitgelogd), alleen de melding en Opnieuw proberen
  if(!user&&opnieuw&&aan.get())return h+'<p class="note acc-warn">'+esc(fout)+'</p><div class="row"><button type="button" data-a="opnieuw">Opnieuw proberen</button></div>';
  const rolNu=(()=>{try{return localStorage.getItem(ROLK)||'';}catch(e){return '';}})();
+ // op Home is het één regel; alleen als je nog iets moet doen (uitnodiging, e-mail bevestigen, fout) staat alles er meteen
+ if(home&&!fout&&!mailMsg&&!(uitCode()&&!rolNu)&&(!user||user.bevestigd))return '<div class="acc-r"><p>'+(user?'<b>Mijn account</b>Ingelogd als '+esc(user.email):'<b>Al een account, of wil je er een?</b>Dan staat je eigen team altijd bovenaan, op elk toestel.')+'</p><div class="row"><button type="button" data-a="open">'+(user?'Account bekijken':'Inloggen')+'</button></div></div>';
  if(uitCode()&&!rolNu)h+='<p class="note acc-uit" style="border-left:4px solid var(--acc,#facc15);padding-left:8px">'+(user?'&#9203; Je uitnodiging als trainer is ontvangen. Zodra de beheerder je toegang geeft, zie je bij Mijn team je spelers, kaarten en de Leerlijn.':'Je bent uitgenodigd als trainer. Log hieronder in met Google of e-mail om de uitnodiging aan te nemen.')+'</p>';
  if(user){
   h+='<p class="note acc-on">&#9729; Ingelogd als '+esc(user.email)+'. Je favoriete teams en bewaarde trainingen staan in je account; je ziet ze op elk apparaat waar je inlogt.</p>'
@@ -347,7 +349,7 @@ function ui(){
   if(id==='hm_acc')el.style.display='';
   el.innerHTML=html(id==='hm_acc');
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
-   if(a==='in')start(true);else if(a==='opnieuw')start(false);else if(a==='mail'){mailOpen=!mailOpen;mailMsg='';ui();}else if(a==='uit')uitloggen();else if(a==='rollen'){if(window.vvwWieBen)vvwWieBen.open();}else if(a==='info'){open=!open;ui();}else if(a==='wis')wissen(b);
+   if(a==='open')dlgOpen();else if(a==='in')start(true);else if(a==='opnieuw')start(false);else if(a==='mail'){mailOpen=!mailOpen;mailMsg='';ui();}else if(a==='uit')uitloggen();else if(a==='rollen'){if(window.vvwWieBen)vvwWieBen.open();}else if(a==='info'){open=!open;ui();}else if(a==='wis')wissen(b);
    else if(a==='bevnog'){window.vvwFire.bevestig().then(()=>melding(mailWeer()),e=>melding(mailWeer(e||{})));}
    else if(a==='bevok'){window.vvwFire.ververs().then(ok=>{if(ok&&user){user.bevestigd=true;if(dlgBev)dlgDicht();try{localStorage.removeItem(AANK);}catch(e){}rol(user,false);ui();melding('E-mailadres bevestigd');}else melding('Nog niet bevestigd: klik eerst op de link in de mail');},()=>melding('Controleren lukt nu niet, probeer het opnieuw'));}});
   const f=el.querySelector('.acc-mail');
@@ -366,12 +368,9 @@ function uitn(){
  const el=document.getElementById('hm_uitn');if(!el)return;
  if(user||bezig||aan.get()||uitnWeg()){el.style.display='none';el.innerHTML='';return;}
  el.style.display='';
- el.innerHTML='<h3>Maak een gratis account</h3><p class="acc-sub">Duurt een halve minuut. Zonder account blijft alles alleen op dit toestel; met een account mis je niets meer:</p>'+waarom()
-  +'<div class="row"><button type="button" class="acc-g" data-u="g">Doorgaan met Google</button><button type="button" data-u="m">Liever met e-mail</button></div>'
-  +'<p class="note acc-priv">Gratis. We bewaren alleen je naam en e-mailadres. <button type="button" class="lnk" data-u="n">Niet nu</button></p>';
+ el.innerHTML='<div class="acc-r"><p><b>Speel je bij ons, of je kind?</b>Maak gratis een account en zie meteen je eigen team.</p><div class="row"><button type="button" class="acc-g" data-u="m">Account maken</button><button type="button" data-u="n">Niet nu</button></div></div>';
  el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const u=b.dataset.u;
-  if(u==='g'){start(true);}
-  else if(u==='m'){mailOpen=true;dlgOpen();}
+  if(u==='m'){mailOpen=true;dlgOpen();}
   else{try{localStorage.setItem(UITNK,String(Date.now()));}catch(e){}uitn();}});
 }
 // ---------- inlogknop in de kop + keuzescherm (december 2026) ----------

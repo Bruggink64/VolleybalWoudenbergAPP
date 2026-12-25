@@ -51,7 +51,7 @@ function naar(d){
 }
 
 // ---------- meldingen in één tik ----------
-const soorten=()=>((window.vvwMeer&&vvwMeer.meldingen)||[]).filter(m=>{if(!m||!['wedstrijd','rij','opk','prik','pushtrainer'].includes(m.id))return false;try{return !m.zichtbaar||m.zichtbaar()!==false;}catch(e){return false;}});
+const soorten=()=>((window.vvwMeer&&vvwMeer.meldingen)||[]).filter(m=>{if(!m||!['wedstrijd','rij','opk','prik','nieuws','pushtrainer'].includes(m.id))return false;try{return !m.zichtbaar||m.zichtbaar()!==false;}catch(e){return false;}});
 const ietsAan=()=>soorten().some(m=>{try{return m.aan();}catch(e){return false;}});
 const team=()=>inl()&&(aanm().length>0||trainer());
 // '' = niets te vragen; 'aan' = kan nu; 'ios' = eerst de app op het beginscherm
@@ -60,13 +60,22 @@ const watKrijgJe=()=>trainer()?'De avond voor een wedstrijd, en als iemand op jo
 let bezig=false,fout='';
 function kaart(opMeer){
  const s=stand();if(!s||(!opMeer&&Date.now()-(+LS(LATER)||0)<WEG))return '';
- return '<section class="card al-meld" aria-label="Meldingen"><h3>&#128276; Mis niets van je team</h3><p>'+(s==='ios'?'Op een iPhone krijg je alleen meldingen als de app op je beginscherm staat. '+(window.vvwInstall?vvwInstall.uitleg():'')+' Open de app daarna vanaf je beginscherm en log daar één keer in.':watKrijgJe()+' Je kunt elke melding later los uitzetten bij Meer.')+'</p>'
+ return '<section class="card al-meld" aria-label="Meldingen"><h3>&#128276; Mis niets van je team</h3><p>'+(s==='ios'?'Op een iPhone krijg je alleen meldingen als de app op je beginscherm staat. '+(window.vvwInstall?vvwInstall.uitleg():'')+' Open de app daarna vanaf je beginscherm en log daar één keer in.':watKrijgJe()+' Op maandag krijg je het clubnieuws. Je kunt elke melding later los uitzetten bij Meer.')+'</p>'
   +(fout?'<p class="al-fout" role="alert">'+esc(fout)+'</p>':'')
   +'<div class="al-kn">'+(s==='aan'?'<button type="button" class="al-ja" data-alm="aan"'+(bezig?' disabled':'')+'>'+(bezig?'Even geduld&hellip;':'Zet meldingen aan')+'</button>':'')+(opMeer?'':'<button type="button" data-alm="later">Niet nu</button>')+'</div></section>';
 }
+// Direct na Aanwezig of Afwezig (rooster.js), of onder de wedstrijdpas en het prikbord van ouders (mijn.js): dan weet je waarvoor het is.
+// Nee = 30 dagen niet vragen, ook niet op Home. Staat er al iets aan, dan vraagt de app niets.
+function vraag(kop){
+ const s=stand();if(!s||Date.now()-(+LS(LATER)||0)<WEG)return '';
+ return '<div class="al-vr" role="group" aria-label="Meldingen"><p><b>'+esc(kop)+'</b>'+(s==='ios'?'Op een iPhone kan dat alleen als de app op je beginscherm staat. '+(window.vvwInstall?vvwInstall.uitleg():'')+' Open de app daarna vanaf je beginscherm en log daar één keer in.':'Dan krijg je een melding: '+watKrijgJe().replace(/^D/,'d')+' Op maandag krijg je het clubnieuws.')+'</p>'
+  +(fout?'<p class="al-fout" role="alert">'+esc(fout)+'</p>':'')
+  +'<div class="al-kn">'+(s==='aan'?'<button type="button" class="al-ja" data-alm="aan"'+(bezig?' disabled':'')+'>'+(bezig?'Even geduld&hellip;':'Ja, graag')+'</button>':'')+'<button type="button" data-alm="later">'+(s==='ios'?'Niet nu':'Nee')+'</button></div></div>';
+}
 async function zetAan(){
  if(bezig)return;bezig=true;fout='';ververs();
- for(const m of soorten()){try{await m.zet(true);}catch(e){fout=e&&e.melding||(e&&e.code==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon.':'Dat lukte niet. Controleer je internet en probeer het opnieuw.');break;}}
+ for(const m of soorten()){try{await m.zet(true);}catch(e){if(m.id==='nieuws')continue; // extraatje: past het niet (vijf teams), dan is de rest gewoon gelukt
+  fout=e&&e.melding||(e&&e.code==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon.':'Dat lukte niet. Controleer je internet en probeer het opnieuw.');break;}}
  bezig=false;if(!fout)msg('Meldingen staan aan');ververs();
 }
 
@@ -85,13 +94,13 @@ function plak(t){
 }
 
 function home(){const el=document.getElementById('hm_meld');if(!el)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'&&!plakFout)return;const h=plakKaart()+kaart(false);if(el._h!==h){el._h=h;el.innerHTML=h;}}
-function ververs(){home();if(window.vvwMeer&&vvwMeer.ververs)vvwMeer.ververs();}
+function ververs(){home();if(window.vvwMijnTeken)try{vvwMijnTeken();}catch(e){}if(window.vvwMeer&&vvwMeer.ververs)vvwMeer.ververs();}
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-al]');if(a&&!a.dataset.al.startsWith('a:')){naar(a.dataset.al);return;}
  const m=e.target.closest('[data-alm]');if(!m)return;
- if(m.dataset.alm==='later'){VVW.lsSet(LATER,String(Date.now()));home();}else zetAan();
+ if(m.dataset.alm==='later'){VVW.lsSet(LATER,String(Date.now()));fout='';ververs();}else zetAan();
 });
 document.addEventListener('submit',e=>{if(!e.target.matches('.al-plak'))return;e.preventDefault();plak(e.target.u.value);});
-window.vvwAlles={html,kaart,plakKaart,home,plak,lijst,stand};
+window.vvwAlles={html,kaart,vraag,plakKaart,home,plak,lijst,stand};
 home();
 })();

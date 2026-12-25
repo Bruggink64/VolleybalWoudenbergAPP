@@ -57,6 +57,8 @@ const uniek=a=>a.filter((n,i)=>teamId(n)&&a.findIndex(x=>teamId(x)===teamId(n))=
 const AKK='vvw.pushakk';
 const akkLees=()=>{try{const a=JSON.parse(localStorage.getItem(AKK)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
 const akkZet=a=>{try{if(a.length)localStorage.setItem(AKK,JSON.stringify(a));else localStorage.removeItem(AKK);}catch(e){}};
+// Clubnieuws op maandag (tools/push-nieuws.mjs): '!nieuws' in teams. Zo is er geen andere Firestore-regel nodig; teamsVan (push-hulp.mjs) slaat het over.
+const NWK='vvw.pushnieuws',NWS='!nieuws',nwLees=()=>{try{return localStorage.getItem(NWK)==='1';}catch(e){return false;}};
 const akkId=x=>teamId(x.team)+(x.rol==='trainer'?'?t':'?');
 async function accUid(){try{const u=window.vvwFire&&vvwFire.user?await vvwFire.user():null;return u&&/^[A-Za-z0-9]{1,128}$/.test(u.uid||'')?u.uid:'';}catch(e){return '';}}
 async function schrijf(teams,keuze,zonder,akk){
@@ -65,12 +67,13 @@ async function schrijf(teams,keuze,zonder,akk){
  teams=uniek(teams).slice(-5);
  const ids=teams.map(teamId),s=await vvwAnoniem.sessie();
  akk=(akk||akkLees()).slice(0,5-ids.length); // de regels staan 5 teams toe
+ if(nwLees()&&ids.length+akk.length<5)akk=akk.concat(NWS);
  zonder=(zonder||[]).filter(x=>ids.includes(x));
  const fields={sub:{stringValue:JSON.stringify(sub.toJSON())},teams:{arrayValue:{values:ids.map(x=>({stringValue:x+(zonder.includes(x)?'~':'')})).concat(akk.map(x=>({stringValue:x})))}},tijd:{timestampValue:new Date().toISOString()}};
  if(!alleenWed(keuze))fields.keuze={arrayValue:{values:keuze.map(x=>({stringValue:x}))}};
  // opkomstmelding (opk): de taak slaat een apparaat over als de speler die training al heeft ingevuld; daarvoor hoort bij het apparaat de account-uid (acc)
  // en voor de melding bij akkoord: zo vindt de taak je eigen aanmelding
- if(akk.length||(fields.keuze&&keuze.includes('opk'))){const u=await accUid();if(u)fields.acc={stringValue:u};}
+ if(akk.some(x=>x!==NWS)||(fields.keuze&&keuze.includes('opk'))){const u=await accUid();if(u)fields.acc={stringValue:u};}
  try{await fs('PATCH',s,{fields});}catch(e){if(e.status===403&&fields.keuze)e.code='regels';throw e;}
  bewaar(Object.assign({teams:ids,namen:teams,t:Date.now()},keuze?{keuze}:{},zonder.length?{zonder}:{}));return true;
 }
@@ -95,9 +98,18 @@ async function uit(team){
 }
 // alle meldingen van pushabo uit. Lukt wissen niet (geen internet), dan een fout: anders staat de schakelaar uit en komen de meldingen nog
 async function alles(){
- if(akkLees().length)return schrijf([],[]); // nog wel de melding bij akkoord
+ if(akkLees().length||nwLees())return schrijf([],[]); // nog wel de melding bij akkoord en het clubnieuws
  const s=await vvwAnoniem.sessie();await fs('DELETE',s);
  bewaar(null);await opzeggen();return true;
+}
+const nieuwsAan=()=>nwLees()&&mag();
+async function zetNieuws(aanZet){
+ const v=lees(),was=nwLees();if(aanZet)lsSet(NWK,'1');else lsWeg(NWK);
+ try{
+  if(!aanZet&&!keuzeVan(v).length)return await alles();
+  if(aanZet&&namenVan(v).length+akkLees().length>=5)throw Object.assign(new Error('te veel teams'),{code:'vol'});
+  return await schrijf(namenVan(v),v?v.keuze||null:[],v&&v.zonder);
+ }catch(e){if(was)lsSet(NWK,'1');else lsWeg(NWK);throw e;}
 }
 // de teams (namen) met de wedstrijdmelding aan
 const wedTeams=()=>{const v=lees();return v&&mag()&&keuzeVan(v).includes('wed')?namenVan(v).filter(n=>!(v.zonder||[]).includes(teamId(n))):[];};
@@ -137,7 +149,7 @@ async function akkoordAan(L){
 async function akkoordWeg(L){
  const oud=akkLees(),weg=L.map(akkId),a=oud.filter(x=>!weg.includes(x));if(a.length===oud.length)return false;
  akkZet(a);const v=lees();if(!v)return true;
- return keuzeVan(v).length||a.length?schrijf(namenVan(v),v.keuze||null,v.zonder):alles();
+ return keuzeVan(v).length||a.length||nwLees()?schrijf(namenVan(v),v.keuze||null,v.zonder):alles();
 }
 
 // ---- beheerder (pushbeheer/<uid>) en trainer (pushtrainer/<uid>): per account één document, met alle apparaten van dat account ----
@@ -241,6 +253,6 @@ const wisInbox=()=>naarSw('vvw-meldingen-wis');
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='vvw-melding')laadInbox();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)laadInbox();});
 laadInbox();
-window.vvwPush={kan,aan,uit,staatAan,wedTeams,soortAan,zetSoort,akkoordAan,akkoordWeg,akkoordStaatAan,wissel,ios,losseApp,abonnement,apparaatAan,apparaatUit,apparaatStaatAan,bijhouden,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan,
+window.vvwPush={kan,aan,uit,staatAan,wedTeams,soortAan,zetSoort,nieuwsAan,zetNieuws,akkoordAan,akkoordWeg,akkoordStaatAan,wissel,ios,losseApp,abonnement,apparaatAan,apparaatUit,apparaatStaatAan,bijhouden,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan,
  inbox:()=>inbox,ongelezen,gelezen,wisInbox};
 })();

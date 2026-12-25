@@ -1,0 +1,6 @@
+groot
+Clubnieuws bovenaan Home: één groot bericht over de club dat zichzelf schrijft uit de uitslagen en de standen. Elke dag iets anders, ook als er niet gespeeld wordt.
+Onder het clubnieuws zie je wat er is gebeurd sinds je vorige bezoek, met je eigen team eerst.
+Voor trainers: zet op Mijn in drie tikken neer waar je team deze week aan werkt. Je spelers zien het bovenaan het prikbord.
+Na Aanwezig of Afwezig vraagt de app of je meldingen wilt. Nieuw is het clubnieuws op maandag, aan of uit te zetten bij Meer.
+Inloggen op Home is nu één regel, zodat het nieuws meer ruimte krijgt.

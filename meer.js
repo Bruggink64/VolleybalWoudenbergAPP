@@ -66,10 +66,15 @@ M.meldingen.unshift({
   await zetPush(()=>p.aan(t));
   melding('Melding staat aan: de avond voor elke wedstrijd van '+t.join(', '));}
 });
+M.meldingen.splice(M.meldingen.length,0,{
+ id:'nieuws',titel:'Clubnieuws op maandag',uitleg:'Eén berichtje per week over het weekend, alleen als er gespeeld is.',
+ zichtbaar:()=>!!P()&&P().kan()!=='uit',aan:()=>!!P()&&P().nieuwsAan(),kan:()=>!!P()&&P().kan()==='ok',
+ zet:async aan=>{await zetPush(()=>P().zetNieuws(aan));melding('Clubnieuws op maandag staat '+(aan?'aan':'uit'));}
+});
 // alle teams waar je bij hoort (rooster.js), anders het ene team van hierboven
 function mijneTeams(){let L=[];try{L=window.vvwRooster?vvwRooster.mijnTeams():[];}catch(e){}if(L.length)return L.slice(0,5);const t=mijnTeam();return t?[t]:[];}
 async function zetPush(f){try{await f();}catch(e){const c=e&&e.code,x=new Error('push');
- x.melding=c==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon.':c==='ios-beginscherm'?'Zet de app eerst op je beginscherm (Deel > Zet op beginscherm)':e&&e.status===401?'Log eerst in':'Dat lukte niet. Controleer je internet en probeer het opnieuw.';throw x;}}
+ x.melding=c==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon.':c==='ios-beginscherm'?'Zet de app eerst op je beginscherm (Deel > Zet op beginscherm)':e&&e.status===401?'Log eerst in':c==='vol'?'Je volgt al vijf teams, meer past er niet bij.':'Dat lukte niet. Controleer je internet en probeer het opnieuw.';throw x;}}
 // dezelfde schakelaars als bij Teambeheer en Clubbeheer, zodat alle meldingen op één plek staan
 M.meldingen.splice(1,0,...[['pushtrainer','Aanmeldingen voor je team','Melding als een speler of ouder op jouw akkoord wacht.',isTrainer],
  ['pushbeheer','Clubbeheer','Melding bij een nieuwe suggestie, aanmelding, trainer-verzoek, nieuw account of klaar voorstel.',isBeheerder]].map(([c,titel,uitleg,wie])=>({

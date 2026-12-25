@@ -134,7 +134,7 @@ async function zetFocus(team,uid,naam,x){
 }
 
 // ---------- prikbord (spelersinfo prik) ----------
-const prikL=team=>{const i=SV()&&SV().info(team);const a=i&&Array.isArray(i.prik)?i.prik:[];return a.filter(x=>x&&x.i&&x.x).sort((a,b)=>(b.p?1:0)-(a.p?1:0)||(b.t||0)-(a.t||0));};
+const prikL=team=>{const i=SV()&&SV().info(team);const a=i&&Array.isArray(i.prik)?i.prik:[];return a.filter(x=>x&&x.i&&x.x).map(x=>x.p&&x.w&&x.w<maandag()?Object.assign({},x,{p:0}):x).sort((a,b)=>(b.p?1:0)-(a.p?1:0)||(b.t||0)-(a.t||0));};
 async function prikZet(team,fn){
  const S=SV(),f=F(),id=teamId(team);if(!S||!f)throw new Error('geen verbinding');
  let i=null;try{i=await S.leesInfo(team);}catch(e){}
@@ -147,6 +147,51 @@ const prikNieuw=(team,x,m)=>prikZet(team,L=>[{i:Date.now().toString(36)+Math.ran
 const prikPin=(team,i)=>prikZet(team,L=>L.map(x=>x.i===i?Object.assign({},x,{p:x.p?0:1}):x));
 const prikWeg=(team,i)=>prikZet(team,L=>L.filter(x=>x.i!==i));
 const geleden=t=>{const m=Math.round((Date.now()-t)/60e3);if(m<1)return 'net';if(m<60)return m+' min geleden';const u=Math.round(m/60);if(u<24)return u+' uur geleden';const d=Math.round(u/24);return d===1?'gisteren':d+' dagen geleden';};
+// ---------- week in drie tikken (december 2026) ----------
+// De trainer kiest waar het team deze week aan werkt en eventueel een kort bericht. Dat is een vastgepind prikbordbericht met w = de maandag
+// van die week, zodat het bij spelers en ouders bovenaan Mijn staat en de gewone prikbordmelding uitgaat. Geen nieuwe Firestore-regel nodig.
+// De drie voorstellen: het thema dat het langst niet getraind is (log), wat er in de laatste wedstrijd opviel, en iets om samen beter te doen.
+const FOCUS={pass:['Laag blijven bij de pass','De bal hoog in het midden passen'],serve:['Serveren op de naad','Elke service over het net'],aanval:['Op tijd klaarstaan voor de aanval','Hoog raken bij de aanval'],
+ blok:['Samen springen in het blok','Handen over het net bij het blok'],vral:['Klaar staan voor elke bal in de verdediging','Meer praten in het achterveld'],sv:['Bewegen naar de bal bij de set-up','Een hoge, rustige set-up']},
+ FOCUSMINI=['Bewegen naar de bal','Roepen: ik of los','Goed opletten waar de bal komt','Samen drie keer spelen','Snel terug naar je plek','Elkaar aanmoedigen'],
+ FOCUSVRIJ=['Meer praten in het veld','Elkaar helpen na een fout','Rustig blijven als het spannend wordt'],
+ BERICHT=['Goed gewerkt, tot de volgende training!','Kom je op tijd? Dan beginnen we meteen.'];
+const maandag=(t=Date.now())=>{const d=new Date(ymd(t)+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};
+const WKKOP='Deze week: ',weekKaal=x=>{let k=String(x).replace(WKKOP,''),b=BERICHT.find(y=>k.endsWith(' '+y))||'';if(b)k=k.slice(0,-b.length-1);return [k.replace(/\.$/,''),b];};
+// de week van de eerstvolgende training of wedstrijd: op zondag kies je dus al voor de week erna
+const weekVan=team=>{const e=komend(team).find(x=>!x.weg);return maandag(e?e.wanneer:Date.now());};
+const weekItem=team=>prikL(team).find(x=>x.w===weekVan(team));
+const weekS={}; // wat er gekozen is, per team: {f:tekst, eigen:tekst, b:tekst, open}
+function weekVoorstel(team){
+ const nr=Math.floor(Date.parse(weekVan(team))/(7*864e5));
+ if(/^(L|N|CMV)\s?\d/i.test(team))return [0,1,2].map(i=>[FOCUSMINI[(nr+i*2)%FOCUSMINI.length],'']);
+ const uit=[],L=logVan(team),laatst=k=>{const x=L.filter(e=>e.th[k]).pop();return x?x.d:'';},pak=k=>FOCUS[k][nr%FOCUS[k].length];
+ const H=window.HM,C=H&&H.club,w=C&&H.D&&H.D.u.filter(x=>x.team===team&&C.uitkomst(x)&&x.t>Date.now()-21*864e5).sort((a,b)=>b.t-a.t)[0];
+ const K=KERN.slice().sort((a,b)=>laatst(a).localeCompare(laatst(b))||(KERN.indexOf(a)-nr%KERN.length+KERN.length)%KERN.length-(KERN.indexOf(b)-nr%KERN.length+KERN.length)%KERN.length);
+ const reden=k=>{if(!L.length)return '';const d=laatst(k);if(!d)return THN(k)+' is nog niet getraind';const n=Math.floor((Date.now()-Date.parse(d))/(7*864e5));return n>1?THN(k)+' is '+n+' weken niet getraind':'';};
+ uit.push([pak(K[0]),reden(K[0])]);
+ if(w){const s=C.setsVan(w),krap=s.filter(x=>x[0]<x[1]&&x[1]-x[0]<=3).length,win=C.uitkomst(w)==='win',e=s[0];
+  if(krap)uit.push(['Scherp blijven aan het eind van de set','Vorige wedstrijd: '+(krap===1?'een set':krap+' sets')+' nipt verloren']);
+  else if(e&&e[0]<e[1])uit.push(['Wakker vanaf het eerste punt','Vorige wedstrijd: de eerste set verloren']);
+  else if(win)uit.push(['Volhouden wat goed ging','Vorige wedstrijd gewonnen']);}
+ if(uit.length<2)uit.push([pak(K[1]),reden(K[1])]);
+ const v=FOCUSVRIJ[nr%FOCUSVRIJ.length];uit.push([v,'']);return uit;
+}
+function weekHtml(team){
+ const S=SV();if(!S||!S.info(team))return '';
+ const W=weekS[team]=weekS[team]||{},it=weekItem(team);
+ if(it&&!W.open)return '<div class="rs-k rs-wk"><h3>Klaar, je team is bij</h3><p class="rs-mut">Dit staat bij '+esc(team)+' bovenaan Mijn:</p><div class="rs-pin vast"><p>'+esc(it.x)+'</p></div><div class="rs-act"><button type="button" class="rs-2" data-r="wkopen">Aanpassen</button></div></div>';
+ const keus=(n,v,sub,aan)=>'<label class="rs-op"><input type="radio" name="'+n+'" value="'+esc(v)+'"'+(aan?' checked':'')+'><span><b>'+esc(v||'Geen bericht')+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></label>';
+ const V=weekVoorstel(team),kies=!!(W.f||(W.eigen||'').trim());
+ return '<form class="rs-k rs-wk" data-r="wkf" novalidate><h3>Waar werken jullie deze week aan?</h3><p class="rs-mut">Kies er één, of typ zelf iets.</p>'
+  +'<fieldset><legend class="rs-sr">Waar werken jullie aan?</legend>'+V.map(x=>keus('f',x[0],x[1],W.f===x[0])).join('')+'<input name="eigen" maxlength="90" autocomplete="off" aria-label="Of typ zelf waar jullie aan werken" placeholder="Of typ het zelf" value="'+esc(W.eigen||'')+'"></fieldset>'
+  +'<div class="rs-wk2"'+(kies?'':' hidden')+'><h3>Nog een berichtje erbij?</h3><fieldset><legend class="rs-sr">Bericht</legend>'+BERICHT.map(x=>keus('b',x,'',W.b===x)).join('')+keus('b','','',!W.b)+'</fieldset>'
+  +'<div class="rs-act"><button type="submit" class="rs-vol">Zet bij het team</button>'+(it?'<button type="button" class="rs-2" data-r="wkdicht">Niet aanpassen</button>':'')+'</div><p class="rs-mut">Het staat vast bovenaan het prikbord. Wie Teamberichten aan heeft, krijgt een melding.</p></div></form>';
+}
+// nieuw: het bericht van vorige week blijft staan maar is niet meer vastgepind. Aanpassen houdt hetzelfde id, dus geen tweede melding.
+const weekZet=(team,x)=>prikZet(team,L=>{const w=weekVan(team),o=L.find(y=>y.w===w);
+ if(o)return L.map(y=>y===o?Object.assign({},y,{x,p:1}):y);
+ return [{i:Date.now().toString(36)+Math.random().toString(36).slice(2,5),x,d:voornaam().slice(0,40)||'Trainer',t:Date.now(),p:1,m:1,w}].concat(L.map(y=>y.w?Object.assign({},y,{p:0}):y));});
 function prikHtml(team,trainer){
  const L=prikL(team),kop='<div class="rs-kop"><h3>Prikbord '+esc(team)+'</h3>'+(L.some(x=>x.p)?'<span class="rs-bad">Vastgepind</span>':'')+'</div>';
  const it=x=>'<div class="rs-pin'+(x.p?' vast':'')+'"><p>'+esc(x.x)+'</p><small>'+esc(x.d||'Trainer')+' · '+esc(geleden(x.t||0))+'</small>'
@@ -323,6 +368,7 @@ function trainerHtml(t,namen){
   if(L&&L.fout==='regels')h+='<p class="rs-mut">Aanwezigheid bijhouden is nog niet beschikbaar.</p>';
   else h+='<div class="rs-tel"><span><i class="g"></i>'+tel.ja+' aanwezig</span><span><i class="r"></i>'+tel.nee+' afwezig</span><span><i class="o"></i>'+tel.on+' onbekend</span></div>';
   h+='<div class="rs-act">'+(e.soort==='t'||!e.w?'<button type="button" class="rs-vol" data-r="maak" data-n="'+n+'">Maak training voor '+n+' spelers</button>':'<button type="button" class="rs-vol" data-r="wed" data-ev="'+esc(e.ev)+'">Zaal, route en live stand</button>')+'</div>'+vervalForm(team,E)+'</div>';
+   h+=weekHtml(team);
  }else h+='<div class="rs-k rs-hero"><div class="rs-eb">Eerstvolgende actie · '+esc(team)+'</div><p>Geen training of wedstrijd in de komende twee weken. Zet hieronder je trainingstijden, dan staat je eerstvolgende training hier.</p></div>';
  h+=opkHtml(team,E);
  // aanwezigheid
@@ -389,7 +435,8 @@ function spelerHtml(team){
    +(e.zaal||e.veld?'<p class="rs-mut">'+esc([e.zaal,e.veld].filter(Boolean).join(' · '))+'</p>':'')+'</div>'+(stt?'<span class="rs-bad '+(stt==='ja'?'rs-gr':'rs-ro')+'">'+(stt==='ja'?'Aanwezig':'Afwezig')+'</span>':'')+'</div>';
   if(M&&M.fout==='regels')h+='<p class="rs-mut">Aan- en afmelden is nog niet beschikbaar.</p>';
   else{h+='<div class="rs-jn"><button type="button" class="rs-ja" data-r="ikja" data-ev="'+esc(e.ev)+'" aria-pressed="'+(stt==='ja')+'">Aanwezig</button><button type="button" class="rs-nee" data-r="iknee" data-ev="'+esc(e.ev)+'" aria-pressed="'+(stt==='nee')+'">Afwezig</button></div>';
-   if(stt==='nee')h+='<div class="rs-red"><span class="rs-mut">Reden (alleen jij en je trainer zien dit): '+esc(a.reden||'nog niet ingevuld')+'</span><button type="button" class="rs-kl" data-r="iknee" data-ev="'+esc(e.ev)+'">Reden wijzigen</button></div>';}
+   if(stt==='nee')h+='<div class="rs-red"><span class="rs-mut">Reden (alleen jij en je trainer zien dit): '+esc(a.reden||'nog niet ingevuld')+'</span><button type="button" class="rs-kl" data-r="iknee" data-ev="'+esc(e.ev)+'">Reden wijzigen</button></div>';
+   if(stt&&window.vvwAlles)h+=vvwAlles.vraag('Wil je het meteen horen als er iets verandert?');}
   if(e.w)h+='<div class="rs-act"><button type="button" class="rs-2" data-r="wed" data-t="'+esc(team)+'" data-ev="'+esc(e.ev)+'">Zaal, route en live stand</button><button type="button" class="rs-2" data-tab="teg">Over de tegenstander</button></div>';
   h+='</div>';
  }
@@ -527,6 +574,15 @@ function koppel(v,ctx){
  v.querySelectorAll('form[data-r="prikf"]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const x=f.x.value.trim();if(!x||!t){f.x.focus();return;}const btn=f.querySelector('button');btn.disabled=true;prikFout='';
   try{await prikNieuw(t.team,x,f.m.checked);melding(f.m.checked?'Geplaatst; abonnees krijgen binnen een paar minuten een melding':'Geplaatst op het prikbord');}
   catch(er){prikFout=fout403(er)?'Het prikbord is nog niet beschikbaar (de nieuwe regels staan nog niet aan).':'Plaatsen lukte niet, probeer het opnieuw.';}ververs();});
+ on('wkopen',()=>{const it=weekItem(t.team);if(it)weekS[t.team]={open:1,eigen:weekKaal(it.x)[0],b:weekKaal(it.x)[1]};ververs();});
+ on('wkdicht',()=>{weekS[t.team]={};ververs();});
+ v.querySelectorAll('form[data-r="wkf"]').forEach(f=>{
+  // de keuze meteen onthouden: de pagina tekent soms opnieuw terwijl je bezig bent
+  const stap=()=>{const W=weekS[t.team];f.querySelector('.rs-wk2').hidden=!(W.f||(W.eigen||'').trim());};
+  f.onchange=e=>{const W=weekS[t.team];if(e.target.name==='f'){W.f=e.target.value;W.eigen=f.eigen.value='';}else if(e.target.name==='b')W.b=e.target.value;stap();};
+  f.eigen.oninput=()=>{const W=weekS[t.team];W.eigen=f.eigen.value;if(W.eigen.trim()){W.f='';f.querySelectorAll('[name=f]').forEach(r=>{r.checked=false;});}stap();};
+  f.onsubmit=e=>{e.preventDefault();const W=weekS[t.team],k=((W.eigen||'').trim()||W.f||'').replace(/[.!]+$/,'');if(!k)return;
+   doe(async()=>{await weekZet(t.team,WKKOP+k+'.'+(W.b?' '+W.b:''));weekS[t.team]={};},'Staat bij het team','.rs-wk [type=submit]');};});
  on('prikpin',b=>doe(()=>prikPin(t.team,b.dataset.i)));
  on('prikweg',b=>{const k='p'+b.dataset.i;if(zeker!==k){zeker=k;ververs();return;}zeker=null;const q=t&&vervallen(t.team).find(x=>x.i===b.dataset.i);if(q)return tochDoor(t.team,q.v);doe(()=>prikWeg(t.team,b.dataset.i),'Bericht weggehaald');});
  // training gaat niet door
@@ -663,6 +719,7 @@ window.addEventListener('hashchange',hash);hash();
  +'.rs-2k{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media(min-width:760px){.rs-2k{grid-template-columns:repeat(2,minmax(0,1fr))}}'
  +'.rs-pin{border-radius:10px;padding:10px 12px;background:rgba(255,209,0,.08);border-left:3px solid var(--acc);margin:0 0 8px}.rs-pin:not(.vast){background:var(--chip);border-left-color:var(--line)}.rs-pin p{margin:0;font-size:14.5px;overflow-wrap:anywhere}.rs-pin small{display:block;color:var(--mut);font-size:14px;margin-top:4px}'
  +'.rs-pinb{display:flex;gap:6px;margin-top:6px}.rs-kl{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;font-size:14px;font-weight:600;cursor:pointer}.rs-kl.rs-1,.rs-kl[aria-pressed=true]{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}'
+ +'.rs-wk fieldset{border:0;margin:10px 0 0;padding:0;display:grid;gap:8px;min-width:0}.rs-wk2 h3{margin-top:18px}.rs-op{display:block;position:relative;cursor:pointer}.rs-op input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.rs-op>span{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--chip)}.rs-op b{display:block;font-size:15.5px;line-height:1.3;font-weight:650}.rs-op small{display:block;font-size:14px;color:var(--mut);margin-top:2px}.rs-op input:checked+span{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.rs-op input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}.rs-wk [name=eigen]{width:100%;min-height:46px;padding:10px 14px;border-radius:12px}'
  +'.rs-prikf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.rs-prikf input[name=x]{flex:1 1 180px;min-width:0}.rs-sw{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer;flex:1 1 100%}'
  +'.rs input,.rs select,.rs textarea{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-sizing:border-box;max-width:100%}.rs textarea{width:100%}'
  +'.rs-sw input{width:auto;accent-color:var(--acc)}'

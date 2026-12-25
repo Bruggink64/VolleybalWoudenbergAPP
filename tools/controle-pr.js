@@ -256,8 +256,8 @@ async function handelingen(b,url){
   const n=+(await z()).vg.split(' van ')[1];for(let i=0;i<n;i++)await p.click('#zlVolgende');
   const g=await p.evaluate(()=>({g:window.__zg,open:vvwZaal.isOpen()}));
   if(g.open||g.g.length!==1||g.g[0].team!=='Controle'||!Object.keys(g.g[0].themas).length)throw new Error('afronden klopt niet: '+JSON.stringify(g));});
- // 1.59: rekenwerk van Home (Vandaag in De Camp, Kraker, Stunt & Team van de week, seizoensteller) met nep-gegevens
- await stap('Home 1.59: rekenwerk Camp, Kraker, Stunt en seizoensteller klopt',async()=>{
+ // 1.59: rekenwerk van Home (Vandaag in De Camp, Kraker, seizoensteller) met nep-gegevens; de berichten zelf: tools/controle/voorpagina.js
+ await stap('Home 1.59: rekenwerk Camp, Kraker en seizoensteller klopt',async()=>{
   const r=await p.evaluate(()=>{const C=HM.club,at=s=>Date.parse(s+':00+01:00'),f=[];const is=(n,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))f.push(n+': '+JSON.stringify(a)+' i.p.v. '+JSON.stringify(b));};
    is('weekend vanaf maandag',C.weekendDagen(at('2026-12-21T19:00')),['2026-12-25','2026-12-26','2026-12-27']);
    is('weekend op zaterdag',C.weekendDagen(at('2026-12-19T14:20')),['2026-12-19','2026-12-20']);
@@ -285,17 +285,12 @@ async function handelingen(b,url){
    k=C.kraker(D,S,at('2026-12-21T19:00'));is('kraker maandag (komend weekend)',k&&[k.w.team,k.soort],['MB 1','Topper']);
    D.p.pop();k=C.kraker(D,S,at('2026-12-21T19:00'));is('degradatiekraker',k&&[k.w.team,k.soort,k.uitleg],['HS 2','Degradatiekraker','De onderste twee van de poule spelen tegen elkaar. Het verschil is 2 punten.']);
    is('geen kraker zonder stand',C.kraker(D,null,at('2026-12-21T19:00')),null);
-   const s=C.weekStunts(D,S,at('2026-12-21T19:00'));
-   is('stunt',s&&s.stunt&&[s.stunt.w.team,s.stunt.verschil],['HS 1',7]);
-   is('krapste 5-setter',s&&s.krap&&[s.krap.w.team,s.krap.tot,s.krap.win],['DS 3',1,false]);
-   is('langst ongeslagen',s&&s.reeks,{team:'MC 1',n:3,W:3});
-   is('niets in een lege week',C.weekStunts(D,S,at('2027-03-01T19:00')),null);
    const t=C.seizoenTeller(D,S);
    is('seizoensteller',t&&[t.n,t.winst,t.sets,t.punten,t.kamp],[5,4,14,(25+22+25+25)+(21+25+23+25+15)+(25+23+25+24+13)+75+(25+20+25+23+15),['DS 1','MC 1']]);
    return f;});
   if(r.length)throw new Error(r.join('; '));});
  // 1.59: Home met nep-gegevens van de Nevobo op een speeldag (thuiswedstrijden) en op een maandag
- los.push(stap('Home 1.59: Vandaag in De Camp op een speeldag, Stunt & Team van de week op maandag, geen zijwaarts scrollen',async()=>{
+ los.push(stap('Home 1.59: Vandaag in De Camp op een speeldag, clubnieuws over het weekend op maandag, geen zijwaarts scrollen',async()=>{
   const at=s=>Date.parse(s+':00+01:00'),rfc=t=>new Date(t).toUTCString();
   const rss=l=>'<?xml version="1.0"?><rss version="2.0"><channel>'+l.map(x=>'<item><title>'+x[1]+'</title><link>https://api.nevobo.nl/competitie/wedstrijden/'+x[0]+'</link><description>'+x[2]+'</description><pubDate>'+rfc(at(x[0]))+'</pubDate></item>').join('')+'</channel></rss>';
   const camp='Speellocatie: Sporthal De Camp, Camp 1, 3931AB Woudenberg';
@@ -310,21 +305,20 @@ async function handelingen(b,url){
     return r.abort();});
    const q=await c.newPage();const fo=[];q.on('pageerror',e=>fo.push(e.message));await q.clock.install({time:nu});
    await q.goto(url);await q.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});
-   await q.waitForFunction(()=>document.querySelector('#v_home .hm-kpis'),null,{timeout:15000}).catch(()=>{});
+   await q.waitForFunction(()=>document.querySelector('#v_home .nw-z'),null,{timeout:15000}).catch(()=>{});
    const r=await q.evaluate(()=>({camp:[...document.querySelectorAll('#v_home .hm-tl-i')].map(x=>x.className.replace('hm-tl-i tl-','')+' '+x.querySelector('.hm-tl-t').textContent),
-    tip:(document.querySelector('.hm-camp-tip')||{}).textContent||'',stunt:(document.querySelector('.hm-sw')||{}).textContent||'',kpi:(document.querySelector('.hm-kpis')||{}).textContent||'',
+    tip:(document.querySelector('.hm-camp-tip')||{}).textContent||'',kop:(document.querySelector('.nw h3')||{}).textContent||'',nieuws:(document.querySelector('.nw')||{}).textContent||'',kpi:(document.querySelector('.nw-z')||{}).textContent||'',
     breed:document.documentElement.scrollWidth>innerWidth+1}));
    await c.close();
    if(fo.length)throw new Error(naam+': '+fo.join(', '));
    if(r.breed)throw new Error(naam+': pagina is breder dan het scherm');
-   if(!/wedstrijden gewonnen/.test(r.kpi)||!/^2/.test(r.kpi.replace(/^.*?heel VV Woudenberg/,'')))throw new Error(naam+': seizoensteller klopt niet: '+r.kpi);
+   if(!/^Dit seizoen: 2 van de 2 wedstrijden gewonnen/.test(r.kpi))throw new Error(naam+': seizoenscijfers kloppen niet: '+r.kpi);
    if(naam!=='maandag'){
     if(r.camp.join('|')!=='klaar 10:00|bezig 14:00|straks 16:00')throw new Error(naam+': tijdlijn De Camp is '+r.camp.join('|'));
     if(!/HS 2/.test(r.tip))throw new Error(naam+': tip "moedig aan" ontbreekt');
-    if(r.stunt)throw new Error(naam+': Stunt van de week hoort niet op zaterdag');
    }else{
     if(r.camp.length)throw new Error('maandag: Vandaag in De Camp hoort er niet te staan');
-    if(!/Krapste 5-setter/.test(r.stunt)||!/HS 1 won met 3-2/.test(r.stunt))throw new Error('maandag: Stunt & Team van de week klopt niet: '+r.stunt);
+    if(!/^(Heren 1 wint in vijf sets|Meiden C 1 wint van VC V MC 2)$/.test(r.kop)||!/VC V MC 2/.test(r.nieuws))throw new Error('maandag: clubnieuws klopt niet: '+r.nieuws);
    }
   }}));
  await stap('rotaties, verdediging, aanval en opstelling werken zonder fouten',async()=>{
