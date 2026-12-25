@@ -1,6 +1,0 @@
-groot
-Beheer heeft op de telefoon vier knoppen: Overzicht, Mensen, Ideeën en Systeem. Een getal laat zien waar iets op je wacht.
-Beheer > Aanmeldingen toont alleen wie nog wacht. Wie al is afgehandeld, staat ingeklapt eronder.
-Trainer maken doe je op de kaart bij Mensen, door het team te kiezen. De knop zit niet meer naast Akkoord.
-Bij Mensen staan het zoekveld en de lijst bijna bovenaan. Trainer uitnodigen en de uitleg klap je open als je ze nodig hebt.
-Wacht op jou op Home werkt nu ook meteen op een nieuw toestel.
