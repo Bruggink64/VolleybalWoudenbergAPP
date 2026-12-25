@@ -1,7 +1,8 @@
 {
-  "versie": "1.91.0",
+  "versie": "1.91.1",
   "datum": "2026-12",
   "nieuw": [
+    "Meer: bij Ontvangen meldingen zie je de laatste 2. Met \"Toon alle meldingen\" klap je de rest uit.",
     "Wedstrijdposters: 13 nieuwe ontwerpen erbij, van reuzenhaan boven de stad tot arcadespel, speelkaart en stripverhaal. Met \"Andere poster\" zie je ze allemaal voorbijkomen.",
     "De losse zinnetjes op de posters zijn weg: alleen het beeld en de wedstrijdgegevens blijven over.",
     "Beheer: bij een foutmelding zit nu de knop Laat oplossen. Claude zoekt de fout dan uit en zet de oplossing live.",
