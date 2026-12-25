@@ -1,4 +1,0 @@
-groot
-Teamgenoten kunnen alleen nog je voornaam en rugnummer opvragen, niet meer de rest van je aanmelding.
-De app telt welke schermen gebruikt worden. Alleen aantallen, geen namen. Zo weten we wat we kunnen verbeteren. Je leest het in de privacyverklaring.
-De beheerder kan een back-up van de database maken bij Beheer > Back-up en krijgt daar elke 30 dagen een herinnering voor.

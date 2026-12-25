@@ -1,7 +1,10 @@
 {
-  "versie": "1.92.0",
+  "versie": "1.93.0",
   "datum": "2026-12",
   "nieuw": [
+    "Teamgenoten kunnen alleen nog je voornaam en rugnummer opvragen, niet meer de rest van je aanmelding.",
+    "De app telt welke schermen gebruikt worden. Alleen aantallen, geen namen. Zo weten we wat we kunnen verbeteren. Je leest het in de privacyverklaring.",
+    "De beheerder kan een back-up van de database maken bij Beheer > Back-up en krijgt daar elke 30 dagen een herinnering voor.",
     "Mijn voor spelers: je eerstvolgende training of wedstrijd staat bovenaan, met Aanwezig en Afwezig. Daarna het prikbord en je focuspunt.",
     "Mijn voor ouders: de wedstrijdpas van je kind staat bovenaan, met daaronder wat er verder deze week is.",
     "Mijn heeft nu vier duidelijke groepen in plaats van acht of negen tabbladen. Rijden & wassen staat bij Team (trainers: bij Wedstrijd).",
