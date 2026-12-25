@@ -115,10 +115,19 @@ async function leesInfo(team){
 // teamgenoten (december 2026): de voornamen van de andere spelers met akkoord in je team (speler met akkoord of trainer)
 let genoten={};
 const teamgenoten=team=>genoten[teamId(team)]||null;
+// namenlijst van het team: [{n:voornaam, nr, k:1 als het een kind van een ouder in de app is}]. Teamgenoten mogen alleen deze lijst
+// lezen, niet elkaars aanmelding (tools/teamnamen.mjs houdt hem bij). Is hij er nog niet, dan de aanmeldingen zelf: dat kan alleen een trainer
+async function laadNamen(team){
+ const f=F(),id=teamId(team);
+ try{const d=await f.lees('teamnamen',id),l=d&&JSON.parse(v((d.fields||{}).l));if(Array.isArray(l))return l.filter(a=>a&&typeof a.n==='string'&&a.n);}
+ catch(e){if(e.status!==403&&!(e instanceof SyntaxError))throw e;}
+ return (await f.vraagEn(AK,{team:id,status:'ok'},100)).map(docVan).map(a=>a.rol==='ouder'?{n:a.kind,k:1}:{n:a.naam,nr:a.nr}).filter(a=>a.n);
+}
 async function laadGenoten(team){
  const f=F(),id=teamId(team);if(!f||!f.vraagEn||!id)return [];
- try{const u=await f.user();const r=await f.vraagEn(AK,{team:id,status:'ok'},100);
-  genoten[id]={l:r.map(docVan).filter(a=>a.naam&&a.rol!=='ouder').sort((a,b)=>String(a.naam).localeCompare(String(b.naam),'nl')).map(a=>({naam:a.naam,nr:a.nr,ik:!!(u&&a.uid===u.uid)}))};}
+ try{const ik=(mijnAanm()||[]).find(a=>a.id===id&&a.rol!=='ouder'),L=(await laadNamen(team)).filter(a=>!a.k).sort((a,b)=>a.n.localeCompare(b.n,'nl'));
+  const ikI=ik?L.findIndex(a=>a.n===ik.naam&&String(a.nr||'')===String(ik.nr||'')):-1;
+  genoten[id]={l:L.map((a,i)=>({naam:a.n,nr:a.nr||'',ik:i===ikI}))};}
  catch(e){genoten[id]={l:(teamgenoten(team)||{}).l||[],fout:e.status===403?'regels':'net'};}
  ververs();return genoten[id].l;
 }
@@ -309,5 +318,5 @@ async function leesSpelerLink(code){
  const f=F();if(!f||!f.lees)throw new Error('geen verbinding');
  const d=await f.lees('spelerlinks',code);const x=d&&d.fields;if(!x)return null;return {team:v(x.team),teamid:v(x.teamid),tijd:v(x.tijd),rol:v(x.rol)==='ouder'?'ouder':'speler'};
 }
-window.vvwSpelers={nrSchoon,zetNr,dubbelNr,mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,hulpOver,hulpRuil,zetPlekken,zetVertrek,planRW,planSchrijf,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink,LINKDAGEN,linkTot,linkVerlopen};
+window.vvwSpelers={laadNamen,nrSchoon,zetNr,dubbelNr,mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,hulpOver,hulpRuil,zetPlekken,zetVertrek,planRW,planSchrijf,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink,LINKDAGEN,linkTot,linkVerlopen};
 })();

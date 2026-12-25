@@ -518,6 +518,11 @@ header.kop-home .brand{flex:1 1 auto!important;min-width:0!important;overflow:hi
 /* ==================== Mijn ==================== */
 /*! font tegen !.blk .bh h2 */
 .mj .mj-held h2.mj-hn{font:800 52px/.9 var(--nl-d),'Barlow Condensed',sans-serif!important;text-transform:uppercase;margin:0;letter-spacing:.5px}
+/* Beheer > Gebruik (gebruik.js) */
+.gbr{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-width:640px}
+.gbr li>span{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.gbr i{display:block;height:8px;margin:4px 0;border-radius:4px;background:var(--acc);min-width:2px}
+.gbr small{color:var(--mut);font-size:14px}
 /* onderdelen van de gekozen tabgroep (1.92) */
 .mj .mj-sub{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .mj .mj-sub button{flex:1 1 auto;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--chip);color:var(--ink);font:600 14px/1.2 var(--disp)}

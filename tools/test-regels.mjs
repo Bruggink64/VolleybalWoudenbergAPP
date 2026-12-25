@@ -87,10 +87,10 @@ const sp3=await sign({email:'speler3@test.nl',password:'geheim123',returnSecureT
 await aanm(sp3.idToken,sp3.localId,'ds3');
 await fetch(FS+ROOT+'/teamspeler/ds3_'+sp3.localId+'?updateMask.fieldPaths=status&updateMask.fieldPaths=door&updateMask.fieldPaths=tijd',{method:'PATCH',headers:H(tr2.idToken),body:JSON.stringify({fields:{status:str('ok'),door:str('T'),tijd:now()}})});
 const tg=(tok,ok,team)=>fetch(FS+ROOT+':runQuery',{method:'POST',headers:H(tok),body:JSON.stringify({structuredQuery:{from:[{collectionId:'teamspeler'}],where:ok?{compositeFilter:{op:'AND',filters:[{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str(team||'ds3')}},{fieldFilter:{field:{fieldPath:'status'},op:'EQUAL',value:str('ok')}}]}}:{fieldFilter:{field:{fieldPath:'team'},op:'EQUAL',value:str(team||'ds3')}},limit:50}})});
-{const r=await tg(sp2.idToken,true),j=await r.json();t('speler met akkoord ziet teamgenoten',r.status===200&&Array.isArray(j)&&j.filter(x=>x.document).length===2?200:r.status,200);}
+{const r=await tg(sp2.idToken,true),j=await r.json();t('speler met akkoord vraagt aanmeldingen van teamgenoten',r.status===200&&Array.isArray(j)&&j.filter(x=>x.document).length===2?200:r.status,403);}
 t('speler met akkoord vraagt alle aanmeldingen (ook nieuw)',(await tg(sp2.idToken,false)).status,403);
 t('speler met akkoord vraagt teamgenoten ander team',(await tg(sp2.idToken,true,'hs1')).status,403);
-t('speler met akkoord leest aanmelding teamgenoot',(await fetch(FS+ROOT+'/teamspeler/ds3_'+sp3.localId,{headers:H(sp2.idToken)})).status,200);
+t('speler met akkoord leest aanmelding teamgenoot',(await fetch(FS+ROOT+'/teamspeler/ds3_'+sp3.localId,{headers:H(sp2.idToken)})).status,403);
 t('ander vraagt teamgenoten ds3',(await tg(vr.idToken,true)).status,403);
 t('ander leest aanmelding van speler',(await fetch(FS+ROOT+'/teamspeler/ds3_'+sp2.localId,{headers:H(vr.idToken)})).status,403);
 t('beheerder ziet alle aanmeldingen',(await fetch(FS+ROOT+'/teamspeler?pageSize=50',{headers:H(adm2.idToken)})).status,200);

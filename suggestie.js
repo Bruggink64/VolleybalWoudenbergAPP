@@ -841,7 +841,7 @@ function draw(){
   if(i.status!=='nieuw')b.push('<button type="button" data-a="nieuw">Terug naar nieuw</button>');
   b.push('<button type="button" data-a="weg">Verwijderen</button>');return b.join('');};
  const TABS=[['overzicht','Overzicht',0],['mensen','Mensen',nieuwAcc().length],['teams','Teams',0],...(window.vvwSeizoen&&!RES?[['seizoen','Seizoenswissel',vvwSeizoen.open()]]:[]),['spelers','Aanmeldingen spelers',SPL.filter(x=>x.status==='nieuw').length],
-  ['sugg','Suggesties',items.filter(i=>i.status==='nieuw').length],['club','Club-oefeningen',CL.filter(c=>c.status==='nieuw').length],['log','Logboek',0]].concat(ftMag()?[['fouten','Foutmeldingen',foutGroepen().filter(g=>g.nieuw).length]]:[]);
+  ['sugg','Suggesties',items.filter(i=>i.status==='nieuw').length],['club','Club-oefeningen',CL.filter(c=>c.status==='nieuw').length],['log','Logboek',0]].concat(ftMag()?[['fouten','Foutmeldingen',foutGroepen().filter(g=>g.nieuw).length],...(window.vvwGebruik?[['gebruik','Gebruik',0]]:[]),...(window.vvwKopie?[['kopie','Back-up',vvwKopie.oud()?1:0]]:[])]:[]);
  if(!TABS.some(t=>t[0]===filt))filt='overzicht';
  const sug=()=>'<h1 class="bhh1">Suggesties</h1><div class="sgtabs">'+['nieuw','bezig','verwerkt','afgewezen','alles'].map(t=>'<button type="button" data-sf="'+t+'" class="'+(t===sf?'on':'')+'">'+(ST[t]||'Alles')+' ('+n(t)+')</button>').join('')+'</div>'
   +(RES?'<p class="sgsub">Je kunt meelezen. Goedkeuren, afwijzen en live zetten doet de beheerder zelf.</p>':'')
@@ -851,7 +851,7 @@ function draw(){
     +(RES?'':'<div class="sgo2" hidden><label>Wat moet er anders?</label><textarea maxlength="1000"></textarea><div class="sgr" style="margin-top:6px"><button type="button" class="sgo" data-a="opmsend">Versturen</button><button type="button" data-a="opmx">Annuleren</button></div></div>')
     +'<div class="sgr">'+act(i)+'</div></div>').join('')
    :'<p class="sgsub">Geen suggesties in deze lijst.</p>');
- const body=filt==='overzicht'?ovHtml():filt==='teams'?tmHtml():filt==='seizoen'?vvwSeizoen.html(SZ):filt==='spelers'?'<h1 class="bhh1">Aanmeldingen spelers</h1>'+splHtml():filt==='mensen'?trHtml():filt==='club'?'<h1 class="bhh1">Club-oefeningen</h1>'+clHtml():filt==='log'?logHtml():filt==='fouten'?foutHtml():sug();
+ const body=filt==='overzicht'?ovHtml():filt==='teams'?tmHtml():filt==='seizoen'?vvwSeizoen.html(SZ):filt==='spelers'?'<h1 class="bhh1">Aanmeldingen spelers</h1>'+splHtml():filt==='mensen'?trHtml():filt==='club'?'<h1 class="bhh1">Club-oefeningen</h1>'+clHtml():filt==='log'?logHtml():filt==='fouten'?foutHtml():filt==='gebruik'?vvwGebruik.html():filt==='kopie'?vvwKopie.html():sug();
  if(filt==='fouten'&&FT.length)LS.set('vvw.foutGezien',Math.max(ftGezien,...FT.map(f=>f.eerst)));
  show('<div class="sgb bhp"><div class="bhkop"><div><h2>Beheer</h2><small>VV Woudenberg · '+(RES?'je bent tweede beheerder':'alleen voor de beheerder')+'</small></div><span class="sgr"><button type="button" data-rt>Vernieuwen</button><button type="button" data-x>Sluiten</button></span></div>'
   +'<nav class="bhnav" aria-label="Beheer">'+TABS.map(([id,nm,k])=>'<button type="button" data-f="'+id+'" class="'+(id===filt?'on':'')+'"'+(id===filt?' aria-current="page"':'')+'><span>'+esc(nm)+'</span>'+(k?'<b>'+k+'</b>':'')+'</button>').join('')
@@ -863,6 +863,9 @@ function draw(){
  d.querySelector('[data-out]').onclick=async()=>{await AUTH.logout();close();msg('Uitgelogd');};
  d.querySelector('[data-rt]').onclick=()=>{if(window.vvwSeizoen&&vvwSeizoen.bezig()){msg('Even wachten tot de seizoenswissel klaar is');return;}admin(true);};
  if(filt==='seizoen')vvwSeizoen.koppel(SZ,d);
+ // Gebruik (gebruik.js) en Back-up (kopie.js): alleen de beheerder zelf
+ if(filt==='gebruik'&&!vvwGebruik.klaar())vvwGebruik.laad(authed,DB,KEY,()=>{if(filt==='gebruik')draw();});
+ {const kb=d.querySelector('[data-kop]');if(kb)kb.onclick=()=>vvwKopie.maak(authed,DB,KEY,()=>{if(filt==='kopie')draw();});}
  const naar=(f,na)=>{filt=f;draw();dlg.scrollTop=0;if(na)na();if(f==='log')logToon();};
  d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>naar(b.dataset.f));
  pushBeheerKoppel(d);
@@ -1109,6 +1112,7 @@ async function badge(){
    if(cl.length)ac.push({t:mv(cl.length,'oefening gedeeld','oefeningen gedeeld')+' met de club',s:'wacht op goedkeuren',n:cl.length,ga:'club'});}catch(e){}
   try{const gz=+LS.get('vvw.foutGezien')||0,nf=(ftMag()?await foutLijst(10):[]).filter(f=>f.eerst>gz).length;
    if(nf)ac.push({t:mv(nf,'nieuwe fout','nieuwe fouten')+' in de app',s:'automatisch gemeld',n:nf,ga:'fouten'});}catch(e){}
+  if(ftMag()&&window.vvwKopie&&vvwKopie.oud())ac.push({t:'Tijd voor een back-up',s:vvwKopie.dagen()===null?'nog geen kopie gemaakt op dit toestel':'de laatste is '+vvwKopie.dagen()+' dagen oud',n:1,ga:'kopie'});
   const n=ac.reduce((a,x)=>a+x.n,0);
   (window.vvwActies=window.vvwActies||{}).beheer=ac;
   bb.textContent='\u{1F514} '+n;bb.style.display='';bb.style.background=n>0?'#ffd100':'';

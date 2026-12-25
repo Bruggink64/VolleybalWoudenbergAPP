@@ -86,12 +86,11 @@ function mvpTekst(u){
  if(b){const y=x+' · '+b.n+': '+b.namen[0];if(y.length<=50)x=y;}
  return x;
 }
-// leden van het team met akkoord (teamspeler): voornamen van spelers en de kinderen van ouders (jeugd)
+// leden van het team met akkoord (spelers.js laadNamen): voornamen van spelers en de kinderen van ouders (jeugd)
 const LED={};
 async function laadLeden(team){
- const f=F(),id=teamId(team);if(!f||!f.vraagEn||!uidIk())return;const o=LED[id]=LED[id]||{};if(o.bezig)return;o.bezig=1;
- try{const q=(await f.vraagEn('teamspeler',{team:id,status:'ok'},100)).map(docVan);
-  o.l=q.map(a=>a.rol==='ouder'?a.kind:a.naam).filter(Boolean);o.n=q.length;o.fout='';}
+ const f=F(),id=teamId(team);if(!f||!f.vraagEn||!uidIk()||!window.vvwSpelers||!vvwSpelers.laadNamen)return;const o=LED[id]=LED[id]||{};if(o.bezig)return;o.bezig=1;
+ try{const q=await vvwSpelers.laadNamen(team);o.l=q.map(a=>a.n);o.n=q.length;o.fout='';}
  catch(e){o.fout=fout403(e)?'regels':'net';if(!o.l){o.l=[];o.n=0;}}
  finally{o.bezig=0;o.t=Date.now();ververs();}
 }

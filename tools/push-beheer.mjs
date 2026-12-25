@@ -7,6 +7,7 @@
 import webpush from 'web-push';
 import { createHash } from 'node:crypto';
 import { stuurNaar, teamsVan, wachtVan, isNacht } from './push-hulp.mjs';
+import { teamnamen } from './teamnamen.mjs';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const ROOT = 'projects/vv-woudenberg-trainersapp/databases/(default)/documents';
 const FS = 'https://firestore.googleapis.com/v1/' + ROOT;
@@ -57,6 +58,9 @@ async function openVoorstellen() {
     return (await r.json()).map(p => ({ sid: (/<!--\s*suggestie:\s*([\w-]+)\s*-->/.exec(p.body || '') || [])[1], sha: p.head.sha.slice(0, 8), nr: p.number })).filter(x => x.sid);
   } catch (e) { console.log('Voorstellen ophalen lukt niet: ' + e.message); return null; }
 }
+
+// ---------- 0. namenlijst per team voor teamgenoten (tools/teamnamen.mjs) ----------
+if (!PROEF) await deel('Teamnamen', async () => { const n = await teamnamen({ FS, H, lijst }); if (n !== null) console.log('Teamnamen: ' + n + ' bijgewerkt'); });
 
 // ---------- 1. beheerder ----------
 await deel('Beheer', async () => {
