@@ -757,8 +757,9 @@ window.vvwClubTop={html:()=>{ctLaad(ct.open);return '<h3 data-ctkop>'+ctKop()+'<
 function topBlok(){
  ctLaad(ct.open);
  const toto=B('toto','Club-Toto',window.vvwToto?vvwToto.homeKaart():''); // Club-Toto (1.59, club.js): blok met link naar de Toto
- if(!ct.l||!ct.l.length)return toto;
- return toto+B('top3','Top 3 van de club','<section class="card hm-top noprint"><div class="hm-top-k"><h4 data-ctkop>'+ctKop()+'</h4></div><div class="ct">'+ctHtml()+'</div></section>');
+ const lijst=!!(ct.l&&ct.l.length),speel=!!(window.vvwSpel&&vvwSpel.plek()); // de knop (spel.js) staat er ook als er nog geen scores zijn
+ if(!lijst&&!speel)return toto;
+ return toto+B('top3','Top 3 van de club','<section class="card hm-top noprint"><div class="hm-top-k">'+(lijst?'<h4 data-ctkop>'+ctKop()+'</h4>':'<h4>Net-duik</h4>')+(speel?'<button type="button" class="hm-speel" data-netduik>Speel Net-duik</button>':'')+'</div>'+(lijst?'<div class="ct">'+ctHtml()+'</div>':'<p class="note">Vlieg met de bal door de netten en haal de hoogste score van de club.</p>')+'</section>');
 }
 function mijnBlok(llOk){
  const L=mijnLijst(),T=mijnTeams(),nE=(()=>{const a=get('vvw.eigen',[]);return Array.isArray(a)?a.filter(x=>x&&x.id).length:0;})();

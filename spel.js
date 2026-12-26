@@ -428,5 +428,22 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 window.addEventListener('resize',()=>{const w=document.querySelector('.sp-wrap.sp-fs');if(w&&!(spel&&spel.st==='bezig')){stop();start(w);}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&bezig&&spel&&spel.st==='bezig'&&spel.stop)spel.stop();});
 
-window.vvwSpel={paneel,kaart,laad,staat:()=>spel?{x:spel.b.x,y:spel.b.y,vy:spel.b.vy,score:spel.score,st:spel.st,nets:spel.nets.length,n:(spel.nets.find(n=>n.x+n.w>spel.b.x-10)||null)&&(n=>({x:n.x,gy:n.gy,g:n.g}))(spel.nets.find(n=>n.x+n.w>spel.b.x-10))}:null};
+// waar speel ik (knop op Home en "Alles in de app")? Trainer van een gedeeld team, of speler/ouder met akkoord; anders null.
+// Heb je meer teams, dan het team dat je bij Mijn het laatst koos.
+function plek(){
+ try{
+  if(!window.vvwAcc||!vvwAcc.aan())return null;
+  const LL=window.vvwLeerlijn,T=LL&&LL.mag&&LL.mag()?JSON.parse(localStorage.getItem('vvw.mijnteam')||'[]'):[],G=(Array.isArray(T)?T:[]).filter(x=>x&&x.gid&&typeof x.team==='string');
+  if(G.length){const k=T[+(localStorage.getItem('vvw.mijnteam.keuze')||0)];return {team:(G.includes(k)?k:G[0]).team,rol:'tr'};}
+  const S=SV(),A=((S&&S.mijnAanm&&S.mijnAanm())||[]).filter(a=>a&&a.status==='ok'&&a.team),n=localStorage.getItem('vvw.spelerteam'),a=A.find(x=>x.team===n)||A[0];
+  return a?{team:a.team,rol:'sp',ouder:a.rol==='ouder'}:null;
+ }catch(e){return null;}
+}
+function naarSpel(){const p=plek();if(!p||!window.vvwMijnNaar)return;vvwMijnNaar('spel',p.rol,p.team,p.ouder);
+ // het veld staat onder de teamkop en de uitleg: meteen in beeld (setView kan met een overgang werken, dus even wachten)
+ let n=0;const kijk=()=>{const w=document.querySelector('#v_mijn .sp-wrap');if(w&&w.offsetParent)w.scrollIntoView({block:'center'});else if(n++<20)setTimeout(kijk,50);};setTimeout(kijk,50);}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-netduik]'))naarSpel();});
+window.vvwSpel={plek,naar:naarSpel,paneel,kaart,laad,staat:()=>spel?{x:spel.b.x,y:spel.b.y,vy:spel.b.vy,score:spel.score,st:spel.st,nets:spel.nets.length,n:(spel.nets.find(n=>n.x+n.w>spel.b.x-10)||null)&&(n=>({x:n.x,gy:n.gy,g:n.g}))(spel.nets.find(n=>n.x+n.w>spel.b.x-10))}:null};
+// Home stond er misschien al: de knop erbij zetten
+if(plek()&&window.vvwHomeTeken)vvwHomeTeken();
 })();
