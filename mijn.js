@@ -1358,6 +1358,10 @@ window.mijnView=function(aan){
 setInterval(()=>{if(zichtbaar&&!document.hidden&&TM()&&TM().toegewezen().length)TM().vers();},60e3);
 // na nieuwe kaarten, het laden van de Leerlijn of je account: opnieuw tekenen als Mijn open staat
 // een onderdeel van Mijn openen vanuit een ander scherm (alles.js): rol 'sp' = als speler of ouder, 'tr' = als trainer
-window.vvwMijnNaar=(t,rol)=>{if(alsTrainer())spModus=rol==='sp';spForm=false;form=null;tab=t;setView('mijn');teken();};
+// team en ouder (spel.js) kiezen meteen het goede team; zonder team blijft het laatst gekozen team staan
+window.vvwMijnNaar=(t,rol,team,ouder)=>{
+ if(team&&rol==='tr'){const i=teamsL().findIndex(x=>x.team===team);if(i>=0){keuze=i;try{localStorage.setItem(KK,String(i));}catch(e){}}}
+ else if(team){try{localStorage.setItem(SPK,team);}catch(e){}if(SV())SV().zetRol(ouder?'ouder':'speler');}
+ if(alsTrainer())spModus=rol==='sp';spForm=false;form=null;tab=t;setView('mijn');teken();};
 window.mijnVerversen=()=>{if(window.vvwSpelBezig&&vvwSpelBezig())return;if(zichtbaar)teken();if(trZicht&&!trNaam){trTeken();trFilter();}};
 })();

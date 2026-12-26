@@ -16,7 +16,7 @@ const trainer=()=>{const t=VVW.get('vvw.teams.toegewezen',[]);return LS('vvw.rol
 const beheer=()=>LS('sgAdmin')==='1'||LS('vvw.rol')==='beheerder';
 
 // ---------- Alles in de app ----------
-// [titel, uitleg, naar]; naar = scherm, 'mijn:<onderdeel>:<sp|tr>' of 'a:<knop van meer.js>'
+// [titel, uitleg, naar]; naar = scherm, 'mijn:<onderdeel>:<sp|tr>', 'spel' (Net-duik) of 'a:<knop van meer.js>'
 function lijst(){
  const A=inl()?aanm():[],sp=A.some(a=>a.rol!=='ouder'),ou=A.some(a=>a.rol==='ouder'),rij=A.some(a=>jeugd(a.team)),tr=trainer(),L=[];
  if(sp||ou)L.push(['Mijn team',[
@@ -35,7 +35,7 @@ function lijst(){
  L.push(['Tactiek',[['5-1 rotaties','Waar staat iedereen? In 2D en 3D.','rot'],['Verdediging','Blok en veld bij elke aanval.','def'],['Aanval','Onze aanvalscodes, met animatie.','aanval'],['Goed naast fout','Veelgemaakte fouten naast hoe het hoort.','gf']]]);
  L.push(['Club',[['Wedstrijden van de club','Programma, uitslagen en standen.','home'],inl()?['Club-Toto','Voorspel de uitslagen. Alleen voor de lol.','toto']:null,
   ['Clubhistorie','Eindstanden en kampioenen van eerdere seizoenen.','historie'],['Clubscherm voor de tv','Wedstrijden en standen op de tv in de kantine.','a:clubtv'],
-  sp||ou?['Net-duik','Het volleybalspel, met een ranglijst van je team.','mijn:spel:sp']:tr?['Net-duik','Het volleybalspel, met een ranglijst van je team.','mijn:spel:tr']:null]]);
+  window.vvwSpel&&vvwSpel.plek()?['Net-duik','Het volleybalspel, met een ranglijst van je team.','spel']:null]]);
  if(!inl())L.push(['Met een account',[['Inloggen','Dan zie je ook je team, je trainingen en berichten van je trainer.','a:acc']]]);
  return L.map(([n,R])=>[n,R.filter(Boolean)]);
 }
@@ -46,6 +46,7 @@ function html(){
 }
 function naar(d){
  if(d.startsWith('mijn:')){const [,tab,rol]=d.split(':');if(window.vvwMijnNaar)vvwMijnNaar(tab,rol);else setView('mijn');}
+ else if(d==='spel')vvwSpel.naar(); // spel.js kiest zelf het goede team
  else setView(d);
  scrollTo(0,0);
 }
