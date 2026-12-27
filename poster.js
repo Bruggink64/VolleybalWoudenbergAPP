@@ -61,11 +61,11 @@ const PATROON={
 };
 const PATRONEN=Object.keys(PATROON).filter(k=>k!=='snippers');
 // foto's van de club: personen blijven precies zoals ze zijn, alleen bijgesneden. f = middelpunt van de uitsnede
-const FOTO={klaar:{src:'img/club-klaar.webp',f:[.74,.42],z:[1,1.12]},feest:{src:'img/club-feest.webp',f:[.47,.5],z:[1,1.06]}};
+const FOTO={feest:{src:'img/club-feest.webp',f:[.47,.5],z:[1,1.06]}};
 const fotoP={};
 function laadFoto(k){return fotoP[k]||(fotoP[k]=new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>{delete fotoP[k];ok(null);};im.src=FOTO[k].src;}));}
-// alleen bij teams die op de foto passen (klaar is te breed voor de smalle story): heren bij HS, dames bij DS en dan bij winst
-function fotosVoor(team,ctx){const t=String(team||'');if(/^HS\b/i.test(t))return STORY?[]:['klaar'];if(/^DS\b/i.test(t)&&ctx==='win')return ['feest'];return [];}
+// een foto alleen bij het team dat erop staat (Yannick, 27-12-2026), en de juichfoto alleen bij winst. Nieuwe teamfoto? Zet hem in FOTO en hier bij dat team
+function fotosVoor(team,ctx){return String(team||'').toUpperCase()==='DS 1'&&ctx==='win'?['feest']:[];}
 function ontwerp(sleutel,ctx,team,schud){
  const zaad=hash(sleutel+'#'+schud),r=rng(zaad),f=fotosVoor(team,ctx),beurt=(hash(sleutel)+schud)%4;
  // om en om geel, zwart en (als die er is) foto, zodat opeenvolgende posters altijd duidelijk verschillen
