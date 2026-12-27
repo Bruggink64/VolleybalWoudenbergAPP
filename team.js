@@ -71,6 +71,14 @@ function kaartenSamen(naam,online){
  return {M,lokaal:anders?[...byId.values()]:null};
 }
 
+// de keuze bij Mijn is een plek in de lijst. Verandert de volgorde (gedeelde teams gaan voor), dan schuift de keuze mee met het team;
+// anders springt Mijn uit zichzelf naar een ander team. Aanroepen vlak vóór het bewaren van de nieuwe lijst.
+function keuzeMee(L2){
+ try{const k=localStorage.getItem('vvw.mijnteam.keuze'),x=k!==null&&get(MT,[])[+k];if(!x)return;
+  const i=L2.findIndex(y=>y&&zelfde(y.team,x.team)),n=i<0?0:i;if(n===+k)return;
+  localStorage.setItem('vvw.mijnteam.keuze',String(n));if(window.vvwMijnKeuze)vvwMijnKeuze(n);}catch(e){}
+}
+window.vvwTeamKeuze=keuzeMee;
 async function syncTeam(F,naam,u){
  const id=teamId(naam),basis=get(BK,{}),trAll=get(TRK,{});
  const doc=await F.lees(COL,id),f=(doc&&doc.fields)||{};
@@ -88,7 +96,7 @@ async function syncTeam(F,naam,u){
  if(i>=0)lijst[i]=nieuw;else lijst.unshift(nieuw);
  // gedeelde teams eerst; maximaal 5 teams
  const L2=lijst.filter(x=>x.gid).concat(lijst.filter(x=>!x.gid)).slice(0,MAXT);
- const voor=J(get(MT,[]));put(MT,L2);
+ const voor=J(get(MT,[]));keuzeMee(L2);put(MT,L2);
  if(K.lokaal){put(VK,K.lokaal);try{if(window.vvwLeerlijn&&vvwLeerlijn.herlaad)vvwLeerlijn.herlaad(true);}catch(e){}}
  trAll[id]=Tr;put(TRK,trAll);
  put(WK,(get(WK,[])||[]).filter(x=>!zelfde(x.team,naam)||!K.M.some(k=>k.id===x.id&&k.weg)));
@@ -107,7 +115,7 @@ async function syncTeam(F,naam,u){
 function opruimen(){
  const ids=new Set(toegewezen().map(teamId));const L=get(MT,[]);if(!Array.isArray(L))return false;
  const L2=L.filter(x=>!(x&&x.gid&&!ids.has(x.gid)));if(L2.length===L.length)return false;
- put(MT,L2);const b=get(BK,{}),t=get(TRK,{});Object.keys(b).forEach(k=>{if(!ids.has(k))delete b[k];});Object.keys(t).forEach(k=>{if(!ids.has(k))delete t[k];});put(BK,b);put(TRK,t);
+ keuzeMee(L2);put(MT,L2);const b=get(BK,{}),t=get(TRK,{});Object.keys(b).forEach(k=>{if(!ids.has(k))delete b[k];});Object.keys(t).forEach(k=>{if(!ids.has(k))delete t[k];});put(BK,b);put(TRK,t);
  return true;
 }
 

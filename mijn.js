@@ -1379,5 +1379,6 @@ window.vvwMijnNaar=(t,rol,team,ouder)=>{
  if(team&&rol==='tr'){const i=teamsL().findIndex(x=>x.team===team);if(i>=0){keuze=i;try{localStorage.setItem(KK,String(i));}catch(e){}}}
  else if(team){try{localStorage.setItem(SPK,team);}catch(e){}if(SV())SV().zetRol(ouder?'ouder':'speler');}
  if(alsTrainer())spModus=rol==='sp';spForm=false;form=null;tab=t;setView('mijn');teken();};
+window.vvwMijnKeuze=n=>{keuze=n;}; // team.js: de volgorde van de teams is veranderd
 window.mijnVerversen=()=>{if(window.vvwSpelBezig&&vvwSpelBezig())return;if(zichtbaar)teken();if(trZicht&&!trNaam){trTeken();trFilter();}};
 })();
