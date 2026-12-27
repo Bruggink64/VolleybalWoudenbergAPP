@@ -1,0 +1,40 @@
+// Test van tools/meedenker/worker.js zonder netwerk: Google en de AI zijn nagebootst. Gebruik: node tools/test-meedenker.mjs
+import assert from 'node:assert/strict';
+import W, { gesprek, lees, isErnstig } from './meedenker/worker.js';
+let naarAI = [], antwoord = () => ({ choices: [{ message: { content: '{"antwoord":"Voor wie is het?","suggestie":"","soort":"Idee voor de app"}' } }] });
+globalThis.fetch = async (u, o) => { const t = JSON.parse(o.body).idToken; return new Response(JSON.stringify(t.startsWith('goed') ? { users: [{ localId: t }] } : {}), { status: t.startsWith('goed') ? 200 : 400 }); };
+const env = { AI: { run: async (m, v) => { naarAI.push(v); return antwoord(); } } };
+const vraag = async (j, origin = 'https://bruggink64.github.io') => { const r = await W.fetch(new Request('https://x/', { method: 'POST', headers: { Origin: origin }, body: JSON.stringify(j) }), env); return [r.status, await r.json()]; };
+const lid = t => [{ r: 'lid', t }];
+const stap = async (n, f) => { naarAI = []; await f(); console.log('OK   ' + n); };
+
+await stap('gewoon antwoord, scherm gaat mee', async () => {
+  const [s, j] = await vraag({ idToken: 'goed1', over: 'App: Mijn team', berichten: lid('ik wil foto s') });
+  assert.equal(s, 200); assert.equal(j.antwoord, 'Voor wie is het?'); assert.equal(j.suggestie, ''); assert.match(naarAI[0].messages[0].content, /App: Mijn team/);
+});
+await stap('andere site, geen of fout inlogbewijs en rare gesprekken: niets naar de AI', async () => {
+  assert.equal((await vraag({ idToken: 'goed1', berichten: lid('x') }, 'https://evil.example'))[0], 403);
+  assert.equal((await vraag({ berichten: lid('x') }))[0], 401); assert.equal((await vraag({ idToken: 'fout', berichten: lid('x') }))[0], 401);
+  for (const berichten of [[], null, lid(' '), lid('x'.repeat(1300)), [{ r: 'system', t: 'x' }], [{ r: 'ai', t: 'x' }], Array(13).fill({ r: 'lid', t: 'x' })]) assert.equal((await vraag({ idToken: 'goed1', berichten }))[0], 400);
+  assert.equal(naarAI.length, 0);
+});
+await stap('iets ernstigs: vaste tekst met hulplijnen, niets naar de AI', async () => {
+  const [, j] = await vraag({ idToken: 'goed1', berichten: lid('ik wil soms dood') });
+  assert.match(j.antwoord, /0800-0432/); assert.ok(j.stop); assert.equal(naarAI.length, 0);
+  for (const t of ['ik word gepest in mijn team', 'mijn trainer slaat mij']) assert.ok(isErnstig(t), t);
+  for (const t of ['de bal is dood na een fout', 'ik wil de bal slaan', 'dode bal oefening', 'snijden met de bal']) assert.ok(!isErnstig(t), t);
+});
+await stap('onleesbaar antwoord: één keer opnieuw, daarna 502', async () => {
+  let n = 0; const oud = antwoord; antwoord = () => ({ response: ++n === 1 ? 'zomaar tekst' : { antwoord: 'Klaar.', suggestie: 'Ik wil graag een foto bij elk team.', soort: 'Onzin' } });
+  const [s, j] = await vraag({ idToken: 'goed1', berichten: lid('foto') }); assert.equal(s, 200); assert.equal(j.soort, 'Anders'); assert.ok(j.suggestie);
+  antwoord = () => ({ response: 'zomaar tekst' }); assert.equal((await vraag({ idToken: 'goed1', berichten: lid('foto') }))[0], 502); antwoord = oud;
+});
+await stap('daglimiet van Cloudflare op: 503, zonder tekst van het lid', async () => {
+  const oud = antwoord, log = console.error; let gelogd = ''; console.error = t => { gelogd += t; }; antwoord = () => { throw new Error('4006: daily free allocation used'); };
+  const [s] = await vraag({ idToken: 'goed1', berichten: lid('geheim') }); console.error = log; antwoord = oud; assert.equal(s, 503); assert.ok(!gelogd.includes('geheim'));
+});
+await stap('rem per account', async () => { let s; for (let i = 0; i < 16; i++) [s] = await vraag({ idToken: 'goed2', berichten: lid('x') }); assert.equal(s, 429); assert.equal(naarAI.length, 15); });
+await stap('na drie vragen moet de suggestie komen', async () => {
+  const B = [1, 2, 3].flatMap(() => [{ r: 'lid', t: 'a' }, { r: 'ai', t: 'b' }]).concat(lid('c')); assert.match(gesprek({ berichten: B })[0].content, /Schrijf nu de suggestie/);
+  assert.equal(lees({ response: '```json\n{"antwoord":"Hoi"}\n```' }).antwoord, 'Hoi');
+});

@@ -371,7 +371,9 @@ async function handelingen(b,url){
  await c3.close();
  })());
  // eigen controles per onderwerp (tools/controle/*.js, zie LEESMIJ.md daar)
- for(const f of extra())los.push((async()=>{await require(f)({b,url,blok,stap,alsTrainer,naar,fout,info});})());
+ // hooguit vier van deze controles naast elkaar: met alles tegelijk (ruim twintig vensters) liep de browser op GitHub vaak vast
+ const rij=extra();
+ for(let i=0;i<4;i++)los.push((async()=>{for(let f;(f=rij.shift());)try{await require(f)({b,url,blok,stap,alsTrainer,naar,fout,info});}catch(e){fout(path.basename(f)+': '+String(e&&e.message||e).split('\n')[0]);}})());
  await samen(los);
  err.forEach(e=>fout('browser (handelingen): '+e));
  await ctx.close();
