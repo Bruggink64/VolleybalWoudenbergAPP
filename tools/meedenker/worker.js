@@ -10,7 +10,7 @@ const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const MAX_TEKST = 600, MAX_BERICHTEN = 12; // na zes vragen heen en weer is het genoeg
 // Rem per account en voor iedereen samen. Alleen in het geheugen van deze Worker, dus bij benadering. Het echte plafond is de gratis
 // daglimiet van Workers AI: is die op, dan geeft Cloudflare een fout (geen rekening) en toont de app het gewone formulier.
-const PER_10MIN = 15, PER_DAG = 60, SAMEN_DAG = 400;
+const PER_10MIN = 15, PER_DAG = 60, SAMEN_DAG = 180; // ongeveer 45 neurons per antwoord: samen rond 8.000 van de 10.000 gratis per dag
 
 export const SOORTEN = ['Idee voor de app', 'Fout in de app', 'Nieuwe oefening', 'Animatie klopt niet', 'Tekst aanpassen', 'Anders'];
 // Wat kan het lid met één tik openen (knop onder het antwoord, meedenk.js zet hem om naar het scherm).
