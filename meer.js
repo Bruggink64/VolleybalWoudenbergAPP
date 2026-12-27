@@ -71,6 +71,12 @@ M.meldingen.splice(M.meldingen.length,0,{
  zichtbaar:()=>!!P()&&P().kan()!=='uit',aan:()=>!!P()&&P().nieuwsAan(),kan:()=>!!P()&&P().kan()==='ok',
  zet:async aan=>{await zetPush(()=>P().zetNieuws(aan));melding('Clubnieuws op maandag staat '+(aan?'aan':'uit'));}
 });
+M.meldingen.splice(M.meldingen.length,0,{
+ id:'kans',titel:'De kans van je team',uitleg:'Een berichtje in de ochtend als een uitslag jullie kans op de titel of op een betere plek flink verandert.',
+ zichtbaar:()=>!!P()&&P().kan()!=='uit'&&kansTeams().length>0,aan:()=>!!P()&&P().kansAan(),kan:()=>!!P()&&P().kan()==='ok',
+ zet:async aan=>{await zetPush(()=>P().zetKans(aan,kansTeams()));melding(aan?'Je krijgt bericht als de kans van je team verandert':'Bericht over de kans van je team staat uit');}
+});
+const kansTeams=()=>mijneTeams().filter(t=>!/^(L|N|CMV)\s?\d/i.test(t)); // mini's niet (kans.js)
 // alle teams waar je bij hoort (rooster.js), anders het ene team van hierboven
 function mijneTeams(){let L=[];try{L=window.vvwRooster?vvwRooster.mijnTeams():[];}catch(e){}if(L.length)return L.slice(0,5);const t=mijnTeam();return t?[t]:[];}
 async function zetPush(f){try{await f();}catch(e){const c=e&&e.code,x=new Error('push');
