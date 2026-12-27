@@ -724,6 +724,109 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/komt/$(request.resource.data.team + '_' + request.resource.data.ev + '_' + request.resource.data.naar));
       allow delete: if request.auth != null && resource != null && (resource.data.van == request.auth.uid || resource.data.naar == request.auth.uid);
     }
+    // Wie van ons? (december 2026, dagvraag.js): elke dag één positieve vraag over teamgenoten, voor spelers met akkoord. De ronde van dag d
+    // loopt van 16:00 tot 16:00 de volgende dag (Nederlandse tijd; de regels kennen de zomertijd niet, dus een uur speling).
+    // Standaard aan bij de senioren. Bij de jeugd pas als een trainer het aanzet (wvoteam/<team>), bij mini's nooit.
+    function vraagAan(team) {
+      return !team.matches('^(l|n|cmv)[0-9].*$')
+        && (exists(/databases/$(database)/documents/wvoteam/$(team)) ? get(/databases/$(database)/documents/wvoteam/$(team)).data.aan == true
+          : team.matches('^(ds|hs|xr)[0-9].*$'));
+    }
+    match /wvoteam/{team} {
+      allow get: if request.auth != null && team.matches('^[a-z0-9]{1,30}$') && (pushTaak() || spelerLid(team) || teamlid(team));
+      allow list: if pushTaak();
+      allow create, update: if team.matches('^[a-z0-9]{1,30}$') && teamlid(team)
+        && request.resource.data.keys().hasOnly(['aan','tijd']) && request.resource.data.aan is bool && request.resource.data.tijd is timestamp;
+    }
+    // één stem per speler per ronde (document-id = team + '_' + d + '_' + uid), nooit op jezelf. Een stem is geheim: niemand anders leest hem,
+    // ook de trainer en de beheerder niet. De meldingen-taak telt om 16:00 en wist daarna alle stemmen.
+    match /wvo/{doc} {
+      allow get: if request.auth != null && (pushTaak() || doc.matches('^[a-z0-9]{1,30}_[0-9]{8}_' + request.auth.uid + '$'));
+      allow list, delete: if pushTaak();
+      allow create: if bevestigd()
+        && request.resource.data.keys().hasOnly(['team','d','q','uid','s','tijd'])
+        && request.resource.data.team is string && request.resource.data.team.matches('^[a-z0-9]{1,30}$')
+        && request.resource.data.d is string && request.resource.data.d.matches('^20[0-9]{6}$')
+        && request.resource.data.uid == request.auth.uid
+        && doc == request.resource.data.team + '_' + request.resource.data.d + '_' + request.auth.uid
+        && request.resource.data.q is string && request.resource.data.q.matches('^[a-z0-9]{1,20}$')
+        && request.resource.data.s is string && request.resource.data.s.size() > 0 && request.resource.data.s.size() <= 60
+        && request.time > dagUtc(request.resource.data.d) + duration.value(14, 'h')
+        && request.time < dagUtc(request.resource.data.d) + duration.value(39, 'h')
+        && request.resource.data.tijd is timestamp
+        && request.resource.data.tijd > request.time - duration.value(1, 'h')
+        && request.resource.data.tijd < request.time + duration.value(1, 'h')
+        && spelerLid(request.resource.data.team)
+        && request.resource.data.s != lidNaam(request.resource.data.team, 'naam')
+        && vraagAan(request.resource.data.team);
+    }
+    function dagUtc(d) {
+      return timestamp.date(int(d[0:4]), int(d[4:6]), int(d[6:8]));
+    }
+    // de uitslag: alleen wie het werd en hoeveel spelers stemden. Alleen de meldingen-taak schrijft; het team (geen ouders) leest.
+    match /wvouitslag/{doc} {
+      allow get: if request.auth != null && (resource == null || pushTaak() || spelerLid(resource.data.team) || teamlid(resource.data.team));
+      allow list, delete: if pushTaak();
+      allow create, update: if pushTaak() && request.resource.data.keys().hasOnly(['team','d','q','s','n','tijd'])
+        && request.resource.data.team is string && request.resource.data.d is string && request.resource.data.q is string
+        && doc == request.resource.data.team + '_' + request.resource.data.d
+        && request.resource.data.s is string && request.resource.data.s.size() <= 200 && request.resource.data.n is int && request.resource.data.tijd is timestamp;
+    }
+    // Net-duik-duel (december 2026, duel.js): twee spelers van hetzelfde team, om de beurt een potje, wie het eerst drie potjes wint.
+    // Document-id = team + '_' + uid van de uitdager (a), dus je hebt hooguit één eigen uitdaging tegelijk. s = alle scores op volgorde van
+    // spelen: a, b, b, a, a, b, b, a ... (wie een potje afmaakt, opent het volgende). pa en pb = gewonnen potjes; gelijk = geen punt.
+    // Wie 48 uur niet speelt, krijgt een 0: die zet de ander. Lezen: alleen de twee spelers en de meldingen-taak.
+    function versTijd() {
+      return request.resource.data.tijd is timestamp && request.resource.data.tijd > request.time - duration.value(1, 'h')
+        && request.resource.data.tijd < request.time + duration.value(1, 'h');
+    }
+    function duelNieuw(doc) {
+      let d = request.resource.data;
+      let b = get(/databases/$(database)/documents/teamspeler/$(d.team + '_' + d.b)).data;
+      return bevestigd() && d.keys().hasOnly(['team','a','b','an','bn','s','pa','pb','dur','tijd'])
+        && d.team is string && d.team.matches('^[a-z0-9]{1,30}$') && !d.team.matches('^(l|n|cmv)[0-9].*$')
+        && d.a == request.auth.uid && doc == d.team + '_' + request.auth.uid
+        && d.b is string && d.b.matches('^[A-Za-z0-9]{1,128}$') && d.b != d.a
+        && spelerLid(d.team) && d.an == lidNaam(d.team, 'naam')
+        && b.get('status', '') == 'ok' && b.get('rol', 'speler') == 'speler'
+        && d.bn == get(/databases/$(database)/documents/spelscores/$(d.team + '_' + d.b)).data.naam
+        && d.s is list && d.s.size() == 1 && d.pa == 0 && d.pb == 0
+        && d.s[0] is int && d.s[0] >= 0 && d.s[0] <= 1000 && d.dur is int && d.dur >= d.s[0] * 300 && d.dur <= 3600000
+        && versTijd();
+    }
+    function duelZet() {
+      let o = resource.data;
+      let d = request.resource.data;
+      let n = o.s.size();
+      let vanA = n % 4 == 0 || n % 4 == 3; // wie is er aan zet?
+      let ik = request.auth.uid == (vanA ? o.a : o.b);
+      let ander = request.auth.uid == (vanA ? o.b : o.a);
+      let x = d.s[n];
+      let y = o.s[n - 1];
+      let sluit = n % 2 == 1; // deze score maakt het potje af
+      return bevestigd() && d.diff(o).affectedKeys().hasOnly(['s','pa','pb','dur','tijd'])
+        && o.pa < 3 && o.pb < 3 && n < 40
+        && d.s is list && d.s.size() == n + 1 && d.s[0:n] == o.s
+        && x is int && x >= 0 && x <= 1000
+        && ((ik && d.dur is int && d.dur >= x * 300 && d.dur <= 3600000)
+          || (ander && x == 0 && n > 1 && d.dur == 0 && request.time > o.tijd + duration.value(48, 'h')))
+        && d.pa == o.pa + (sluit && (vanA ? x > y : y > x) ? 1 : 0)
+        && d.pb == o.pb + (sluit && (vanA ? y > x : x > y) ? 1 : 0)
+        && versTijd();
+    }
+    match /duel/{doc} {
+      allow get: if request.auth != null && (resource == null ? doc.matches('^[a-z0-9]{1,30}_' + request.auth.uid + '$')
+        : (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid || pushTaak()));
+      allow list: if request.auth != null && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid || pushTaak());
+      allow create: if duelNieuw(doc);
+      // opnieuw uitdagen mag als het vorige duel klaar is, of als er 48 uur niets gebeurde
+      allow update: if duelZet() || (resource.data.a == request.auth.uid && (resource.data.pa == 3 || resource.data.pb == 3
+        || request.time > resource.data.tijd + duration.value(48, 'h')) && duelNieuw(doc));
+      // weigeren kan zolang je nog niet speelde; daarna mag het weg als het klaar is of stilligt
+      allow delete: if request.auth != null && (pushTaak() || (resource.data.b == request.auth.uid && resource.data.s.size() == 1)
+        || ((resource.data.a == request.auth.uid || resource.data.b == request.auth.uid)
+          && (resource.data.pa == 3 || resource.data.pb == 3 || request.time > resource.data.tijd + duration.value(48, 'h'))));
+    }
     // focuspunt van de trainer voor één speler (1.54, rooster.js): document-id = team-id + '_' + uid van de speler.
     // Alleen de trainers van het team schrijven; lezen: zij en die ene speler zelf (een nog niet bestaand eigen document opvragen mag).
     match /focus/{doc} {
@@ -752,16 +855,17 @@ service cloud.firestore {
     // meldingen de dag vóór een wedstrijd (december 2026, push.js + tools/push-wedstrijd.mjs): per apparaat één document
     // (document-id = uid van het apparaat, ook een anoniem account) met het push-abonnement van de browser (sub, JSON-tekst)
     // en de teams (team-id's). Alleen het apparaat zelf en de meldingen-taak (vast account PUSH_UID) lezen of wissen het.
-    // Sinds 1.64: acc = account-uid van de speler (alleen bij opk). Sinds 1.54: keuze (welke meldingen: wed = wedstrijd morgen, prik = teamberichten, rij = rij- en wasbeurt, opk = opkomst invullen); zonder keuze alleen wed.
+    // Sinds 1.64: acc = account-uid van de speler (alleen bij opk). Sinds 1.54: keuze (welke meldingen: wed = wedstrijd morgen, prik = teamberichten, rij = rij- en wasbeurt, opk = opkomst invullen,
+    // cmp = compliment, wvo = Wie van ons?, duel = aan zet in een duel); zonder keuze alleen wed. teams: ook '!nieuws' en '!kans' (push.js).
     match /pushabo/{uid} {
       allow read, delete: if request.auth != null && (request.auth.uid == uid || pushTaak());
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['sub','teams','keuze','acc','tijd'])
         && request.resource.data.get('acc', '') is string && request.resource.data.get('acc', '').size() <= 128
-        && (!('keuze' in request.resource.data) || (request.resource.data.keuze is list && request.resource.data.keuze.size() <= 5
-          && request.resource.data.keuze.hasOnly(['wed','prik','rij','opk','cmp'])))
+        && (!('keuze' in request.resource.data) || (request.resource.data.keuze is list && request.resource.data.keuze.size() <= 7
+          && request.resource.data.keuze.hasOnly(['wed','prik','rij','opk','cmp','wvo','duel'])))
         && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000
-        && request.resource.data.teams is list && request.resource.data.teams.size() <= 5
+        && request.resource.data.teams is list && request.resource.data.teams.size() <= 8
         && request.resource.data.tijd is timestamp;
     }
     // pushmelding voor de beheerder (december 2026, suggestie.js pushBeheerHtml + tools/push-beheer.mjs): per apparaat van de beheerder

@@ -532,13 +532,13 @@ function toontWed(team,ouders){
 let infoGehaald={};
 
 // ---------- meldingen: Rij- & wasbeurt en Teamberichten (push.js zetSoort) ----------
-const MELD=[{id:'rij',naam:'Rij- & wasbeurt',uitleg:'Melding als iemand van je team een rij- of wasbeurt aanbiedt.'},{id:'opk',naam:'Opkomst invullen',uitleg:'Melding vlak voor een training als je nog niet hebt laten weten of je erbij bent (als je trainer dat heeft aangezet).'},{id:'prik',naam:'Teamberichten (Prikbord)',uitleg:'Melding bij een nieuw bericht van de trainer op het prikbord.'},{id:'cmp',naam:'Complimenten',uitleg:'Melding als een teamgenoot je na een training een compliment geeft.'}];
+const MELD=[{id:'rij',naam:'Rij- & wasbeurt',uitleg:'Melding als iemand van je team een rij- of wasbeurt aanbiedt.'},{id:'opk',naam:'Opkomst invullen',uitleg:'Melding vlak voor een training als je nog niet hebt laten weten of je erbij bent (als je trainer dat heeft aangezet).'},{id:'prik',naam:'Teamberichten (Prikbord)',uitleg:'Melding bij een nieuw bericht van de trainer op het prikbord.'},{id:'cmp',naam:'Complimenten',uitleg:'Melding als een teamgenoot je na een training een compliment geeft.'},{id:'wvo',naam:'Wie van ons?',uitleg:'Elke dag om vier uur de uitslag van gisteren en een nieuwe vraag over je team.'},{id:'duel',naam:'Aan zet in een duel',uitleg:'Melding als een teamgenoot je uitdaagt voor Net-duik of als jij aan de beurt bent.'}];
 function mijnTeams(){
  const S=SV(),A=(S&&S.mijnAanm&&S.mijnAanm())||[],T=trainerTeams().map(x=>x.team);
  return A.filter(a=>a.status==='ok').map(a=>a.team).concat(T).filter((n,i,a)=>n&&a.indexOf(n)===i);
 }
 const spelerTeams=()=>{const S=SV(),A=(S&&S.mijnAanm&&S.mijnAanm())||[];return A.filter(a=>a.status==='ok'&&a.rol!=='ouder').map(a=>a.team);};
-const vanSpeler=id=>id==='opk'||id==='cmp'; // alleen voor wie zelf speelt
+const vanSpeler=id=>['opk','cmp','wvo','duel'].includes(id); // alleen voor wie zelf speelt
 const meldZicht=id=>vanSpeler(id)?spelerTeams().length>0:mijnTeams().length>0;
 async function zetMelding(id,aan){
  const P=window.vvwPush;if(!P||!P.zetSoort)throw new Error('geen push');

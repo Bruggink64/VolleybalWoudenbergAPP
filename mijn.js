@@ -836,12 +836,20 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  // wedstrijdpas), dan wedstrijd en vorm, dan de club (club.js: MVP, challenge, Toto). Wat bovenaan staat, komt niet nog eens lager.
  const SC=ou?'mijn-ou':'mijn-sp',ok=st.status==='ok',R=window.vvwRooster;if(ok)h+=IK(SC);let boven=false;
  try{if(ok&&!ou&&window.vvwTeamgenoot)h+=vvwTeamgenoot.nieuwHtml(naam);}catch(e){} // nieuw compliment
- // Worden we kampioen? (december 2026, kans.js), ook zonder account want alles komt van de Nevobo: net veranderd door een uitslag = bovenaan, anders onder je eigen antwoord
- let kans='',kansBoven=false;try{if(window.vvwKans){kans=vvwKans.html(naam,ou?'ouder':'speler');kansBoven=vvwKans.vers(naam);}}catch(e){}
- if(kans&&kansBoven)h+=IB(SC,'kans','Kans van je team',kans);
+ // Wat er nu speelt (december 2026): de kans van je team (kans.js, ook zonder account want alles komt van de Nevobo), Wie van ons? (dagvraag.js)
+ // en het Net-duik-duel (duel.js). Het dringendste staat geel bovenaan, de rest klein onder je eigen antwoord.
+ let boeit=[];try{const W=(k,p,f)=>{if(p>0)boeit.push({k,p,f});};
+  if(window.vvwKans)W(['kans','Kans van je team'],vvwKans.prio(naam),g=>vvwKans.html(naam,ou?'ouder':'speler',!g));
+  if(ok&&!ou&&window.vvwDagvraag)W(['vraag','Wie van ons?'],vvwDagvraag.prio(naam),g=>vvwDagvraag.html(naam,g));
+  if(ok&&!ou&&window.vvwDuel)W(['duel','Net-duik-duel'],vvwDuel.prio(naam),g=>vvwDuel.html(naam,g));
+  boeit.sort((a,b)=>b.p-a.p);}catch(e){}
+ const boeitHtml=(x,g)=>{let k='';try{k=x.f(g);}catch(e){}return k?IB(SC,x.k[0],x.k[1],k):'';};
+ const top=boeit[0]&&boeit[0].p>=1?boeit.shift():null;
+ if(top&&top.p>=2)h+=boeitHtml(top,true);
  let mvp='';try{if(ok&&!ou&&window.vvwClub&&vvwClub.mvpBoven)mvp=vvwClub.mvpBoven(naam);}catch(e){}if(mvp)h+=IB(SC,'mvp','Speler van de wedstrijd',mvp);
  try{if(R&&ok){h+=IB(SC,'rooster',ou?'Wedstrijdpas en gezinsagenda':'Aanwezigheid en jouw rol',ou?R.ouderHtml(spAanm()):R.spelerHtml(naam));boven=R.toontWed(naam,ou?spAanm():null);}}catch(e){}
- if(kans&&!kansBoven)h+=IB(SC,'kans','Kans van je team',kans);
+ if(top&&top.p<2)h+=boeitHtml(top,true);
+ h+=boeit.map(x=>boeitHtml(x,false)).join('');
  h+=(boven?'':IB(SC,'wed','Volgende wedstrijd',wedHtml(t)))+IB(SC,'melding','Meldingen',meldingHtml(naam));
  {const c=cijfersHtml(t,[]);if(c)h+=IB(SC,'vorm','Stand en vorm','<div class="mj-held">'+c+'</div>');}
  const U=spUitslagen(t).slice(0,2);
@@ -949,6 +957,7 @@ function teamHtml(){
  const SC='mijn-tr';h+=IK(SC);
  try{if(window.vvwRooster)h+=IB(SC,'rooster','Eerstvolgende training en aanwezigheid',vvwRooster.trainerHtml(t,P.map(p=>p.naam)));}catch(e){}
  try{const k=window.vvwKans?vvwKans.html(t.team,'trainer'):'';if(k)h+=IB(SC,'kans','Kans van je team',k);}catch(e){} // Worden we kampioen? (kans.js)
+ try{const k=t.gid&&window.vvwDagvraag?vvwDagvraag.trainerHtml(t.team):'';if(k)h+=IB(SC,'vraag','Wie van ons?',k);}catch(e){} // aan of uit voor het team
  try{if(window.vvwClub)h+=IB(SC,'club','MVP, challenge en Toto',vvwClub.trainerHtml(t,P.map(p=>p.naam)));}catch(e){} // Club (1.59, club.js)
  h+=IB(SC,'team','Gedeeld team',t.gid?gedeeldHtml(t):'<p class="note mj-ged">&#128274; Persoonlijk team: alleen jij ziet wat je hier invult. Een gedeeld team met de andere trainers koppelt de beheerder.</p>');
  h+=IB(SC,'wed','Volgende wedstrijd',wedHtml(t));
@@ -1370,5 +1379,6 @@ window.vvwMijnNaar=(t,rol,team,ouder)=>{
  if(team&&rol==='tr'){const i=teamsL().findIndex(x=>x.team===team);if(i>=0){keuze=i;try{localStorage.setItem(KK,String(i));}catch(e){}}}
  else if(team){try{localStorage.setItem(SPK,team);}catch(e){}if(SV())SV().zetRol(ouder?'ouder':'speler');}
  if(alsTrainer())spModus=rol==='sp';spForm=false;form=null;tab=t;setView('mijn');teken();};
+window.vvwMijnKeuze=n=>{keuze=n;}; // team.js: de volgorde van de teams is veranderd
 window.mijnVerversen=()=>{if(window.vvwSpelBezig&&vvwSpelBezig())return;if(zichtbaar)teken();if(trZicht&&!trNaam){trTeken();trFilter();}};
 })();

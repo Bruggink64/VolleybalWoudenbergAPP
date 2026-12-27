@@ -56,7 +56,7 @@ function meng(doc,uid){
   const L=on?drieweg(s,basis[s],lok,on,LIJST[s].max):(Array.isArray(lok)?lok.slice(0,LIJST[s].max):[]);
   if(JSON.stringify(L)!==JSON.stringify(on||[]))anders=true;
   if(s!=='teams'){const O=alsMap(on,s);alsMap(L,s).forEach((x,k)=>{if(!O.has(k))extra++;});}
-  if(JSON.stringify(L)!==JSON.stringify(lok)){put(LIJST[s].k,L);hier=true;}
+  if(JSON.stringify(L)!==JSON.stringify(lok)){if(s==='mijnteam'&&window.vvwTeamKeuze)vvwTeamKeuze(L);put(LIJST[s].k,L);hier=true;}
   lijsten[s]=L;}
  return {lijsten,anders,extra,hier};}
 function herteken(){

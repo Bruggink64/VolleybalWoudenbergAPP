@@ -41,7 +41,14 @@ function keus(team,soort,label,winst,verlies){
 }
 // in als staat het thuisteam voorop; bij onze eigen wedstrijd vraagt de kaart naar winst of verlies van ons
 const sleutel=(r,A)=>{const e=A.eigen||'-';return (e==='-'?'-':r.eigen.ons==='a'?e:e==='1'?'0':'1')+(A.ander||'-');};
-function html(team,rol){
+// klein: er staat iets dringenders boven (mijn.js); een tik klapt de hele kaart open
+let open='';
+function html(team,rol,klein){
+ const r=uitkomst(team);if(klein&&r&&r.st==='ok'&&!r.zeker&&open!==team){const d=r.van==null?0:r.kans-r.van,o=ONS[rol]||ONS.speler;
+  return '<section class="kn kn-stil" aria-label="Kans van je team"><h3>'+r.kans+'% '+KR().doel(r)+(d?' ('+(d>0?'+':'−')+Math.abs(d)+')':'')+'</h3>'+(r.reden?'<p>'+esc(KR().redenTekst(r.reden,o[1]))+'</p>':'')+'<button type="button" class="kn-m" data-kn="open" data-t="'+esc(team)+'">Wat als?</button></section>';}
+ return heel(team,rol,klein);
+}
+function heel(team,rol,klein){
  const r=uitkomst(team);if(!r)return '';const o=ONS[rol]||ONS.speler;
  if(r.st==='vroeg')return '<section class="kn kn-stil"><h3>Worden '+o[0]+' kampioen?</h3><p>Vanaf ongeveer drie wedstrijden per team zie je hier hoe groot de kans is.</p></section>';
  if(r.st!=='ok')return '';
@@ -50,7 +57,7 @@ function html(team,rol){
  const uitleg=wat?'Dan staat het er zo voor. Nu is het '+r.kans+'%.'
   :(r.reden?KR().redenTekst(r.reden,o[1])+' ':r.van==null&&r.weer?'Er is deze week niet gespeeld. De kans verandert weer '+wanneer(r.weer.t)+(r.weer.ons?', als '+o[2]+' zelf spelen':', bij '+kort(r.weer).join(' tegen '))+'. ':'')+'Dit is een schatting.';
  const eig=r.eigen,ander=r.ander,w=x=>{const t=wanneer(x.t);return t?hfd(t)+', ':'';};
- let h='<section class="kn" aria-label="Kans van je team"><h3>'+vraag(r,o)+'</h3><p class="kn-pc" aria-live="polite"><span><b>'+nu+'</b>%</span>'+(d?'<em>'+(d>0?'+':'−')+Math.abs(d)+'<small>'+(wat?'dan':'deze week')+'</small></em>':'')+'</p><p class="kn-u">'+esc(uitleg)+'</p>';
+ let h='<section class="kn'+(klein?' kn-open':'')+'" aria-label="Kans van je team"><h3>'+vraag(r,o)+'</h3><p class="kn-pc" aria-live="polite"><span><b>'+nu+'</b>%</span>'+(d?'<em>'+(d>0?'+':'−')+Math.abs(d)+'<small>'+(wat?'dan':'deze week')+'</small></em>':'')+'</p><p class="kn-u">'+esc(uitleg)+'</p>';
  if(eig||ander)h+='<div class="kn-als"><h4>Wat als?</h4>'
   +(eig?keus(team,'eigen',hfd(w(eig)+(rol==='ouder'?'hun':'jullie')+' wedstrijd ')+(eig.ons==='a'?'tegen ':'bij ')+(eig.ons==='a'?eig.b:eig.a),'Winst','Verlies'):'')
   +(ander?(k=>keus(team,'ander',w(ander)+k.join(' tegen '),k[0]+' wint',k[1]+' wint'))(kort(ander)):'')+'</div>';
@@ -73,6 +80,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest&&e.target.closest('[data-kn]');if(!b)return;const d=b.dataset,t=d.t;
  if(d.kn==='als'){const A=als[t]=als[t]||{};A[d.s]=A[d.s]===d.v?'':d.v;ververs();
   const n=document.querySelector('[data-kn=als][data-s="'+d.s+'"][data-v="'+d.v+'"]');if(n)n.focus({preventScroll:true});}
+ else if(d.kn==='open'){open=t;ververs();}
  else if(d.kn==='deel'){const x=deelTekst(t);if(x&&window.vvwWhatsApp)vvwWhatsApp(x);}
  else if(d.kn==='meld'){b.disabled=true;hint='';
   const m=((window.vvwMeer&&vvwMeer.meldingen)||[]).find(x=>x&&x.id==='kans');
@@ -90,5 +98,6 @@ document.addEventListener('click',async e=>{
  +'.kn-stil{background:var(--card);border:1px solid var(--line)}.mj .kn-stil h3,.mj .kn-stil p{color:var(--ink)}';
  document.head.appendChild(s);
 })();
-window.vvwKans={html,vers,deelTekst,uitkomst};
+const prio=team=>{const r=uitkomst(team);return !r||r.st==='niets'?0:vers(team)?2:r.st==='ok'?1:.2;};
+window.vvwKans={html,vers,prio,deelTekst,uitkomst};
 })();

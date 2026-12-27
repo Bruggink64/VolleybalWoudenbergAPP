@@ -82,3 +82,22 @@ export function kansBericht(K, team, r, was) {
   const reden = r.reden && Math.sign(r.kans - r.van) === Math.sign(d) ? ' ' + K.redenTekst(r.reden, naam, true) : '';
   return { titel: naam + ': ' + nu.p + '% ' + K.doel(r), tekst: ('Dat was ' + was.p + '%.' + reden + ' Kijk op Mijn wat er nog kan gebeuren.').slice(0, 220), d: Math.abs(d) };
 }
+
+// Hooguit één melding per toestel per dag voor alles wat leuk is maar kan wachten: de kans van je team, Wie van ons? en het duel.
+// pushstatus/perdag bewaart de dag en de toestellen (eerste 10 tekens van het id) die vandaag al iets kregen.
+export const perDag = (tekst, nu) => { let o = null; try { o = JSON.parse(tekst || 'null'); } catch (e) {}
+  const S = new Set(o && o.dag === datum(nu) ? o.l : []), k = id => String(id).slice(0, 10);
+  return { mag: id => !S.has(k(id)), kreeg: id => S.add(k(id)), json: () => JSON.stringify({ dag: datum(nu), l: [...S] }) }; };
+
+// Duels waarin iemand aan zet is, of die net beslist zijn: [{sleutel, uid (wie het moet horen), titel, tekst}]. D = duelstand.js, L = [{id, a, b, an, bn, s, pa, pb, t}]
+export function duelBerichten(D, L, nu) {
+  return L.map(d => {
+    const x = D.stand(d, nu), n = x.n; if (x.telaat && !x.klaar) return null;
+    // beslist: de speler die het laatste potje niet afmaakte, weet het nog niet
+    const wie = x.klaar ? (D.wie(n - 1) === 'a' ? 'b' : 'a') : x.zet, ander = d[(wie === 'a' ? 'b' : 'a') + 'n'], mij = d['p' + wie], zij = d['p' + (wie === 'a' ? 'b' : 'a')];
+    const uren = Math.max(1, Math.round((x.tot - nu) / 36e5));
+    return { sleutel: d.id + ':' + d.t + ':' + n, uid: d[wie], ...(x.klaar ? { titel: 'Het duel is beslist', tekst: (x.wint === wie ? 'Je won van ' + ander + ' met ' : ander + ' won met ') + Math.max(mij, zij) + '-' + Math.min(mij, zij) + '. Revanche?' }
+      : n === 1 ? { titel: ander + ' daagt je uit', tekst: ander + ' haalde ' + d.s[0] + ' in Net-duik. Je hebt nog ' + uren + ' uur om dat te verslaan.' }
+        : { titel: 'Jij bent aan zet', tekst: (x.beat != null ? ander + ' haalde ' + x.beat + ' in Net-duik. ' : 'Jij begint het volgende potje tegen ' + ander + '. ') + 'Je hebt nog ' + uren + ' uur.' }) };
+  }).filter(Boolean);
+}

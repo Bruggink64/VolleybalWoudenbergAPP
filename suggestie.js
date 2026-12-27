@@ -238,6 +238,7 @@ function geeftMelding(url,opt){
  if(col==='spelersinfo')return b.includes('"prik":')&&b.includes('\\"m\\":1'); // prikbord met pushmelding
  if(col==='teamhulp')return /"ruil":\{"booleanValue":true/.test(b);         // rij- of wasbeurt aangeboden
  if(col==='compliment')return true;                                          // compliment van een teamgenoot
+ if(col==='duel')return true;                                                // teamgenoot is aan zet in een duel
  if(col==='suggesties')return st('verwerkt');                              // inzender: staat live
  return false;
 }

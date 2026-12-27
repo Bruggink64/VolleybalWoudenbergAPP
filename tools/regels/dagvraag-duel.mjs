@@ -1,0 +1,78 @@
+// Wie van ons? (wvo, wvoteam, wvouitslag; dagvraag.js) en het Net-duik-duel (duel; duel.js), en de meldingenkeuzes daarbij
+export default async function({t,sign,H,FS,ROOT,AU,EIG,str,iv,now,tr2}){
+ const B=FS+ROOT,acc=async m=>{const a=await sign({email:m,password:'geheim123',returnSecureToken:true});await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:EIG,body:JSON.stringify({localId:a.localId,emailVerified:true})});
+  return sign({email:m,password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');};
+ const [a,b,c,ou,vr]=await Promise.all(['dva@test.nl','dvb@test.nl','dvc@test.nl','dvo@test.nl','dvv@test.nl'].map(acc)),pb=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
+ const eig=(pad,f)=>fetch(B+'/'+pad,{method:'PATCH',headers:EIG,body:JSON.stringify({fields:f})}).then(r=>{if(!r.ok)throw new Error(pad+' '+r.status);});
+ const lid=(tm,u,naam,rol)=>eig('teamspeler/'+tm+'_'+u.localId,{team:str(tm),teamnaam:str(tm),naam:str(naam),uid:str(u.localId),status:str('ok'),rol:str(rol||'speler'),tijd:now(),...(rol?{kind:str('Kim')}:{})});
+ for(const tm of ['ds3','mb1','l41']){await lid(tm,a,'Ada');await lid(tm,b,'Bo');}await lid('ds3',c,'Cas');await lid('ds3',ou,'Olga','ouder');
+ const zet=(u,pad,f)=>fetch(B+'/'+pad,{method:'PATCH',headers:H(u.idToken),body:JSON.stringify({fields:f})}).then(r=>r.status),lees=(u,pad)=>fetch(B+'/'+pad,{headers:H(u.idToken)}).then(r=>r.status),wis=(u,pad)=>fetch(B+'/'+pad,{method:'DELETE',headers:H(u.idToken)}).then(r=>r.status);
+ const q=(u,col,k,v)=>fetch(B+':runQuery',{method:'POST',headers:H(u.idToken),body:JSON.stringify({structuredQuery:{from:[{collectionId:col}],where:{fieldFilter:{field:{fieldPath:k},op:'EQUAL',value:str(v)}}}})}).then(r=>r.status);
+ // ---- Wie van ons? ---- ronde van nu: begon om 16:00 Nederlandse tijd
+ const dag=ms=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}).replace(/-/g,''),D=dag(Date.now()-16*36e5),OUD=dag(Date.now()-60*36e5),LATER=dag(Date.now()+48*36e5);
+ const stem=(u,tm,d,s,x,doc)=>zet(u,'wvo/'+(doc||tm+'_'+d+'_'+u.localId),{team:str(tm),d:str(d),q:str('v1'),uid:str(u.localId),s:str(s),tijd:now(),...x});
+ t('wvo: eigen nog niet gegeven stem opvragen',await lees(a,'wvo/ds3_'+D+'_'+a.localId),404);
+ t('wvo: op jezelf',await stem(a,'ds3',D,'Ada'),403);
+ t('wvo: extra veld',await stem(a,'ds3',D,'Bo',{tekst:str('x')}),403);
+ t('wvo: oude ronde',await stem(a,'ds3',OUD,'Bo'),403);
+ t('wvo: ronde die nog moet komen',await stem(a,'ds3',LATER,'Bo'),403);
+ t('wvo: namens een ander',await stem(a,'ds3',D,'Cas',{uid:str(b.localId)},'ds3_'+D+'_'+b.localId),403);
+ t('wvo: speler stemt',await stem(a,'ds3',D,'Bo'),200);
+ t('wvo: stem wijzigen',await stem(a,'ds3',D,'Cas'),403);
+ t('wvo: ouder',await stem(ou,'ds3',D,'Bo'),403);
+ t('wvo: iemand van buiten',await stem(vr,'ds3',D,'Bo'),403);
+ t('wvo: eigen stem lezen',await lees(a,'wvo/ds3_'+D+'_'+a.localId),200);
+ t('wvo: stem van een ander is geheim',await lees(b,'wvo/ds3_'+D+'_'+a.localId),403);
+ t('wvo: ook voor de trainer',await lees(tr2,'wvo/ds3_'+D+'_'+a.localId),403);
+ t('wvo: lijst voor speler',await q(b,'wvo','team','ds3'),403);
+ t('wvo: lijst voor trainer',await q(tr2,'wvo','team','ds3'),403);
+ t('wvo: meldingen-taak leest alles',await q(pb,'wvo','team','ds3'),200);
+ t('wvo: speler wist zijn stem',await wis(a,'wvo/ds3_'+D+'_'+a.localId),403);
+ t('wvo: jeugd staat standaard uit',await stem(a,'mb1',D,'Bo'),403);
+ t('wvo: speler zet het aan',await zet(a,'wvoteam/ds3',{aan:{booleanValue:true},tijd:now()}),403);
+ t('wvo: trainer zet het uit',await zet(tr2,'wvoteam/ds3',{aan:{booleanValue:false},tijd:now()}),200);
+ t('wvo: dan kan stemmen niet',await stem(b,'ds3',D,'Ada'),403);
+ t('wvo: speler leest of het aan staat',await lees(b,'wvoteam/ds3'),200);
+ t('wvo: trainer zet het weer aan',await zet(tr2,'wvoteam/ds3',{aan:{booleanValue:true},tijd:now()}),200);
+ t('wvo: en stemmen kan weer',await stem(b,'ds3',D,'Ada'),200);
+ await eig('wvoteam/mb1',{aan:{booleanValue:true},tijd:now()});await eig('wvoteam/l41',{aan:{booleanValue:true},tijd:now()});
+ t('wvo: jeugd na aanzetten',await stem(a,'mb1',D,'Bo'),200);
+ t('wvo: minis nooit',await stem(a,'l41',D,'Bo'),403);
+ const uits=u=>zet(u,'wvouitslag/ds3_'+D,{team:str('ds3'),d:str(D),q:str('v1'),s:str('Bo'),n:iv(4),tijd:now()});
+ t('wvouitslag: speler schrijft',await uits(a),403);t('wvouitslag: trainer schrijft',await uits(tr2),403);t('wvouitslag: meldingen-taak schrijft',await uits(pb),200);
+ t('wvouitslag: speler leest',await lees(a,'wvouitslag/ds3_'+D),200);t('wvouitslag: ouder niet',await lees(ou,'wvouitslag/ds3_'+D),403);t('wvouitslag: buiten het team niet',await lees(vr,'wvouitslag/ds3_'+D),403);t('wvouitslag: nog niet bekend',await lees(a,'wvouitslag/ds3_'+OUD),404);
+ t('wvo: meldingen-taak wist na het tellen',await wis(pb,'wvo/ds3_'+D+'_'+a.localId),200);
+ // ---- duel ----
+ await eig('spelscores/ds3_'+b.localId,{team:str('ds3'),uid:str(b.localId),naam:str('Bo'),score:iv(20)});await eig('spelscores/ds3_'+ou.localId,{team:str('ds3'),uid:str(ou.localId),naam:str('Olga'),score:iv(20)});
+ const arr=s=>({arrayValue:{values:s.map(iv)}}),doc='ds3_'+a.localId,duel=(u,s,pa,pb2,x,id)=>zet(u,'duel/'+(id||doc),{team:str('ds3'),a:str(a.localId),b:str(b.localId),an:str('Ada'),bn:str('Bo'),s:arr(s),pa:iv(pa),pb:iv(pb2),dur:iv(60000),tijd:now(),...x});
+ const terug=(s,pa,pb2,uur)=>eig('duel/'+doc,{team:str('ds3'),a:str(a.localId),b:str(b.localId),an:str('Ada'),bn:str('Bo'),s:arr(s),pa:iv(pa),pb:iv(pb2),dur:iv(60000),tijd:{timestampValue:new Date(Date.now()-uur*36e5).toISOString()}});
+ t('duel: eigen nog niet begonnen duel opvragen',await lees(a,'duel/'+doc),404);
+ t('duel: begint met een voorsprong',await duel(a,[30],1,0),403);
+ t('duel: te snel gespeeld',await duel(a,[30],0,0,{dur:iv(3000)}),403);
+ t('duel: onder een andere naam',await duel(a,[30],0,0,{an:str('Cas')}),403);
+ t('duel: andere naam voor de tegenstander',await duel(a,[30],0,0,{bn:str('Sukkel')}),403);
+ t('duel: tegen een ouder',await duel(a,[30],0,0,{b:str(ou.localId),bn:str('Olga')}),403);
+ t('duel: uitdagen',await duel(a,[30],0,0),200);
+ t('duel: tegenstander leest',await lees(b,'duel/'+doc),200);t('duel: teamgenoot niet',await lees(c,'duel/'+doc),403);t('duel: lijst van mijn duels',await q(b,'duel','b',b.localId),200);t('duel: lijst van een ander',await q(c,'duel','b',b.localId),403);
+ t('duel: twee keer achter elkaar',await duel(a,[30,10],1,0),403);
+ t('duel: eerdere score veranderd',await duel(b,[3,31],0,1),403);
+ t('duel: verkeerde punten',await duel(b,[30,20],0,1),403);
+ t('duel: teamgenoot speelt mee',await duel(c,[30,31],0,1),403);
+ t('duel: opnieuw uitdagen halverwege',await duel(a,[50],0,0),403);
+ t('duel: tegenstander wint',await duel(b,[30,31],0,1),200);
+ t('duel: en opent het volgende',await duel(b,[30,31,12],0,1),200);
+ t('duel: gelijk geeft geen punt',await duel(a,[30,31,12,12],0,1),200);
+ t('duel: uitdager opent',await duel(a,[30,31,12,12,40],0,1),200);
+ t('duel: nul zetten binnen 48 uur',await duel(a,[30,31,12,12,40,0],1,1,{dur:iv(0)}),403);
+ await terug([30,31,12,12,40],0,1,49);
+ t('duel: nul zetten na 48 uur',await duel(a,[30,31,12,12,40,0],1,1,{dur:iv(0)}),200);
+ await terug([30,20,5,9,40,30],3,0,1);
+ t('duel: verder na de winst',await duel(b,[30,20,5,9,40,30,9],3,0),403);
+ t('duel: revanche',await duel(a,[22],0,0),200);
+ t('duel: uitdager trekt meteen terug',await wis(a,'duel/'+doc),403);
+ t('duel: tegenstander weigert',await wis(b,'duel/'+doc),200);
+ await terug([22],0,0,49);t('duel: niet aangenomen, geen nul',await duel(a,[22,0],1,0,{dur:iv(0)}),403);t('duel: niet aangenomen, opnieuw',await duel(a,[25],0,0),200);
+ // ---- meldingen ----
+ const AB=(k,n)=>zet(a,'pushabo/'+a.localId,{sub:str('{"endpoint":"https://x"}'),teams:{arrayValue:{values:Array.from({length:n},(_,i)=>str('ds'+i))}},keuze:{arrayValue:{values:k.map(str)}},tijd:now()});
+ t('pushabo: vraag en duel',await AB(['wed','prik','rij','opk','cmp','wvo','duel'],8),200);t('pushabo: te veel teams',await AB(['wvo'],9),403);t('pushabo: onbekende keuze',await AB(['iets'],1),403);await wis(a,'pushabo/'+a.localId);
+}

@@ -61,6 +61,7 @@ const akkZet=a=>{try{if(a.length)localStorage.setItem(AKK,JSON.stringify(a));els
 // (tools/push-kans.mjs). Zo is er geen andere Firestore-regel nodig; teamsVan (push-hulp.mjs) slaat ze over.
 const NWK='vvw.pushnieuws',NWS='!nieuws',KSK='vvw.pushkans',KNS='!kans',vlag=k=>{try{return localStorage.getItem(k)==='1';}catch(e){return false;}};
 const nwLees=()=>vlag(NWK),extras=()=>[[NWK,NWS],[KSK,KNS]].filter(([k])=>vlag(k)).map(x=>x[1]);
+const MAX=8; // plekken in teams: hooguit vijf teams, de rest is voor akkoord en de extra meldingen
 const akkId=x=>teamId(x.team)+(x.rol==='trainer'?'?t':'?');
 async function accUid(){try{const u=window.vvwFire&&vvwFire.user?await vvwFire.user():null;return u&&/^[A-Za-z0-9]{1,128}$/.test(u.uid||'')?u.uid:'';}catch(e){return '';}}
 async function schrijf(teams,keuze,zonder,akk){
@@ -68,14 +69,14 @@ async function schrijf(teams,keuze,zonder,akk){
  const sub=await abonnement();
  teams=uniek(teams).slice(-5);
  const ids=teams.map(teamId),s=await vvwAnoniem.sessie();
- akk=(akk||akkLees()).slice(0,5-ids.length); // de regels staan 5 teams toe
- akk=akk.concat(extras().slice(0,5-ids.length-akk.length));
+ akk=(akk||akkLees()).slice(0,MAX-ids.length); // zoveel staan de regels toe
+ akk=akk.concat(extras().slice(0,MAX-ids.length-akk.length));
  zonder=(zonder||[]).filter(x=>ids.includes(x));
  const fields={sub:{stringValue:JSON.stringify(sub.toJSON())},teams:{arrayValue:{values:ids.map(x=>({stringValue:x+(zonder.includes(x)?'~':'')})).concat(akk.map(x=>({stringValue:x})))}},tijd:{timestampValue:new Date().toISOString()}};
  if(!alleenWed(keuze))fields.keuze={arrayValue:{values:keuze.map(x=>({stringValue:x}))}};
  // opkomstmelding (opk): de taak slaat een apparaat over als de speler die training al heeft ingevuld; daarvoor hoort bij het apparaat de account-uid (acc)
- // Ook nodig voor een compliment (cmp) en voor de melding bij akkoord: zo vindt de taak je eigen aanmelding
- if(akk.some(x=>x[0]!=='!')||(fields.keuze&&(keuze.includes('opk')||keuze.includes('cmp')))){const u=await accUid();if(u)fields.acc={stringValue:u};}
+ // Ook nodig voor een compliment (cmp), een duel (duel) en voor de melding bij akkoord: zo vindt de taak je eigen aanmelding
+ if(akk.some(x=>x[0]!=='!')||(fields.keuze&&(['opk','cmp','duel'].some(x=>keuze.includes(x))))){const u=await accUid();if(u)fields.acc={stringValue:u};}
  try{await fs('PATCH',s,{fields});}catch(e){if(e.status===403&&fields.keuze)e.code='regels';throw e;}
  bewaar(Object.assign({teams:ids,namen:teams,t:Date.now()},keuze?{keuze}:{},zonder.length?{zonder}:{}));return true;
 }
@@ -110,7 +111,7 @@ async function zetExtra(sleutel,aanZet,teams){
  try{
   if(!aanZet&&!keuzeVan(v).length)return await alles();
   const er=namenVan(v),erbij=(teams||[]).filter(n=>!er.some(x=>teamId(x)===teamId(n))),namen=er.concat(erbij);
-  if(aanZet&&namen.length+akkLees().length+extras().length>5)throw Object.assign(new Error('te veel teams'),{code:'vol'});
+  if(aanZet&&namen.length+akkLees().length+extras().length>MAX)throw Object.assign(new Error('te veel teams'),{code:'vol'});
   // teams die alleen voor deze melding meegaan, krijgen niet ongevraagd de wedstrijdmelding
   return await schrijf(namen,v?v.keuze||null:[],((v&&v.zonder)||[]).concat(erbij.map(teamId)));
  }catch(e){if(was)lsSet(sleutel,'1');else lsWeg(sleutel);throw e;}
@@ -150,7 +151,7 @@ const akkoordStaatAan=x=>akkLees().includes(akkId(x))&&mag();
 async function akkoordAan(L){
  const v=lees(),a=akkLees().concat(L.map(akkId)).filter((x,i,b)=>b.indexOf(x)===i);
  if(!await accUid())throw Object.assign(new Error('niet ingelogd'),{status:401});
- if(namenVan(v).length+a.length>5)throw new Error('te veel teams');
+ if(namenVan(v).length+a.length>MAX)throw new Error('te veel teams');
  await schrijf(namenVan(v),v?v.keuze||null:[],v&&v.zonder,a);akkZet(a);return true;
 }
 // beoordeeld of ingetrokken: niet meer nodig

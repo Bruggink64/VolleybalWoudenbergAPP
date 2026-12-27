@@ -26,6 +26,7 @@ function lijst(){
   ['Stand','De ranglijst van je poule.','mijn:stand:sp'],
   ['Worden we kampioen?','De kans van je team, na elke uitslag opnieuw berekend.','mijn:over:sp'],
   rij?['Rijden & wassen','Wie rijdt en wie wast de shirts. Kun je niet, bied je beurt dan aan.','mijn:rw:sp']:null,
+  sp&&window.vvwDagvraag?['Wie van ons?','Elke dag een leuke vraag over je team.','mijn:over:sp']:null,sp&&window.vvwDuel?['Net-duik-duel','Daag een teamgenoot uit.','mijn:over:sp']:null,
   ['Van de trainer','Prikbord, opstelling en teamgenoten.','mijn:trn:sp'],
   sp?['Tegenstander','Hoe doet de volgende tegenstander het?','mijn:teg:sp']:null,
   sp?['Thuis oefenen','Korte oefeningen en jouw eigen doelen.','mijn:oefen:sp']:null]]);
@@ -53,7 +54,7 @@ function naar(d){
 }
 
 // ---------- meldingen in één tik ----------
-const soorten=()=>((window.vvwMeer&&vvwMeer.meldingen)||[]).filter(m=>{if(!m||!['wedstrijd','rij','opk','prik','cmp','nieuws','kans','pushtrainer'].includes(m.id))return false;try{return !m.zichtbaar||m.zichtbaar()!==false;}catch(e){return false;}});
+const soorten=()=>((window.vvwMeer&&vvwMeer.meldingen)||[]).filter(m=>{if(!m||!['wedstrijd','rij','opk','prik','cmp','nieuws','kans','wvo','duel','pushtrainer'].includes(m.id))return false;try{return !m.zichtbaar||m.zichtbaar()!==false;}catch(e){return false;}});
 const ietsAan=()=>soorten().some(m=>{try{return m.aan();}catch(e){return false;}});
 const team=()=>inl()&&(aanm().length>0||trainer());
 // '' = niets te vragen; 'aan' = kan nu; 'ios' = eerst de app op het beginscherm

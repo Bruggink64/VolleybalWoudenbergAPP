@@ -512,7 +512,7 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('abonnement met onbekende keuze',await AB({keuze:lst(['spam'])}),403);
  t('abonnement met keuze als tekst',await AB({keuze:str('prik')}),403);
  t('abonnement met opkomstmelding',await AB({keuze:lst(['wed','prik','rij','opk'])}),200);
- t('abonnement met te veel keuzes',await AB({keuze:lst(['wed','prik','rij','opk','cmp','wed'])}),403);
+ t('abonnement met te veel keuzes',await AB({keuze:lst(['wed','prik','rij','opk','cmp','wvo','duel','wed'])}),403);
  t('abonnement zonder keuze (oude app)',await AB(),200);
 }
 
@@ -709,3 +709,6 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('nieuw account met e-mail van de meldingen-taak heeft een ander id',nep.localId&&nep.localId!=='pushtaaktest'?1:0,1);
  t('nieuw account met e-mail van de meldingen-taak leest abonnementen',(await fetch(FS+ROOT+'/pushabo?pageSize=10',{headers:H(nep.idToken)})).status,403);
  t('nieuw account met e-mail van de meldingen-taak leest aanmeldingen',(await fetch(FS+ROOT+'/aanmeldingen?pageSize=10',{headers:H(nep.idToken)})).status,403);}
+// klaar: zelf afsluiten. Verbindingen waarvan het antwoord niet is gelezen houden Node anders soms open; op GitHub bleef de controle dan
+// tien minuten hangen terwijl alles goed was. De uitkomst (exitCode) zet de exit-regel bovenaan.
+process.exit();

@@ -7,6 +7,14 @@ module.exports=async({b,url,blok,stap})=>stap('Speel Net-duik op Home opent het 
   {n:'ouder, nog geen scores',ls:{},aanm:[{team:'MB 1',rol:'ouder',status:'ok',kind:'Sam'}],team:'MB 1',lijst:'sp-rang-o'},
   {n:'trainer zonder gedeeld team',ls:{'vvw.rol':'trainer','vvw.mijnteam':'[{"team":"MB 1"}]'},score:true},
   {n:'niet ingelogd',ls:{'vvw.rol':'trainer','vvw.mijnteam':'[{"team":"MB 1","gid":"mb1"}]'},uit:true}];
+ // worden de gedeelde teams pas ná de keuze geladen, dan verandert de volgorde; Mijn moet op het gekozen team blijven
+ {const c=await b.newContext({viewport:{width:360,height:740}});try{
+  await c.route(blok,r=>r.abort());await c.addInitScript(ls=>{Object.entries(ls).forEach(([k,v])=>localStorage.setItem(k,v));},gevallen[0].ls);
+  const p=await c.newPage();await p.goto(url);await p.waitForFunction(()=>window.__appKlaar&&window.vvwTeamKeuze&&window.vvwMijnNaar&&window.vvwLeerlijn&&vvwLeerlijn.mag(),null,{timeout:30000});
+  const t=await p.evaluate(()=>{const L=[{team:'HS 1'},{team:'MB 1',gid:'mb1'}],N=[L[1],L[0]];localStorage.setItem('vvw.mijnteam',JSON.stringify(L));vvwMijnNaar('over','tr','MB 1');vvwTeamKeuze(N);localStorage.setItem('vvw.mijnteam',JSON.stringify(N));mijnVerversen();
+   return [localStorage.getItem('vvw.mijnteam.keuze'),document.querySelector('#v_mijn h2').textContent.trim()];});
+  if(t[0]!=='0'||!/^MB\s*1/.test(t[1]))throw new Error('Mijn springt naar een ander team: '+t);
+ }finally{await c.close();}}
  for(const g of gevallen){
   const c=await b.newContext({viewport:{width:360,height:740}});
   try{
