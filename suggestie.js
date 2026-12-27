@@ -399,10 +399,11 @@ const close=()=>{if(dlg)dlg.close();if(location.hash==='#beheer')history.replace
 
 // formulier voor trainers
 let last=0;
-function form(oef){
+function form(oef,vul){ // vul: {tekst,soort} van de meedenker (meedenk.js)
  const app=overApp(oef),VRAAG=app?'Wat zou je graag willen, of wat kan beter?':'Wat kan beter, of welke oefening mis je?';
  const d=show('<form novalidate><h2>'+(app?'Heb je een idee?':'Suggestie sturen')+' <button type="button" data-x>Sluiten</button></h2>'
   +'<p class="sgsub">'+(app?'De beheerder krijgt meteen bericht. Wordt je idee gebouwd, dan zie je dat hier in de app.':esc(oef))+'</p>'
+  +(!vul&&window.vvwMeedenk?'<div class="sgr"><button type="button" data-meedenk>Denk met me mee</button></div>':'')
   +'<label>Soort</label><div class="sgr" role="radiogroup">'+(app?SOORTAPP:SOORT).map((s,i)=>'<button type="button" role="radio" data-s="'+esc(s)+'" aria-checked="'+(i===0)+'" class="'+(i===0?'on':'')+'">'+esc(s)+'</button>').join('')+'</div>'
   +'<label for="sg_t">Je suggestie</label><textarea id="sg_t" maxlength="2000" placeholder="'+VRAAG+'"></textarea>'
   +'<label for="sg_n">Je naam (mag leeg blijven)</label><input id="sg_n" maxlength="80" autocomplete="name">'
@@ -411,7 +412,9 @@ function form(oef){
   +'<div class="sgf"><button type="button" class="lnk" data-beheer>Beheer</button><button type="submit" class="sgo">Versturen</button></div></form>');
  const $=s=>d.querySelector(s);
  $('#sg_n').value=LS.get('sug_naam')||'';
+ if($('[data-meedenk]'))$('[data-meedenk]').onclick=()=>window.vvwMeedenk(oef);
  d.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{d.querySelectorAll('[data-s]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b);});$('#sg_t').placeholder=b.dataset.s==='Fout in de app'?'Wat ging er mis? Wat deed je, wat zag je en wat had je verwacht?':b.dataset.s==='Nieuwe oefening'?'Welke oefening mis je? Wat doen de spelers?':VRAAG;});
+ if(vul){$('#sg_t').value=String(vul.tekst||'').slice(0,2000);const s=[...d.querySelectorAll('[data-s]')].find(b=>b.dataset.s===vul.soort);if(s)s.click();}
  $('[data-x]').onclick=close;
  $('[data-beheer]').onclick=admin;
  $('form').onsubmit=async e=>{
@@ -421,7 +424,7 @@ function form(oef){
   if($('#sg_w').value){close();return;} // ingevuld door een spambot
   if(Date.now()-last<60000){$('#sg_e').textContent='Even wachten, je hebt net al iets verstuurd.';return;}
   const btn=$('.sgo');btn.disabled=true;btn.textContent='Versturen...';
-  try{const nid=await send({oefening:oef,soort,tekst,naam});mijnToevoegen(nid,oef);pushInzender(nid);meld({oefening:oef,soort,tekst,naam});last=Date.now();LS.set('sug_naam',naam);close();msg('Bedankt! Je suggestie is verstuurd.');}
+  try{const nid=await send({oefening:oef,soort,tekst,naam});mijnToevoegen(nid,oef);if(window.vvwMeedenk)window.vvwMeedenk.klaar();pushInzender(nid);meld({oefening:oef,soort,tekst,naam});last=Date.now();LS.set('sug_naam',naam);close();msg('Bedankt! Je suggestie is verstuurd.');}
   catch(err){btn.disabled=false;btn.textContent='Versturen';$('#sg_e').textContent=err&&err.status===403?'Versturen lukte niet. Wacht een minuutje en probeer het dan opnieuw.':'Versturen lukte niet. Controleer je internet en probeer het opnieuw.';}
  };
  setTimeout(()=>{const x=$('#sg_t');if(x)x.focus();},30);
@@ -1082,8 +1085,8 @@ async function preview(it){
 function sure(b){return new Promise(res=>{if(b.dataset.sure){res(true);return;}b.dataset.sure='1';b.textContent='Zeker weten?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Verwijderen';}res(false);},3000);});}
 
 // ---------- knoppen in de app ----------
-const open=t=>ON?form(t):window.open(FORM.replace('OEFENING',encodeURIComponent(t)),'_blank','noopener');
-window.vvwSuggestie=open; // ideeknop.js
+const open=(t,vul)=>ON?form(t,vul):window.open(FORM.replace('OEFENING',encodeURIComponent(t)),'_blank','noopener');
+window.vvwSuggestie=open;window.vvwSugVenster={show,close}; // ideeknop.js en meedenk.js
 // welke oefening: naam uit de kop, deel uit het tabblad
 function label(dr){
  const h=dr.querySelector('h3');
