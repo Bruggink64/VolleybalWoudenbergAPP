@@ -1,5 +1,5 @@
 {
-  "versie": "1.103.3",
+  "versie": "1.103.4",
   "datum": "2026-12",
   "nieuw": [
     "Voor trainers: het AI-voorstel bij Eigen oefening maken komt nu van Cloudflare in plaats van Google Gemini. Je gebruikt het zoals je gewend bent.",
