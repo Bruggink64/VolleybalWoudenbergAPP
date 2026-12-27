@@ -1,3 +1,0 @@
-klein
-Clubnieuws op Home toont een teamfoto alleen nog bij nieuws over dat team zelf. Andere berichten krijgen een groot getal, zoals de uitslag.
-Op wedstrijdposters staat een teamfoto alleen nog bij het team dat erop staat.

@@ -1,7 +1,9 @@
 {
-  "versie": "1.98.0",
+  "versie": "1.98.1",
   "datum": "2026-12",
   "nieuw": [
+    "Clubnieuws op Home toont een teamfoto alleen nog bij nieuws over dat team zelf. Andere berichten krijgen een groot getal, zoals de uitslag.",
+    "Op wedstrijdposters staat een teamfoto alleen nog bij het team dat erop staat.",
     "Voor spelers: op Mijn zie je hoeveel teamgenoten naar de training of wedstrijd komen. Geef je zelf antwoord, dan zie je ook wie.",
     "Na een training geef je een teamgenoot met een paar tikken een compliment. Alleen hij of zij ziet het, met jouw naam erbij. Zet je meldingen aan, dan hoor je het als jij er een krijgt.",
     "Na een wedstrijd staat de stemming voor speler van de wedstrijd twee dagen bovenaan Mijn.",
