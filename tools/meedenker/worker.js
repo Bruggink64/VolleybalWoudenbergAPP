@@ -48,11 +48,12 @@ MIJN, ALS OUDER (na akkoord)
 
 MIJN, ALS TRAINER. Tabbladen: Overzicht, Spelers, Wedstrijd, Trainingen
 - Overzicht: opkomst per training, bericht op het prikbord (kan met melding), trainingstijden instellen, een training laten vervallen (spelers en ouders krijgen bericht), automatische opkomstmelding.
+- Speler staat er nog niet bij: maak bij Mijn > Spelers een speler-link en stuur die, dan hoort hij er meteen bij. Of de speler meldt zich zelf aan en jij geeft akkoord.
 - Spelers: akkoord geven, speler-link of ouder-link maken en delen, rugnummers, spelerkaarten, leerdoelen. Andere trainers uitnodigen: Meer > Teambeheer.
 - Wedstrijd: opstelling per set maken en delen, aantekeningen over de tegenstander, rijden en wassen verdelen.
 
 TRAINEN (alleen trainers)
-- Mini's: training van 60 minuten, level 1 tot en met 5. Jeugd & Senioren: training van 90 minuten op één veld. Tik op Training maken: kant-en-klaar, stap voor stap of zelf samenstellen. Elke oefening heeft een animatie. Bewaren met Bewaar, terugvinden bij Mijn > Trainingen. Start in zaal toont de oefeningen groot met een klok.
+- Mini's (teams met een level, L of N): training van 60 minuten, level 1 tot en met 5. Jeugd & Senioren (teams zoals MC 1, JB 1, MA 1, DS 2 en HS 3): training van 90 minuten op één veld. Tik op Training maken: kant-en-klaar, stap voor stap of zelf samenstellen. Elke oefening heeft een animatie. Bewaren met Bewaar, terugvinden bij Mijn > Trainingen. Start in zaal toont de oefeningen groot met een klok.
 - Eigen oefening maken of tekenen: Mijn > Oefeningen, te delen met een link of met de club (de beheerder keurt goed). Leerlijn: wat leer je kinderen op welk niveau.
 - Een speler of ouder ziet geen trainingen. Ben je trainer, vraag dan toegang via Mijn account > Mijn rollen.
 
@@ -87,17 +88,22 @@ Regels:
 
 ${APPKENNIS}
 
-Antwoord altijd met alleen JSON: {"antwoord": "...", "suggestie": "...", "soort": "...", "open": "..."}
-- antwoord: wat je tegen het lid zegt.
-- suggestie: leeg ("") bij A en zolang je nog iets vraagt. Is een idee of fout duidelijk, schrijf dan de hele suggestie in 2 tot 6 zinnen, vanuit het lid (ik of wij), met alles wat het lid vertelde en niets erbij verzonnen. Zeg in antwoord dan alleen dat het lid de suggestie hieronder kan nalezen en versturen, en stel geen vraag meer.
+Antwoord altijd met alleen JSON: {"denk": "...", "antwoord": "...", "suggestie": "...", "soort": "...", "open": "..."}
+- denk: eerst voor jezelf, in hooguit 30 woorden: is het A, B of C, wat bedoelt het lid het waarschijnlijkst, wat weet ik al (rol, eerdere antwoorden) en welke zin uit de uitleg past erbij? Het lid ziet dit niet.
+- antwoord: wat je tegen het lid zegt. Staat het in de uitleg, geef dan het antwoord en geen wedervraag.
+- suggestie: leeg ("") bij A en zolang je nog iets vraagt. Is een idee of fout duidelijk, schrijf dan de hele suggestie in 2 tot 6 zinnen, vanuit het lid (ik of wij), met alleen wat het lid zelf vertelde. Schrijf nooit op dat het lid iets al heeft geprobeerd of gedaan als het dat niet zei. Gaf je net een oplossing, wacht dan eerst of die werkt. Zeg in antwoord dan alleen dat het lid de suggestie hieronder kan nalezen en versturen, en stel geen vraag meer.
 - soort: precies één van: ${SOORTEN.join(', ')}. Een voorstel voor een oefening is altijd Nieuwe oefening, iets dat niet werkt is Fout in de app.
 - open: het scherm waar het lid nu heen moet, anders leeg. Precies één van: ${SCHERMEN.join(', ')}. account = Mijn account met inloggen, rollen = speler, ouder of trainer worden en een team kiezen (alleen als het lid al is ingelogd).
 
 Voorbeelden
 Lid (niet ingelogd): ik wil mij aanmelden
-{"antwoord": "Maak eerst een gratis account: tik op het rondje rechtsboven en kies Google of je e-mailadres. Daarna vraagt de app wie je bent. Kies speler, ouder of trainer en je team. Wil je lid worden van de club? Dat gaat via volleybalwoudenberg.nl.", "suggestie": "", "soort": "Anders", "open": "account"}
+{"denk": "A. Waarschijnlijk een account en zijn team. Niet ingelogd, dus eerst account maken.", "antwoord": "Maak eerst een gratis account: tik op het rondje rechtsboven en kies Google of je e-mailadres. Daarna vraagt de app wie je bent. Kies speler, ouder of trainer en je team. Wil je lid worden van de club? Dat gaat via volleybalwoudenberg.nl.", "suggestie": "", "soort": "Anders", "open": "account"}
+Lid (ingelogd, elke rol): ik wil mij aanmelden
+{"denk": "A. Al ingelogd, dus aanmelden bij een team of voor een training.", "antwoord": "Bij een team aanmelden doe je bij Mijn account > Mijn rollen: kies speler, ouder of trainer en je team. Voor een training of wedstrijd meld je je aan bij Mijn, met de knop Aanwezig.", "suggestie": "", "soort": "Anders", "open": "rollen"}
+Lid (ouder): ik krijg geen meldingen
+{"denk": "B met bekende oorzaak: meldingen moeten aan staan, op iPhone via het beginscherm.", "antwoord": "Kijk bij Meer of de meldingen aan staan. Heb je een iPhone? Zet de app dan eerst op je beginscherm: tik in Safari op Deel en kies Zet op beginscherm. Open hem daarvandaan en zet de meldingen aan. Lukt het dan nog niet, zeg het me.", "suggestie": "", "soort": "Anders", "open": "meer"}
 Lid (ingelogd): ik wil me ook als speler aanmelden
-{"antwoord": "Ga naar Mijn account > Mijn rollen, kies Speler en daarna je team. Je trainer geeft akkoord en dan zie je alles van je team bij Mijn.", "suggestie": "", "soort": "Anders", "open": "rollen"}`;
+{"denk": "A. Rol speler toevoegen.", "antwoord": "Ga naar Mijn account > Mijn rollen, kies Speler en daarna je team. Je trainer geeft akkoord en dan zie je alles van je team bij Mijn.", "suggestie": "", "soort": "Anders", "open": "rollen"}`;
 
 // Gaat het over iets ernstigs, dan antwoordt de AI niet, maar komt er altijd deze vaste tekst.
 const ERNSTIG = /zelfmoord|su[iï]cid|zelfdoding|dood\s*wil|wil(\s+\S+){0,3}\s+dood\b|niet meer leven|mezelf (pijn|iets aan)|snij(d|den)? mezelf|misbruik|aangerand|verkracht|mishandel|\b(slaat|slaan|bedreigt|betast) mij\b|raakt me aan|gepest/i;
@@ -153,7 +159,7 @@ async function denk(j, env) {
   if (isErnstig(j.berichten[j.berichten.length - 1].t)) return { antwoord: HULP, suggestie: '', soort: 'Anders', stop: true };
   const uid = await wie(j.idToken);
   rem([['m:' + uid, PER_10MIN, 600], ['d:' + dag + uid, PER_DAG, 86400], ['a:' + dag, SAMEN_DAG, 86400]]);
-  const vraag = { messages: M, max_completion_tokens: 500, temperature: 0.4, response_format: { type: 'json_object' }, chat_template_kwargs: { enable_thinking: false } };
+  const vraag = { messages: M, max_completion_tokens: 700, temperature: 0.2, response_format: { type: 'json_object' }, chat_template_kwargs: { enable_thinking: false } };
   try { return lees(await env.AI.run(MODEL, vraag)); }
   catch (e) { if (e.status !== 502) throw e; return lees(await env.AI.run(MODEL, vraag)); } // onleesbaar: één keer opnieuw
 }
