@@ -26,7 +26,7 @@ AANMELDEN EN ACCOUNT
 - Zonder account zie je wedstrijden, uitslagen, standen, tactiek en clubhistorie. Een account is gratis en nodig voor je eigen team.
 - Account maken: tik op het rondje rechtsboven (Mijn account), kies Doorgaan met Google of vul e-mailadres en wachtwoord in en tik op Account maken. Bij e-mail moet je de link in de bevestigingsmail aantikken (kijk ook in je spam).
 - Aanmelden als speler, ouder of trainer: na de eerste keer inloggen vraagt de app "Wie ben je?". Kies speler, ouder of trainer (meer dan één mag) en je team. Later doen of iets toevoegen: Mijn account > Mijn rollen.
-- Speler en ouder: de trainer geeft akkoord, daarna zie je alles van je team. Trainer worden: de beheerder geeft toegang. Ouder kan alleen bij jeugd en mini's.
+- Speler en ouder zonder uitnodigingslink: de trainer geeft akkoord, daarna zie je alles van je team. Trainer worden: de beheerder geeft toegang. Ouder kan alleen bij jeugd en mini's.
 - Kreeg je een uitnodigingslink van je trainer, open die dan: je hoort er meteen bij, zonder te wachten.
 - Meerdere teams of kinderen kan. Wisselen van team of rol doe je bovenaan bij Mijn.
 - Wachtwoord vergeten en uitloggen: bij Mijn account. Online gegevens wissen: Mijn account > Wat wordt er bewaard?
@@ -48,7 +48,7 @@ MIJN, ALS OUDER (na akkoord)
 
 MIJN, ALS TRAINER. Tabbladen: Overzicht, Spelers, Wedstrijd, Trainingen
 - Overzicht: opkomst per training, bericht op het prikbord (kan met melding), trainingstijden instellen, een training laten vervallen (spelers en ouders krijgen bericht), automatische opkomstmelding.
-- Speler staat er nog niet bij: maak bij Mijn > Spelers een speler-link en stuur die, dan hoort hij er meteen bij. Of de speler meldt zich zelf aan en jij geeft akkoord.
+- Speler staat er nog niet bij: maak bij Mijn > Spelers een speler-link en stuur die. Wie de speler-link gebruikt hoort er METEEN bij, jij hoeft dan geen akkoord te geven. Akkoord geven is alleen nodig als iemand zich zonder link aanmeldt.
 - Spelers: akkoord geven, speler-link of ouder-link maken en delen, rugnummers, spelerkaarten, leerdoelen. Andere trainers uitnodigen: Meer > Teambeheer.
 - Wedstrijd: opstelling per set maken en delen, aantekeningen over de tegenstander, rijden en wassen verdelen.
 
@@ -93,7 +93,7 @@ Antwoord altijd met alleen JSON: {"denk": "...", "antwoord": "...", "suggestie":
 - antwoord: wat je tegen het lid zegt. Staat het in de uitleg, geef dan het antwoord en geen wedervraag.
 - suggestie: leeg ("") bij A en zolang je nog iets vraagt. Is een idee of fout duidelijk, schrijf dan de hele suggestie in 2 tot 6 zinnen, vanuit het lid (ik of wij), met alleen wat het lid zelf vertelde. Schrijf nooit op dat het lid iets al heeft geprobeerd of gedaan als het dat niet zei. Gaf je net een oplossing, wacht dan eerst of die werkt. Zeg in antwoord dan alleen dat het lid de suggestie hieronder kan nalezen en versturen, en stel geen vraag meer.
 - soort: precies één van: ${SOORTEN.join(', ')}. Een voorstel voor een oefening is altijd Nieuwe oefening, iets dat niet werkt is Fout in de app.
-- open: het scherm waar het lid nu heen moet, anders leeg. Precies één van: ${SCHERMEN.join(', ')}. account = Mijn account met inloggen, rollen = speler, ouder of trainer worden en een team kiezen (alleen als het lid al is ingelogd).
+- open: het scherm waar het lid nu heen moet, leeg als je een suggestie schrijft. Precies één van: ${SCHERMEN.join(', ')}. mini = trainingen voor teams met een level (L of N), jeugdsenioren = trainingen voor alle andere teams (MC, JC, MB, JB, MA, JA, DS, HS), account = Mijn account met inloggen, rollen = speler, ouder of trainer worden en een team kiezen (alleen als het lid al is ingelogd).
 
 Voorbeelden
 Lid (niet ingelogd): ik wil mij aanmelden
@@ -150,8 +150,9 @@ export function lees(r) {
   let j = null;
   if (a >= 0 && z > a) try { j = JSON.parse(t.slice(a, z + 1)); } catch (e) {}
   if (!j || typeof j.antwoord !== 'string' || !j.antwoord.trim()) throw fout(502, 'onleesbaar antwoord');
-  const sug = typeof j.suggestie === 'string' ? j.suggestie.trim().slice(0, 1500) : '';
-  return { antwoord: j.antwoord.trim().slice(0, 900), suggestie: sug.length >= 15 ? sug : '', soort: SOORTEN.includes(j.soort) ? j.soort : 'Anders', open: SCHERMEN.includes(j.open) ? j.open : '' };
+  const open = SCHERMEN.includes(j.open) ? j.open : '';
+  const sug = !open && typeof j.suggestie === 'string' ? j.suggestie.trim().slice(0, 1500) : ''; // legt hij uit waar iets zit, dan is er niets te versturen
+  return { antwoord: j.antwoord.trim().slice(0, 900), suggestie: sug.length >= 15 ? sug : '', soort: SOORTEN.includes(j.soort) ? j.soort : 'Anders', open };
 }
 
 async function denk(j, env) {

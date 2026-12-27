@@ -36,6 +36,7 @@ await stap('daglimiet van Cloudflare op: 503, zonder tekst van het lid', async (
 await stap('rol gaat mee en alleen bekende schermen komen terug', async () => {
   const oud = antwoord, A = open => () => ({ response: { antwoord: 'Ga naar Mijn.', suggestie: '', soort: 'Anders', open } });
   naarAI = []; antwoord = A('rollen'); assert.equal((await vraag({ idToken: 'goed3', rol: 'ouder', berichten: lid('aanmelden') }))[1].open, 'rollen'); assert.match(naarAI[0].messages[0].content, /Het lid is nu: ingelogd als ouder/);
+  assert.equal(lees({ response: { antwoord: 'Ga naar Meer.', suggestie: 'Ik wil graag meldingen krijgen.', soort: 'Anders', open: 'meer' } }).suggestie, '');
   naarAI = []; antwoord = A('https://ergens.nl'); assert.equal((await vraag({ idToken: 'goed3', rol: 'constructor', berichten: lid('aanmelden') }))[1].open, ''); assert.match(naarAI[0].messages[0].content, /Het lid is nu: onbekend/);
   antwoord = oud;
 });
