@@ -210,7 +210,7 @@ const PRIV=[
   +'<li>Mail van de app (je e-mailadres bevestigen, een nieuw wachtwoord, een uitnodiging en, voor ouders, een training die niet doorgaat) gaat via de mailbox van de vereniging (Microsoft 365) en Cloudflare. Die krijgen daarvoor je e-mailadres. Een trainer ziet het e-mailadres van ouders niet.</li>'
   +'<li>Een suggestie gaat ook als e-mail naar de beheerder (via Web3Forms).</li>'
   +'<li>Praat je met de meedenker (knop Idee?), dan gaan je berichten en je rol (zoals speler of ouder) naar een AI bij Cloudflare. Die geeft antwoord of maakt er een suggestie van. Cloudflare bewaart de berichten niet en gebruikt ze niet om AI te trainen. Zet er geen namen in.</li>'
-  +'<li>Vraagt een trainer zelf een AI-voorstel voor een oefening, dan gaat alleen de tekst van dat idee naar Google Gemini.</li>'
+  +'<li>Vraagt een trainer zelf een AI-voorstel voor een oefening, dan gaat alleen de tekst van dat idee naar dezelfde AI bij Cloudflare. Ook die tekst wordt daar niet bewaard.</li>'
   +'<li>Haalt de app gegevens op, dan controleert Google (reCAPTCHA) af en toe of het verzoek echt uit deze app komt. Dat is tegen misbruik. Google ziet daarbij technische gegevens, zoals je internetadres en browser, en kan er een cookie voor plaatsen.</li></ul>'],
  ['Hoe lang?',
   '<ul><li>Spelervolgkaarten: dit seizoen en het vorige seizoen. Daarna halen we ze weg.</li>'

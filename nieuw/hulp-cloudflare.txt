@@ -1,0 +1,2 @@
+klein
+Voor trainers: het AI-voorstel bij Eigen oefening maken komt nu van Cloudflare in plaats van Google Gemini. Je gebruikt het zoals je gewend bent.

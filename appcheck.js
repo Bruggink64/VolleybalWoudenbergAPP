@@ -4,11 +4,10 @@
 // bij firestore.googleapis.com de header X-Firebase-AppCheck toevoegt als er een geldig bewijs is.
 // - Nooit wachten: is er nog geen bewijs, dan gaat het verzoek zonder en wordt het bewijs op de achtergrond opgehaald.
 // - Pas laden als de app echt iets uit de database vraagt.
-// - Hooguit één nieuwe controle per 24 uur per apparaat, ook na een fout: gratis tot 10.000 per maand, gedeeld met de AI-hulp.
+// - Hooguit één nieuwe controle per 24 uur per apparaat, ook na een fout: gratis tot 10.000 per maand.
 // Let op vóór het afdwingen: dan moet een verzoek wél op het bewijs wachten, en hebben de GitHub-taken (tools/*.mjs) een eigen bewijs nodig.
 (function(){
 'use strict';
-// zelfde sleutels, app-naam en SDK-versie als hulp.js: dan delen ze één bewijs
 const FB={apiKey:'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY',projectId:'vv-woudenberg-trainersapp',
  appId:'1:789192692876:web:8a9449912b003a2af517a9',authDomain:'vv-woudenberg-trainersapp.firebaseapp.com'};
 const SITE='6LfCrkIuAAAAAJvbtCbt4aX5Cv3kyNx_kLjOFwqF',SDK='https://www.gstatic.com/firebasejs/13.4.0/';

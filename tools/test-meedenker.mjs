@@ -49,6 +49,14 @@ await stap('zegt de AI dat er iets verstuurd is, dan komt er altijd een suggesti
   naarAI = []; antwoord = () => A('Prima.'); await vraag({ idToken: 'goed4', berichten: [B[0], { r: 'ai', t: 'Lees na.', s: 'Ik wil graag muziek.' }, B[2]] }); assert.match(naarAI[0].messages[2].content, /Ik wil graag muziek/); assert.equal(naarAI.length, 1);
   antwoord = oud;
 });
+await stap('voorstel voor een oefening: tekening uit de lijst, zonder idee niets naar de AI', async () => {
+  const oud = antwoord, O = { idee: '3 tegen 3 over het net', mini: false, tekeningen: ['sj:drie = 3 tegen 3', 'oef:n5 = Doordraaien'] }, A = t => () => ({ response: { naam: 'Drie tegen drie', stappen: ['Maak twee teams.', 'Speel over het net.'], tekening: t, minuten: 15 } });
+  antwoord = A('oef:n5'); let [s, j] = await vraag({ idToken: 'goed5', oefening: O }); assert.equal(s, 200); assert.deepEqual(j, { naam: 'Drie tegen drie', stappen: ['Maak twee teams.', 'Speel over het net.'], tekening: 'oef:n5', minuten: 15 }); assert.match(naarAI[0].messages[1].content, /sj:drie = 3 tegen 3/);
+  antwoord = A('sj:bestaatniet'); [, j] = await vraag({ idToken: 'goed5', oefening: O }); assert.equal(j.tekening, '');
+  naarAI = []; for (const oefening of [{}, { ...O, idee: 'x' }, { ...O, tekeningen: [] }, 'tekst']) assert.equal((await vraag({ idToken: 'goed5', oefening }))[0], 400);
+  assert.equal((await vraag({ idToken: 'fout', oefening: O }))[0], 401); assert.equal(naarAI.length, 0);
+  antwoord = () => ({ response: { naam: '', stappen: [] } }); assert.equal((await vraag({ idToken: 'goed5', oefening: O }))[0], 502); antwoord = oud;
+});
 await stap('rem per account', async () => { let s; for (let i = 0; i < 16; i++) [s] = await vraag({ idToken: 'goed2', berichten: lid('x') }); assert.equal(s, 429); assert.equal(naarAI.length, 15); });
 await stap('na drie vragen moet de suggestie komen', async () => {
   const B = [1, 2, 3].flatMap(() => [{ r: 'lid', t: 'a' }, { r: 'ai', t: 'b' }]).concat(lid('c')); assert.match(gesprek({ berichten: B })[0].content, /schrijf dan nu de suggestie/);

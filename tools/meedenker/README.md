@@ -1,6 +1,7 @@
 # Meedenker (Cloudflare Workers AI)
 
 `worker.js` helpt leden om van een idee een duidelijke suggestie te maken (`meedenk.js` in de app). Keuze Yannick 27-12-2026: gratis AI van Cloudflare.
+Dezelfde Worker maakt ook het AI-voorstel bij Eigen oefening maken (`hulp.js`, alleen voor trainers; veld `oefening`).
 Gemini mag niet: Google verbiedt de Gemini API in apps die ook jongeren onder de 18 gebruiken, ook met een betaald abonnement.
 
 1. Cloudflare (gratis pakket, account met ook `volleybalapp-mail`): maak een Worker `volleybalapp-meedenker`, vervang de voorbeeldcode door `worker.js`.
