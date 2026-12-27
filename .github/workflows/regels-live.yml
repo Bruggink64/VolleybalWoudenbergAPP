@@ -1,0 +1,43 @@
+# Zet tools/firestore.rules van main live in Firebase (tools/regels-live.mjs). Alleen starten na akkoord van de beheerder op die regels.
+# Geen sleutel in de repo: Google vertrouwt alleen deze workflow op main (eenmalig ingesteld met tools/regels-toegang.sh).
+# Volgorde: eerst een pull request met alleen de regels samenvoegen, dan deze taak, daarna pas de pull request met de app.
+name: Regels live zetten
+on:
+  workflow_dispatch:
+    inputs:
+      nieuw:
+        description: 'SHA-256 van tools/firestore.rules waar akkoord op is gegeven'
+        required: true
+      oud:
+        description: 'SHA-256 van de regels die nu live horen te staan'
+        required: true
+      proef:
+        description: 'Alleen nakijken, niets veranderen (1 = ja, 0 = echt publiceren)'
+        default: '1'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: regels-live
+  cancel-in-progress: false
+jobs:
+  regels:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Nakijken en publiceren
+        env:
+          PROJECT: vv-woudenberg-trainersapp
+          ACCOUNT: regels-publiceren@vv-woudenberg-trainersapp.iam.gserviceaccount.com
+          PROVIDER: '' # projects/<projectnummer>/locations/global/workloadIdentityPools/github/providers/regels
+          NIEUW: ${{ inputs.nieuw }}
+          OUD: ${{ inputs.oud }}
+          PROEF: ${{ inputs.proef }}
+        run: node tools/regels-live.mjs
