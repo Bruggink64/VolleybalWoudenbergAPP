@@ -40,6 +40,15 @@ await stap('rol gaat mee en alleen bekende schermen komen terug', async () => {
   naarAI = []; antwoord = A('https://ergens.nl'); assert.equal((await vraag({ idToken: 'goed3', rol: 'constructor', berichten: lid('aanmelden') }))[1].open, ''); assert.match(naarAI[0].messages[0].content, /Het lid is nu: onbekend/);
   antwoord = oud;
 });
+await stap('zegt de AI dat er iets verstuurd is, dan komt er altijd een suggestie', async () => {
+  const oud = antwoord, A = (a, s = '', open = '') => ({ response: { antwoord: a, suggestie: s, soort: 'Idee voor de app', open } }), B = [{ r: 'lid', t: 'ik wil muziek kiezen' }, { r: 'ai', t: 'Zal ik dat opschrijven?' }, { r: 'lid', t: 'ja is goed' }];
+  let n = 0; antwoord = () => ++n === 1 ? A('Ik heb je idee doorgegeven aan de beheerder.') : A('Lees je suggestie hieronder na.', 'Ik wil graag muziek kiezen in de app.');
+  let [, j] = await vraag({ idToken: 'goed4', berichten: B }); assert.equal(n, 2); assert.equal(j.suggestie, 'Ik wil graag muziek kiezen in de app.'); assert.ok(!('mist' in j));
+  antwoord = () => A('Ik heb je idee doorgegeven aan de beheerder.'); [, j] = await vraag({ idToken: 'goed4', berichten: B }); assert.match(j.suggestie, /muziek kiezen/); assert.match(j.antwoord, /verstuur je hem zelf/);
+  antwoord = () => A('Je idee is verstuurd.', 'Ik wil graag muziek kiezen in de app.', 'mijn'); [, j] = await vraag({ idToken: 'goed4', berichten: B }); assert.ok(j.suggestie); assert.equal(j.open, ''); assert.match(j.antwoord, /verstuur je hem zelf/);
+  naarAI = []; antwoord = () => A('Prima.'); await vraag({ idToken: 'goed4', berichten: [B[0], { r: 'ai', t: 'Lees na.', s: 'Ik wil graag muziek.' }, B[2]] }); assert.match(naarAI[0].messages[2].content, /Ik wil graag muziek/); assert.equal(naarAI.length, 1);
+  antwoord = oud;
+});
 await stap('rem per account', async () => { let s; for (let i = 0; i < 16; i++) [s] = await vraag({ idToken: 'goed2', berichten: lid('x') }); assert.equal(s, 429); assert.equal(naarAI.length, 15); });
 await stap('na drie vragen moet de suggestie komen', async () => {
   const B = [1, 2, 3].flatMap(() => [{ r: 'lid', t: 'a' }, { r: 'ai', t: 'b' }]).concat(lid('c')); assert.match(gesprek({ berichten: B })[0].content, /schrijf dan nu de suggestie/);

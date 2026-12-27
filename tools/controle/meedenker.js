@@ -19,7 +19,10 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>stap('meedenker: gesprek, ve
   if(!await p.evaluate(()=>{const l=document.querySelector('.mdl');return l.scrollTop+l.clientHeight>=l.scrollHeight-2;}))throw new Error('laatste bericht niet in beeld');
   await p.click('[data-open]');await p.waitForFunction(()=>!document.querySelector('dialog[open]')&&document.getElementById('v_rot').style.display!=='none',null,{timeout:8000});
   await p.evaluate(()=>{setView('meer');});await p.click('#ideeKnop');
-  await zeg('alle teams');await p.click('[data-klaar]',{timeout:8000});
+  // een lang gesprek stopt niet; de suggestie blijft staan bij een gewone vraag en 'ja' brengt je naar nalezen en versturen
+  for(let i=0;i<7;i++){await zeg('alle teams '+i);await p.waitForFunction(n=>document.querySelectorAll('#mdk .mdb.ai').length===n&&!/Even denken/.test(document.getElementById('mdk').innerText),i+3,{timeout:8000});}
+  if(gezien.some(g=>g.berichten.length>11))throw new Error('te veel berichten mee');
+  await p.waitForSelector('[data-klaar]');await zeg('Ja, is goed!');await p.waitForSelector('#sg_t',{timeout:8000});
   const v=await p.evaluate(()=>[document.getElementById('sg_t').value,document.querySelector('.sgd [data-s].on').dataset.s].join('|'));if(v!=='Ik wil foto’s bij elk team.|Fout in de app')throw new Error('formulier: '+v);
   await p.click('.sgd [type=submit]');await p.waitForFunction(()=>window.__sug,null,{timeout:8000});
   if(gezien[0].over!=='App: Meer'||gezien[0].rol!=='gast'||gezien[1].berichten.length!==3)throw new Error('naar de AI: '+JSON.stringify(gezien));

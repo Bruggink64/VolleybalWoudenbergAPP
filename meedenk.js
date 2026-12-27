@@ -6,7 +6,7 @@
 'use strict';
 const URL_='https://volleybalapp-meedenker.yannick-bruggink.workers.dev';
 const S=window.vvwSugVenster;if(!S)return;
-const esc=VVW.esc,MAX=600,MAXB=11; // zelfde grenzen als de Worker
+const esc=VVW.esc,MAX=600,MEE=11; // zelfde grenzen als de Worker: alleen de laatste 11 berichten gaan mee, het gesprek mag langer duren
 const css=document.createElement('style');
 css.textContent='.sgd .mdl{display:flex;flex-direction:column;gap:8px;max-height:min(46vh,420px);overflow:auto;margin:0 0 10px;overscroll-behavior:contain}'
 +'.sgd .mdb{max-width:86%;padding:9px 12px;border-radius:14px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}'
@@ -34,11 +34,16 @@ const OPEN={account:['Inloggen of account',()=>vvwAcc.dlg(),()=>!!(window.vvwAcc
  toto:['Naar Club-Toto',sc('toto'),inl],historie:['Naar Clubhistorie',sc('historie'),ja],netduik:['Speel Net-duik',()=>vvwSpel.naar(),()=>!!(window.vvwSpel&&vvwSpel.plek())]};
 const mag=o=>{try{return Object.hasOwn(OPEN,o)&&OPEN[o][2]();}catch(e){return false;}};
 let open='';
+// korte antwoorden op een suggestie: ja = meteen naar nalezen en versturen, nee = suggestie weg
+const kort=t=>t.toLowerCase().replace(/[^a-zà-ÿ ]/g,' ').replace(/\s+/g,' ').trim();
+const isJa=t=>/^(ja|jaa+|jep|yes|ok|oke|oké|okay|prima|top|goed|klopt|akkoord|graag|perfect|doe maar|stuur maar|verstuur|versturen|verstuur maar)( (ja|is|dat|dit|hij|het|zo|klopt|goed|prima|top|graag|hoor|doe|maar|stuur|verstuur|versturen|wel|helemaal|perfect|dank|je|dankjewel|bedankt))*$/.test(kort(t));
+const isNee=t=>/^(nee|neen|nee dank ?je( ?wel)?|nee bedankt|(nee )?(laat|hoeft) (maar|niet)( meer)?( hoor)?|(nee )?stop maar)$/.test(kort(t));
+const nalezen=()=>window.vvwSuggestie(over,{tekst:voorstel.suggestie,soort:voorstel.soort});
 const start=()=>over&&!/^(App: |Algemeen$)/.test(over)?'Hoi! Wat kan er beter aan deze oefening? Ik denk met je mee en maak er een duidelijke suggestie van.'
  :'Hoi! Zoek je iets in de app, werkt er iets niet of heb je een idee? Ik leg uit hoe het werkt, of maak er samen met jou een suggestie van.';
 const eigenTekst=()=>B.filter(b=>b.r==='lid').map(b=>b.t).join('\n');
 function teken(tekst){
- const vol=B.length>=MAXB||stop;
+ const vol=stop;
  const d=S.show('<div class="sgb" id="mdk"><h2>Idee of vraag? <button type="button" data-x>Sluiten</button></h2>'
   +'<div class="mdl" role="log" aria-live="polite"><p class="mdb ai">'+esc(start())+'</p>'+B.map(b=>'<p class="mdb '+b.r+'">'+esc(b.t)+'</p>').join('')
   +(bezig?'<p class="mdb ai">Even denken…</p>':'')
@@ -51,7 +56,7 @@ function teken(tekst){
  d.querySelector('[data-x]').onclick=S.close;
  d.querySelector('[data-zelf]').onclick=()=>{const t=d.querySelector('#md_t');window.vvwSuggestie(over,{tekst:[eigenTekst(),t?t.value.trim():''].filter(Boolean).join('\n')});};
  const g=d.querySelector('[data-open]');if(g)g.onclick=()=>{const f=OPEN[open][1];S.close();f();};
- const k=d.querySelector('[data-klaar]');if(k)k.onclick=()=>window.vvwSuggestie(over,{tekst:voorstel.suggestie,soort:voorstel.soort});
+ const k=d.querySelector('[data-klaar]');if(k)k.onclick=nalezen;
  const f=d.querySelector('form'),t=d.querySelector('#md_t');
  if(f){t.value=tekst||'';f.onsubmit=e=>{e.preventDefault();stuur(t.value);};
   t.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();stuur(t.value);}};
@@ -64,16 +69,18 @@ function teken(tekst){
 const zichtbaar=()=>{const e=document.getElementById('mdk');return !!e&&!!e.closest('dialog[open]');};
 async function stuur(x){
  const t=x.trim();if(!t||bezig)return;
- B.push({r:'lid',t});voorstel=null;open='';bezig=true;fout='';const nr=++beurt;teken();
+ if(voorstel&&isJa(t)){nalezen();return;}
+ if(isNee(t))voorstel=null;
+ B.push({r:'lid',t});open='';bezig=true;fout='';const nr=++beurt;teken();
  const klok=new AbortController(),tm=setTimeout(()=>klok.abort(),25000);
  let j=null,st=0;
  try{const s=await window.vvwAnoniem.sessie();
-  const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:s.tok,over,rol:rol(),berichten:B}),signal:klok.signal});
+  const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:s.tok,over,rol:rol(),berichten:B.slice(-MEE)}),signal:klok.signal});
   st=r.status;if(r.ok)j=await r.json();}catch(e){}
  clearTimeout(tm);if(nr!==beurt)return; // intussen een nieuw gesprek begonnen
  bezig=false;
  if(!j||!j.antwoord){B.pop();fout=st===429?'De meedenker heeft het even druk. Probeer het later nog eens, of vul je idee zelf in.':'De meedenker is er nu even niet. Tik op Liever zelf invullen, dan komt je idee gewoon aan.';if(zichtbaar())teken(t);return;}
- B.push({r:'ai',t:String(j.antwoord)});stop=!!j.stop;open=mag(j.open)?j.open:'';voorstel=j.suggestie?{suggestie:String(j.suggestie),soort:String(j.soort||'')}:null;
+ B.push({r:'ai',t:String(j.antwoord),...(j.suggestie?{s:String(j.suggestie)}:{})});stop=!!j.stop;open=mag(j.open)?j.open:'';if(j.suggestie)voorstel={suggestie:String(j.suggestie),soort:String(j.soort||'')}; // anders blijft de vorige suggestie staan
  if(zichtbaar())teken();
 }
 // zelfde plek en nog niet verstuurd: het gesprek gaat verder waar het was (binnen deze keer dat de app open is)

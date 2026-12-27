@@ -1,5 +1,5 @@
 // Meedenker van de app (Cloudflare Worker, gratis pakket, Workers AI): legt uit hoe de app werkt en helpt leden om van een idee een duidelijke suggestie te maken.
-// POST / met {idToken, over, rol, berichten:[{r:'lid'|'ai', t:'...'}]} -> {antwoord, suggestie, soort, open}
+// POST / met {idToken, over, rol, berichten:[{r:'lid'|'ai', t:'...', s:'suggestie die toen getoond werd'}]} -> {antwoord, suggestie, soort, open}
 // - rol = gast, speler, ouder, trainer ... (geen naam of team); open = scherm voor de knop onder het antwoord, of leeg.
 // - suggestie is leeg zolang de meedenker nog iets wil weten; anders de uitgeschreven suggestie. Het lid leest hem na en verstuurt zelf (suggestie.js).
 // - Er wordt niets opgeslagen of gelogd: geen berichten, geen account, geen internetadres.
@@ -7,7 +7,7 @@
 const APP = 'https://bruggink64.github.io';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY'; // openbare websleutel, staat ook in de app
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
-const MAX_TEKST = 600, MAX_BERICHTEN = 12; // na zes vragen heen en weer is het genoeg
+const MAX_TEKST = 600, MAX_BERICHTEN = 12; // de app stuurt alleen de laatste 11 mee, het gesprek zelf mag langer duren
 // Rem per account en voor iedereen samen. Alleen in het geheugen van deze Worker, dus bij benadering. Het echte plafond is de gratis
 // daglimiet van Workers AI: is die op, dan geeft Cloudflare een fout (geen rekening) en toont de app het gewone formulier.
 const PER_10MIN = 15, PER_DAG = 60, SAMEN_DAG = 180; // ongeveer 45 neurons per antwoord: samen rond 8.000 van de 10.000 gratis per dag
@@ -76,6 +76,9 @@ Zo praat je:
 - Eenvoudig Nederlands, je en jij, vriendelijk en kort: hooguit 4 korte zinnen. Een kind van 10 moet het begrijpen.
 - Stel nooit twee keer dezelfde vraag. Begrijp je een antwoord niet, kies dan de meest logische uitleg, geef die en vraag of dat klopt.
 - Pas je aan bij wie het lid is: leg een trainer uit wat een trainer kan, en vertel iemand die al is ingelogd niet hoe je inlogt.
+- Jij kunt zelf NIETS versturen, doorgeven, melden of opslaan. Zeg dus nooit dat je iets hebt doorgegeven of gaat doorgeven. Alleen het lid verstuurt, met de knop onder de suggestie.
+- Vraag niet of je een suggestie zult maken: maak hem meteen, het lid leest hem toch eerst na. Zegt het lid ja, goed of doe maar op een idee, schrijf dan in dit antwoord de hele suggestie. Wil het lid iets aan de suggestie veranderen, schrijf dan de hele nieuwe suggestie.
+- Zegt het lid nee, laat maar of dankjewel, dan is het klaar: antwoord kort en maak geen suggestie.
 - Geen loze zinnen zoals "Dat is een leuk idee".
 
 Regels:
@@ -103,7 +106,9 @@ Lid (ingelogd, elke rol): ik wil mij aanmelden
 Lid (ouder): ik krijg geen meldingen
 {"denk": "B met bekende oorzaak: meldingen moeten aan staan, op iPhone via het beginscherm.", "antwoord": "Kijk bij Meer of de meldingen aan staan. Heb je een iPhone? Zet de app dan eerst op je beginscherm: tik in Safari op Deel en kies Zet op beginscherm. Open hem daarvandaan en zet de meldingen aan. Lukt het dan nog niet, zeg het me.", "suggestie": "", "soort": "Anders", "open": "meer"}
 Lid (ingelogd): ik wil me ook als speler aanmelden
-{"denk": "A. Rol speler toevoegen.", "antwoord": "Ga naar Mijn account > Mijn rollen, kies Speler en daarna je team. Je trainer geeft akkoord en dan zie je alles van je team bij Mijn.", "suggestie": "", "soort": "Anders", "open": "rollen"}`;
+{"denk": "A. Rol speler toevoegen.", "antwoord": "Ga naar Mijn account > Mijn rollen, kies Speler en daarna je team. Je trainer geeft akkoord en dan zie je alles van je team bij Mijn.", "suggestie": "", "soort": "Anders", "open": "rollen"}
+Lid (speler), nadat het idee duidelijk is geworden (een knop om de muziek in de zaal te kiezen): ja is goed
+{"denk": "C. Idee is duidelijk en het lid zegt ja, dus nu de hele suggestie schrijven.", "antwoord": "Lees je suggestie hieronder na. Klopt hij, dan verstuur je hem met de knop.", "suggestie": "Ik wil graag in de app muziek kunnen kiezen voor in de zaal. Dan kan het team samen bepalen wat er tijdens het inspelen klinkt.", "soort": "Idee voor de app", "open": ""}`;
 
 // Gaat het over iets ernstigs, dan antwoordt de AI niet, maar komt er altijd deze vaste tekst.
 const ERNSTIG = /zelfmoord|su[iï]cid|zelfdoding|dood\s*wil|wil(\s+\S+){0,3}\s+dood\b|niet meer leven|mezelf (pijn|iets aan)|snij(d|den)? mezelf|misbruik|aangerand|verkracht|mishandel|\b(slaat|slaan|bedreigt|betast) mij\b|raakt me aan|gepest/i;
@@ -137,11 +142,17 @@ export function gesprek(j) {
   if (!B.length || B.length > MAX_BERICHTEN || B.some(b => !b || !['lid', 'ai'].includes(b.r) || typeof b.t !== 'string' || !b.t.trim() || b.t.length > MAX_TEKST * 2) || B[B.length - 1].r !== 'lid')
     throw fout(400, 'geen gesprek');
   const over = typeof j.over === 'string' ? j.over.replace(/\s+/g, ' ').slice(0, 120) : '';
-  const vragen = B.filter(b => b.r === 'ai').length;
+  const sug = b => (typeof b.s === 'string' ? b.s.trim().slice(0, 1500) : '');
+  const vragen = B.slice(B.findLastIndex(b => b.r === 'ai' && sug(b)) + 1).filter(b => b.r === 'ai').length; // sinds de laatste suggestie
   return [{ role: 'system', content: SYS + '\n\nHet lid is nu: ' + (Object.hasOwn(ROLLEN, j.rol) ? ROLLEN[j.rol] : 'onbekend') + '.' + (over ? ' Het lid opende dit venster bij: ' + over + '.' : '')
-      + (vragen >= 3 ? '\n\nJe hebt genoeg gevraagd. Is het een idee of een fout, schrijf dan nu de suggestie met wat je weet. Is het een vraag over de app, geef dan nu het antwoord.' : '') },
-    ...B.map(b => ({ role: b.r === 'lid' ? 'user' : 'assistant', content: b.r === 'lid' ? b.t.trim().slice(0, MAX_TEKST) : JSON.stringify({ antwoord: b.t.trim(), suggestie: '', soort: 'Anders', open: '' }) }))];
+      + (vragen >= 3 ? '\n\nJe hebt genoeg gevraagd. Is het een idee of een fout, schrijf dan nu de suggestie met wat je weet. Is het een vraag over de app, geef dan nu het antwoord. Wil het lid stoppen, maak dan geen suggestie.' : '') },
+    ...B.map(b => ({ role: b.r === 'lid' ? 'user' : 'assistant', content: b.r === 'lid' ? b.t.trim().slice(0, MAX_TEKST) : JSON.stringify({ antwoord: b.t.trim(), suggestie: sug(b), soort: 'Anders', open: '' }) }))];
 }
+// De AI kan niets versturen. Zegt hij van wel, of wijst hij naar een suggestie die er niet is, dan klopt het antwoord niet.
+const VERSTUURD = /\bik\s+(heb|geef|stuur|zal|ga|meld|zet)\b[^.?!]*\b(door|doorgegeven|doorgeven|doorgestuurd|doorsturen|verstuurd|versturen|gestuurd|opgestuurd|ingestuurd|ingediend|indienen|gemeld)\b|\b(idee|suggestie|melding|vraag|verzoek|voorstel)\s+(is|wordt|gaat|staat)\b[^.?!]*\b(doorgegeven|doorgestuurd|verstuurd|opgestuurd|ingestuurd|ingediend|(naar|bij) de beheerder)\b/i;
+const HIERONDER = /\b(suggestie|voorstel)\b[^.?!]*\bhieronder\b|\bhieronder\b[^.?!]*\b(suggestie|voorstel|nalezen|versturen)\b/i;
+const NALEZEN = 'Lees je suggestie hieronder na. Klopt hij, dan verstuur je hem zelf met de knop. Pas daarna komt hij bij de beheerder.';
+export const belooft = t => VERSTUURD.test(t) || HIERONDER.test(t);
 export function lees(r) {
   let t = r && (r.response ?? (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content));
   if (t && typeof t === 'object') t = JSON.stringify(t);
@@ -150,9 +161,10 @@ export function lees(r) {
   let j = null;
   if (a >= 0 && z > a) try { j = JSON.parse(t.slice(a, z + 1)); } catch (e) {}
   if (!j || typeof j.antwoord !== 'string' || !j.antwoord.trim()) throw fout(502, 'onleesbaar antwoord');
-  const open = SCHERMEN.includes(j.open) ? j.open : '';
-  const sug = !open && typeof j.suggestie === 'string' ? j.suggestie.trim().slice(0, 1500) : ''; // legt hij uit waar iets zit, dan is er niets te versturen
-  return { antwoord: j.antwoord.trim().slice(0, 900), suggestie: sug.length >= 15 ? sug : '', soort: SOORTEN.includes(j.soort) ? j.soort : 'Anders', open };
+  const zegt = belooft(j.antwoord), open = SCHERMEN.includes(j.open) && !(zegt && j.suggestie) ? j.open : '';
+  let sug = !open && typeof j.suggestie === 'string' ? j.suggestie.trim().slice(0, 1500) : ''; // legt hij uit waar iets zit, dan is er niets te versturen
+  if (sug.length < 15) sug = '';
+  return { antwoord: sug && VERSTUURD.test(j.antwoord) ? NALEZEN : j.antwoord.trim().slice(0, 900), suggestie: sug, mist: zegt && !sug, soort: SOORTEN.includes(j.soort) ? j.soort : 'Anders', open };
 }
 
 async function denk(j, env) {
@@ -161,8 +173,18 @@ async function denk(j, env) {
   const uid = await wie(j.idToken);
   rem([['m:' + uid, PER_10MIN, 600], ['d:' + dag + uid, PER_DAG, 86400], ['a:' + dag, SAMEN_DAG, 86400]]);
   const vraag = { messages: M, max_completion_tokens: 700, temperature: 0.2, response_format: { type: 'json_object' }, chat_template_kwargs: { enable_thinking: false } };
-  try { return lees(await env.AI.run(MODEL, vraag)); }
-  catch (e) { if (e.status !== 502) throw e; return lees(await env.AI.run(MODEL, vraag)); } // onleesbaar: één keer opnieuw
+  let a = null;
+  try { a = lees(await env.AI.run(MODEL, vraag)); } catch (e) { if (e.status !== 502) throw e; }
+  if (!a || a.mist) { // onleesbaar, of hij belooft iets wat er niet is: één keer opnieuw
+    if (a) M[0].content += '\n\nLET OP: je kunt zelf niets versturen. Is er een idee of fout besproken, schrijf dan nu de hele suggestie in het veld suggestie. Zo niet, zeg dan niet dat er iets is verstuurd of klaarstaat.';
+    a = lees(await env.AI.run(MODEL, vraag));
+  }
+  if (a.mist) { // nog steeds: dan de eigen woorden van het lid, zodat er altijd iets te versturen is
+    const s = j.berichten.filter(b => b.r === 'lid').map(b => b.t.trim()).join('\n').slice(0, 1500);
+    a = { ...a, antwoord: NALEZEN, suggestie: s, open: '' };
+  }
+  delete a.mist;
+  return a;
 }
 
 export default {
