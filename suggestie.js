@@ -16,6 +16,9 @@ const FB={apiKey:'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY',projectId:'vv-woudenb
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSfW4r07un-M1WLEXwtFc9mlvhTlo5_dnSGVkD_UVD9D4X4hRA/viewform?usp=pp_url&entry.534773472=OEFENING';
 const ON=!!(FB.apiKey&&FB.projectId);
 const SOORT=['Animatie klopt niet','Tekst aanpassen','Nieuwe oefening','Anders','Fout in de app'];
+// via de knop Idee? (ideeknop.js), Meer of de kop: het gaat over de app zelf, niet over één oefening
+const SOORTAPP=['Idee voor de app','Fout in de app','Nieuwe oefening','Anders'];
+const overApp=oef=>oef==='Algemeen'||oef.startsWith('App: ');
 const ST={nieuw:'Nieuw',goedgekeurd:'Goedgekeurd',aanpassen:'Aanpassing gevraagd',live:'Gaat live',afgewezen:'Afgewezen',verwerkt:'Verwerkt',bezig:'In behandeling'};
 const BEZIG=['goedgekeurd','aanpassen','live'];
 const REPO='Bruggink64/VolleybalWoudenbergAPP';
@@ -397,17 +400,18 @@ const close=()=>{if(dlg)dlg.close();if(location.hash==='#beheer')history.replace
 // formulier voor trainers
 let last=0;
 function form(oef){
- const d=show('<form novalidate><h2>Suggestie sturen <button type="button" data-x>Sluiten</button></h2>'
-  +'<p class="sgsub">'+esc(oef)+'</p>'
-  +'<label>Soort</label><div class="sgr" role="radiogroup">'+SOORT.map((s,i)=>'<button type="button" role="radio" data-s="'+esc(s)+'" aria-checked="'+(i===(oef==='Algemeen'?2:0))+'" class="'+(i===(oef==='Algemeen'?2:0)?'on':'')+'">'+esc(s)+'</button>').join('')+'</div>'
-  +'<label for="sg_t">Je suggestie</label><textarea id="sg_t" maxlength="2000" placeholder="Wat kan beter, of welke oefening mis je?"></textarea>'
+ const app=overApp(oef),VRAAG=app?'Wat zou je graag willen, of wat kan beter?':'Wat kan beter, of welke oefening mis je?';
+ const d=show('<form novalidate><h2>'+(app?'Heb je een idee?':'Suggestie sturen')+' <button type="button" data-x>Sluiten</button></h2>'
+  +'<p class="sgsub">'+(app?'De beheerder krijgt meteen bericht. Wordt je idee gebouwd, dan zie je dat hier in de app.':esc(oef))+'</p>'
+  +'<label>Soort</label><div class="sgr" role="radiogroup">'+(app?SOORTAPP:SOORT).map((s,i)=>'<button type="button" role="radio" data-s="'+esc(s)+'" aria-checked="'+(i===0)+'" class="'+(i===0?'on':'')+'">'+esc(s)+'</button>').join('')+'</div>'
+  +'<label for="sg_t">Je suggestie</label><textarea id="sg_t" maxlength="2000" placeholder="'+VRAAG+'"></textarea>'
   +'<label for="sg_n">Je naam (mag leeg blijven)</label><input id="sg_n" maxlength="80" autocomplete="name">'
   +'<input class="hp" id="sg_w" tabindex="-1" autocomplete="off" aria-hidden="true">'
   +'<p class="err" id="sg_e" role="alert"></p>'
   +'<div class="sgf"><button type="button" class="lnk" data-beheer>Beheer</button><button type="submit" class="sgo">Versturen</button></div></form>');
  const $=s=>d.querySelector(s);
  $('#sg_n').value=LS.get('sug_naam')||'';
- d.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{d.querySelectorAll('[data-s]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b);});$('#sg_t').placeholder=b.dataset.s==='Fout in de app'?'Wat ging er mis? Wat deed je, wat zag je en wat had je verwacht?':'Wat kan beter, of welke oefening mis je?';});
+ d.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{d.querySelectorAll('[data-s]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b);});$('#sg_t').placeholder=b.dataset.s==='Fout in de app'?'Wat ging er mis? Wat deed je, wat zag je en wat had je verwacht?':b.dataset.s==='Nieuwe oefening'?'Welke oefening mis je? Wat doen de spelers?':VRAAG;});
  $('[data-x]').onclick=close;
  $('[data-beheer]').onclick=admin;
  $('form').onsubmit=async e=>{
@@ -1079,6 +1083,7 @@ function sure(b){return new Promise(res=>{if(b.dataset.sure){res(true);return;}b
 
 // ---------- knoppen in de app ----------
 const open=t=>ON?form(t):window.open(FORM.replace('OEFENING',encodeURIComponent(t)),'_blank','noopener');
+window.vvwSuggestie=open; // ideeknop.js
 // welke oefening: naam uit de kop, deel uit het tabblad
 function label(dr){
  const h=dr.querySelector('h3');
