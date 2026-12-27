@@ -38,7 +38,8 @@ export async function publiceer({token,project,bestand,oud,nieuw,proef,log=conso
  if(!mail||!uid||mail==='BEHEERDER_EMAIL'||uid==='PUSH_UID')throw new Error('De beheerder of de meldingen-taak staat niet in de huidige regels. Er is niets veranderd.');
  if(process.env.GITHUB_ACTIONS)log('::add-mask::'+mail+'\n::add-mask::'+uid);
  const kaal=t=>ruil(ruil(t,mail,'BEHEERDER_EMAIL'),uid,'PUSH_UID'),h=sha(kaal(nu.tekst));
- if(h===nieuw){log('Deze regels staan al live.');return 'al';}
+ // OUD en NIEUW gelijk = dezelfde regels nog eens publiceren: verandert niets, maar bewijst dat de hele weg werkt
+ if(h===nieuw&&oud!==nieuw){log('Deze regels staan al live.');return 'al';}
  if(h!==oud)throw new Error('In Firebase staan andere regels dan verwacht ('+h.slice(0,12)+'). Er is niets veranderd.');
  const files=[{name:nu.file||'firestore.rules',content:ruil(ruil(bestand,'BEHEERDER_EMAIL',mail),'PUSH_UID',uid)}];
  const t=await vraag(API+'projects/'+project+':test',post({source:{files}},H),'De regels laten nakijken'),fout=(t.issues||[]).filter(x=>x.severity==='ERROR');

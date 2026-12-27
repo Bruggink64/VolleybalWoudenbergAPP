@@ -20,6 +20,7 @@ async function speel(o={}){
 let r=await speel();t('publiceert',[r.uit,r.db.rel,r.db.sets[r.db.rel]===vul(B)],['live','projects/p/rulesets/2',true]);
 r=await speel({arg:{proef:true}});t('proef verandert niets',[r.uit,r.db.rel,r.oproepen],['proef','projects/p/rulesets/1',['POST projects/p:test']]);
 r=await speel({live:B});t('staat al live',[r.uit,r.oproepen],['al',[]]);
+r=await speel({live:B,arg:{oud:sha(B)}});t('zelfde regels nog eens: tekst blijft gelijk',[r.uit,r.db.sets[r.db.rel]===vul(B)],['live',true]);
 r=await speel({live:basis('// met de hand\n')});t('andere regels in de console: stopt',[/^FOUT In Firebase staan andere/.test(r.uit),r.oproepen],[true,[]]);
 r=await speel({arg:{nieuw:sha('x')}});t('ander bestand dan akkoord: stopt',[/^FOUT tools\/firestore\.rules/.test(r.uit),r.oproepen],[true,[]]);
 r=await speel({arg:{token:'fout'}});t('zonder toegang: stopt',[/401 UNAUTHENTICATED/.test(r.uit),r.oproepen],[true,[]]);

@@ -36,7 +36,7 @@ jobs:
         env:
           PROJECT: vv-woudenberg-trainersapp
           ACCOUNT: regels-publiceren@vv-woudenberg-trainersapp.iam.gserviceaccount.com
-          PROVIDER: '' # projects/<projectnummer>/locations/global/workloadIdentityPools/github/providers/regels
+          PROVIDER: projects/789192692876/locations/global/workloadIdentityPools/github/providers/regels
           NIEUW: ${{ inputs.nieuw }}
           OUD: ${{ inputs.oud }}
           PROEF: ${{ inputs.proef }}
