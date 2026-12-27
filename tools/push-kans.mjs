@@ -4,7 +4,7 @@
 // als in de app (kansreken.js). De vorige stand per team staat in pushstatus/kans. Hooguit één bericht per toestel per dag: het grootste verschil.
 import webpush from 'web-push';
 import '../kansreken.js';
-import { stuurNaar, teamsVan, wilKans, kansTijd, kansStand, kansBericht, datum } from './push-hulp.mjs';
+import { stuurNaar, teamsVan, wilKans, kansTijd, kansStand, kansBericht, perDag, datum } from './push-hulp.mjs';
 const K = globalThis.vvwKansReken;
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const FS = 'https://firestore.googleapis.com/v1/projects/vv-woudenberg-trainersapp/databases/(default)/documents';
@@ -62,10 +62,13 @@ if (PROEF) process.exit(0);
 const w = await fetch(FS + '/pushstatus/kans', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { gezien: { stringValue: JSON.stringify(nieuw) }, tijd: { timestampValue: new Date(nu).toISOString() } } }) });
 if (!w.ok) { console.log('Bewaren lukt niet: HTTP ' + w.status); process.exit(1); }
 webpush.setVapidDetails(APP, PUBLIEK, PRIV);
+// samen met Wie van ons? en het duel (push-beheer.mjs) hooguit één melding per toestel per dag
+const pd = await (await fetch(FS + '/pushstatus/perdag', { headers: H })).json(), P = perDag(pd.fields?.gezien?.stringValue, nu);
 let ok = 0, weg = 0, fout = 0;
 for (const a of abo) {
-  const b = a.teams.map(t => B[t]).filter(Boolean).sort((x, y) => y.d - x.d)[0]; if (!b) continue;
+  const b = a.teams.map(t => B[t]).filter(Boolean).sort((x, y) => y.d - x.d)[0]; if (!b || !P.mag(a.id)) continue;
   const r = await stuurNaar(webpush, a.sub, { titel: b.titel, tekst: b.tekst, url: APP + '#mijn', tag: 'kans' }, 12 * 3600);
-  if (r === true) ok++; else if (r === 'weg') { await fetch(FS + '/pushabo/' + a.id, { method: 'DELETE', headers: H }); weg++; } else fout++;
+  if (r === true) { ok++; P.kreeg(a.id); } else if (r === 'weg') { await fetch(FS + '/pushabo/' + a.id, { method: 'DELETE', headers: H }); weg++; } else fout++;
 }
+if (ok) await fetch(FS + '/pushstatus/perdag', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { gezien: { stringValue: P.json() }, tijd: { timestampValue: new Date(nu).toISOString() } } }) });
 console.log('Verstuurd: ' + ok + ', verlopen opgeruimd: ' + weg + ', mislukt: ' + fout);

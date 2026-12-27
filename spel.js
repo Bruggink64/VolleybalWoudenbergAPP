@@ -197,7 +197,7 @@ const doelTekst=(k,sc)=>{const r=rv[k];if(!r||!r.l.length)return '';const ik=r.i
  return vol?'Nog '+(vol.score-sc+1)+' punt'+(vol.score-sc+1===1?'':'en')+' voorbij '+vol.naam:'Jij staat bovenaan in je team!';};
 function stop(){bezig=false;if(raf)cancelAnimationFrame(raf);raf=0;}
 function start(wrap){
- const cv=wrap.querySelector('canvas'),ov=wrap.querySelector('#sp-ov'),scEl=document.getElementById('sp-sc');if(!cv)return;
+ const cv=wrap.querySelector('canvas'),ov=wrap.querySelector('#sp-ov'),scEl=wrap.querySelector('.sp-sch')||document.getElementById('sp-sc');if(!cv)return;
  const team=wrap.dataset.team,deel=wrap.dataset.spdeel==='1',col=wrap.dataset.col||COL,id=sl(col,tid(team));
  const fs=wrap.classList.contains('sp-fs');
  // Volledig scherm: het speelveld houdt dezelfde afmetingen (ca. 320-440 breed, 560-650 hoog) en wordt alleen uitvergroot, zodat
@@ -318,9 +318,11 @@ function start(wrap){
   if(sc>best(id))zetBest(id,sc);if(nieuw)S.flash=0.55;
   const be=document.getElementById('sp-best');if(be)be.textContent=String(Math.max(oud,sc));
   const doel=doelTekst(id,sc);
+  if(wrap._klaar&&!wrap._af){wrap._af=true;wrap._klaar(sc,dur);} // duel (duel.js): één poging, meteen doorgeven
   setTimeout(async()=>{
    if(!cv.isConnected)return;
-   if(ov){ov.style.display='flex';ov.innerHTML='<b>'+'Netfout! '+sc+(sc===1?' punt':' punten')+'</b><p>'+medaille(sc)+'</p><p class="sp-rec">'+(nieuw?'Nieuw persoonlijk record!':nwk?'Nieuw weekrecord!':'Je beste: '+oud)+(doel?' &middot; '+esc(doel):'')+'</p><button type="button" data-spel="start">Nog een keer</button>';}
+   if(ov&&wrap._klaar){ov.style.display='flex';ov.innerHTML='<b>Netfout! '+sc+(sc===1?' punt':' punten')+'</b><button type="button" data-spel="dicht">Terug naar je duel</button>';}
+   else if(ov){ov.style.display='flex';ov.innerHTML='<b>'+'Netfout! '+sc+(sc===1?' punt':' punten')+'</b><p>'+medaille(sc)+'</p><p class="sp-rec">'+(nieuw?'Nieuw persoonlijk record!':nwk?'Nieuw weekrecord!':'Je beste: '+oud)+(doel?' &middot; '+esc(doel):'')+'</p><button type="button" data-spel="start">Nog een keer</button>';}
    if(sc>0&&(sc>ikScore(id)||sc>wOud)&&deel){const ok=await bewaar(team,sc,dur,col);const p=ov&&ov.querySelector('.sp-rec');if(p&&ok!=null)p.textContent+=ok?' · op de teamranglijst':' · delen met je team lukte niet';if(ok)spreid(sc,sc,dur,team,col);}
   },260);
   loop();
@@ -405,6 +407,7 @@ async function inhaal(team,col){
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-spel]');if(!b)return;
  if(b.dataset.spel==='start'){const w=b.closest('.sp-wrap');if(w)start(w);}
+ else if(b.dataset.spel==='dicht'){const d=b.closest('dialog');if(d)d.close();}
  else if(b.dataset.spel==='pauze'){if(spel&&spel.pauzeer)spel.pauzeer();}
  else if(b.dataset.spel==='fs'){const w=b.closest('.sp-wrap');if(w)schermWissel(w);}
  else if(b.dataset.spel==='modus'){modus=b.dataset.m==='ooit'?'ooit':'week';lijstenNieuw();}
@@ -424,8 +427,8 @@ function schermWissel(w,aan){
  start(w);
  try{if(aan&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('portrait').catch(()=>{});}catch(e){}
 }
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){const w=document.querySelector('.sp-wrap.sp-fs');if(w&&!(spel&&spel.st==='bezig'))schermWissel(w,false);}});
-window.addEventListener('resize',()=>{const w=document.querySelector('.sp-wrap.sp-fs');if(w&&!(spel&&spel.st==='bezig')){stop();start(w);}});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){const w=document.querySelector('.sp-wrap.sp-fs');if(w&&!w._klaar&&!(spel&&spel.st==='bezig'))schermWissel(w,false);}});
+window.addEventListener('resize',()=>{const w=document.querySelector('.sp-wrap.sp-fs');if(w&&!w._klaar&&!(spel&&spel.st==='bezig')){stop();start(w);}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&bezig&&spel&&spel.st==='bezig'&&spel.stop)spel.stop();});
 
 // waar speel ik (knop op Home en "Alles in de app")? Trainer van een gedeeld team, of speler/ouder met akkoord; anders null.
@@ -443,7 +446,19 @@ function naarSpel(){const p=plek();if(!p||!window.vvwMijnNaar)return;vvwMijnNaar
  // het veld staat onder de teamkop en de uitleg: meteen in beeld (setView kan met een overgang werken, dus even wachten)
  let n=0;const kijk=()=>{const w=document.querySelector('#v_mijn .sp-wrap');if(w&&w.offsetParent)w.scrollIntoView({block:'center'});else if(n++<20)setTimeout(kijk,50);};setTimeout(kijk,50);}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-netduik]'))naarSpel();});
-window.vvwSpel={plek,naar:naarSpel,paneel,kaart,laad,staat:()=>spel?{x:spel.b.x,y:spel.b.y,vy:spel.b.vy,score:spel.score,st:spel.st,nets:spel.nets.length,n:(spel.nets.find(n=>n.x+n.w>spel.b.x-10)||null)&&(n=>({x:n.x,gy:n.gy,g:n.g}))(spel.nets.find(n=>n.x+n.w>spel.b.x-10))}:null};
+// één potje voor een duel (duel.js): het spel over het hele scherm, één poging. klaar(score, speeltijd in ms) komt direct na de netfout.
+function potje(team,tekst,klaar){
+ css();balPlaat();const id=tid(team),d=document.createElement('dialog');d.className='dp';d.setAttribute('aria-label','Net-duik-duel');
+ d.innerHTML='<div class="sp-wrap sp-fs" data-team="'+esc(team)+'" data-spdeel="'+(mag(team)?1:0)+'" data-col="'+COL+'"><canvas width="400" height="500"></canvas><span class="sp-sch" hidden></span><button type="button" class="dp-x" data-spel="dicht" aria-label="Terug">&#10005;</button>'
+  +'<div class="sp-ov" id="sp-ov"><b>Je hebt één poging</b><p>'+esc(tekst)+'</p><button type="button" data-spel="start">Speel</button></div></div>';
+ const w=d.firstChild;w._klaar=(sc,dur)=>{const x=d.querySelector('.dp-x');if(x)x.hidden=true;klaar(sc,dur);};
+ // weg tijdens het vliegen telt als poging, met de punten tot dan toe
+ d.addEventListener('close',()=>{const S=spel,liep=S&&spelCv&&d.contains(spelCv)&&S.st==='bezig';stop();if(liep&&!w._af){w._af=true;const t=Math.max(0,Math.round(performance.now()-S.t0));klaar(S.score,t);}document.body.style.overflow='';d.remove();ververs();});
+ document.body.appendChild(d);d.showModal();laad(team);
+}
+// de spelers op de ranglijst van je team, voor het uitdagen
+const spelers=team=>{laad(team,{col:COL});const r=rv[sl(COL,tid(team))];return r?r.l:[];};
+window.vvwSpel={potje,spelers,plek,naar:naarSpel,paneel,kaart,laad,staat:()=>spel?{x:spel.b.x,y:spel.b.y,vy:spel.b.vy,score:spel.score,st:spel.st,nets:spel.nets.length,n:(spel.nets.find(n=>n.x+n.w>spel.b.x-10)||null)&&(n=>({x:n.x,gy:n.gy,g:n.g}))(spel.nets.find(n=>n.x+n.w>spel.b.x-10))}:null};
 // Home stond er misschien al: de knop erbij zetten
 if(plek()&&window.vvwHomeTeken)vvwHomeTeken();
 })();

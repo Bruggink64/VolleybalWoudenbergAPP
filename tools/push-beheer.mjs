@@ -3,11 +3,13 @@
 //    apparaten die in pushbeheer staan (Beheer > Overzicht > Meldingen > Toestaan). Wat al gemeld is, staat in pushstatus/beheer.
 // 2. Inzender: als een suggestie van een apparaat in pushsug op Verwerkt (live) staat, krijgt dat apparaat één melding.
 // 3. Speler, ouder of nieuwe trainer: één melding zodra de aanmelding is beoordeeld (knop in akkoord.js). 4. Teams: prikbord en ruilen.
-// 5. Speler: een teamgenoot gaf een compliment na de training.
+// 5. Speler: een teamgenoot gaf een compliment na de training. 6. Wie van ons?: tellen om 16:00. 7. Duel: jij bent aan zet.
 // Zelfde account en geheimen als tools/push-wedstrijd.mjs. Zonder de geheimen doet de taak niets.
 import webpush from 'web-push';
 import { createHash } from 'node:crypto';
-import { stuurNaar, teamsVan, wachtVan, isNacht, complimentenVoor } from './push-hulp.mjs';
+import '../dagvragen.js';
+import '../duelstand.js';
+import { stuurNaar, teamsVan, wachtVan, isNacht, uurNu, complimentenVoor, perDag, duelBerichten } from './push-hulp.mjs';
 import { teamnamen } from './teamnamen.mjs';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const ROOT = 'projects/vv-woudenberg-trainersapp/databases/(default)/documents';
@@ -32,8 +34,8 @@ const lijst = async pad => { const uit = []; let pt = ''; do {
   const r = await fetch(FS + '/' + pad + '?pageSize=300' + (pt ? '&pageToken=' + encodeURIComponent(pt) : ''), { headers: H }), j = await r.json();
   if (j.error) throw new Error(pad + ': ' + j.error.message); uit.push(...(j.documents || [])); pt = j.nextPageToken || ''; } while (pt); return uit; };
 // query: alleen documenten met een veld-voorwaarde (scheelt leesacties in de gratis database)
-const vraag = async (verz, waar) => { const r = await fetch(FS.replace(/\/documents$/, '') + '/documents:runQuery', { method: 'POST', headers: H,
-  body: JSON.stringify({ structuredQuery: { from: [{ collectionId: verz }], where: waar, limit: 300 } }) }), j = await r.json();
+const vraag = async (verz, waar, limit = 300) => { const r = await fetch(FS.replace(/\/documents$/, '') + '/documents:runQuery', { method: 'POST', headers: H,
+  body: JSON.stringify({ structuredQuery: { from: [{ collectionId: verz }], where: waar, limit } }) }), j = await r.json();
   if (!Array.isArray(j)) throw new Error(verz + ': ' + JSON.stringify(j).slice(0, 200)); return j.filter(x => x.document).map(x => x.document); };
 const gelijk = (veld, w) => ({ fieldFilter: { field: { fieldPath: veld }, op: 'EQUAL', value: { stringValue: w } } });
 const hash = s => createHash('sha1').update(String(s)).digest('hex').slice(0, 8);
@@ -256,4 +258,64 @@ if (!isNacht(Date.now()) || PROEF) await deel('Complimenten', async () => {
   // mislukt: volgende keer opnieuw; de rest is klaar, ook als de ontvanger de melding niet aan heeft
   const nu = docs.map(id).filter(x => !mis.has(x));
   if (!PROEF && JSON.stringify(nu) !== JSON.stringify(gezien)) await bewaar('compliment', nu);
+});
+
+// ---------- 6 en 7: hooguit één melding per toestel per dag (samen met tools/push-kans.mjs) ----------
+const status = async naam => { const r = await fetch(FS + '/pushstatus/' + naam, { headers: H }); if (!r.ok && r.status !== 404) throw new Error('pushstatus/' + naam + ' lezen: HTTP ' + r.status); return r.ok ? v((await r.json()).fields?.gezien) : ''; };
+let dagboek = null; const perdag = async () => dagboek || (dagboek = perDag(await status('perdag'), Date.now()));
+const bewaarDag = async () => { const r = await fetch(FS + '/pushstatus/perdag', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { gezien: { stringValue: dagboek.json() }, tijd: { timestampValue: new Date().toISOString() } } }) }); if (!r.ok) throw new Error('pushstatus/perdag bewaren: HTTP ' + r.status); };
+const keuzeVan = d => (d.fields?.keuze?.arrayValue?.values || []).map(x => x.stringValue);
+const wacht = e => { if (/PERMISSION_DENIED/.test(e.message)) return true; throw e; };
+
+// ---------- 6. Wie van ons? (december 2026, dagvraag.js) ----------
+// Om 16:00 begint een nieuwe ronde. Dan telt deze taak de stemmen van de vorige, bewaart per team alleen wie het werd en hoeveel spelers
+// stemden, en wist alle stemmen. In het logboek komen nooit namen: dat is openbaar op GitHub.
+const Q = globalThis.vvwDagvragen, ronde = Q.ronde(Date.now());
+if (PROEF || (uurNu(Date.now()) >= 16 && !isNacht(Date.now()))) await deel('Wie van ons?', async () => {
+  if (!PROEF && JSON.parse((await status('wvo')) || '[]')[0] === ronde) return;
+  let S; try { S = await vraag('wvo', { fieldFilter: { field: { fieldPath: 'd' }, op: 'LESS_THAN', value: { stringValue: ronde } } }, 2000); } catch (e) { if (wacht(e)) { console.log('Wie van ons?: de regels hiervoor staan nog niet aan.'); return; } }
+  const [NL, IL] = await Promise.all([lijst('teamnamen'), lijst('wvoteam')]), vorige = Q.erbij(ronde, -1);
+  const namen = {}, inst = {}, uit = {}; NL.forEach(d => { try { namen[id(d)] = JSON.parse(v(d.fields?.l)).filter(a => !a.k).map(a => a.n); } catch (e) {} }); IL.forEach(d => { inst[id(d)] = d.fields?.aan?.booleanValue; });
+  const doet = t => Q.magTeam(t, inst[t]) && new Set(namen[t] || []).size >= Q.MIN;
+  for (const t of new Set(S.map(d => v(d.fields?.team)))) {
+    const r = Q.telling(S.filter(d => v(d.fields?.team) === t && v(d.fields?.d) === vorige).map(d => ({ s: v(d.fields?.s), q: v(d.fields?.q) })), namen[t] || []); if (!r) continue;
+    uit[t] = r; if (PROEF) continue;
+    const w = await fetch(FS + '/wvouitslag/' + t + '_' + vorige, { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { team: { stringValue: t }, d: { stringValue: vorige }, q: { stringValue: r.q }, s: { stringValue: r.s }, n: { integerValue: String(r.n) }, tijd: { timestampValue: new Date().toISOString() } } }) });
+    if (!w.ok) throw new Error('uitslag bewaren: HTTP ' + w.status);
+  }
+  console.log('Wie van ons?: ' + S.length + ' stemmen, uitslag voor ' + Object.keys(uit).length + ' teams');
+  if (PROEF) return;
+  for (const d of S) await fetch(FS + '/wvo/' + id(d), { method: 'DELETE', headers: H });
+  await bewaar('wvo', [ronde]); // eerst bewaren: gaat er daarna iets mis, dan komt er liever een dag geen melding dan twee keer dezelfde
+  const P = await perdag(), vr = Q.voor(ronde)[1]; let ok = 0, fout = 0;
+  for (const d of await pushabo()) {
+    if (!keuzeVan(d).includes('wvo') || !P.mag(id(d))) continue;
+    const t = teamsVan((d.fields?.teams?.arrayValue?.values || []).map(x => x.stringValue || '')).filter(doet).sort((a, b) => !!uit[b] - !!uit[a])[0]; if (!t) continue;
+    const r = await stuur(v(d.fields?.sub), { titel: uit[t] ? 'Het team heeft gekozen' : 'Wie van ons?', tekst: uit[t] ? Q.tekst(uit[t].q) + ' Het is bekend, en er is een nieuwe vraag.' : vr, url: APP + '#mijn', tag: 'wvo' }, 6 * 3600);
+    if (r === true) { ok++; P.kreeg(id(d)); } else if (r === 'weg') await fetch(FS + '/pushabo/' + id(d), { method: 'DELETE', headers: H }); else fout++;
+  }
+  if (ok) await bewaarDag(); console.log('Wie van ons? verstuurd: ' + ok + ', mislukt: ' + fout);
+});
+
+// ---------- 7. Net-duik-duel (december 2026, duel.js) ----------
+// Wie aan zet is, krijgt één melding per beurt. Kreeg het toestel vandaag al iets, dan komt hij de volgende ochtend: er is 48 uur de tijd.
+if (PROEF || !isNacht(Date.now())) await deel('Duel', async () => {
+  let L; try { L = await vraag('duel', { fieldFilter: { field: { fieldPath: 'tijd' }, op: 'GREATER_THAN', value: { timestampValue: new Date(Date.now() - 48 * 36e5).toISOString() } } }); } catch (e) { if (wacht(e)) { console.log('Duel: de regels hiervoor staan nog niet aan.'); return; } }
+  if (!L.length) { console.log('Duel: geen'); return; }
+  const g = f => +(f?.integerValue || 0), D = L.map(d => { const f = d.fields || {}; return { id: id(d), a: v(f.a), b: v(f.b), an: v(f.an), bn: v(f.bn), s: (f.s?.arrayValue?.values || []).map(g), pa: g(f.pa), pb: g(f.pb), t: Date.parse(v(f.tijd)) }; });
+  let gezien = []; try { gezien = JSON.parse((await status('duel')) || '[]'); } catch (e) {}
+  const B = duelBerichten(globalThis.vvwDuelstand, D, Date.now()), abo = (await pushabo()).filter(d => keuzeVan(d).includes('duel')), P = await perdag(), klaar = [];
+  let ok = 0, fout = 0, later = 0;
+  for (const b of B) {
+    if (gezien.includes(b.sleutel)) { klaar.push(b.sleutel); continue; }
+    let over = false;
+    for (const d of abo.filter(d => v(d.fields?.acc) === b.uid)) {
+      if (!P.mag(id(d))) { over = true; later++; continue; } if (PROEF) { ok++; continue; }
+      const r = await stuur(v(d.fields?.sub), { titel: b.titel, tekst: b.tekst, url: APP + '#mijn', tag: 'duel' }, 12 * 3600);
+      if (r === true) { ok++; P.kreeg(id(d)); } else if (r === 'weg') await fetch(FS + '/pushabo/' + id(d), { method: 'DELETE', headers: H }); else { fout++; over = true; }
+    }
+    if (!over) klaar.push(b.sleutel);
+  }
+  console.log((PROEF ? 'PROEF ' : '') + 'Duel: ' + L.length + ' bezig, verstuurd: ' + ok + ', mislukt: ' + fout + ', morgen: ' + later); if (PROEF) return;
+  if (ok) await bewaarDag(); if (JSON.stringify(klaar) !== JSON.stringify(gezien)) await bewaar('duel', klaar);
 });

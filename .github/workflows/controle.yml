@@ -26,6 +26,7 @@ jobs:
         run: |
           node tools/test-push.mjs
           node tools/test-kans.mjs
+          node tools/test-dagvraag.mjs
           node tools/test-mail.mjs
           node tools/test-seizoen.mjs
           node tools/test-versie.js
