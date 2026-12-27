@@ -795,7 +795,7 @@ function heldBlok(naam){
  const v=(naam||'').trim().split(/\s+/)[0];
  // (1.16) banner met drie echte clubfoto's (ongewijzigd, alleen bijgesneden en verkleind) achter schuine stroken
  const f=(k,src,alt,x)=>'<figure class="nl-f nl-f'+k+'">'+(k===2?'<picture><source media="(min-width:1000px)" srcset="img/club-smash-pc.webp">':'')+'<img src="img/'+src+'" alt="'+alt+'" decoding="async"'+(k===2?' fetchpriority="high"':' loading="eager"')+'>'+(k===2?'</picture>':'')+'</figure>';
- const K=window.vvwKerst; // kerstjasje (kerst.js), leeg na de feestdagen
+ const K=window.vvwFeest; // oud en nieuw (oudnieuw.js), leeg vanaf 2 januari
  return '<section class="nl-held nl-held2" aria-label="Welkom"><div class="nl-collage">'
   +f(1,'club-klaar.webp','Heren van Woudenberg klaar voor de pass')
   +f(2,'club-smash.webp','Aanvaller nummer 5 van Woudenberg slaat de bal')
@@ -803,9 +803,9 @@ function heldBlok(naam){
   +'<i class="nl-st nl-st1"></i><i class="nl-st nl-st2"></i><i class="nl-st nl-st3"></i><i class="nl-st nl-st4"></i><i class="nl-st nl-st5"></i>'
   +'<i class="nl-stip nl-stip1"></i><i class="nl-stip nl-stip2"></i><i class="nl-vonk"></i>'
   +'</div>'+(K?K.held():'')
-  +'<div class="nl-held-t"><img class="nl-logo" alt="" aria-hidden="true" width="360" height="248">'+(K?K.muts():'')+'<div><span class="nl-datum">'+esc(dag(new Date()))+(K?K.wens():'')+'</span>'
+  +'<div class="nl-held-t"><img class="nl-logo" alt="" aria-hidden="true" width="360" height="248">'+(K?K.hoed():'')+'<div><span class="nl-datum">'+esc(dag(new Date()))+(K?K.naar():'')+'</span>'
   +'<h2 class="nl-groet">'+(v?esc(groet())+',<br><span>'+esc(v)+'</span>':'Welkom bij<br><span>Woudenberg</span>')+'</h2>'
-  +'<p class="nl-held-p">'+esc(kortTekst())+'</p>'+trLog()+'</div></div></section>';
+  +(K?K.tel():'')+'<p class="nl-held-p">'+esc(kortTekst())+'</p>'+trLog()+'</div></div></section>';
 }
 const letters=s=>{const w=String(s).replace(/\s+[A-Z]{1,3}\s*\d+(\s+\d+)?$/,'').replace(/[^\p{L}\s]/gu,' ').trim().split(/\s+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,2)).toUpperCase();};
 function spotBlok(team){
@@ -867,7 +867,7 @@ function teken(){
  }else{el.innerHTML=html;const h=el.querySelector('.nl-held');if(h)h.dataset.k=hb;}
  try{if(window.VVW&&VVW.indeling)VVW.indeling.toepas(el);}catch(e){}
  {const lg=el.querySelector('.nl-logo:not([src])'),bl=document.querySelector('header .logo');if(lg&&bl)lg.src=bl.src;}
- if(window.vvwKerst&&vvwKerst.leg)vvwKerst.leg(); // liggende sneeuw op de nieuwe kaart (kerst.js)
+ if(window.vvwFeest)vvwFeest.na(); // vuurwerk en aftellen in de banner (oudnieuw.js)
  if(zichtbaar&&Math.abs(window.scrollY-y0)>1)window.scrollTo(0,y0);
  el.querySelectorAll('.hm-mijn [data-tr]').forEach(b=>b.onclick=()=>openTraining(b.dataset.tr[0],+b.dataset.tr.slice(1)));
  el.querySelectorAll('.hm-mijn [data-mt]').forEach(b=>b.onclick=()=>{window.__mijnTeam=+b.dataset.mt;setView('mijn');window.scrollTo(0,0);});
