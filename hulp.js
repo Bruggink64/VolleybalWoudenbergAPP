@@ -1,21 +1,15 @@
 // Hulp bij "Eigen oefening maken" (december 2026).
 // Bovenaan het eenvoudige scherm (eigen.js) beschrijft de trainer zijn idee in een paar woorden. Daarna:
-// - AI-voorstel (alleen officiële trainers en de beheerder, vvw.rol): Gemini via Firebase AI Logic, gratis tier op het
-//   Spark-plan (geen betaalkaart). De sleutel is beschermd met App Check (Fraud Defense, voorheen reCAPTCHA Enterprise; gratis tot 10.000 per maand), zodat alleen deze app hem kan gebruiken.
+// - AI-voorstel (alleen officiële trainers en de beheerder, vvw.rol): gratis AI van Cloudflare, dezelfde Worker als de meedenker
+//   (tools/meedenker/worker.js). Gemini mag niet: Google verbiedt dat in apps die ook jongeren onder de 18 gebruiken.
 //   De AI kiest een naam, schrijft "wat doen de spelers" en kiest een tekening uit de sjablonen of een bestaande oefening.
 //   Zelf coördinaten verzinnen doet hij niet (daar zijn taalmodellen onbetrouwbaar in).
-// - Zonder AI (niet ingelogd, AI nog niet ingesteld, daglimiet op, geen internet): de app zoekt zelf de best passende
+// - Zonder AI (geen trainer, daglimiet op, geen internet): de app zoekt zelf de best passende
 //   bestaande oefeningen; tik op Gebruik om tekst en tekening over te nemen.
 // Alles komt in de gewone velden, zichtbaar voor de trainer, met "Ongedaan maken".
 (function(){
 'use strict';
-// ---- instellingen (Firebase-console) ----
-const FB={apiKey:'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY',projectId:'vv-woudenberg-trainersapp',
- appId:'1:789192692876:web:8a9449912b003a2af517a9', // Projectinstellingen > Jouw apps > Trainersapp website
- recaptcha:'6LfCrkIuAAAAAJvbtCbt4aX5Cv3kyNx_kLjOFwqF'}; // openbare sitesleutel (reCAPTCHA/Fraud Defense), staat ook in App Check
-const MODELLEN=['gemini-3.5-flash-lite','gemini-3.8-flash']; // eerste die werkt; flash-lite heeft de ruimste gratis limiet
-const SDK='https://www.gstatic.com/firebasejs/13.4.0/';
-const AI_KLAAR=()=>!!(FB.appId&&FB.recaptcha)||!!window.__hulpTestAI;
+const URL_='https://volleybalapp-meedenker.yannick-bruggink.workers.dev';
 const magAI=()=>{try{const r=localStorage.getItem('vvw.rol');return r==='trainer'||r==='beheerder';}catch(e){return false;}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
@@ -44,49 +38,27 @@ function zoek(vraag,mini,n){
    q.forEach(w=>{if(r.ti.has(w))s+=3*g[w];else if(r.tx.has(w))s+=g[w];else if(w.length>=5&&[...r.ti,...r.tx].some(x=>x.startsWith(w.slice(0,5))))s+=0.5*g[w];});return [s,r.d];})
   .filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,n).map(r=>r[1]);
 }
-// ---- Gemini via Firebase AI Logic ----
-let aiP=null;
-function laadAI(){
- if(window.__hulpTestAI)return Promise.resolve(window.__hulpTestAI);
- if(!aiP)aiP=Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-app-check.js'),import(SDK+'firebase-ai.js')]).then(([A,C,G])=>{
-  const app=A.initializeApp({apiKey:FB.apiKey,projectId:FB.projectId,appId:FB.appId,authDomain:FB.projectId+'.firebaseapp.com'},'hulp');
-  C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(FB.recaptcha),isTokenAutoRefreshEnabled:false});
-  const ai=G.getAI(app,{backend:new G.GoogleAIBackend()});
-  const S=G.Schema;
-  const schema=S.object({properties:{naam:S.string(),stappen:S.array({items:S.string()}),tekening:S.string(),minuten:S.integer()}});
-  return async(prompt,systeem)=>{let laatste;
-   for(const m of MODELLEN){try{
-    const model=G.getGenerativeModel(ai,{model:m,systemInstruction:systeem,generationConfig:{responseMimeType:'application/json',responseSchema:schema,temperature:0.4,maxOutputTokens:900}});
-    const r=await model.generateContent(prompt);return r.response.text();}
-    catch(e){laatste=e;const t=String(e&&e.message||e);if(/429|quota|RESOURCE_EXHAUSTED|app.?check|permission|403/i.test(t))break;}}
-   throw laatste;};
- }).catch(e=>{aiP=null;throw e;});
- return aiP;
-}
-const SYS='Je helpt volleybaltrainers van een Nederlandse club een eigen trainingsoefening op te schrijven. '
- +'Schrijf in eenvoudig, kort Nederlands, zoals een trainer het op een briefje zet. Gebruik geen namen van personen. '
- +'Geef: naam (max. 6 woorden), stappen (3 tot 6 korte regels: wat doen de spelers, in volgorde, max. 15 woorden per regel), '
- +'tekening (precies één code uit de lijst met tekeningen; kies de tekening die het best past bij de opstelling) en minuten (5, 10, 15 of 20). '
- +'Verzin geen materiaal of aantallen die niet bij het idee passen. Antwoord alleen met JSON.';
-function prompt(vraag,mini,kand){
- const sj=(window.eigen&&window.eigen.sjLijst?window.eigen.sjLijst():[]).map(([k,n])=>'sj:'+k+' = '+n);
- const oef=mini?[]:kand.slice(0,10).map(d=>'oef:'+d.id+' = '+d.t+' ('+String(d.tekst).slice(0,140).replace(/\s+/g,' ')+')');
- return 'Doelgroep: '+(mini?"mini's (kinderen, CMV level 1-5, kleine veldjes)":'jeugd en senioren (1 veld, 4-12 spelers)')+'.\n'
-  +'Idee van de trainer: '+vraag+'\n\nTekeningen (code = omschrijving):\n'+sj.concat(oef).join('\n')
-  +(mini&&kand.length?'\n\nBestaande oefeningen ter inspiratie:\n'+kand.slice(0,6).map(d=>'- '+d.t+': '+String(d.tekst).slice(0,140)).join('\n'):'');
-}
-function leesAntwoord(txt,mini,kand){
- let j;try{j=JSON.parse(String(txt).replace(/^```(json)?|```$/g,'').trim());}catch(e){return null;}
- if(!j||typeof j!=='object')return null;
- const v={t:String(j.naam||'').slice(0,80),stappen:(Array.isArray(j.stappen)?j.stappen:[]).map(s=>String(s).trim()).filter(Boolean).slice(0,8),min:+j.minuten};
- const tk=String(j.tekening||'').trim();
- if(tk.startsWith('sj:'))v.sj=tk.slice(3);else if(tk.startsWith('oef:')&&!mini&&kand.some(d=>d.id===tk.slice(4)))v.van=tk.slice(4);
- return v.stappen.length?v:null;
+// ---- AI bij Cloudflare ----
+async function vraagAI(vraag,mini,kand){
+ const kort=d=>d.t+' ('+String(d.tekst).slice(0,140).replace(/\s+/g,' ')+')';
+ const tekeningen=(window.eigen&&window.eigen.sjLijst?window.eigen.sjLijst():[]).map(([k,n])=>'sj:'+k+' = '+n).concat(mini?[]:kand.slice(0,10).map(d=>'oef:'+d.id+' = '+kort(d)));
+ const klok=new AbortController(),tm=setTimeout(()=>klok.abort(),30000); // hangt het, dan de terugval
+ try{
+  const s=await window.vvwAnoniem.sessie();
+  const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json'},signal:klok.signal,
+   body:JSON.stringify({idToken:s.tok,oefening:{idee:vraag.slice(0,1000),mini:!!mini,tekeningen,voorbeelden:mini?kand.slice(0,6).map(kort):[]}})});
+  if(!r.ok)throw Object.assign(new Error('AI'),{status:r.status});
+  const j=await r.json(),tk=String(j.tekening||'');
+  const v={t:String(j.naam||'').slice(0,80),stappen:(Array.isArray(j.stappen)?j.stappen:[]).map(x=>String(x).trim()).filter(Boolean).slice(0,8),min:+j.minuten||undefined};
+  if(tk.startsWith('sj:'))v.sj=tk.slice(3);else if(tk.startsWith('oef:')&&!mini&&kand.some(d=>d.id===tk.slice(4)))v.van=tk.slice(4);
+  if(!v.stappen.length)throw new Error('onbekend antwoord');
+  return v;
+ }finally{clearTimeout(tm);}
 }
 
 // ---- schermdeel ----
 function html(mini){
- const ai=magAI()&&AI_KLAAR();
+ const ai=magAI();
  let h='<div class="hulp" id="hp_box"><label class="t" for="hp_v" style="margin-top:0">&#10024; Hulp bij maken</label>'
   +'<p class="note hp_u">'+(ai?'Beschrijf je idee, dan vult de AI hieronder een voorstel in.':'Beschrijf je idee, dan zoek ik vergelijkbare oefeningen.')+'</p>'
   +'<textarea id="hp_v" rows="2" maxlength="400" placeholder="Bijv. 3 tegen 3 over het net, na elke aanval doordraaien" oninput="vvwHulp.typ(this.value)">'+esc(idee)+'</textarea>'
@@ -99,7 +71,7 @@ function html(mini){
    +'<div><b>'+esc(d.t)+'</b><span class="note">'+esc(String(d.tekst).slice(0,110))+(String(d.tekst).length>110?'...':'')+'</span>'
    +'<button type="button" onclick="vvwHulp.gebruik('+i+')">Gebruik</button></div></div>').join('')+'</div>';
  }
- if(ai)h+='<p class="note hp_p">Je idee gaat naar Google Gemini. Zet er geen namen van spelers in.</p>';
+ if(ai)h+='<p class="note hp_p">Je idee gaat naar een AI bij Cloudflare en wordt daar niet bewaard. Zet er geen namen van spelers in.</p>';
  return h+'</div>';
 }
 function ververs(){const b=$('hp_box');const info=window.eigen&&window.eigen.hulpInfo&&window.eigen.hulpInfo();if(!b||!info)return;
@@ -114,16 +86,12 @@ async function doeAI(){
  bezig=true;isAI=true;melding='';treffers=null;ververs();
  const kand=zoek(vraag,info.mini,10);
  try{
-  const vraagAI=await Promise.race([laadAI(),new Promise((_,nee)=>setTimeout(()=>nee(new Error('duurt te lang')),20000))]);
-  // hangt het (reCAPTCHA geblokkeerd, slechte verbinding), dan na 30 s de terugval
-  const txt=await Promise.race([vraagAI(prompt(vraag,info.mini,kand),SYS),new Promise((_,nee)=>setTimeout(()=>nee(new Error('duurt te lang')),30000))]);
-  const v=leesAntwoord(txt,info.mini,kand);
-  if(!v)throw new Error('onbekend antwoord');
+  const v=await vraagAI(vraag,info.mini,kand);
   bezig=false;melding='Voorstel ingevuld. Pas aan wat je wilt, of tik op Ongedaan maken.';
   v.stil=true;window.eigen.hulpZet(v);
  }catch(e){
-  bezig=false;const t=String(e&&e.message||e);
-  melding=(/overload|UNAVAILABLE|503/i.test(t)?'De AI is nu even te druk, probeer het zo nog eens.':/429|quota|RESOURCE_EXHAUSTED/i.test(t)?'De AI heeft zijn gratis limiet voor vandaag bereikt.':!navigator.onLine?'Geen internet, dus geen AI.':'De AI lukt nu niet.')+' Hieronder vergelijkbare oefeningen.';
+  bezig=false;
+  melding=(!navigator.onLine?'Geen internet, dus geen AI.':e&&e.status===429?'De AI is nu te druk of heeft zijn gratis limiet voor vandaag bereikt.':'De AI lukt nu niet.')+' Hieronder vergelijkbare oefeningen.';
   treffers=kand.slice(0,3);if(!treffers.length)melding=melding.replace(' Hieronder vergelijkbare oefeningen.','');
   ververs();
  }
