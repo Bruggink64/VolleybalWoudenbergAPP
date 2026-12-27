@@ -10,6 +10,9 @@ export const teamsVan = (lijst, soort) => lijst.filter(x => !/[?!]/.test(x)).fil
 // '!nieuws' = wil op maandag het clubnieuws (push.js zetNieuws, push-nieuws.mjs)
 export const wilNieuws = lijst => lijst.includes('!nieuws');
 
+// '!kans' = wil het horen als de kans van zijn team verandert (push.js zetKans, push-kans.mjs)
+export const wilKans = lijst => lijst.includes('!kans');
+
 // Wachten op akkoord: '<team>?' = als speler of ouder aangemeld, '<team>?t' = gevraagd om trainer te worden (push.js akkoordAan).
 export const wachtVan = lijst => lijst.map(x => /^([a-z0-9]{1,30})\?(t?)$/.exec(x)).filter(Boolean).map(m => ({ team: m[1], trainer: !!m[2] }));
 
@@ -67,3 +70,15 @@ export function nieuwsTekst(R, nu) {
 // docs = Firestore-documenten uit compliment, abo = [{d, acc, keuze}]
 export const complimentenVoor = (docs, abo) => abo.filter(a => a.acc && a.keuze.includes('cmp'))
   .map(a => ({ d: a.d, L: docs.filter(x => x.fields?.naar?.stringValue === a.acc) })).filter(x => x.L.length);
+
+// De kans van een team (push-kans.mjs). r = uitkomst van kansreken.js, was = wat er de vorige keer bewaard is {s, tot, p}.
+// Alleen in de ochtend, en pas bij vijf procentpunt verschil met de vorige melding. Een ander doel (titel uit zicht) is geen nieuws.
+export const kansTijd = ms => uurNu(ms) >= 8 && uurNu(ms) < 12;
+export const kansStand = r => ({ s: r.zeker ? 'zeker' : r.soort, tot: r.tot, p: r.kans });
+export function kansBericht(K, team, r, was) {
+  const nu = kansStand(r), naam = K.teamNaam(team); if (!was) return null;
+  if (nu.s === 'zeker') return was.s === 'zeker' ? null : { titel: naam + ' wordt kampioen!', tekst: 'Niemand in de poule kan ' + naam + ' nog inhalen.', d: 100 };
+  const d = nu.p - was.p; if (was.s !== nu.s || was.tot !== nu.tot || Math.abs(d) < 5) return null;
+  const reden = r.reden && Math.sign(r.kans - r.van) === Math.sign(d) ? ' ' + K.redenTekst(r.reden, naam, true) : '';
+  return { titel: naam + ': ' + nu.p + '% ' + K.doel(r), tekst: ('Dat was ' + was.p + '%.' + reden + ' Kijk op Mijn wat er nog kan gebeuren.').slice(0, 220), d: Math.abs(d) };
+}

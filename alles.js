@@ -24,6 +24,7 @@ function lijst(){
   ou?['Wedstrijdpas','Hoe laat, waar en wat er mee moet. Te delen met opa en oma.','mijn:over:sp']:null,
   ['Programma en uitslagen','Van je team, ook voor in je eigen agenda.','mijn:prog:sp'],
   ['Stand','De ranglijst van je poule.','mijn:stand:sp'],
+  ['Worden we kampioen?','De kans van je team, na elke uitslag opnieuw berekend.','mijn:over:sp'],
   rij?['Rijden & wassen','Wie rijdt en wie wast de shirts. Kun je niet, bied je beurt dan aan.','mijn:rw:sp']:null,
   ['Van de trainer','Prikbord, opstelling en teamgenoten.','mijn:trn:sp'],
   sp?['Tegenstander','Hoe doet de volgende tegenstander het?','mijn:teg:sp']:null,
@@ -52,7 +53,7 @@ function naar(d){
 }
 
 // ---------- meldingen in één tik ----------
-const soorten=()=>((window.vvwMeer&&vvwMeer.meldingen)||[]).filter(m=>{if(!m||!['wedstrijd','rij','opk','prik','cmp','nieuws','pushtrainer'].includes(m.id))return false;try{return !m.zichtbaar||m.zichtbaar()!==false;}catch(e){return false;}});
+const soorten=()=>((window.vvwMeer&&vvwMeer.meldingen)||[]).filter(m=>{if(!m||!['wedstrijd','rij','opk','prik','cmp','nieuws','kans','pushtrainer'].includes(m.id))return false;try{return !m.zichtbaar||m.zichtbaar()!==false;}catch(e){return false;}});
 const ietsAan=()=>soorten().some(m=>{try{return m.aan();}catch(e){return false;}});
 const team=()=>inl()&&(aanm().length>0||trainer());
 // '' = niets te vragen; 'aan' = kan nu; 'ios' = eerst de app op het beginscherm
@@ -61,7 +62,7 @@ const watKrijgJe=()=>trainer()?'De avond voor een wedstrijd, en als iemand op jo
 let bezig=false,fout='';
 function kaart(opMeer){
  const s=stand();if(!s||(!opMeer&&Date.now()-(+LS(LATER)||0)<WEG))return '';
- return '<section class="card al-meld" aria-label="Meldingen"><h3>&#128276; Mis niets van je team</h3><p>'+(s==='ios'?'Op een iPhone krijg je alleen meldingen als de app op je beginscherm staat. '+(window.vvwInstall?vvwInstall.uitleg():'')+' Open de app daarna vanaf je beginscherm en log daar één keer in.':watKrijgJe()+' Op maandag krijg je het clubnieuws. Je kunt elke melding later los uitzetten bij Meer.')+'</p>'
+ return '<section class="card al-meld" aria-label="Meldingen"><h3>&#128276; Mis niets van je team</h3><p>'+(s==='ios'?'Op een iPhone krijg je alleen meldingen als de app op je beginscherm staat. '+(window.vvwInstall?vvwInstall.uitleg():'')+' Open de app daarna vanaf je beginscherm en log daar één keer in.':watKrijgJe()+' Op maandag krijg je het clubnieuws, en je hoort het als de kans van je team flink verandert. Je kunt elke melding later los uitzetten bij Meer.')+'</p>'
   +(fout?'<p class="al-fout" role="alert">'+esc(fout)+'</p>':'')
   +'<div class="al-kn">'+(s==='aan'?'<button type="button" class="al-ja" data-alm="aan"'+(bezig?' disabled':'')+'>'+(bezig?'Even geduld&hellip;':'Zet meldingen aan')+'</button>':'')+(opMeer?'':'<button type="button" data-alm="later">Niet nu</button>')+'</div></section>';
 }
@@ -75,7 +76,7 @@ function vraag(kop){
 }
 async function zetAan(){
  if(bezig)return;bezig=true;fout='';ververs();
- for(const m of soorten()){try{await m.zet(true);}catch(e){if(m.id==='nieuws')continue; // extraatje: past het niet (vijf teams), dan is de rest gewoon gelukt
+ for(const m of soorten()){try{await m.zet(true);}catch(e){if(m.id==='nieuws'||m.id==='kans')continue; // extraatje: past het niet (vijf teams), dan is de rest gewoon gelukt
   fout=e&&e.melding||(e&&e.code==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon.':'Dat lukte niet. Controleer je internet en probeer het opnieuw.');break;}}
  bezig=false;if(!fout)msg('Meldingen staan aan');ververs();
 }
