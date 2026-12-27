@@ -15,7 +15,7 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>stap('knop Idee? op elk sche
     }
    }
    await p.evaluate(()=>{setView('mijn');window.vvwAnoniem.stuur=async(s,d)=>{window.__sug=d[0].fields;};});await p.waitForFunction(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());return true;});
-   await p.click('#ideeKnop');await p.fill('#sg_t','test');await p.click('.sgd [type=submit]');await p.waitForFunction(()=>window.__sug,null,{timeout:8000});
+   await p.click('#ideeKnop');await p.click('[data-zelf]');await p.fill('#sg_t','test');await p.click('.sgd [type=submit]');await p.waitForFunction(()=>window.__sug,null,{timeout:8000});
    const f=await p.evaluate(()=>[__sug.oefening.stringValue,__sug.soort.stringValue].join('|'));if(f!=='App: Mijn team|Idee voor de app')throw new Error(w+'verstuurt '+f);
   }finally{await c.close();}
  }
