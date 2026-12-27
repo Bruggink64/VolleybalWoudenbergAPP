@@ -1,7 +1,7 @@
 // Test van de meldingen-taken zonder internet: node tools/test-push.mjs (draait mee in .github/workflows/controle.yml)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { stuurNaar, teamsVan, wachtVan, wilNieuws, nieuwsTijd, nieuwsTekst, wedAanDeBeurt, isNacht } from './push-hulp.mjs';
+import { stuurNaar, teamsVan, wachtVan, wilNieuws, nieuwsTijd, nieuwsTekst, wedAanDeBeurt, isNacht, complimentenVoor } from './push-hulp.mjs';
 const id = x => x.toLowerCase().replace(/\W/g, ''), at = s => Date.parse(s), gezien = new Set();
 const W = [{ t: at('2026-12-19T14:00+01:00'), team: 'DS 1' }, { t: at('2026-12-20T13:00+01:00'), team: 'HS 1' }];
 const beurt = (s, g = gezien) => wedAanDeBeurt(W, at(s), g, id).map(w => w.team).join();
@@ -70,4 +70,7 @@ assert.ok(w('aanmeldingen/u', { trainer: sv('["DS 1"]') })); assert.ok(!w('aanme
 assert.ok(w('spelersinfo/ds1', { prik: sv(JSON.stringify([{ i: 'a', m: 1 }])) })); assert.ok(!w('spelersinfo/ds1', { prik: sv(JSON.stringify([{ i: 'a', m: 0 }])) })); assert.ok(!w('spelersinfo/ds1', { tt: sv('[]') }));
 assert.ok(w('teamhulp/x', { ruil: { booleanValue: true } })); assert.ok(!w('teamhulp/x', { ruil: { booleanValue: false } })); assert.ok(w('suggesties/x', { status: sv('verwerkt') }));
 assert.ok(!w('aanwezig/x', { status: sv('nieuw') })); assert.ok(!gm(D + '/teamspeler/x', { method: 'DELETE' })); assert.ok(!gm(D + '/teamspeler/x')); assert.ok(!gm(D + ':runQuery?key=k', { method: 'POST', body: '{"trainer":1}' }));
+// complimenten: alleen de toestellen van de ontvanger die de melding aan hebben, en een seintje zodra er een gegeven is
+const cd = (n, naar) => ({ name: 'x/' + n, fields: { naar: sv(naar) } }), cv = complimentenVoor([cd('a', 'u1'), cd('b', 'u1'), cd('c', 'u2')], [{ d: 1, acc: 'u1', keuze: ['cmp'] }, { d: 2, acc: 'u1', keuze: ['opk'] }, { d: 3, acc: '', keuze: ['cmp'] }, { d: 4, acc: 'u3', keuze: ['cmp'] }]);
+assert.deepEqual(cv.map(x => [x.d, x.L.length]), [[1, 2]]); assert.ok(w('compliment/ds1_t202701051900_u', { z: sv('pass') })); assert.ok(!w('komt/ds1_t202701051900_u', { naam: sv('Sam') }));
 console.log('Meldingen-taken: alle tests goed');

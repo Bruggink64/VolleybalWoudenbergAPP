@@ -72,8 +72,8 @@ async function schrijf(teams,keuze,zonder,akk){
  const fields={sub:{stringValue:JSON.stringify(sub.toJSON())},teams:{arrayValue:{values:ids.map(x=>({stringValue:x+(zonder.includes(x)?'~':'')})).concat(akk.map(x=>({stringValue:x})))}},tijd:{timestampValue:new Date().toISOString()}};
  if(!alleenWed(keuze))fields.keuze={arrayValue:{values:keuze.map(x=>({stringValue:x}))}};
  // opkomstmelding (opk): de taak slaat een apparaat over als de speler die training al heeft ingevuld; daarvoor hoort bij het apparaat de account-uid (acc)
- // en voor de melding bij akkoord: zo vindt de taak je eigen aanmelding
- if(akk.some(x=>x!==NWS)||(fields.keuze&&keuze.includes('opk'))){const u=await accUid();if(u)fields.acc={stringValue:u};}
+ // Ook nodig voor een compliment (cmp) en voor de melding bij akkoord: zo vindt de taak je eigen aanmelding
+ if(akk.some(x=>x!==NWS)||(fields.keuze&&(keuze.includes('opk')||keuze.includes('cmp')))){const u=await accUid();if(u)fields.acc={stringValue:u};}
  try{await fs('PATCH',s,{fields});}catch(e){if(e.status===403&&fields.keuze)e.code='regels';throw e;}
  bewaar(Object.assign({teams:ids,namen:teams,t:Date.now()},keuze?{keuze}:{},zonder.length?{zonder}:{}));return true;
 }

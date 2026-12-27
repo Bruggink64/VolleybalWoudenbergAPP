@@ -3,10 +3,11 @@
 //    apparaten die in pushbeheer staan (Beheer > Overzicht > Meldingen > Toestaan). Wat al gemeld is, staat in pushstatus/beheer.
 // 2. Inzender: als een suggestie van een apparaat in pushsug op Verwerkt (live) staat, krijgt dat apparaat één melding.
 // 3. Speler, ouder of nieuwe trainer: één melding zodra de aanmelding is beoordeeld (knop in akkoord.js). 4. Teams: prikbord en ruilen.
+// 5. Speler: een teamgenoot gaf een compliment na de training.
 // Zelfde account en geheimen als tools/push-wedstrijd.mjs. Zonder de geheimen doet de taak niets.
 import webpush from 'web-push';
 import { createHash } from 'node:crypto';
-import { stuurNaar, teamsVan, wachtVan, isNacht } from './push-hulp.mjs';
+import { stuurNaar, teamsVan, wachtVan, isNacht, complimentenVoor } from './push-hulp.mjs';
 import { teamnamen } from './teamnamen.mjs';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const ROOT = 'projects/vv-woudenberg-trainersapp/databases/(default)/documents';
@@ -231,4 +232,28 @@ if (!isNacht(Date.now()) || PROEF) await deel('Teams', async () => {
   }
   if (nieuw.length) { console.log('Teams verstuurd: ' + ok + ', verlopen opgeruimd: ' + weg + ', mislukt: ' + fout); klaar = ok > 0 || fout === 0; }
   if (!PROEF && klaar) await bewaar('teams', [...nu.keys()]);
+});
+
+// ---------- 5. complimenten na de training (december 2026, teamgenoot.js) ----------
+// Een speler gaf een teamgenoot een compliment (compliment/<team>_<ev>_<gever>). Alleen de toestellen van de ontvanger (acc in pushabo) die
+// Complimenten aan hebben (keuze cmp) krijgen een melding, zonder naam of tekst: op een vergrendeld scherm kan iedereen meelezen.
+// Hooguit twee dagen terug, en 's nachts niet: de eerste start daarna haalt het in. Wat al gemeld is: pushstatus/compliment.
+if (!isNacht(Date.now()) || PROEF) await deel('Complimenten', async () => {
+  let docs; try { docs = await vraag('compliment', { fieldFilter: { field: { fieldPath: 'tijd' }, op: 'GREATER_THAN', value: { timestampValue: new Date(Date.now() - 2 * 864e5).toISOString() } } }); }
+  catch (e) { if (/PERMISSION_DENIED/.test(e.message)) { console.log('Complimenten: de regels hiervoor staan nog niet aan.'); return; } throw e; }
+  if (!docs.length) { console.log('Complimenten: geen'); return; }
+  const st = await fetch(FS + '/pushstatus/compliment', { headers: H }); if (!st.ok && st.status !== 404) throw new Error('pushstatus/compliment lezen: HTTP ' + st.status);
+  let gezien = []; try { gezien = JSON.parse(v((await st.json()).fields?.gezien) || '[]'); } catch (e) {}
+  const P = complimentenVoor(docs.filter(d => !gezien.includes(id(d))), (await pushabo()).map(d => ({ d, acc: v(d.fields?.acc), keuze: (d.fields?.keuze?.arrayValue?.values || []).map(x => x.stringValue) })));
+  const mis = new Set(); let ok = 0, fout = 0;
+  for (const { d, L } of P) {
+    const data = { titel: L.length === 1 ? 'Je kreeg een compliment' : 'Je kreeg ' + L.length + ' complimenten', tekst: 'Van ' + (L.length === 1 ? 'een teamgenoot' : 'je teamgenoten') + ', na de training. Tik om te lezen.', url: APP + '#mijn', tag: 'compliment' };
+    if (PROEF) { console.log('PROEF zou apparaat ' + id(d).slice(0, 6) + ' melden: ' + data.titel); continue; }
+    const r = await stuur(v(d.fields?.sub), data, 24 * 3600);
+    if (r === true) ok++; else if (r === 'weg') await fetch(FS + '/pushabo/' + id(d), { method: 'DELETE', headers: H }); else { fout++; L.forEach(x => mis.add(id(x))); }
+  }
+  console.log('Complimenten: ' + docs.length + ' in twee dagen, verstuurd: ' + ok + ', mislukt: ' + fout);
+  // mislukt: volgende keer opnieuw; de rest is klaar, ook als de ontvanger de melding niet aan heeft
+  const nu = docs.map(id).filter(x => !mis.has(x));
+  if (!PROEF && JSON.stringify(nu) !== JSON.stringify(gezien)) await bewaar('compliment', nu);
 });

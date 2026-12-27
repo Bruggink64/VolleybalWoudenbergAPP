@@ -183,9 +183,10 @@ const PRIV=[
   '<ul><li><b>Account:</b> je naam (of voornaam) en je e-mailadres, als je een account maakt.</li>'
   +'<li><b>Team en rol:</b> bij welk team je hoort en of je trainer, speler of ouder bent.</li>'
   +'<li><b>Spelersgegevens:</b> rugnummer en positie, als de trainer die invult.</li>'
-  +'<li><b>Aanwezigheid:</b> of je er bent bij een training of wedstrijd.</li>'
+  +'<li><b>Aanwezigheid:</b> of je er bent bij een training of wedstrijd, en bij een afmelding de reden.</li>'
+  +'<li><b>Complimenten:</b> wie een teamgenoot welk compliment gaf na een training.</li>'
   +'<li><b>Spelervolgkaarten:</b> notities van de trainer over hoe een speler groeit. Alleen trainers van dat team zien ze.</li>'
-  +'<li><b>Meldingen:</b> zet je ze aan, dan bewaren we een code van je apparaat, je teams en soms je accountnummer (voor de melding bij akkoord en bij opkomst). Geen naam. De laatste 20 ontvangen meldingen staan alleen op je eigen apparaat.</li>'
+  +'<li><b>Meldingen:</b> zet je ze aan, dan bewaren we een code van je apparaat, je teams en soms je accountnummer (voor de melding bij akkoord, opkomst en complimenten). Geen naam. De laatste 20 ontvangen meldingen staan alleen op je eigen apparaat.</li>'
   +'<li><b>Fouten in de app:</b> loopt de app vast op een fout, dan meldt hij dat zelf: welke fout, welke versie, welk scherm en welk soort toestel en browser. Zonder je naam, account of team. De beheerder ziet dit. Komt een fout 90 dagen niet meer voor, dan halen we hem weg.</li>'
   +'<li><b>Gebruik van de app:</b> we tellen per week hoe vaak elk scherm wordt geopend, door gasten, spelers, ouders en trainers. Dat zijn alleen aantallen, zonder je naam, account, team of toestel. Na een jaar halen we ze weg.</li></ul>'
   +'<p>Zonder account blijft alles op je eigen apparaat, zoals bewaarde trainingen en je favoriete teams. Dat sturen we nergens heen.</p>'],
@@ -194,6 +195,7 @@ const PRIV=[
  ['Wie ziet wat?',
   '<ul><li><b>Trainers</b> zien de spelers, aanwezigheid en spelervolgkaarten van hun eigen team.</li>'
   +'<li><b>Spelers en ouders</b> zien hun eigen gegevens en wat de trainer met het team deelt.</li>'
+  +'<li><b>Teamgenoten</b> zien de voornamen van spelers die komen. Een afmelding en de reden zien alleen jij en je trainers. Een compliment zien alleen de gever en de ontvanger.</li>'
   +'<li><b>Net-duik:</b> doe je mee met het spel, dan ziet iedereen met een bevestigd account je voornaam, team, rol (speler, trainer of ouder) en beste score.</li>'
   +'<li><b>De beheerder</b> (technische commissie) en een eventuele tweede beheerder zien accounts en teams, om rollen te geven. Wat zij wijzigen, staat met naam en tijd in een logboek dat alleen zij zien.</li>'
   +'<li>Verder niemand. We verkopen niets en er staat geen reclame in de app.</li></ul>'],
@@ -205,6 +207,7 @@ const PRIV=[
   +'<li>Haalt de app gegevens op, dan controleert Google (reCAPTCHA) af en toe of het verzoek echt uit deze app komt. Dat is tegen misbruik. Google ziet daarbij technische gegevens, zoals je internetadres en browser, en kan er een cookie voor plaatsen.</li></ul>'],
  ['Hoe lang?',
   '<ul><li>Spelervolgkaarten: dit seizoen en het vorige seizoen. Daarna halen we ze weg.</li>'
+  +'<li>Complimenten: de app laat ze een seizoen zien. Wie er een kreeg, kan hem zelf weghalen.</li>'
   +'<li>Logboek van het beheer: een jaar. Daarna gaat het vanzelf weg.</li>'
   +'<li>Je account: zolang je de app gebruikt. Stop je, dan halen we het op verzoek weg.</li></ul>'],
  ['Inzien of verwijderen',

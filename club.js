@@ -358,10 +358,15 @@ function totoMijn(){
   +(TO.fout==='regels'?'<p class="cl-mut">Nog niet beschikbaar.</p>':ik?'<p class="cl-mut">Jij staat '+ik.plek+'e met '+ik.p+(ik.p===1?' punt':' punten')+'.</p>':'')+'</div><button type="button" class="cl-1" data-cl="naartoto">'+(L.length&&n<L.length&&TO.fout!=='regels'?'Voorspel':'Open')+'</button></div></section>';
 }
 // speler of ouder (mijn.js spelerPagina, alleen met akkoord)
+// de eerste 48 uur na een wedstrijd staat de stemming bovenaan Mijn, als er iets te kiezen of te lezen is (mijn.js)
+function mvpBoven(team){
+ const w=laatsteUitslag(team);if(!w||Date.now()>w.t+48*36e5)return '';
+ const S=SV(),h=mvpHtml(team,{ikNaam:(S&&S.status?S.status(team).naam:'')||''});return /cl-chip|cl-ok|cl-mvpw/.test(h)?'<div class="cl">'+h+'</div>':'';
+}
 function spelerHtml(team,o){
  o=o||{};const S=SV(),sta=S&&S.status?S.status(team):{};
  let h='<div class="cl">';
- try{if(!o.ouder)h+=mvpHtml(team,{ikNaam:sta.naam||''});}catch(e){}
+ try{if(!o.ouder&&!o.zonderMvp)h+=mvpHtml(team,{ikNaam:sta.naam||''});}catch(e){}
  try{h+=challengeHtml(team,o.ouder?'ouder':'speler',o.kind||sta.kind||'');}catch(e){}
  try{h+=totoMijn();}catch(e){}
  return h+'</div>';
@@ -399,7 +404,7 @@ function koppel(v){
 // tabblad Toto (app.js setView('toto') roept totoView aan); link: #toto
 window.totoView=on=>{if(on)totoTeken();};
 window.vvwToto={open:openToto,homeKaart,kantine:kantineOpen};
-window.vvwClub={spelerHtml,trainerHtml,koppel,mvpHtml,challengeHtml,uitdaging,wkVan,punten,_MV:MV,_TO:TO};
+window.vvwClub={spelerHtml,mvpBoven,trainerHtml,koppel,mvpHtml,challengeHtml,uitdaging,wkVan,punten,_MV:MV,_TO:TO};
 function vanLink(){if(location.hash==='#toto')openToto();}
 window.addEventListener('hashchange',vanLink);vanLink();
 const vt=document.getElementById('v_toto');if(vt)koppel(vt);

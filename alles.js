@@ -20,7 +20,7 @@ const beheer=()=>LS('sgAdmin')==='1'||LS('vvw.rol')==='beheerder';
 function lijst(){
  const A=inl()?aanm():[],sp=A.some(a=>a.rol!=='ouder'),ou=A.some(a=>a.rol==='ouder'),rij=A.some(a=>jeugd(a.team)),tr=trainer(),L=[];
  if(sp||ou)L.push(['Mijn team',[
-  sp?['Aanwezig of afwezig','Laat je trainer weten of je er bent.','mijn:over:sp']:null,
+  sp?['Aanwezig of afwezig','Laat weten of je er bent en zie wie er komen.','mijn:over:sp']:null,
   ou?['Wedstrijdpas','Hoe laat, waar en wat er mee moet. Te delen met opa en oma.','mijn:over:sp']:null,
   ['Programma en uitslagen','Van je team, ook voor in je eigen agenda.','mijn:prog:sp'],
   ['Stand','De ranglijst van je poule.','mijn:stand:sp'],
@@ -52,12 +52,12 @@ function naar(d){
 }
 
 // ---------- meldingen in één tik ----------
-const soorten=()=>((window.vvwMeer&&vvwMeer.meldingen)||[]).filter(m=>{if(!m||!['wedstrijd','rij','opk','prik','nieuws','pushtrainer'].includes(m.id))return false;try{return !m.zichtbaar||m.zichtbaar()!==false;}catch(e){return false;}});
+const soorten=()=>((window.vvwMeer&&vvwMeer.meldingen)||[]).filter(m=>{if(!m||!['wedstrijd','rij','opk','prik','cmp','nieuws','pushtrainer'].includes(m.id))return false;try{return !m.zichtbaar||m.zichtbaar()!==false;}catch(e){return false;}});
 const ietsAan=()=>soorten().some(m=>{try{return m.aan();}catch(e){return false;}});
 const team=()=>inl()&&(aanm().length>0||trainer());
 // '' = niets te vragen; 'aan' = kan nu; 'ios' = eerst de app op het beginscherm
 function stand(){const k=P()?P().kan():'uit';if(!team()||!soorten().length||ietsAan())return '';return k==='ok'?'aan':k==='ios-beginscherm'?'ios':'';}
-const watKrijgJe=()=>trainer()?'De avond voor een wedstrijd, en als iemand op jouw akkoord wacht.':aanm().some(a=>a.rol!=='ouder')?'De avond voor een wedstrijd, als je je opkomst nog moet invullen en bij een bericht van je trainer.':'De avond voor een wedstrijd, bij een bericht van de trainer en als er een rij- of wasbeurt vrijkomt.';
+const watKrijgJe=()=>trainer()?'De avond voor een wedstrijd, en als iemand op jouw akkoord wacht.':aanm().some(a=>a.rol!=='ouder')?'De avond voor een wedstrijd, als je je opkomst nog moet invullen, bij een bericht van je trainer en als je een compliment krijgt.':'De avond voor een wedstrijd, bij een bericht van de trainer en als er een rij- of wasbeurt vrijkomt.';
 let bezig=false,fout='';
 function kaart(opMeer){
  const s=stand();if(!s||(!opMeer&&Date.now()-(+LS(LATER)||0)<WEG))return '';
