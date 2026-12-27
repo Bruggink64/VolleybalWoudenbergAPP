@@ -606,7 +606,9 @@ t('aanmelding als trainer met code',(await fetch(FS+ROOT+'/aanmeldingen/'+nw2.lo
  t('challenge: jeugdspeler vinkt af',await CH(cK.idToken,cK.localId,'mb1',wkNu),200);
  t('challenge: tweede keer in dezelfde week',await CH(cK.idToken,cK.localId,'mb1',wkNu),409);
  t('challenge: vorige week afvinken',await CH(cK.idToken,cK.localId,'mb1',wkNu-1),403);
- t('challenge: volgende week afvinken',await CH(cK.idToken,cK.localId,'mb1',wkNu+1),403);
+ // de regels rekenen zomer- en wintertijd allebei goed, dus in de winter mag de nieuwe week al vanaf zondag 23.00 uur: neem de week na de laatste die mag
+ const wkVerst=Math.floor((Date.now()+7200000-345600000)/604800000);
+ t('challenge: volgende week afvinken',await CH(cK.idToken,cK.localId,'mb1',wkVerst+1),403);
  t('challenge: met andere naam',await CH(cB.idToken,cB.localId,'mb1',wkNu,{naam:str('Fleur')}),403);
  t('challenge: ouder vinkt af met eigen naam in plaats van kind',await CH(cO.idToken,cO.localId,'mb1',wkNu,{naam:str('Olga'),door:str('ouder')}),403);
  t('challenge: ouder vinkt af als speler',await CH(cO.idToken,cO.localId,'mb1',wkNu,{naam:str('Bram'),door:str('speler')}),403);
