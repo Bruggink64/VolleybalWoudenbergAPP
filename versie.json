@@ -1,7 +1,8 @@
 {
-  "versie": "1.103.2",
+  "versie": "1.103.3",
   "datum": "2026-12",
   "nieuw": [
+    "Voor trainers: het AI-voorstel bij Eigen oefening maken komt nu van Cloudflare in plaats van Google Gemini. Je gebruikt het zoals je gewend bent.",
     "Het gesprek bij Idee? stopt niet meer halverwege.",
     "Zeg je ja tegen de suggestie van de meedenker, dan kun je hem meteen nalezen en versturen. Hij zegt niet meer dat iets is doorgegeven als jij het nog niet hebt verstuurd.",
     "In het gesprek bij Idee? is op de telefoon meer ruimte voor het antwoord.",
