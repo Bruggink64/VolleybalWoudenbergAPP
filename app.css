@@ -2621,12 +2621,16 @@ button.vk-fout{background:#b91c1c!important;border-color:#b91c1c!important;color
 .al-meld{margin:0 0 14px}.al-meld h3{margin:0 0 6px}.al-meld p{margin:0 0 12px;font-size:15px;line-height:1.45}.al-meld .al-fout{border-left:4px solid #f59e0b;padding:6px 10px}
 .al-kn,.al-plak{display:flex;flex-wrap:wrap;gap:8px;margin:0}.al-kn button,.al-plak button{min-height:46px;padding:8px 16px;border-radius:12px;font-weight:700}.al-plak input{flex:1 1 200px;min-width:0;font-size:16px}
 .al-kn .al-ja,.al-plak .al-ja{background:var(--acc);border-color:var(--acc);color:#1d1d1b;flex:1 1 180px}
-/* clubnieuws op Home (voorpagina.js): één groot bericht op een clubfoto, daaronder korte regels */
+/* clubnieuws op Home (voorpagina.js): één groot bericht met een groot getal, of de foto van dat team zelf, daaronder korte regels */
 .nw{padding:0!important;overflow:hidden;margin:0 0 14px}
 .nw-g{position:relative;display:grid;align-items:end;min-height:340px;background:#101216;isolation:isolate}
 .nw-g>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;z-index:-2}
-.nw-feest>img{height:130%;top:-22%;bottom:auto}.nw-klaar>img{object-position:62% 20%}.nw-smash>img{object-position:55% 0}.nw-s{white-space:nowrap}
+.nw-feest>img{height:130%;top:-22%;bottom:auto}.nw-s{white-space:nowrap}
 .nw-g{overflow:hidden}.nw-g::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,rgba(10,12,15,.05) 0,rgba(10,12,15,.72) 52%,rgba(10,12,15,.96) 100%)}
+.nw-gr{position:absolute;inset:0;z-index:-2;overflow:hidden;background:radial-gradient(circle,rgba(255,209,0,.34) 1.6px,transparent 2px) 0 0/13px 13px,#101216}
+.nw-gr::before,.nw-gr::after{content:"";position:absolute;top:-10%;height:120%;transform:skewX(-24deg);background:#ffd100}.nw-gr::before{right:-30%;width:62%}.nw-gr::after{right:35%;width:10px}
+.nw-gr b{position:absolute;z-index:1;top:18px;left:15px;white-space:nowrap;font:800 158px/.74 var(--nl-d);letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#fff;-webkit-text-stroke:12px #101216;paint-order:stroke fill}
+.nw-gr .nw-l{font-size:min(35vw,158px);line-height:.8}.nw-gr+.nw-t{padding-top:152px}
 .nw-t{padding:120px 16px 16px;color:#fff;min-width:0}
 .nw-k{display:inline-flex;align-items:center;gap:7px;font:700 14px var(--f-tekst);color:#ffd100}
 #v_home .nw h3{margin:4px 0 8px;font:800 clamp(34px,10vw,46px)/1 var(--nl-d);letter-spacing:0;text-transform:none;color:#fff;text-wrap:balance;overflow-wrap:anywhere}
@@ -2649,7 +2653,7 @@ button.vk-fout{background:#b91c1c!important;border-color:#b91c1c!important;color
 .nw .hm-hist{width:calc(100% - 32px);margin:10px 16px 6px}
 @media (min-width:900px){
  .nw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;align-items:start}
- .nw-g{grid-row:1/-1;align-self:stretch;min-height:420px}.nw-t{padding:160px 28px 28px}
+ .nw-g{grid-row:1/-1;align-self:stretch;min-height:420px}.nw-t{padding:160px 28px 28px}.nw-gr b,.nw-gr .nw-l{font-size:220px;left:26px;top:26px}.nw-gr+.nw-t{padding-top:212px}
  #v_home .nw h3{font-size:54px}#v_home .nw h4{margin:22px 24px 4px;font-size:24px}.nw ul{padding:0 24px}.nw-z{margin:12px 24px 0}.nw .hm-hist{width:calc(100% - 48px);margin:10px 24px;align-self:end}
 }
 /* account op Home: één regel (account.js) */

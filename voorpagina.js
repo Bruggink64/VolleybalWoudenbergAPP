@@ -27,7 +27,12 @@ const lijst=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' en '+l[l.length-
 const punten=n=>n+(n===1?' punt':' punten');
 const plek=(S,t)=>{const T=S&&S.tabel&&S.tabel[t],r=T&&T.rij.find(r=>H().isW(r[1]||'')&&H().teamVan(r[1])===t);return r&&+r[0]?{plek:+r[0],n:T.rij.length,rij:r,T}:null;};
 
-// alle berichten, belangrijkste eerst: {id,foto,kicker,kop,tekst,w?,team?,g}. g = gewicht; vers nieuws weegt zwaarder dan de stand.
+// Een foto van een team staat alleen bij een bericht over dat team zelf (Yannick, 27-12-2026), en een juichfoto alleen bij goed nieuws.
+// Alle andere berichten krijgen het grote getal uit het bericht (groot). Nieuwe teamfoto? Zet het team erbij, met de berichten waar hij past.
+const FOTO={'DS 1':{src:'img/club-feest.webp',bij:/^(w\d|top-|reeks-|sets-|thriller)/}};
+const beeld=v=>v.foto?'<img src="'+v.foto+'" alt="" decoding="async">':'<div class="nw-gr" aria-hidden="true">'+(v.groot?'<b'+(String(v.groot).length>4?' class="nw-l"':'')+'>'+esc(v.groot)+'</b>':'')+'</div>';
+
+// alle berichten, belangrijkste eerst: {id,groot,kicker,kop,tekst,w?,team?,g}. g = gewicht; vers nieuws weegt zwaarder dan de stand.
 function verhalen(D,S,nu,live,eigen){
  if(!D)return [];const L=[],club=C(),E=eigen||[],op=(x,bonus)=>{x.g+=E.includes(x.team)?bonus||12:0;L.push(x);};
  const u=club.uitkomst,comp=D.u.filter(w=>telt(w)&&u(w)),per={};comp.forEach(w=>{(per[w.team]=per[w.team]||[]).push(w);});
@@ -38,7 +43,7 @@ function verhalen(D,S,nu,live,eigen){
  // 1. nu bezig, met een stand van de teller
  D.p.concat(D.u).filter((w,i,a)=>live&&live[H().liveKey(w)]&&telt(w)&&!isDuel(w)&&a.findIndex(x=>H().liveKey(x)===H().liveKey(w))===i).forEach(w=>{
   const lv=live[H().liveKey(w)],s=wij(w)?lv.stand:lv.stand.slice().reverse(),d=s[0]-s[1],N=teamNaam(w.team),z=lv.sets&&lv.sets[lv.sets.length-1];
-  op({id:'live',foto:'smash',kicker:'Nu bezig',kop:d>0?N+' staat met '+s.join('-')+' voor':d<0?N+' knokt door tegen '+teg(w):s[0]?'Het is '+s.join('-')+' bij '+N:N+' is begonnen',
+  op({id:'live',groot:s.join('-'),kicker:'Nu bezig',kop:d>0?N+' staat met '+s.join('-')+' voor':d<0?N+' knokt door tegen '+teg(w):s[0]?'Het is '+s.join('-')+' bij '+N:N+' is begonnen',
    tekst:(thuis(w)?'Thuis':'Uit')+' tegen '+teg(w)+'. Stand in sets: '+s.join('-')+(z?', deze set '+(wij(w)?z:z.slice().reverse()).join('-'):'')+'.',w,team:w.team,g:100+(d>0?2:0)});});
  // 2. gewonnen in de afgelopen zeven dagen: tot twee dagen erna vooraan, daarna draait het mee met de berichten van 4
  const R=[],r=x=>R.push(x),oudW=[];
@@ -47,34 +52,33 @@ function verhalen(D,S,nu,live,eigen){
   const N=teamNaam(w.team),s=score(w),ss=club.setsVan(w),oud=Math.floor((nu-w.t)/DAG),beker=H().isBeker(w),a=beker?null:plek(S,w.team),b=beker?null:club.standVan(S,w.team,wij(w)?w.b:w.a),n=per[w.team][per[w.team].length-1]===w?reeks(w.team):0;
   const stunt=a&&b&&a.plek-b.plek>=2,vijf=ss.length>=5&&s[1]>=2;
   const uitslag=(thuis(w)?'Thuis':'Uit')+' tegen '+teg(w)+': '+s.join('-')+(ss.length?' ('+ss.map(x=>x.join('-')).join(', ')+')':'')+'.';
-  (oud>2?x=>oudW.push(x):op)({id:'w'+w.t+w.team,foto:'feest',kicker:wanneer(w.t),kop:stunt?N+' verrast de nummer '+b.plek:vijf?N+' wint in vijf sets':s[1]===0?N+' wint met '+s.join('-'):N+' wint van '+teg(w),
+  (oud>2?x=>oudW.push(x):op)({id:'w'+w.t+w.team,groot:s.join('-'),kicker:wanneer(w.t),kop:stunt?N+' verrast de nummer '+b.plek:vijf?N+' wint in vijf sets':s[1]===0?N+' wint met '+s.join('-'):N+' wint van '+teg(w),
    tekst:uitslag+(stunt?' '+N+' stond zelf op plek '+a.plek+'.':n>=3?' Dat is de '+n+'e winst op rij.':''),w,team:w.team,g:(stunt?80:vijf?76:s[1]===0?70:64)+Math.min(n,6)/2-oud*2});});
- if(vers.length>=5){const n=vers.filter(w=>u(w)==='win').length;if(n*2>=vers.length)(nu-Math.max(...vers.map(w=>w.t))>3*DAG?r:op)({id:'week',foto:'feest',kicker:'De afgelopen week',kop:'Woudenberg wint '+n+' van de '+vers.length,
+ if(vers.length>=5){const n=vers.filter(w=>u(w)==='win').length;if(n*2>=vers.length)(nu-Math.max(...vers.map(w=>w.t))>3*DAG?r:op)({id:'week',groot:n,kicker:'De afgelopen week',kop:'Woudenberg wint '+n+' van de '+vers.length,
   tekst:'Winst was er voor '+lijst([...new Set(vers.filter(w=>u(w)==='win').map(w=>teamNaam(w.team)))].slice(0,6))+(n>6?' en meer':'')+'.',g:69});}
  // 3. de kraker van dit weekend
  const k=club.kraker(D,S,nu);
- if(k&&k.w.t-nu<4*DAG)op({id:'kraker',foto:'klaar',kicker:'Kraker van het weekend',kop:k.soort==='Topper'?teamNaam(k.w.team)+' speelt nummer 1 tegen 2':teamNaam(k.w.team)+' speelt een '+(k.soort==='Degradatiekraker'?'duel onderin':k.soort==='Duel om de top'?'duel om de top':'spannend duel'),
+ if(k&&k.w.t-nu<4*DAG)op({id:'kraker',groot:k.soort==='Topper'?'1-2':'',kicker:'Kraker van het weekend',kop:k.soort==='Topper'?teamNaam(k.w.team)+' speelt nummer 1 tegen 2':teamNaam(k.w.team)+' speelt een '+(k.soort==='Degradatiekraker'?'duel onderin':k.soort==='Duel om de top'?'duel om de top':'spannend duel'),
   tekst:k.uitleg+' '+wanneer(k.w.t)+' om '+H().tijd(new Date(k.w.t))+', '+(thuis(k.w)?'thuis':'uit')+' tegen '+teg(k.w)+'.',w:k.w,team:k.w.team,g:74});
  // 4. uit de stand en het seizoen: hiervan staat elke dag een ander bericht vooraan
  oudW.sort((a,b)=>b.g-a.g).slice(0,3).forEach(r);
  const teams=Object.keys(per).sort(),eerst=S?teams.filter(t=>{const p=plek(S,t);return p&&p.plek===1;}):[];
  teams.forEach(t=>{const l=per[t].filter(w=>!H().isBeker(w)),N=teamNaam(t),p=S&&plek(S,t),n=reeks(t);if(l.length<4)return;
   const v=l.reduce((s,w)=>s+score(w)[0],0),st=l.reduce((s,w)=>s+score(w)[1],0);
-  if(st<=2)r({id:'sets-'+t,foto:'smash',kicker:'Dit seizoen',kop:N+' verloor '+(st?'pas '+tel(st)+(st===1?' set':' sets'):'nog geen set'),tekst:hfd(tel(l.length))+' wedstrijden gespeeld en '+v+' sets gewonnen.'+straks(t),team:t});
-  else if(p&&p.plek===1){const b=p.T.rij.find(x=>+x[0]===2),d=b?p.rij[3]-b[3]:0;r({id:'top-'+t,foto:'feest',kicker:'Uit de stand',kop:N+' staat bovenaan',tekst:punten(+p.rij[3])+(b&&d>=0?(d?', '+d+' meer dan ':', evenveel als ')+'nummer twee '+b[1]:'')+'.'+straks(t),team:t});}
-  else if(p&&p.plek===2){const b=p.T.rij.find(x=>+x[0]===1),d=b?b[3]-p.rij[3]:99;if(d>=0&&d<=5)r({id:'jacht-'+t,foto:'klaar',kicker:'Uit de stand',kop:N+' jaagt op de eerste plek',tekst:(d>0?'Nog '+punten(d)+' achter ':'Evenveel punten als ')+b[1]+'.'+straks(t),team:t});}
-  else if(n>=3)r({id:'reeks-'+t,foto:'feest',kicker:'In vorm',kop:N+' won '+(n===l.length?'alles tot nu toe':'de laatste '+tel(n)),tekst:'De laatste winst was tegen '+teg(l[l.length-1])+', met '+score(l[l.length-1]).join('-')+'.'+straks(t),team:t});});
- if(eerst.length>1)r({id:'eersten',foto:'feest',kicker:'Uit de standen',kop:hfd(tel(eerst.length))+' teams staan eerste',tekst:lijst(eerst.map(teamNaam))+' staan bovenaan in hun poule.'});
+  if(st<=2)r({id:'sets-'+t,groot:v+'-'+st,kicker:'Dit seizoen',kop:N+' verloor '+(st?'pas '+tel(st)+(st===1?' set':' sets'):'nog geen set'),tekst:hfd(tel(l.length))+' wedstrijden gespeeld en '+v+' sets gewonnen.'+straks(t),team:t});
+  else if(p&&p.plek===1){const b=p.T.rij.find(x=>+x[0]===2),d=b?p.rij[3]-b[3]:0;r({id:'top-'+t,groot:1,kicker:'Uit de stand',kop:N+' staat bovenaan',tekst:punten(+p.rij[3])+(b&&d>=0?(d?', '+d+' meer dan ':', evenveel als ')+'nummer twee '+b[1]:'')+'.'+straks(t),team:t});}
+  else if(p&&p.plek===2){const b=p.T.rij.find(x=>+x[0]===1),d=b?b[3]-p.rij[3]:99;if(d>=0&&d<=5)r({id:'jacht-'+t,groot:2,kicker:'Uit de stand',kop:N+' jaagt op de eerste plek',tekst:(d>0?'Nog '+punten(d)+' achter ':'Evenveel punten als ')+b[1]+'.'+straks(t),team:t});}
+  else if(n>=3)r({id:'reeks-'+t,groot:n+'x',kicker:'In vorm',kop:N+' won '+(n===l.length?'alles tot nu toe':'de laatste '+tel(n)),tekst:'De laatste winst was tegen '+teg(l[l.length-1])+', met '+score(l[l.length-1]).join('-')+'.'+straks(t),team:t});});
+ if(eerst.length>1)r({id:'eersten',groot:eerst.length,kicker:'Uit de standen',kop:hfd(tel(eerst.length))+' teams staan eerste',tekst:lijst(eerst.map(teamNaam))+' staan bovenaan in hun poule.'});
  const th=comp.filter(w=>u(w)==='win'&&club.setsVan(w).length>=5).map(w=>{const s=club.setsVan(w);return {w,s,d:Math.abs(s.reduce((q,x)=>q+x[0]-x[1],0)),l:s[s.length-1]};}).filter(x=>x.l[0]>x.l[1]).sort((a,b)=>(a.l[0]-a.l[1])-(b.l[0]-b.l[1])||a.d-b.d||b.w.t-a.w.t)[0];
- if(th)r({id:'thriller',foto:'smash',kicker:'Spannendste zege van het seizoen',kop:teamNaam(th.w.team)+' won de vijfde set met '+th.l.join('-'),tekst:wanneer(th.w.t)+', '+(thuis(th.w)?'thuis':'uit')+' tegen '+teg(th.w)+'. De sets: '+th.s.map(x=>x.join('-')).join(', ')+'.',w:th.w,team:th.w.team});
- const Z=club.seizoenTeller(D,S);if(Z&&Z.winst>=10)r({id:'teller',foto:'feest',kicker:'Heel VV Woudenberg',kop:'Al '+Z.winst+' keer gewonnen',tekst:'Van de '+Z.n+' wedstrijden dit seizoen. Samen wonnen we '+Z.sets.toLocaleString('nl-NL')+' sets'+(Z.metSets?' en scoorden we '+Z.punten.toLocaleString('nl-NL')+' punten':'')+'.'});
+ if(th)r({id:'thriller',groot:th.l.join('-'),kicker:'Spannendste zege van het seizoen',kop:teamNaam(th.w.team)+' won de vijfde set met '+th.l.join('-'),tekst:wanneer(th.w.t)+', '+(thuis(th.w)?'thuis':'uit')+' tegen '+teg(th.w)+'. De sets: '+th.s.map(x=>x.join('-')).join(', ')+'.',w:th.w,team:th.w.team});
+ const Z=club.seizoenTeller(D,S);if(Z&&Z.winst>=10)r({id:'teller',groot:Z.winst,kicker:'Heel VV Woudenberg',kop:'Al '+Z.winst+' keer gewonnen',tekst:'Van de '+Z.n+' wedstrijden dit seizoen. Samen wonnen we '+Z.sets.toLocaleString('nl-NL')+' sets'+(Z.metSets?' en scoorden we '+Z.punten.toLocaleString('nl-NL')+' punten':'')+'.'});
  const e=volg(),wacht=e?Math.round((Date.parse(H().dagKey(new Date(e.t)))-Date.parse(H().dagKey(new Date(nu))))/DAG):0;
  if(wacht>=4){const T=[...new Set(D.p.filter(w=>telt(w)&&H().dagKey(new Date(w.t))===H().dagKey(new Date(e.t))).map(w=>teamNaam(w.team)))];
-  r({id:'aftellen',foto:'klaar',kicker:'Aftellen',kop:'Nog '+tel(wacht)+' dagen tot we weer spelen',tekst:wanneer(e.t)+' '+(T.length===1?'begint '+T[0]:'beginnen '+lijst(T.length>5?T.slice(0,4).concat((T.length-4)+' andere teams'):T))+'.',w:e});}
+  r({id:'aftellen',groot:wacht,kicker:'Aftellen',kop:'Nog '+tel(wacht)+' dagen tot we weer spelen',tekst:wanneer(e.t)+' '+(T.length===1?'begint '+T[0]:'beginnen '+lijst(T.length>5?T.slice(0,4).concat((T.length-4)+' andere teams'):T))+'.',w:e});}
  const dg=Math.floor(Date.parse(H().dagKey(new Date(nu)))/DAG),m=R.length;
  R.forEach((x,i)=>{x.g=50-((dg-i)%m+m)%m/m*10;op(x,3);}); // elke dag een ander vooraan, dat van gisteren zakt; je eigen teams iets hoger
- // geen heren onder een bericht over dames, of andersom
- L.forEach(x=>{if(/^(DS|M)/.test(x.team))x.foto='feest';else if(/^(HS|J)/.test(x.team)&&x.foto==='feest')x.foto='smash';});
+ L.forEach(x=>{const f=FOTO[x.team];x.foto=f&&f.bij.test(x.id)?f.src:'';});
  return L.sort((a,b)=>b.g-a.g||(a.id<b.id?-1:1));
 }
 
@@ -112,7 +116,7 @@ function blok(D,S,LIVE){
  const R=regels(D,S,nu,V,E,bezoek);if(S)onthoud(nu,E,S);
  const doel=x=>x.w?' data-cw="'+esc(H().liveKey(x.w))+'"':x.team?' data-nwt="'+esc(x.team)+'"':'';
  const Z=C().seizoenTeller(D,S);
- return '<section class="card nw" aria-label="Clubnieuws"><div class="nw-g nw-'+v.foto+'"><img src="img/club-'+v.foto+'.webp" alt="" decoding="async"><div class="nw-t"><span class="nw-k">'+(v.id==='live'?'<i class="hm-puls" aria-hidden="true"></i>':'')+esc(v.kicker)+'</span><h3>'+esc(v.kop)+'</h3><p>'+esc(v.tekst).replace(/\d+-\d+/g,'<span class="nw-s">$&</span>')+'</p>'
+ return '<section class="card nw" aria-label="Clubnieuws"><div class="nw-g'+(v.foto?' nw-feest':'')+'">'+beeld(v)+'<div class="nw-t"><span class="nw-k">'+(v.id==='live'?'<i class="hm-puls" aria-hidden="true"></i>':'')+esc(v.kicker)+'</span><h3>'+esc(v.kop)+'</h3><p>'+esc(v.tekst).replace(/\d+-\d+/g,'<span class="nw-s">$&</span>')+'</p>'
   +(doel(v)?'<button type="button" class="nw-b"'+doel(v)+'>'+(v.w?'Naar de wedstrijd':'Programma en stand')+'</button>':'')+'</div></div>'
   +(R.length?'<h4>'+(R.some(x=>x.nieuw)?'Sinds je vorige bezoek':R[0].w&&E.includes(R[0].w.team)?'Voor jou':'Ook in de club')+'</h4><ul>'+R.map(x=>{const d=doel(x),in_='<span><b>'+(x.nieuw?'<i class="nw-n"><span class="nw-sr">Nieuw: </span></i>':'')+esc(x.titel)+'</b><small>'+esc(x.sub)+'</small></span>'+(x.rechts?'<em>'+esc(x.rechts)+'</em>':'');
     return '<li>'+(d?'<button type="button"'+d+'>'+in_+'<i class="nw-p" aria-hidden="true">&#8250;</i></button>':'<div>'+in_+'</div>')+'</li>';}).join('')+'</ul>':'')
