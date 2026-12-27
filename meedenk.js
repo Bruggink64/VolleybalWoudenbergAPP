@@ -27,7 +27,7 @@ function rol(){
 }
 // knop onder het antwoord: open = naam uit SCHERMEN in worker.js -> [tekst, openen, mag het]
 const tr=()=>!(VVW.speler&&VVW.speler()),inl=()=>rol()!=='gast',sc=v=>()=>{setView(v);scrollTo(0,0);},ja=()=>true;
-const OPEN={account:['Open Mijn account',()=>vvwAcc.dlg(),()=>!!(window.vvwAcc&&vvwAcc.dlg)],rollen:['Open Mijn rollen',()=>vvwWieBen.open(),()=>inl()&&!!window.vvwWieBen],
+const OPEN={account:['Inloggen of account',()=>vvwAcc.dlg(),()=>!!(window.vvwAcc&&vvwAcc.dlg)],rollen:['Open Mijn rollen',()=>vvwWieBen.open(),()=>inl()&&!!window.vvwWieBen],
  home:['Naar Home',sc('home'),ja],mijn:['Naar Mijn',sc('mijn'),ja],meer:['Naar Meer',sc('meer'),ja],mini:['Naar Mini’s',sc('gen'),tr],jeugdsenioren:['Naar Jeugd & Senioren',sc('sen'),tr],
  mijntrainingen:['Naar Mijn trainingen',sc('mijntr'),tr],mijnoefeningen:['Naar Mijn oefeningen',sc('mijnoef'),tr],leerlijn:['Naar de Leerlijn',sc('leerlijn'),tr],
  rotaties:['Naar 5-1 rotaties',sc('rot'),ja],verdediging:['Naar Verdediging',sc('def'),ja],aanval:['Naar Aanval',sc('aanval'),ja],goedfout:['Naar Goed naast fout',sc('gf'),ja],
@@ -46,7 +46,7 @@ function teken(tekst){
   +(voorstel?'<div class="mdv"><b>Jouw suggestie</b><p>'+esc(voorstel.suggestie)+'</p><button type="button" class="sgo" data-klaar>Nalezen en versturen</button></div>':'')+'</div>'
   +(vol?'':'<form class="mdin" novalidate><textarea id="md_t" maxlength="'+MAX+'" rows="1" aria-label="Je bericht" placeholder="'+(voorstel?'Iets aanpassen?':'Typ je idee of vraag')+'"></textarea><button type="submit" class="sgo"'+(bezig?' disabled':'')+'>Stuur</button></form>')
   +'<p class="err" role="alert">'+esc(fout)+'</p>'
-  +'<p class="mdp">Je praat met een AI, geen mens. Noem geen namen of telefoonnummers. Je berichten en je rol (zoals speler of ouder) gaan naar Cloudflare en worden daar niet bewaard.</p>'
+  +'<p class="mdp">Je praat met een AI, geen mens. Noem geen namen of telefoonnummers.'+(B.length?'':' Je berichten en je rol (zoals speler of ouder) gaan naar Cloudflare en worden daar niet bewaard.')+'</p>'
   +'<div class="sgf"><button type="button" class="lnk" data-zelf>Liever zelf invullen</button></div></div>');
  d.querySelector('[data-x]').onclick=S.close;
  d.querySelector('[data-zelf]').onclick=()=>{const t=d.querySelector('#md_t');window.vvwSuggestie(over,{tekst:[eigenTekst(),t?t.value.trim():''].filter(Boolean).join('\n')});};

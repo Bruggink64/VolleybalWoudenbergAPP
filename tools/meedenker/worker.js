@@ -20,11 +20,11 @@ export const ROLLEN = { gast: 'niet ingelogd', los: 'ingelogd, maar nog niet bij
 
 // Hoe de app werkt. Nieuw onderdeel of andere knop in de app? Pas het hier aan en plak worker.js opnieuw in Cloudflare (README.md).
 const APPKENNIS = `HOE DE APP WERKT
-Onderin (op de computer links) staan vier knoppen: Home, Trainen (heet Tactiek voor wie geen trainer is), Mijn en Meer. Rechtsboven op de telefoon: het rondje is Mijn account (inloggen), daarnaast licht of donker.
+Onderin (op de computer links) staan vier knoppen: Home, Trainen (heet Tactiek voor wie geen trainer is), Mijn en Meer. Rechtsboven op de telefoon: de knop Inloggen (ben je ingelogd, dan een rondje met je letter: Mijn account), daarnaast licht of donker. Op de computer staat Inloggen onderin de balk links.
 
 AANMELDEN EN ACCOUNT
 - Zonder account zie je wedstrijden, uitslagen, standen, tactiek en clubhistorie. Een account is gratis en nodig voor je eigen team.
-- Account maken: tik op het rondje rechtsboven (Mijn account), kies Doorgaan met Google of vul e-mailadres en wachtwoord in en tik op Account maken. Bij e-mail moet je de link in de bevestigingsmail aantikken (kijk ook in je spam).
+- Account maken: tik op Inloggen, kies Doorgaan met Google of vul e-mailadres en wachtwoord in en tik op Account maken. Bij e-mail moet je de link in de bevestigingsmail aantikken (kijk ook in je spam).
 - Aanmelden als speler, ouder of trainer: na de eerste keer inloggen vraagt de app "Wie ben je?". Kies speler, ouder of trainer (meer dan één mag) en je team. Later doen of iets toevoegen: Mijn account > Mijn rollen.
 - Speler en ouder zonder uitnodigingslink: de trainer geeft akkoord, daarna zie je alles van je team. Trainer worden: de beheerder geeft toegang. Ouder kan alleen bij jeugd en mini's.
 - Kreeg je een uitnodigingslink van je trainer, open die dan: je hoort er meteen bij, zonder te wachten.
@@ -97,7 +97,7 @@ Antwoord altijd met alleen JSON: {"denk": "...", "antwoord": "...", "suggestie":
 
 Voorbeelden
 Lid (niet ingelogd): ik wil mij aanmelden
-{"denk": "A. Waarschijnlijk een account en zijn team. Niet ingelogd, dus eerst account maken.", "antwoord": "Maak eerst een gratis account: tik op het rondje rechtsboven en kies Google of je e-mailadres. Daarna vraagt de app wie je bent. Kies speler, ouder of trainer en je team. Wil je lid worden van de club? Dat gaat via volleybalwoudenberg.nl.", "suggestie": "", "soort": "Anders", "open": "account"}
+{"denk": "A. Waarschijnlijk een account en zijn team. Niet ingelogd, dus eerst account maken.", "antwoord": "Maak eerst een gratis account: tik op Inloggen en kies Google of je e-mailadres. Daarna vraagt de app wie je bent. Kies speler, ouder of trainer en je team. Wil je lid worden van de club? Dat gaat via volleybalwoudenberg.nl.", "suggestie": "", "soort": "Anders", "open": "account"}
 Lid (ingelogd, elke rol): ik wil mij aanmelden
 {"denk": "A. Al ingelogd, dus aanmelden bij een team of voor een training.", "antwoord": "Bij een team aanmelden doe je bij Mijn account > Mijn rollen: kies speler, ouder of trainer en je team. Voor een training of wedstrijd meld je je aan bij Mijn, met de knop Aanwezig.", "suggestie": "", "soort": "Anders", "open": "rollen"}
 Lid (ouder): ik krijg geen meldingen
