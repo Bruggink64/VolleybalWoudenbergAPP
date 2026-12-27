@@ -1,6 +1,6 @@
 // Knop "Idee?" (december 2026): op elk scherm zichtbaar, zodat iedereen meteen een suggestie kan sturen.
 // Telefoon en tablet: zwevend rechtsonder, boven de onderbalk. Naar beneden scrollen maakt hem klein (alleen het lampje).
-// Computer: vast in de zijbalk. Opent de meedenker (meedenk.js; anders het formulier uit suggestie.js) en geeft mee op welk scherm je was.
+// Computer: vast in de zijbalk (in een laag venster zwevend). Opent de meedenker (meedenk.js; anders het formulier uit suggestie.js) en geeft mee op welk scherm je was.
 // Vensters, de zaalmodus en het clubscherm liggen er vanzelf overheen.
 (function(){
 'use strict';
