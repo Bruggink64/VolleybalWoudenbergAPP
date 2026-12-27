@@ -57,8 +57,10 @@ const uniek=a=>a.filter((n,i)=>teamId(n)&&a.findIndex(x=>teamId(x)===teamId(n))=
 const AKK='vvw.pushakk';
 const akkLees=()=>{try{const a=JSON.parse(localStorage.getItem(AKK)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
 const akkZet=a=>{try{if(a.length)localStorage.setItem(AKK,JSON.stringify(a));else localStorage.removeItem(AKK);}catch(e){}};
-// Clubnieuws op maandag (tools/push-nieuws.mjs): '!nieuws' in teams. Zo is er geen andere Firestore-regel nodig; teamsVan (push-hulp.mjs) slaat het over.
-const NWK='vvw.pushnieuws',NWS='!nieuws',nwLees=()=>{try{return localStorage.getItem(NWK)==='1';}catch(e){return false;}};
+// Extra meldingen als '!<naam>' in teams: '!nieuws' = clubnieuws op maandag (tools/push-nieuws.mjs), '!kans' = de kans van je team verandert
+// (tools/push-kans.mjs). Zo is er geen andere Firestore-regel nodig; teamsVan (push-hulp.mjs) slaat ze over.
+const NWK='vvw.pushnieuws',NWS='!nieuws',KSK='vvw.pushkans',KNS='!kans',vlag=k=>{try{return localStorage.getItem(k)==='1';}catch(e){return false;}};
+const nwLees=()=>vlag(NWK),extras=()=>[[NWK,NWS],[KSK,KNS]].filter(([k])=>vlag(k)).map(x=>x[1]);
 const akkId=x=>teamId(x.team)+(x.rol==='trainer'?'?t':'?');
 async function accUid(){try{const u=window.vvwFire&&vvwFire.user?await vvwFire.user():null;return u&&/^[A-Za-z0-9]{1,128}$/.test(u.uid||'')?u.uid:'';}catch(e){return '';}}
 async function schrijf(teams,keuze,zonder,akk){
@@ -67,13 +69,13 @@ async function schrijf(teams,keuze,zonder,akk){
  teams=uniek(teams).slice(-5);
  const ids=teams.map(teamId),s=await vvwAnoniem.sessie();
  akk=(akk||akkLees()).slice(0,5-ids.length); // de regels staan 5 teams toe
- if(nwLees()&&ids.length+akk.length<5)akk=akk.concat(NWS);
+ akk=akk.concat(extras().slice(0,5-ids.length-akk.length));
  zonder=(zonder||[]).filter(x=>ids.includes(x));
  const fields={sub:{stringValue:JSON.stringify(sub.toJSON())},teams:{arrayValue:{values:ids.map(x=>({stringValue:x+(zonder.includes(x)?'~':'')})).concat(akk.map(x=>({stringValue:x})))}},tijd:{timestampValue:new Date().toISOString()}};
  if(!alleenWed(keuze))fields.keuze={arrayValue:{values:keuze.map(x=>({stringValue:x}))}};
  // opkomstmelding (opk): de taak slaat een apparaat over als de speler die training al heeft ingevuld; daarvoor hoort bij het apparaat de account-uid (acc)
  // Ook nodig voor een compliment (cmp) en voor de melding bij akkoord: zo vindt de taak je eigen aanmelding
- if(akk.some(x=>x!==NWS)||(fields.keuze&&(keuze.includes('opk')||keuze.includes('cmp')))){const u=await accUid();if(u)fields.acc={stringValue:u};}
+ if(akk.some(x=>x[0]!=='!')||(fields.keuze&&(keuze.includes('opk')||keuze.includes('cmp')))){const u=await accUid();if(u)fields.acc={stringValue:u};}
  try{await fs('PATCH',s,{fields});}catch(e){if(e.status===403&&fields.keuze)e.code='regels';throw e;}
  bewaar(Object.assign({teams:ids,namen:teams,t:Date.now()},keuze?{keuze}:{},zonder.length?{zonder}:{}));return true;
 }
@@ -92,25 +94,31 @@ async function aan(teams){
 async function uit(team){
  const v=lees();if(!v)return alles();
  const anders=keuzeVan(v).filter(x=>x!=='wed'),id=team?teamId(team):'';
- if(!anders.length){const rest=id?namenVan(v).filter(n=>teamId(n)!==id):[];return rest.length?schrijf(rest,null):alles();}
+ if(!anders.length&&!vlag(KSK)){const rest=id?namenVan(v).filter(n=>teamId(n)!==id):[];return rest.length?schrijf(rest,null):alles();}
  const ids=namenVan(v).map(teamId),zonder=id?uniek((v.zonder||[]).concat(id)):ids;
  return ids.every(x=>zonder.includes(x))?schrijf(namenVan(v),anders):schrijf(namenVan(v),keuzeVan(v),zonder);
 }
 // alle meldingen van pushabo uit. Lukt wissen niet (geen internet), dan een fout: anders staat de schakelaar uit en komen de meldingen nog
 async function alles(){
- if(akkLees().length||nwLees())return schrijf([],[]); // nog wel de melding bij akkoord en het clubnieuws
+ if(akkLees().length||extras().length)return schrijf(vlag(KSK)?namenVan(lees()):[],[]); // nog wel de melding bij akkoord, het clubnieuws en de kans van je team
  const s=await vvwAnoniem.sessie();await fs('DELETE',s);
  bewaar(null);await opzeggen();return true;
 }
 const nieuwsAan=()=>nwLees()&&mag();
-async function zetNieuws(aanZet){
- const v=lees(),was=nwLees();if(aanZet)lsSet(NWK,'1');else lsWeg(NWK);
+async function zetExtra(sleutel,aanZet,teams){
+ const v=lees(),was=vlag(sleutel);if(aanZet)lsSet(sleutel,'1');else lsWeg(sleutel);
  try{
   if(!aanZet&&!keuzeVan(v).length)return await alles();
-  if(aanZet&&namenVan(v).length+akkLees().length>=5)throw Object.assign(new Error('te veel teams'),{code:'vol'});
-  return await schrijf(namenVan(v),v?v.keuze||null:[],v&&v.zonder);
- }catch(e){if(was)lsSet(NWK,'1');else lsWeg(NWK);throw e;}
+  const er=namenVan(v),erbij=(teams||[]).filter(n=>!er.some(x=>teamId(x)===teamId(n))),namen=er.concat(erbij);
+  if(aanZet&&namen.length+akkLees().length+extras().length>5)throw Object.assign(new Error('te veel teams'),{code:'vol'});
+  // teams die alleen voor deze melding meegaan, krijgen niet ongevraagd de wedstrijdmelding
+  return await schrijf(namen,v?v.keuze||null:[],((v&&v.zonder)||[]).concat(erbij.map(teamId)));
+ }catch(e){if(was)lsSet(sleutel,'1');else lsWeg(sleutel);throw e;}
 }
+const zetNieuws=aanZet=>zetExtra(NWK,aanZet);
+// de kans van je team (kans.js): daarvoor moet de taak weten welke teams bij dit apparaat horen
+const kansAan=()=>vlag(KSK)&&mag();
+const zetKans=(aanZet,teams)=>zetExtra(KSK,aanZet,teams);
 // de teams (namen) met de wedstrijdmelding aan
 const wedTeams=()=>{const v=lees();return v&&mag()&&keuzeVan(v).includes('wed')?namenVan(v).filter(n=>!(v.zonder||[]).includes(teamId(n))):[];};
 const staatAan=team=>wedTeams().some(n=>teamId(n)===teamId(team));
@@ -149,7 +157,7 @@ async function akkoordAan(L){
 async function akkoordWeg(L){
  const oud=akkLees(),weg=L.map(akkId),a=oud.filter(x=>!weg.includes(x));if(a.length===oud.length)return false;
  akkZet(a);const v=lees();if(!v)return true;
- return keuzeVan(v).length||a.length||nwLees()?schrijf(namenVan(v),v.keuze||null,v.zonder):alles();
+ return keuzeVan(v).length||a.length||extras().length?schrijf(namenVan(v),v.keuze||null,v.zonder):alles();
 }
 
 // ---- beheerder (pushbeheer/<uid>) en trainer (pushtrainer/<uid>): per account één document, met alle apparaten van dat account ----
@@ -253,6 +261,6 @@ const wisInbox=()=>naarSw('vvw-meldingen-wis');
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='vvw-melding')laadInbox();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)laadInbox();});
 laadInbox();
-window.vvwPush={kan,aan,uit,staatAan,wedTeams,soortAan,zetSoort,nieuwsAan,zetNieuws,akkoordAan,akkoordWeg,akkoordStaatAan,wissel,ios,losseApp,abonnement,apparaatAan,apparaatUit,apparaatStaatAan,bijhouden,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan,
+window.vvwPush={kan,aan,uit,staatAan,wedTeams,soortAan,zetSoort,nieuwsAan,zetNieuws,kansAan,zetKans,akkoordAan,akkoordWeg,akkoordStaatAan,wissel,ios,losseApp,abonnement,apparaatAan,apparaatUit,apparaatStaatAan,bijhouden,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan,
  inbox:()=>inbox,ongelezen,gelezen,wisInbox};
 })();

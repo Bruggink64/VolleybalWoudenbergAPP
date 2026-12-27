@@ -836,8 +836,12 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  // wedstrijdpas), dan wedstrijd en vorm, dan de club (club.js: MVP, challenge, Toto). Wat bovenaan staat, komt niet nog eens lager.
  const SC=ou?'mijn-ou':'mijn-sp',ok=st.status==='ok',R=window.vvwRooster;if(ok)h+=IK(SC);let boven=false;
  try{if(ok&&!ou&&window.vvwTeamgenoot)h+=vvwTeamgenoot.nieuwHtml(naam);}catch(e){} // nieuw compliment
+ // Worden we kampioen? (december 2026, kans.js), ook zonder account want alles komt van de Nevobo: net veranderd door een uitslag = bovenaan, anders onder je eigen antwoord
+ let kans='',kansBoven=false;try{if(window.vvwKans){kans=vvwKans.html(naam,ou?'ouder':'speler');kansBoven=vvwKans.vers(naam);}}catch(e){}
+ if(kans&&kansBoven)h+=IB(SC,'kans','Kans van je team',kans);
  let mvp='';try{if(ok&&!ou&&window.vvwClub&&vvwClub.mvpBoven)mvp=vvwClub.mvpBoven(naam);}catch(e){}if(mvp)h+=IB(SC,'mvp','Speler van de wedstrijd',mvp);
  try{if(R&&ok){h+=IB(SC,'rooster',ou?'Wedstrijdpas en gezinsagenda':'Aanwezigheid en jouw rol',ou?R.ouderHtml(spAanm()):R.spelerHtml(naam));boven=R.toontWed(naam,ou?spAanm():null);}}catch(e){}
+ if(kans&&!kansBoven)h+=IB(SC,'kans','Kans van je team',kans);
  h+=(boven?'':IB(SC,'wed','Volgende wedstrijd',wedHtml(t)))+IB(SC,'melding','Meldingen',meldingHtml(naam));
  {const c=cijfersHtml(t,[]);if(c)h+=IB(SC,'vorm','Stand en vorm','<div class="mj-held">'+c+'</div>');}
  const U=spUitslagen(t).slice(0,2);
@@ -944,6 +948,7 @@ function teamHtml(){
  // Indelen (1.61): elk blok kan aan of uit en omhoog of omlaag (indeling.js, alleen op dit toestel)
  const SC='mijn-tr';h+=IK(SC);
  try{if(window.vvwRooster)h+=IB(SC,'rooster','Eerstvolgende training en aanwezigheid',vvwRooster.trainerHtml(t,P.map(p=>p.naam)));}catch(e){}
+ try{const k=window.vvwKans?vvwKans.html(t.team,'trainer'):'';if(k)h+=IB(SC,'kans','Kans van je team',k);}catch(e){} // Worden we kampioen? (kans.js)
  try{if(window.vvwClub)h+=IB(SC,'club','MVP, challenge en Toto',vvwClub.trainerHtml(t,P.map(p=>p.naam)));}catch(e){} // Club (1.59, club.js)
  h+=IB(SC,'team','Gedeeld team',t.gid?gedeeldHtml(t):'<p class="note mj-ged">&#128274; Persoonlijk team: alleen jij ziet wat je hier invult. Een gedeeld team met de andere trainers koppelt de beheerder.</p>');
  h+=IB(SC,'wed','Volgende wedstrijd',wedHtml(t));
