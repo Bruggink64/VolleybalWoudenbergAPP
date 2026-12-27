@@ -673,6 +673,57 @@ service cloud.firestore {
         && ((request.resource.data.uid == request.auth.uid && spelerOk(request.resource.data.team)) || teamlid(request.resource.data.team));
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || teamlid(resource.data.team));
     }
+    // wie komt er (december 2026, teamgenoot.js): voor teamgenoten, naast aanwezig. Alleen wie komt heeft een document, met de voornaam zoals in
+    // teamspeler. Afmeldingen en redenen staan hier nooit in. Document-id = team-id + '_' + ev + '_' + uid, net als bij aanwezig.
+    // Lezen: spelers met akkoord (geen ouders) en trainers van dat team. Schrijven: de speler voor zichzelf, of een trainer.
+    match /komt/{doc} {
+      allow read: if request.auth != null && (spelerLid(resource.data.team) || teamlid(resource.data.team));
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['team','ev','uid','naam','tijd'])
+        && request.resource.data.team is string && request.resource.data.team.matches('^[a-z0-9]{1,30}$')
+        && request.resource.data.ev is string && request.resource.data.ev.matches('^[tw][0-9]{12}$')
+        && request.resource.data.uid is string && request.resource.data.uid.matches('^[A-Za-z0-9-]{1,128}$')
+        && doc == request.resource.data.team + '_' + request.resource.data.ev + '_' + request.resource.data.uid
+        && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 60
+        && request.resource.data.tijd is timestamp
+        && request.resource.data.tijd > request.time - duration.value(1, 'h')
+        && request.resource.data.tijd < request.time + duration.value(1, 'h')
+        && ((request.resource.data.uid == request.auth.uid && spelerLid(request.resource.data.team)
+             && request.resource.data.naam == lidNaam(request.resource.data.team, 'naam'))
+          || teamlid(request.resource.data.team));
+      allow delete: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid || teamlid(resource.data.team));
+    }
+    // compliment na een training (december 2026, teamgenoot.js): per gever per training één (document-id = team + '_' + ev + '_' + uid gever),
+    // alleen voor een teamgenoot die er ook was (beiden in komt), tot 72 uur na de aanvang. ev is Nederlandse tijd en de regels kennen de
+    // zomertijd niet, dus mag het vanaf een uur ervoor tot een uur erna. z = een vaste zin, zelf typen kan niet. vn = de echte naam van de gever.
+    // Lezen: alleen gever en ontvanger, en de meldingen-taak. Wijzigen kan niet; gever en ontvanger mogen hem weghalen.
+    function evTijd(ev) {
+      return timestamp.date(int(ev[1:5]), int(ev[5:7]), int(ev[7:9])) + duration.time(int(ev[9:11]), int(ev[11:13]), 0, 0);
+    }
+    match /compliment/{doc} {
+      allow get: if request.auth != null && (resource == null ? doc.matches('^[a-z0-9]{1,30}_t[0-9]{12}_' + request.auth.uid + '$')
+        : (resource.data.naar == request.auth.uid || resource.data.van == request.auth.uid || pushTaak()));
+      allow list: if request.auth != null && (resource.data.naar == request.auth.uid || pushTaak());
+      allow create: if bevestigd()
+        && request.resource.data.keys().hasOnly(['team','ev','van','vn','naar','z','tijd'])
+        && request.resource.data.team is string && request.resource.data.team.matches('^[a-z0-9]{1,30}$')
+        && request.resource.data.ev is string && request.resource.data.ev.matches('^t[0-9]{12}$')
+        && request.resource.data.van == request.auth.uid
+        && doc == request.resource.data.team + '_' + request.resource.data.ev + '_' + request.auth.uid
+        && request.resource.data.naar is string && request.resource.data.naar.matches('^[A-Za-z0-9]{1,128}$')
+        && request.resource.data.naar != request.auth.uid
+        && request.resource.data.z in ['service','verdediging','pass','inzet','sfeer','hulp']
+        && request.time > evTijd(request.resource.data.ev) - duration.value(2, 'h')
+        && request.time < evTijd(request.resource.data.ev) + duration.value(72, 'h')
+        && request.resource.data.tijd is timestamp
+        && request.resource.data.tijd > request.time - duration.value(1, 'h')
+        && request.resource.data.tijd < request.time + duration.value(1, 'h')
+        && spelerLid(request.resource.data.team)
+        && request.resource.data.vn == lidNaam(request.resource.data.team, 'naam')
+        && exists(/databases/$(database)/documents/komt/$(request.resource.data.team + '_' + request.resource.data.ev + '_' + request.auth.uid))
+        && exists(/databases/$(database)/documents/komt/$(request.resource.data.team + '_' + request.resource.data.ev + '_' + request.resource.data.naar));
+      allow delete: if request.auth != null && resource != null && (resource.data.van == request.auth.uid || resource.data.naar == request.auth.uid);
+    }
     // focuspunt van de trainer voor één speler (1.54, rooster.js): document-id = team-id + '_' + uid van de speler.
     // Alleen de trainers van het team schrijven; lezen: zij en die ene speler zelf (een nog niet bestaand eigen document opvragen mag).
     match /focus/{doc} {
@@ -707,8 +758,8 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['sub','teams','keuze','acc','tijd'])
         && request.resource.data.get('acc', '') is string && request.resource.data.get('acc', '').size() <= 128
-        && (!('keuze' in request.resource.data) || (request.resource.data.keuze is list && request.resource.data.keuze.size() <= 4
-          && request.resource.data.keuze.hasOnly(['wed','prik','rij','opk'])))
+        && (!('keuze' in request.resource.data) || (request.resource.data.keuze is list && request.resource.data.keuze.size() <= 5
+          && request.resource.data.keuze.hasOnly(['wed','prik','rij','opk','cmp'])))
         && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000
         && request.resource.data.teams is list && request.resource.data.teams.size() <= 5
         && request.resource.data.tijd is timestamp;

@@ -1,0 +1,57 @@
+// wie komt er (komt) en complimenten na een training (compliment), teamgenoot.js
+export default async function({t,sign,H,FS,ROOT,AU,EIG,str,now,tr2}){
+ const B=FS+ROOT,acc=async m=>{const a=await sign({email:m,password:'geheim123',returnSecureToken:true});await fetch(AU+'projects/vv-woudenberg-trainersapp/accounts:update',{method:'POST',headers:EIG,body:JSON.stringify({localId:a.localId,emailVerified:true})});
+  return sign({email:m,password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');};
+ const [a,b,c,ou,vr]=await Promise.all(['tga@test.nl','tgb@test.nl','tgc@test.nl','tgo@test.nl','tgv@test.nl'].map(acc)),pb=await sign({email:'push@test.nl',password:'geheim123',returnSecureToken:true},'accounts:signInWithPassword');
+ const eig=(pad,f)=>fetch(B+'/'+pad,{method:'PATCH',headers:EIG,body:JSON.stringify({fields:f})}),lid=(u,naam,x)=>eig('teamspeler/ds3_'+u.localId,{team:str('ds3'),teamnaam:str('DS 3'),naam:str(naam),uid:str(u.localId),status:str('ok'),rol:str('speler'),tijd:now(),...x});
+ await lid(a,'Ada');await lid(b,'Bo');await lid(c,'Cas');await lid(ou,'Olga',{rol:str('ouder'),kind:str('Kim')});
+ // Nederlandse tijd, zoals de app ev maakt
+ const ev=(uur,s='t')=>s+new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(Date.now()+uur*36e5)).replace(/\D/g,'').slice(0,12);
+ const EV=ev(-2),OUD=ev(-80),TOE=ev(30);
+ const komt=(u,e,uid,naam,x)=>fetch(B+'/komt/ds3_'+e+'_'+uid,{method:'PATCH',headers:H(u.idToken),body:JSON.stringify({fields:{team:str('ds3'),ev:str(e),uid:str(uid),naam:str(naam),tijd:now(),...x}})}).then(r=>r.status);
+ const q=(u,col,f)=>fetch(B+':runQuery',{method:'POST',headers:H(u.idToken),body:JSON.stringify({structuredQuery:{from:[{collectionId:col}],where:{compositeFilter:{op:'AND',filters:Object.keys(f).map(k=>({fieldFilter:{field:{fieldPath:k},op:'EQUAL',value:str(f[k])}}))}},limit:100}})}).then(async r=>[r.status,r.ok?(await r.json()).filter(x=>x.document).length:0].join());
+ for(const e of [EV,OUD,TOE])t('komt: speler meldt zichzelf',await komt(a,e,a.localId,'Ada'),200);
+ for(const e of [EV,OUD,TOE])t('komt: teamgenoot ook',await komt(b,e,b.localId,'Bo'),200);
+ t('komt: onder een andere naam',await komt(a,EV,a.localId,'Bo'),403);
+ t('komt: voor een ander',await komt(a,EV,c.localId,'Cas'),403);
+ t('komt: met een reden erbij',await komt(a,EV,a.localId,'Ada',{reden:str('Ziek')}),403);
+ t('komt: ouder',await komt(ou,EV,ou.localId,'Olga'),403);
+ t('komt: iemand van buiten het team',await komt(vr,EV,vr.localId,'V'),403);
+ t('komt: trainer voor speler zonder app',await komt(tr2,EV,'x-noa','Noa'),200);
+ t('komt: speler ziet wie er komen',await q(b,'komt',{team:'ds3',ev:EV}),'200,3');
+ t('komt: trainer ook',await q(tr2,'komt',{team:'ds3',ev:EV}),'200,3');
+ t('komt: ouder niet',await q(ou,'komt',{team:'ds3',ev:EV}),'403,0');
+ t('komt: iemand van buiten niet',await q(vr,'komt',{team:'ds3',ev:EV}),'403,0');
+ t('komt: speler wist een ander',(await fetch(B+'/komt/ds3_'+EV+'_'+a.localId,{method:'DELETE',headers:H(b.idToken)})).status,403);
+ t('komt: afmelden zonder eerdere aanmelding',(await fetch(B+'/komt/ds3_'+EV+'_'+c.localId,{method:'DELETE',headers:H(c.idToken)})).status,200);
+ const cmp=(u,e,naar,x,doc)=>fetch(B+'/compliment/'+(doc||'ds3_'+e+'_'+u.localId),{method:'PATCH',headers:H(u.idToken),body:JSON.stringify({fields:{team:str('ds3'),ev:str(e),van:str(u.localId),vn:str('Ada'),naar:str(naar),z:str('pass'),tijd:now(),...x}})}).then(r=>r.status);
+ t('compliment: eigen nog niet gegeven opvragen',(await fetch(B+'/compliment/ds3_'+EV+'_'+a.localId,{headers:H(a.idToken)})).status,404);
+ t('compliment: eigen tekst',await cmp(a,EV,b.localId,{z:str('Iets anders')}),403);
+ t('compliment: extra veld',await cmp(a,EV,b.localId,{x:str('Iets')}),403);
+ t('compliment: onder een andere naam',await cmp(a,EV,b.localId,{vn:str('Bo')}),403);
+ t('compliment: aan jezelf',await cmp(a,EV,a.localId),403);
+ t('compliment: aan wie er niet was',await cmp(a,EV,c.localId),403);
+ t('compliment: aan speler zonder app',await cmp(a,EV,'x-noa'),403);
+ t('compliment: terwijl je er zelf niet was',await cmp(c,EV,b.localId,{vn:str('Cas')}),403);
+ t('compliment: te lang geleden',await cmp(a,OUD,b.localId),403);
+ t('compliment: voor de training',await cmp(a,TOE,b.localId),403);
+ t('compliment: iemand van buiten het team',await cmp(vr,EV,b.localId,{vn:str('V')}),403);
+ t('compliment: tweede via een ander document',await cmp(a,EV,b.localId,{},'ds3_'+EV+'_tweede'),403);
+ t('compliment: geven',await cmp(a,EV,b.localId),200);
+ t('compliment: daarna wijzigen',await cmp(a,EV,b.localId,{z:str('service')}),403);
+ t('compliment: ontvanger leest',await q(b,'compliment',{naar:b.localId}),'200,1');
+ t('compliment: gever leest het terug',(await fetch(B+'/compliment/ds3_'+EV+'_'+a.localId,{headers:H(a.idToken)})).status,200);
+ t('compliment: teamgenoot leest niet',(await fetch(B+'/compliment/ds3_'+EV+'_'+a.localId,{headers:H(c.idToken)})).status,403);
+ t('compliment: teamgenoot vraagt van een ander',await q(c,'compliment',{naar:b.localId}),'403,0');
+ t('compliment: trainer leest niet',(await fetch(B+'/compliment/ds3_'+EV+'_'+a.localId,{headers:H(tr2.idToken)})).status,403);
+ const recent=u=>fetch(B+':runQuery',{method:'POST',headers:H(u.idToken),body:JSON.stringify({structuredQuery:{from:[{collectionId:'compliment'}],where:{fieldFilter:{field:{fieldPath:'tijd'},op:'GREATER_THAN',value:{timestampValue:new Date(Date.now()-864e5).toISOString()}}},limit:300}})}).then(r=>r.status);
+ t('compliment: meldingen-taak vraagt de nieuwe',await recent(pb),200);
+ t('compliment: speler vraagt alles',await recent(a),403);
+ t('compliment: teamgenoot haalt weg',(await fetch(B+'/compliment/ds3_'+EV+'_'+a.localId,{method:'DELETE',headers:H(c.idToken)})).status,403);
+ t('compliment: ontvanger haalt weg',(await fetch(B+'/compliment/ds3_'+EV+'_'+a.localId,{method:'DELETE',headers:H(b.idToken)})).status,200);
+ const abo=k=>fetch(B+'/pushabo/'+a.localId,{method:'PATCH',headers:H(a.idToken),body:JSON.stringify({fields:{sub:str('{}'),teams:{arrayValue:{values:[str('ds3')]}},acc:str(a.localId),keuze:{arrayValue:{values:k.map(str)}},tijd:now()}})}).then(r=>r.status);
+ t('meldingen: vijf keuzes met complimenten',await abo(['wed','prik','rij','opk','cmp']),200);
+ t('meldingen: onbekende keuze',await abo(['wed','iets']),403);
+ for(const e of [EV,OUD,TOE])for(const u of [a.localId,b.localId,'x-noa'])await fetch(B+'/komt/ds3_'+e+'_'+u,{method:'DELETE',headers:EIG});
+ for(const u of [a,b,c,ou])await fetch(B+'/teamspeler/ds3_'+u.localId,{method:'DELETE',headers:EIG});await fetch(B+'/pushabo/'+a.localId,{method:'DELETE',headers:EIG});
+}

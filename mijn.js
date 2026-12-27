@@ -835,12 +835,14 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  // Volgorde (1.92): eerst wat je nu moet weten of doen (rooster.js: training of wedstrijd met Aanwezig/Afwezig, of de
  // wedstrijdpas), dan wedstrijd en vorm, dan de club (club.js: MVP, challenge, Toto). Wat bovenaan staat, komt niet nog eens lager.
  const SC=ou?'mijn-ou':'mijn-sp',ok=st.status==='ok',R=window.vvwRooster;if(ok)h+=IK(SC);let boven=false;
+ try{if(ok&&!ou&&window.vvwTeamgenoot)h+=vvwTeamgenoot.nieuwHtml(naam);}catch(e){} // nieuw compliment
+ let mvp='';try{if(ok&&!ou&&window.vvwClub&&vvwClub.mvpBoven)mvp=vvwClub.mvpBoven(naam);}catch(e){}if(mvp)h+=IB(SC,'mvp','Speler van de wedstrijd',mvp);
  try{if(R&&ok){h+=IB(SC,'rooster',ou?'Wedstrijdpas en gezinsagenda':'Aanwezigheid en jouw rol',ou?R.ouderHtml(spAanm()):R.spelerHtml(naam));boven=R.toontWed(naam,ou?spAanm():null);}}catch(e){}
  h+=(boven?'':IB(SC,'wed','Volgende wedstrijd',wedHtml(t)))+IB(SC,'melding','Meldingen',meldingHtml(naam));
  {const c=cijfersHtml(t,[]);if(c)h+=IB(SC,'vorm','Stand en vorm','<div class="mj-held">'+c+'</div>');}
  const U=spUitslagen(t).slice(0,2);
  if(U.length)h+=IB(SC,'uitslagen','Laatste uitslagen','<h3>Laatste '+(U.length>1?'uitslagen':'uitslag')+'</h3><ul class="mj-tg-l mj-tg-u">'+U.map(uitslagRegel).join('')+'</ul>');
- try{if(window.vvwClub&&ok)h+=IB(SC,'club','MVP, challenge en Toto',vvwClub.spelerHtml(naam,{ouder:ou,kind:st.kind||''}));}catch(e){}
+ try{if(window.vvwClub&&ok)h+=IB(SC,'club','MVP, challenge en Toto',vvwClub.spelerHtml(naam,{ouder:ou,kind:st.kind||'',zonderMvp:!!mvp}));}catch(e){}
  if(ok&&window.vvwSpel)h+=IB(SC,'spel','Spel',vvwSpel.kaart(naam));
  h+=IB(SC,'snel','Snelknoppen','<div class="mj-act"><button type="button" class="mj-2" data-tab="prog">Programma en uitslagen</button><button type="button" class="mj-2" data-tab="stand">Stand</button><button type="button" class="mj-2" data-a="agenda">Wedstrijden in je agenda</button></div>');
  if(ou)return h; // ouders: geen positie, doelen of trainersuitleg

@@ -62,3 +62,8 @@ export function nieuwsTekst(R, nu) {
   const tekst = n ? W.slice(0, 2).map(x => x.naam + ' won met ' + x.ons + '-' + x.zij + ' van ' + x.teg).join('. ') + '. Lees de rest op Home.' : 'Bekijk de uitslagen en de nieuwe stand op Home.';
   return { titel, tekst: tekst.slice(0, 220) };
 }
+
+// Complimenten (push-beheer.mjs): per apparaat de nieuwe complimenten voor het account van dat apparaat, als die melding aanstaat.
+// docs = Firestore-documenten uit compliment, abo = [{d, acc, keuze}]
+export const complimentenVoor = (docs, abo) => abo.filter(a => a.acc && a.keuze.includes('cmp'))
+  .map(a => ({ d: a.d, L: docs.filter(x => x.fields?.naar?.stringValue === a.acc) })).filter(x => x.L.length);
