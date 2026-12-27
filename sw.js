@@ -34,8 +34,9 @@ self.addEventListener('install',e=>{
    await Promise.all(L.map(f=>fetch(f,{cache:'no-cache'}).then(r=>r.ok?c.put(abs(f),r):null).catch(()=>null)));await bewaarLijst(c,L);}catch(err){}
   await self.skipWaiting();})());
 });
+// alleen eigen opslag (vvw-) opruimen: de app van Keistad staat op hetzelfde webadres en deelt deze lijst
 self.addEventListener('activate',e=>{
- e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE&&k!==EXTERN&&k!==MELD)await caches.delete(k);await self.clients.claim();})());
+ e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('vvw-')&&k!==CACHE&&k!==EXTERN&&k!==MELD)await caches.delete(k);await self.clients.claim();})());
 });
 // ---------- op de achtergrond verversen ----------
 let bezig=null,laatst=0;
