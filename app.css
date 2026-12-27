@@ -476,6 +476,8 @@ header:not(.kop-home) h1{position:relative;padding-bottom:6px;font-size:30px!imp
 /*! background tegen :root[data-theme="light"] .n… */
 .nl-held2::after{background:none!important}
 .nl-held2 .nl-held-p{color:#e6e8ec;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+/* de banner is in elk thema zwart: ook in het licht thema een gele link */
+.nl-held2 .nl-trlog a{color:#ffd100}
 /* wedstrijdkaart: gouden rand op het zwart */
 .nl-top .nl-held2 ~ .nl-spot{border-color:rgba(255,209,0,.55)}
 @media (max-width:700px){
