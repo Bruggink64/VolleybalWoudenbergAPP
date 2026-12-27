@@ -33,8 +33,15 @@ await stap('daglimiet van Cloudflare op: 503, zonder tekst van het lid', async (
   const oud = antwoord, log = console.error; let gelogd = ''; console.error = t => { gelogd += t; }; antwoord = () => { throw new Error('4006: daily free allocation used'); };
   const [s] = await vraag({ idToken: 'goed1', berichten: lid('geheim') }); console.error = log; antwoord = oud; assert.equal(s, 503); assert.ok(!gelogd.includes('geheim'));
 });
+await stap('rol gaat mee en alleen bekende schermen komen terug', async () => {
+  const oud = antwoord, A = open => () => ({ response: { antwoord: 'Ga naar Mijn.', suggestie: '', soort: 'Anders', open } });
+  naarAI = []; antwoord = A('rollen'); assert.equal((await vraag({ idToken: 'goed3', rol: 'ouder', berichten: lid('aanmelden') }))[1].open, 'rollen'); assert.match(naarAI[0].messages[0].content, /Het lid is nu: ingelogd als ouder/);
+  assert.equal(lees({ response: { antwoord: 'Ga naar Meer.', suggestie: 'Ik wil graag meldingen krijgen.', soort: 'Anders', open: 'meer' } }).suggestie, '');
+  naarAI = []; antwoord = A('https://ergens.nl'); assert.equal((await vraag({ idToken: 'goed3', rol: 'constructor', berichten: lid('aanmelden') }))[1].open, ''); assert.match(naarAI[0].messages[0].content, /Het lid is nu: onbekend/);
+  antwoord = oud;
+});
 await stap('rem per account', async () => { let s; for (let i = 0; i < 16; i++) [s] = await vraag({ idToken: 'goed2', berichten: lid('x') }); assert.equal(s, 429); assert.equal(naarAI.length, 15); });
 await stap('na drie vragen moet de suggestie komen', async () => {
-  const B = [1, 2, 3].flatMap(() => [{ r: 'lid', t: 'a' }, { r: 'ai', t: 'b' }]).concat(lid('c')); assert.match(gesprek({ berichten: B })[0].content, /Schrijf nu de suggestie/);
+  const B = [1, 2, 3].flatMap(() => [{ r: 'lid', t: 'a' }, { r: 'ai', t: 'b' }]).concat(lid('c')); assert.match(gesprek({ berichten: B })[0].content, /schrijf dan nu de suggestie/);
   assert.equal(lees({ response: '```json\n{"antwoord":"Hoi"}\n```' }).antwoord, 'Hoi');
 });
