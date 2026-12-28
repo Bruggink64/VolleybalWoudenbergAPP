@@ -441,3 +441,16 @@ addMiniScripts({
 });
 // Actie circuit 3: materiaal stond niet bij het goede station (1 korf, 2 dikke mat, 3 doel, 4 service op matten)
 Object.assign(window.SCENE_OVERRIDES['01965d48-aef9-70a9-8164-4ac8c644aebb']=window.SCENE_OVERRIDES['01965d48-aef9-70a9-8164-4ac8c644aebb']||{},{form:'circuit',action:'throw',objs:[{t:'korf',at:[[.05,.12],[.05,.34]]},{t:'dikkemat',at:[[.94,.2]]},{t:'doel',at:[[.97,.75]]},{t:'mat',at:[[.58,.58],[.58,.75]]},{t:'mat',at:[[.58,.92]]}]});
+// ---------- 28-12-2026: weeklijst 6 ----------
+addMiniScripts({
+// Pass naar de ballenbak: de trainer gooit aan, de passer past naar de opvanger bij het net
+'m72':{bk:'throw',T:13,o:[['kar',.45,.18]],
+ p:[['T','t',[.18,.28]],['A','a',[[.16,.7],[.16,.7],[.2,.56],[.2,.56],[.42,.5]]],['C','a',[[.42,.5],[.42,.5],[.42,.5],[.42,.5],[.2,.56]]],['_1','a',[.06,.8]],['_2','a',[.04,.9]]],
+ b:['T','T','A','C',[.46,.2]],
+ cap:['De trainer staat klaar; de passer wacht in het veld','De trainer gooit de bal aan','De passer passt naar de opvanger bij het net','De opvanger legt de bal in de ballenbak','Wissel: de opvanger wordt passer']},
+// Inspelen met een rondje: bovenhands inspelen, duiken rechtsachter, blok linksvoor
+'m73':{bk:'throw',T:14,o:[['pylon',.28,.5],['pylon',.1,.8],['pylon',.44,.2]],
+ p:[['T','t',[.56,.5]],['A','a',[[.28,.5],[.28,.5],[.1,.8],[.44,.2],[.04,.5]]],['_1','a',[.06,.28]],['_2','a',[.04,.62]]],
+ b:['T',[.28,.42],[.1,.82],[.44,.22],'T'],
+ cap:['De mini staat op de inspeelplek; de trainer gooit aan','Bovenhands inspelen met een aangooi','Naar rechtsachter: duik voor een lage bal','Naar linksvoor: zet een blok op een aangegooide bal','Terug in de rij; de volgende mini mag']}
+});

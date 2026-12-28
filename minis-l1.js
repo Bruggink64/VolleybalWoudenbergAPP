@@ -473,3 +473,19 @@ addMiniScripts({
 window.SCENE_OVERRIDES['m26']=Object.assign({},window.SCENE_OVERRIDES['m26'],{objs:[{t:'kast',at:[[.6,.5],[.662,.5]]},{t:'pylon',at:[[.582,.435],[.614,.435],[.646,.435],[.678,.435]]}]});
 // Trainer tekenen: hij geeft de opdrachten
 ['019634e5-793b-7622-9bb8-0276624e1c80','019634e5-793c-7072-a870-f2f1430b60f0'].forEach(id=>{window.SCENE_OVERRIDES[id]=Object.assign({},window.SCENE_OVERRIDES[id],{trainer:true});});
+// ---------- 28-12-2026: weeklijst 6 ----------
+addMiniScripts({
+// Estafetteparcours: twee banen naast elkaar, het volgende kind start na de tik
+'m71':{net:false,bk:'bounce',T:14,
+ o:[['pylon',.16,.22],['pylon',.26,.38],['pylon',.16,.62],['pylon',.26,.78],['hoepel',.44,.3],['hoepel',.52,.3],['hoepel',.44,.7],['hoepel',.52,.7],['mat',.64,.3],['mat',.64,.7],['bank',.82,.3],['bank',.82,.7]],
+ p:[['A1','a',[[.06,.3],[.3,.3],[.52,.3],[.64,.3],[.84,.3],[-.1,.3]]],['A2','a',[[-.02,.3],[-.02,.3],[-.02,.3],[-.02,.3],[-.02,.3],[.06,.3]]],
+    ['B1','b',[[.06,.7],[.3,.7],[.52,.7],[.64,.7],[.84,.7],[-.1,.7]]],['B2','b',[[-.02,.7],[-.02,.7],[-.02,.7],[-.02,.7],[-.02,.7],[.06,.7]]]],
+ b:['A1','A1',[.3,.34],[.3,.34],[.3,.34],[.3,.34]],b2:['B1','B1',[.3,.66],[.3,.66],[.3,.66],[.3,.66]],
+ cap:['Twee teams staan klaar, elk bij een eigen baan','Slalom met een stuiterende bal; leg hem op de pion','Spring door de hoepels','Maak een koprol op het matje','Kruip onder de dikke mat over de banken','Terug naar de rij: tik het volgende kind af']},
+// Conditiecircuit: vier groepjes schuiven door naar de volgende hoek
+'m74':{net:false,T:15,
+ o:[['bank',.14,.2],['hoepel',.82,.14],['hoepel',.9,.26],['mat',.86,.8],['bal',.14,.78]],
+ p:[['A','a',[[.14,.2],[.86,.2],[.86,.8],[.14,.8],[.14,.2]]],['B','a',[[.86,.2],[.86,.8],[.14,.8],[.14,.2],[.86,.2]]],
+    ['C','b',[[.86,.8],[.14,.8],[.14,.2],[.86,.2],[.86,.8]]],['D','b',[[.14,.8],[.14,.2],[.86,.2],[.86,.8],[.14,.8]]]],
+ cap:['Vier groepjes, elk bij een eigen oefening','Hoek 1: buikspieroefeningen op de bank','Hoek 2: snel door de hoepels heen en terug','Hoek 3: touwtje springen op de mat','Hoek 4: met drie een bal doorgeven, rug aan rug']}
+});

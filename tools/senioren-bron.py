@@ -1325,6 +1325,9 @@ N += NIEUW_2312
 # 24-12-2026: 12 oefeningen voor onderwerpen die ontbraken na de grote controle (tools/extra-2412.py)
 exec((pathlib.Path(__file__).resolve().parent / 'extra-2412.py').read_text())
 N += NIEUW_2412
+# 28-12-2026: zesde wekelijkse lijst (tools/extra-2812.py)
+exec((pathlib.Path(__file__).resolve().parent / 'extra-2812.py').read_text())
+N += NIEUW_2812
 
 # Titels en niveaus van de oude oefeningen opschonen
 OUD = {
