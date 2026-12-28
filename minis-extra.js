@@ -1,4 +1,4 @@
-// minis-extra.js – extra mini-oefeningen (m1-m70), in eigen woorden. m1-m60 met yoursportplanner.com
+// minis-extra.js – extra mini-oefeningen (m1-m74), in eigen woorden. m1-m60 met yoursportplanner.com
 // (niveaus CMV 1-5) als inspiratie, m61-m70 zelf bedacht voor thema's waar weinig oefeningen voor waren (24-12-2026). Gecontroleerd tegen de VolleyWijzer-oefeningen in data.js: geen dubbelen.
 // Wordt na data.js en scenes.js geladen; de app voegt elk item uit window.VWX vanzelf toe aan de lijst.
 (function(){
@@ -370,7 +370,27 @@ const E=[
  ['Een floatservice draait niet, waardoor de bal gaat zweven. Je leert hem in drie stappen.','Stap 1: sla de bal van 3 meter afstand tegen de muur. Raak hem kort en stevig en laat je hand meteen stoppen.','Stap 2: serveer van halverwege het veld over het net. Je maatje vangt en kijkt of de bal draait.','Stap 3: serveer van achter de achterlijn.','Naar de volgende stap ga je pas na 5 ballen die niet draaien. Wissel dan ook van rol.'],
  ['Al na 3 goede ballen door naar de volgende stap.','Laat de bal los uit je hand vallen in plaats van hoog op te gooien.'],
  ['Mik bij stap 3 op een vak: links, rechts, kort of diep.','Drie zwevende ballen achter elkaar, anders terug naar stap 2.'],
- ['Gooi laag en rustig op, voor je slagschouder.','Raak de bal precies in het midden met een vlakke, stevige hand.','Stop je hand na het raken, niet doorzwaaien.']]
+ ['Gooi laag en rustig op, voor je slagschouder.','Raak de bal precies in het midden met een vlakke, stevige hand.','Stop je hand na het raken, niet doorzwaaien.']],
+['m71','warming',1,10,BMO,'Estafetteparcours: slalom, hoepels en tijgeren',[['Pionnen','8'],['Hoepels','6'],['Matjes','2'],['Dikke matten op twee banken','2'],['Volleyballen','2']],
+ ['Zet voor elk team een eigen baan klaar: eerst een slalom van pionnen, dan hoepels op de grond, een matje en als laatste een dikke mat die op twee banken ligt. Twee teams staan in een rij achter de start.','Het eerste kind van elk team stuitert de bal en slalomt tussen de pionnen door. Aan het eind van de slalom legt het de bal op de laatste pion.','Daarna springt het door de hoepels, maakt een koprol op het matje en kruipt onder de dikke mat door die op de banken ligt.','Het kind rent terug en tikt het volgende kind van de rij af. Het team dat het eerst iedereen heeft laten gaan, wint de ronde.'],
+ ['Zonder koprol: rollen over het matje of er overheen stappen.','De slalom zonder bal lopen.'],
+ ['Met de bal rond de hoepels dribbelen in plaats van door te springen.','Laat de kinderen alles achterstevoren doen, behalve de koprol.'],
+ ['Wacht met de koprol tot het matje vrij is.','Kruip laag onder de mat door en kijk voor je.']],
+['m72','onderarms',3,10,STAP.onderarms[3],'Pass naar de ballenbak',[['Volleyballen','8'],['Ballenbak of kar','1 per veld'],['Matjes','4']],
+ ['De trainer staat in het veld met een ballenmand. Een rij mini\'s staat klaar en één mini staat als opvanger bij het net, naast de ballenbak.','De trainer gooit de bal aan. De mini passt de bal onderarms naar de opvanger bij het net.','De opvanger vangt de bal en legt hem in de ballenbak. Daarna wisselen ze: de opvanger gaat passen en de passer wordt opvanger.','Heeft een mini gepast, dan gaat hij naar de plek van de opvanger. De opvanger sluit achteraan aan in de rij.'],
+ ['De trainer gooit rustiger en dichterbij.','De opvanger mag de bal op de grond laten stuiteren.'],
+ ['Na het passen slaat elke mini om de beurt een bal vanaf de zijkant en probeert een matje aan de overkant te raken: raak is een punt.','Houd de punten bij met kegels of op een bord.'],
+ ['Zet je platform naar de opvanger voordat je de bal raakt.','Zwaai niet met je armen: laat de bal vanzelf gaan.']],
+['m73','bovenhands',3,10,STAP.bovenhands[3],'Inspelen met een rondje: bovenhands, duiken en blok',[['Volleyballen','6'],['Pionnen','3']],
+ ['Zet drie plekken uit met pionnen: een inspeelplek in het midden, een duikplek rechtsachter en een blokplek linksvoor aan het net. De trainer staat bij het net en gooit de ballen.','De mini speelt eerst bovenhands in met een aangooi van de trainer en loopt daarna naar de duikplek rechtsachter.','Daar duikt de mini voor een lage bal van de trainer. Daarna loopt de mini door naar de plek linksvoor.','Daar zet de mini een blok op een aangegooide bal en sluit achteraan aan. Daarna kan de hele route ook onderhands.'],
+ ['Zonder duik: de bal laag opvangen in plaats van duiken.','Bij het blok de bal alleen aanraken met de handen.'],
+ ['De trainer varieert de plek van de bal bij het inspelen.','Twee kinderen achter elkaar lopen de route, de tweede start zodra de eerste duikt.'],
+ ['Duik op de mat of een zachte ondergrond en val op je schouder.','Houd bij het blok je handen boven het net en blijf op je plek staan.']],
+['m74','warming',1,10,BMO,'Conditiecircuit in vier hoeken',[['Bank','1'],['Hoepels','4'],['Mat','1'],['Touwtjes','4'],['Volleybal','1 per groepje']],
+ ['Verdeel de groep in vier groepjes. In elke hoek staat een eigen oefening klaar. Na een minuut schuift elk groepje door naar de volgende hoek.','Hoek 1: buikspieroefeningen op een bank. Hoek 2: zo snel mogelijk door de hoepels heen en terug.','Hoek 3: zo vaak mogelijk touwtje springen op een mat. Hoek 4: met drie kinderen een bal doorgeven, met de ruggen tegen elkaar.','Als elk groepje overal is geweest, is het circuit klaar.'],
+ ['Kortere tijd per hoek, bijvoorbeeld 30 seconden.','Bij het touwtjespringen mag een kind zonder touw op de plek springen.'],
+ ['Tel hoeveel keer iedereen kan springen en probeer dat de volgende keer te verbeteren.','Doe de buikspieroefening met een bal op de buik.'],
+ ['Pas op voor elkaars ruimte tussen de hoeken.','Doe de oefeningen rustig en maak ze netjes af.']]
 ];
 const V=window.VWX||(window.VWX={});
 E.forEach(e=>{const [id,c,l,min,i,t,b,u,m,h,a]=e;V[id]={c,t,l,min,i,b,u,m,h,a,bron:+id.slice(1)>60?'eigen':'yoursportplanner'};});
