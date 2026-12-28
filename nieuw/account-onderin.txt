@@ -1,0 +1,3 @@
+klein
+Op de computer staat je account weer onderin het menu links.
+Beheer: geen herinnering meer aan de back-up. Een kopie maken kan nog steeds via Systeem > Back-up.
