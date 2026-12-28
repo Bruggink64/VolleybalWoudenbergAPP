@@ -18,6 +18,7 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>stap('Beheer: vier groepen, 
   await c.addInitScript(alsTrainer);await c.addInitScript(()=>{localStorage.setItem('vvw.account','1');localStorage.removeItem('sgAdmin');});
   const p=await c.newPage();await p.goto(url);await p.waitForFunction(()=>window.__appKlaar&&window.vvwBeheer,null,{timeout:30000});
   await p.waitForFunction(()=>localStorage.getItem('sgAdmin')==='1'&&((window.vvwActies||{}).beheer||[]).some(x=>x.ga==='spelers'),null,{timeout:15000}).catch(()=>{throw new Error('Wacht op jou vult niet zonder Beheer te openen');});
+  if(await p.evaluate(()=>vvwActies.beheer.some(x=>x.ga==='kopie')))throw new Error('herinnering aan de back-up staat weer bij Wacht op jou');
   await p.evaluate(()=>vvwBeheer());await p.waitForSelector('.bhg4');
   const G=await p.$$eval('.bhg4 button',l=>l.filter(x=>x.offsetParent).map(x=>x.querySelector('span').textContent));if(G.join()!=='Overzicht,Mensen,Ideeën,Systeem')throw new Error('groepen: '+G);
   await p.click('.bhg4 [data-gr=mensen]');

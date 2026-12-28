@@ -2,18 +2,17 @@
 // - Leest alles wat de beheerder volgens tools/firestore.rules mag lezen (LIJST) en schrijft niets. Geen dienst van buiten, geen kosten.
 // - Niet in de kopie: wat alleen van één persoon is (trainersopslag, spelervolg: staan ook op het toestel van die trainer),
 //   abonnementen op meldingen, limieten en de Toto-voorspellingen.
-// - De datum van de laatste kopie staat op dit toestel (vvw.kopie). Na 30 dagen staat er een herinnering bij Wacht op jou op Home.
+// - De datum van de laatste kopie staat op dit toestel (vvw.kopie). Bewust geen herinnering (Yannick, 28-12-2026).
 // - Bestand: {app, soort:'kopie', tijd, aantal, verzamelingen:{naam:[{id, velden}]}}; velden zijn de ruwe Firestore-velden, zodat ze
 //   precies zo terug te zetten zijn.
 (function(){
 'use strict';
-const LSK='vvw.kopie',DAGEN=30;
+const LSK='vvw.kopie';
 const LIJST=[['aanmeldingen','accounts'],['rollen','rollen'],['teamspeler','spelers en ouders'],['teamdata','teams, kaarten en trainingen'],['spelersinfo','trainingstijden en prikbord'],['teamhulp','rijden en wassen'],['aanwezig','aanwezigheid'],['focus','focuspunten'],
  ['cluboefeningen','club-oefeningen'],['suggesties','suggesties'],['suggestienamen','namen bij suggesties'],['leerlijn','leerlijn'],['uitnodigingen','uitnodigingen'],['spelerlinks','speler-links'],['spelscores','spelscores'],['ouderscores','spelscores ouders'],['spelteams','spelteams'],['spelclub','club-top'],
  ['mvp','MVP-stemmen'],['challenge','thuis-challenge'],['totostand','Toto-stand'],['beheerders','tweede beheerder'],['beheerlog','logboek'],['verwijderd','verwijderde accounts']];
 const laatst=()=>{let t=0;try{t=+localStorage.getItem(LSK)||0;}catch(e){}return t;};
 const dagen=()=>laatst()?Math.floor((Date.now()-laatst())/864e5):null;
-const oud=()=>{const d=dagen();return d===null||d>=DAGEN;};
 let bezig=false,stap='',uitslag='',fout='';
 async function haal(authed,DB,KEY,op){
  const V={};let n=0;const mist=[];
@@ -38,10 +37,10 @@ async function maak(authed,DB,KEY,teken){
 function html(){
  const esc=VVW.esc,d=dagen();
  return '<h1 class="bhh1">Back-up</h1><p class="sgsub">Eén bestand met alles uit de database: accounts, teams, spelers, kaarten, gedeelde trainingen, aanwezigheid en suggesties. Gaat er iets mis, dan kunnen de gegevens hieruit terug.</p>'
-  +'<div class="sgi"><h3>Laatste kopie op dit toestel: '+(d===null?'nog nooit':d===0?'vandaag':d===1?'gisteren':d+' dagen geleden')+'</h3><p class="t">Elke '+DAGEN+' dagen krijg je op Home een herinnering.</p>'
+  +'<div class="sgi"><h3>Laatste kopie op dit toestel: '+(d===null?'nog nooit':d===0?'vandaag':d===1?'gisteren':d+' dagen geleden')+'</h3>'
   +(fout?'<p class="err" role="alert">'+esc(fout)+'</p>':uitslag?'<p role="status">&#10003; '+esc(uitslag)+'</p>':'')
   +'<div class="sgr"><button type="button" class="sgo" data-kop'+(bezig?' disabled':'')+'>'+(bezig?'Ophalen: '+esc(stap)+'&hellip;':'Kopie maken')+'</button></div></div>'
   +'<p class="sgsub">In het bestand staan namen van kinderen en e-mailadressen. Bewaar het op een plek waar alleen jij bij kunt en gooi oude kopieën weg. Niet in de kopie: trainingen die een trainer alleen voor zichzelf bewaarde.</p>';
 }
-window.vvwKopie={html,maak,oud,dagen};
+window.vvwKopie={html,maak};
 })();

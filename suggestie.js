@@ -862,7 +862,7 @@ function draw(){
   if(i.status!=='nieuw')b.push('<button type="button" data-a="nieuw">Terug naar nieuw</button>');
   b.push('<button type="button" data-a="weg">Verwijderen</button>');return b.join('');};
  const TABS=[['overzicht','Overzicht',0],['mensen','Mensen',nieuwAcc().length],['teams','Teams',0],...(window.vvwSeizoen&&!RES?[['seizoen','Seizoenswissel',vvwSeizoen.open()]]:[]),['spelers','Aanmeldingen',SPL.filter(x=>x.status==='nieuw').length],
-  ['sugg','Suggesties',items.filter(i=>i.status==='nieuw').length],['club','Club-oefeningen',CL.filter(c=>c.status==='nieuw').length],['log','Logboek',0]].concat(ftMag()?[['fouten','Foutmeldingen',foutGroepen().filter(g=>g.nieuw).length],...(window.vvwGebruik?[['gebruik','Gebruik',0]]:[]),...(window.vvwKopie?[['kopie','Back-up',vvwKopie.oud()?1:0]]:[])]:[]);
+  ['sugg','Suggesties',items.filter(i=>i.status==='nieuw').length],['club','Club-oefeningen',CL.filter(c=>c.status==='nieuw').length],['log','Logboek',0]].concat(ftMag()?[['fouten','Foutmeldingen',foutGroepen().filter(g=>g.nieuw).length],...(window.vvwGebruik?[['gebruik','Gebruik',0]]:[]),...(window.vvwKopie?[['kopie','Back-up',0]]:[])]:[]);
  if(!TABS.some(t=>t[0]===filt))filt='overzicht';
  const sug=()=>'<h1 class="bhh1">Suggesties</h1><div class="sgtabs">'+['nieuw','bezig','verwerkt','afgewezen','alles'].map(t=>'<button type="button" data-sf="'+t+'" class="'+(t===sf?'on':'')+'">'+(ST[t]||'Alles')+' ('+n(t)+')</button>').join('')+'</div>'
   +(RES?'<p class="sgsub">Je kunt meelezen. Goedkeuren, afwijzen en live zetten doet de beheerder zelf.</p>':'')
@@ -1139,7 +1139,6 @@ async function badge(){
    if(cl.length)ac.push({t:mv(cl.length,'oefening gedeeld','oefeningen gedeeld')+' met de club',s:'wacht op goedkeuren',n:cl.length,ga:'club'});}catch(e){}
   try{const gz=+LS.get('vvw.foutGezien')||0,nf=(ftMag()?await foutLijst(10):[]).filter(f=>f.eerst>gz).length;
    if(nf)ac.push({t:mv(nf,'nieuwe fout','nieuwe fouten')+' in de app',s:'automatisch gemeld',n:nf,ga:'fouten'});}catch(e){}
-  if(ftMag()&&window.vvwKopie&&vvwKopie.oud())ac.push({t:'Tijd voor een back-up',s:vvwKopie.dagen()===null?'nog geen kopie gemaakt op dit toestel':'de laatste is '+vvwKopie.dagen()+' dagen oud',n:1,ga:'kopie'});
   const n=ac.reduce((a,x)=>a+x.n,0);
   (window.vvwActies=window.vvwActies||{}).beheer=ac;
   bb.textContent='\u{1F514} '+n;bb.style.display='';bb.style.background=n>0?'#ffd100':'';
