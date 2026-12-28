@@ -2679,5 +2679,5 @@ button.vk-fout{background:#b91c1c!important;border-color:#b91c1c!important;color
 }
 /* lage schermen: ruimte in de zijbalk voor alle knoppen */
 @media (min-width:1100px) and (max-height:700px) and (pointer:fine){header{padding-top:18px!important;padding-bottom:6px!important}}
-@media (min-width:1100px) and (min-height:620px) and (max-height:700px) and (pointer:fine){#ideeKnop,#ideeKnop.klein{height:44px}}
+@media (min-width:1100px) and (min-height:620px) and (max-height:700px) and (pointer:fine){#ideeKnop,#ideeKnop.klein{height:44px}header .acc-kop{margin-top:0!important}}
 @media print{#ideeKnop{display:none!important}}
