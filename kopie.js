@@ -5,6 +5,7 @@
 // - De datum van de laatste kopie staat op dit toestel (vvw.kopie). Bewust geen herinnering (Yannick, 28-12-2026).
 // - Bestand: {app, soort:'kopie', tijd, aantal, verzamelingen:{naam:[{id, velden}]}}; velden zijn de ruwe Firestore-velden, zodat ze
 //   precies zo terug te zetten zijn.
+// - Automatisch: elke nacht naar Google Drive met een Google Apps Script, zie tools/back-up in de repo van Woudenberg. Zelfde LIJST.
 (function(){
 'use strict';
 const LSK='vvw.kopie';
@@ -36,8 +37,8 @@ async function maak(authed,DB,KEY,teken){
 }
 function html(){
  const esc=VVW.esc,d=dagen();
- return '<h1 class="bhh1">Back-up</h1><p class="sgsub">Eén bestand met alles uit de database: accounts, teams, spelers, kaarten, gedeelde trainingen, aanwezigheid en suggesties. Gaat er iets mis, dan kunnen de gegevens hieruit terug.</p>'
-  +'<div class="sgi"><h3>Laatste kopie op dit toestel: '+(d===null?'nog nooit':d===0?'vandaag':d===1?'gisteren':d+' dagen geleden')+'</h3>'
+ return '<h1 class="bhh1">Back-up</h1><p class="sgsub">Eén bestand met alles uit de database: accounts, teams, spelers, kaarten, gedeelde trainingen, aanwezigheid en suggesties. Gaat er iets mis, dan kunnen de gegevens hieruit terug. Elke nacht gaat er vanzelf zo\'n kopie naar de map VolleybalApp back-ups in de Google Drive van Yannick. Die blijft 30 dagen staan. Met de knop maak je er zelf nog een.</p>'
+  +'<div class="sgi"><h3>Laatste kopie met de knop op dit toestel: '+(d===null?'nog nooit':d===0?'vandaag':d===1?'gisteren':d+' dagen geleden')+'</h3>'
   +(fout?'<p class="err" role="alert">'+esc(fout)+'</p>':uitslag?'<p role="status">&#10003; '+esc(uitslag)+'</p>':'')
   +'<div class="sgr"><button type="button" class="sgo" data-kop'+(bezig?' disabled':'')+'>'+(bezig?'Ophalen: '+esc(stap)+'&hellip;':'Kopie maken')+'</button></div></div>'
   +'<p class="sgsub">In het bestand staan namen van kinderen en e-mailadressen. Bewaar het op een plek waar alleen jij bij kunt en gooi oude kopieën weg. Niet in de kopie: trainingen die een trainer alleen voor zichzelf bewaarde.</p>';
