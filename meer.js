@@ -216,7 +216,8 @@ const PRIV=[
   '<ul><li>Spelervolgkaarten: dit seizoen en het vorige seizoen. Daarna halen we ze weg.</li>'
   +'<li>Complimenten: de app laat ze een seizoen zien. Wie er een kreeg, kan hem zelf weghalen.</li>'
   +'<li>Logboek van het beheer: een jaar. Daarna gaat het vanzelf weg.</li>'
-  +'<li>Je account: zolang je de app gebruikt. Stop je, dan halen we het op verzoek weg.</li></ul>'],
+  +'<li>Je account: zolang je de app gebruikt. Stop je, dan halen we het op verzoek weg.</li>'
+  +'<li>Elke nacht maken we een reservekopie in de afgeschermde Google Drive van de beheerder, voor als er iets misgaat. Zo\'n kopie gaat na 30 dagen weg. Wat jij laat weghalen, kan er dus nog 30 dagen in staan. Trainingen en spelervolgkaarten zitten er niet in als een trainer ze alleen voor zichzelf bewaart.</li></ul>'],
  ['Inzien of verwijderen',
   '<p>Wil je weten wat er over jou of je kind bewaard is, of wil je iets laten weghalen? Vraag het aan de trainer (voor teamgegevens) of aan de beheerder van de app. Dat kan via Suggestie insturen.</p>'],
  ['Cookies',
@@ -227,7 +228,7 @@ function privTeken(){
   +'<section class="nl-mkaart"><h2>Privacyverklaring</h2><p class="nl-plead">In deze app bewaren we zo weinig mogelijk over jou. Hier lees je welke gegevens dat zijn, waar ze staan en wie ze ziet.</p>'
   +PRIV.map(([k,t])=>'<h3>'+k+'</h3>'+t).join('')
   +'<div class="nl-pknop">'+knop('idee2','Vraag of verzoek insturen',true)+'</div>'
-  +'<p class="nl-pdat">Bijgewerkt op 25 december 2026.</p></section></div>';
+  +'<p class="nl-pdat">Bijgewerkt op 28 december 2026.</p></section></div>';
 }
 window.privacyView=on=>{if(on)privTeken();};
 // link naar de privacyverklaring, Meer of Clubhistorie: #privacy, #meer, #historie
