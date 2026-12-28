@@ -1,7 +1,8 @@
 {
-  "versie": "1.104.1",
+  "versie": "1.104.2",
   "datum": "2026-12",
   "nieuw": [
+    "Elke nacht wordt er vanzelf een reservekopie van de gegevens gemaakt. Zie de privacyverklaring bij Meer.",
     "Op de computer staat je account weer onderin het menu links.",
     "Beheer: geen herinnering meer aan de back-up. Een kopie maken kan nog steeds via Systeem > Back-up.",
     "Nieuwe oefeningen: 5 voor Jeugd & Senioren (bal uit het net passen, serveerweb, voetenwerk-pass, downball leren, zet en tik het net) en 4 voor mini's.",
