@@ -1043,7 +1043,7 @@ function koppel(v){
  on('[data-a="rollen"]',()=>{if(window.vvwWieBen)vvwWieBen.open();});
  // spelers: agenda, positie, doelen, uitleg
  on('[data-a="agenda"]',()=>{const n=spTeam();if(n)agendaAlles({team:n});});
- on('[data-a="meldingen"]',()=>{setView('meer');const k=$('nlMeerW');if(k)k.scrollIntoView({block:'start'});});
+ on('[data-a="meldingen"]',()=>vvwMeer.toonMeldingen());
  on('[data-pos]',b=>{const k=b.dataset.pos;put(SPPK,get(SPPK,'')===k?'':k);teken();});
  v.querySelectorAll('[data-dk]').forEach(c=>c.onchange=()=>{const a=spDoelen(),d=a[+c.dataset.dk];if(!d)return;d.k=c.checked;put(SPDK,a);if(c.checked)melding('Doel gehaald, goed bezig!');teken();});
  on('[data-dw]',b=>{const a=spDoelen();a.splice(+b.dataset.dw,1);put(SPDK,a);teken();});
