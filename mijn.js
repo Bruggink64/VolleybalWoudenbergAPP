@@ -539,7 +539,7 @@ function rwHtml(team,tr){
   const nm=a=>'<span class="mj-rwn'+(mijn(a)?' ik':'')+'">'+esc(a.naam)+(a.soort==='rij'&&a.plek?' <small>'+a.plek+' pl.</small>':'')+((mijn(a)||tr)?'<button type="button" data-rwx="'+esc(a.id)+'" aria-label="'+(a.voor&&a.voor===ik?'Kan niet: haal '+esc(a.naam)+' weg':'Haal '+esc(a.naam)+' weg')+'">'+(rwZeker===a.id?'Zeker?':a.voor&&a.voor===ik?'Kan niet':'&times;')+'</button>':'')+'</span>';
   let c='<div class="mj-rwd"><div class="mj-rwk"><b>'+esc(H.dag(d))+'</b><small>'+W.map(w=>(H.isThuis(w)?'Thuis':'Uit')+' tegen '+esc(kortNaam(tegVan(w)))+' · '+esc(H.tijd(new Date(w.t)))).join('<br>')
    +([W[0].zaal,W[0].plaats].filter(Boolean).length?'<br>'+esc([W[0].zaal,W[0].plaats].filter(Boolean).join(', ')):'')+'</small>'+rwTijdHtml(team,k,W,i.hulp,tr)+'</div>';
-  if(x.uit)c+='<div class="mj-rwr'+(x.rijOk?'':' open')+'"><span class="mj-rwl">&#128663; Rijden<small>'+(nodig?x.pl+' van '+nodig+' plekken':x.pl+' plekken')+'</small></span><div class="mj-rwe">'+(x.R.length?x.R.map(nm).join(''):'<i>Nog niemand</i>')+'</div>'
+  if(x.uit)c+='<div class="mj-rwr'+(x.rijOk?'':' open')+'"><span class="mj-rwl">&#128663; Rijden<small>'+(nodig?x.pl+' van '+nodig+' plekken'+(x.pl<nodig?' · <b>nog '+(nodig-x.pl)+' nodig</b>':' · genoeg'):x.pl+' plekken')+'</small></span><div class="mj-rwe">'+(x.R.length?x.R.map(nm).join(''):'<i>Nog niemand</i>')+'</div>'
    +(x.R.some(mijn)?'':'<span class="mj-rwi"><select data-rwp="'+k+'" aria-label="Aantal plekken naast de bestuurder">'+[1,2,3,4,5,6,7,8].map(n=>'<option value="'+n+'"'+(n===3?' selected':'')+'>'+n+' pl.</option>').join('')+'</select><button type="button" class="mj-klein mj-ok" data-rwrij="'+k+'">Ik rijd</button></span>')+'</div>';
   c+='<div class="mj-rwr'+(x.wasOk?'':' open')+'"><span class="mj-rwl">&#128085; Wassen</span><div class="mj-rwe">'+(x.Wa.length?x.Wa.map(nm).join(''):'<i>Nog niemand</i>')+'</div>'
    +(x.Wa.some(mijn)?'':'<span class="mj-rwi"><button type="button" class="mj-klein mj-ok" data-rwwas="'+k+'">Ik was</button></span>')+'</div>';
@@ -609,7 +609,7 @@ function rwStandHtml(team){
  const S=SV();if(!S||!S.jeugd(team))return '';const L=rwLaad(team);if(!L)return '';
  const D=rwDagen(team);if(!D.length)return '';const [k,W]=D[0],i=S.info(team)||{},nodig=(i.hulp&&+i.hulp.p)||0,x=rwStand(team,k,W,L,nodig),H=window.HM;
  return '<b>Rijden &amp; wassen · '+esc(H.dag(new Date(W[0].t)))+'</b>'
-  +(x.uit?'<span class="'+(x.rijOk?'':'rood')+'">&#128663; Rijden: '+(x.R.length?esc(x.R.map(a=>a.naam).join(', '))+' ('+x.pl+(nodig?' van '+nodig:'')+' plekken)':'nog niemand')+'</span>':'')
+  +(x.uit?'<span class="'+(x.rijOk?'':'rood')+'">&#128663; Rijden: '+(x.R.length?esc(x.R.map(a=>a.naam).join(', '))+' ('+x.pl+(nodig?' van '+nodig:'')+' plekken'+(nodig&&x.pl<nodig?', nog '+(nodig-x.pl)+' nodig':'')+')':'nog niemand')+'</span>':'')
   +'<span class="'+(x.wasOk?'':'rood')+'">&#128085; Wassen: '+(x.Wa.length?esc(x.Wa.map(a=>a.naam).join(', ')):'nog niemand')+'</span>';
 }
 window.vvwRwStand=rwStandHtml; // rooster.js: bij speler en ouder in het blok met je eigen beurten
@@ -618,7 +618,7 @@ function rwTekst(team){
  const S=SV(),L=S.hulp(team),i=S.info(team)||{},nodig=(i.hulp&&+i.hulp.p)||0,H=window.HM;
  return 'Rijden & wassen '+team+'\n'+rwDagen(team).map(([k,W])=>{const x=rwStand(team,k,W,L,nodig);
   const tt=rwTijden(team,k,W,i.hulp);
-  return '\n'+H.dag(new Date(W[0].t))+' ('+(x.uit?'uit':'thuis')+')\nAanwezig '+tt.aanw+(tt.vertrek?', vertrek De Camp '+(tt.ca?'ca. ':'')+tt.vertrek:'')+(x.uit?'\nRijden: '+(x.R.length?x.R.map(a=>a.naam+(a.plek?' '+a.plek:'')).join(', ')+(nodig?' ('+x.pl+' van '+nodig+')':''):'nog niemand'):'')+'\nWassen: '+(x.Wa.length?x.Wa.map(a=>a.naam).join(', '):'nog niemand');}).join('\n')
+  return '\n'+H.dag(new Date(W[0].t))+' ('+(x.uit?'uit':'thuis')+')\nAanwezig '+tt.aanw+(tt.vertrek?', vertrek De Camp '+(tt.ca?'ca. ':'')+tt.vertrek:'')+(x.uit?'\nRijden: '+(x.R.length?x.R.map(a=>a.naam+(a.plek?' '+a.plek:'')).join(', ')+(nodig?' ('+x.pl+' van '+nodig+(x.pl<nodig?', nog '+(nodig-x.pl)+' nodig':'')+')':''):'nog niemand'):'')+'\nWassen: '+(x.Wa.length?x.Wa.map(a=>a.naam).join(', '):'nog niemand');}).join('\n')
   +'\n\nInschrijven in de app: '+appLink();
 }
 // naam bij een eigen inschrijving: ouder "Mark (Anna)", speler "Sanne", trainer "Yannick (trainer)"
