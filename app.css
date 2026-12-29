@@ -2279,6 +2279,10 @@ header .acc-kop:not(.ingelogd){border:1px solid var(--line)}
 .nl-hulp summary::after{content:"";flex:none;width:9px;height:9px;margin-right:6px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .15s}
 .nl-hulp p{margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--ink)}
 .nl-hulp p b{font-weight:700}
+/* Meldingen: schakelaars per soort */
+.nl-msoort[open]{padding-bottom:0}
+.nl-msoort[open] summary{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.nl-msoort>.nl-mr:last-child{border-bottom:0}
 @media (max-width:420px){
  .nl-mr{gap:10px}
  .nl-mk{padding:0 11px}

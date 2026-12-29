@@ -1,6 +1,7 @@
 // meer.js – tabblad Meer en de Privacyverklaring (1.54, december 2026).
 // Meer vervangt het menu achter het rondje rechtsboven. Twee kaarten:
-// - Weergave & meldingen: schakelaar Donker (thema, zie nl.js) en alle meldingen-schakelaars
+// - Weergave & meldingen: schakelaar Donker (thema, zie nl.js) en één regel Meldingen; daarachter de schakelaars per soort.
+//   Van buitenaf openen: vvwMeer.toonMeldingen()
 // - Club & App: Suggestie insturen, Clubbeheer (alleen beheerder, met aantal open punten), Teambeheer (trainers),
 //   Rondleiding, Hulp, Privacyverklaring, versie + Wat is nieuw, Inloggen/uitloggen
 // setView('meer') en setView('privacy') (app.js) roepen meerView/privacyView aan. Link naar de privacyverklaring: #privacy.
@@ -110,6 +111,8 @@ function teller(){
 function lijstGezien(){if(document.hidden||!open()||!P()||!P().ongelezen||!P().ongelezen())return;P().inbox().forEach(x=>{if(!x.g)vers.add(x.i);});P().gelezen();}
 
 // ---------- tekenen ----------
+let soortenOpen=false; // staan de schakelaars per soort open? Blijft zo na een tik op een schakelaar, dicht na weggaan
+M.toonMeldingen=()=>{soortenOpen=true;naar('meer');const k=$('nlMeerW');if(k)k.scrollIntoView({block:'start'});};
 const open=()=>{const v=$('v_meer');return !!v&&v.style.display!=='none';};
 const tekst=x=>{try{return typeof x==='function'?x():(x||'');}catch(e){return '';}};
 const isDonker=()=>{const t=LS.get('vvw.thema');if(t==='light')return false;if(t==='auto')return !(window.matchMedia&&matchMedia('(prefers-color-scheme:light)').matches);return true;};
@@ -131,8 +134,13 @@ function teken(){
  // kaart 1: weergave en meldingen
  h+='<section class="nl-mkaart" aria-labelledby="nlMeerW"><h2 id="nlMeerW">Weergave &amp; meldingen</h2>'
   +rij('Donker','Zaalvriendelijk. Uit is licht. Rechtsboven kun je ook Automatisch kiezen.',schakel('thema','Donker',isDonker()));
+ let nAan=0,nKan=0,soorten='';
  lijst.forEach(m=>{let aan=false,kan=true;try{aan=!!m.aan();}catch(e){}try{if(m.kan)kan=m.kan()!==false;}catch(e){}
-  h+=rij(tekst(m.titel),tekst(m.uitleg),schakel(m.id,tekst(m.titel),aan,!kan||bezig.has(m.id)));});
+  if(aan)nAan++;if(kan)nKan++;
+  soorten+=rij(tekst(m.titel),tekst(m.uitleg),schakel(m.id,tekst(m.titel),aan,!kan||bezig.has(m.id)));});
+ if(lijst.length)h+='<details class="nl-mr nl-hulp nl-msoort"'+(soortenOpen?' open':'')+'><summary><span class="nl-mt"><b>Meldingen</b><small>'
+  +(!nKan?'Kan nu niet op dit toestel. Tik om te zien waarom.':(nAan===lijst.length?'Alles staat aan.':nAan?nAan+' van de '+lijst.length+' staan aan.':'Alles staat uit.')+' Tik om per soort te kiezen.')
+  +'</small></span></summary>'+soorten+'</details>';
  h+='</section>';
  // kaart 2: club en app
  const acc=window.vvwAcc,inl=!!(acc&&acc.aan&&acc.aan()),Vs=window.vvwAppVersie&&vvwAppVersie(),n=window.vvwBeheerOpen;
@@ -176,7 +184,9 @@ function klik(e){
  else if(w==='idee2'){const g=[...document.querySelectorAll('header .sugg')].find(b=>/idee/i.test(b.textContent));if(g)g.click();}
 }
 ['v_meer','v_privacy'].forEach(id=>{const v=$(id);if(v)v.addEventListener('click',klik);});
-window.meerView=on=>{if(on){lijstGezien();teken();}else{vers.clear();alles=false;}};
+// toggle borrelt niet omhoog, dus meeluisteren op de heenweg
+$('v_meer')&&$('v_meer').addEventListener('toggle',e=>{if(e.target.isConnected&&e.target.matches('.nl-msoort'))soortenOpen=e.target.open;},true);
+window.meerView=on=>{if(on){lijstGezien();teken();}else{vers.clear();alles=false;soortenOpen=false;}};
 window.addEventListener('vvwmeldingen',()=>{lijstGezien();teller();ververs();});teller();
 // opnieuw tekenen als er iets verandert dat op de pagina staat
 ['vvwthema','vvwbeheeropen','vvwversie','storage'].forEach(n=>window.addEventListener(n,ververs));

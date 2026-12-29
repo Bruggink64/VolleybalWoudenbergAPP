@@ -1,0 +1,2 @@
+klein
+Meer is korter: alle meldingen staan nu achter één regel Meldingen. Tik erop om per soort te kiezen. Wat je had ingesteld, blijft zo.
