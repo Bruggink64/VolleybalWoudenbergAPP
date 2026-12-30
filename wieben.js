@@ -29,7 +29,9 @@ function nieuwSt(stap){
  const r=LS('vvw.spelerrol'),t=LS('vvw.spelerteam'),vn=(A()&&A().voornaam())||'';
  const o={stap,rol:{speler:false,ouder:false,trainer:false},naam:vn,spT:[],kids:[{k:'',t:''}],trT:[],nr:{},fout:'',weg:[]};
  // al een team gekozen op dit apparaat (bijv. via de ouders-link): alvast invullen
- if(stap==='wie'&&t&&club().includes(t)&&!aanm().some(a=>a.team===t)){if(r==='ouder'&&jeugd(t)){o.rol.ouder=true;o.kids[0].t=t;}else{o.rol.speler=true;o.spT=[t];}}
+ if(stap==='wie'&&t&&club().includes(t)&&!aanm().some(a=>a.team===t)){if(r==='ouder'&&jeugd(t)){o.rol.ouder=true;o.kids[0].t=t;}
+  else if(jeugd(t))o.voor=t; // jeugd of mini's: speler of ouder? Dat kiest iemand zelf, het team staat daarna klaar
+  else{o.rol.speler=true;o.spT=[t];}}
  return o;
 }
 function css(){
@@ -136,7 +138,7 @@ function koppel(){
  on('[data-w]',b=>{const w=b.dataset.w;
   if(w==='later'){sluit(true);return;}
   if(w==='sluit'){sluit(false);return;}
-  if(w==='verder'){st.fout='';st.stap='teams';teken();d.scrollTop=0;return;}
+  if(w==='verder'){st.fout='';if(st.voor){if(st.rol.ouder)st.kids[0].t=st.voor;else if(st.rol.speler)st.spT=[st.voor];st.voor='';}st.stap='teams';teken();d.scrollTop=0;return;}
   if(w==='terug'){lees();st.fout='';st.stap='wie';teken();return;}
   if(w==='kind'){lees();st.kids.push({k:'',t:''});teken();return;}
   if(w==='stuur'){lees();stuur();return;}
