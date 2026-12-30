@@ -108,8 +108,8 @@ const PROEVEN=[
  await q.waitForSelector(knop,{timeout:8000});await q.click(knop);await q.waitForFunction(v=>window.VVW_BOUW&&VVW_BOUW.id===v&&window.__appKlaar,id(V2),{timeout:15000});}],
 ['een versie die niet start valt terug op de vorige, en de volgende werkt weer',async P=>{
  let p=await P.eerste();await P.data(p);P.S.map=STUK;await P.zoek(p);await p.waitForSelector(knop,{timeout:20000});await p.click(knop);
- await p.waitForFunction(v=>window.VVW_BOUW&&VVW_BOUW.id===v&&window.__appKlaar,id(V1),{timeout:20000});await P.dataOk(p);
- eis(P.err.some(e=>/nietBestaand/.test(e)),'proef klopt niet: de kapotte versie draaide niet');P.err.length=0;
+ await wacht(()=>P.err.some(e=>/nietBestaand/.test(e)),'de kapotte versie start'); // eerst dit: tot het herladen staat versie 1 er nog
+ await p.waitForFunction(v=>window.VVW_BOUW&&VVW_BOUW.id===v&&window.__appKlaar,id(V1),{timeout:20000});await P.dataOk(p);P.err.length=0;
  await p.reload();await P.klaar(p);eis(await P.ver(p)===id(V1),'na herladen weer de kapotte versie');
  P.S.map=V3;await P.zoek(p);await wacht(async()=>(await P.sw(p)).wacht===id(V3),'volgende versie binnen');await p.close();await new Promise(r=>setTimeout(r,500));
  p=await P.open();eis(await P.ver(p)===id(V3),'volgende versie start niet');await P.dataOk(p);}],
