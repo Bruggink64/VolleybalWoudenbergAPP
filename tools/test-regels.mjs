@@ -1,5 +1,5 @@
 // Test van tools/firestore.rules in de Firebase-emulator. Draait automatisch bij elke pull request (.github/workflows/controle.yml, job regels).
-// Lokaal: npx firebase emulators:exec --config tools/firebase-test.json --only firestore,auth --project vv-woudenberg-trainersapp "node tools/test-regels.mjs"
+// Lokaal: npx firebase emulators:exec --config tools/firebase-test.json --only firestore,auth,database --project vv-woudenberg-trainersapp "node tools/test-regels.mjs"
 // (met tools/test.rules = tools/firestore.rules waarin BEHEERDER_EMAIL vervangen is door admin@test.nl en PUSH_UID door pushtaaktest)
 const P='vv-woudenberg-trainersapp',ROOT=`projects/${P}/databases/(default)/documents`;
 const FS='http://127.0.0.1:8080/v1/',AU='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';

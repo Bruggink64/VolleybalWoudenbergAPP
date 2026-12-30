@@ -1,0 +1,40 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "live": {
+      "$a": {
+        ".read": "auth != null && (auth.uid === $a || data.child('b').val() === auth.uid)",
+        ".write": "auth != null && auth.uid === $a && auth.token.email_verified === true && (!data.exists() || !newData.exists())",
+        ".validate": "newData.hasChildren(['b', 'm'])",
+        "b": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128 && newData.val() !== $a" },
+        "m": { ".validate": "newData.val() === now" },
+        "in": { "$w": {
+          ".write": "auth != null && (($w === 'a' && auth.uid === $a) || ($w === 'b' && auth.uid === root.child('live').child($a).child('b').val()))",
+          ".validate": "newData.val() === now" } },
+        "k": { "$w": {
+          ".write": "auth != null && (($w === 'a' && auth.uid === $a) || ($w === 'b' && auth.uid === root.child('live').child($a).child('b').val()))",
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999" } },
+        "weg": { "$w": {
+          ".write": "auth != null && $w === 'b' && auth.uid === root.child('live').child($a).child('b').val()",
+          ".validate": "newData.val() === true" } },
+        "nee": {
+          ".write": "auth != null && auth.uid === root.child('live').child($a).child('b').val()",
+          ".validate": "newData.val() === true" },
+        "st": {
+          ".write": "auth != null && auth.uid === $a && root.child('live').child($a).exists()",
+          ".validate": "newData.hasChildren(['r', 'z', 't'])",
+          "r": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999" },
+          "z": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000" },
+          "t": { ".validate": "newData.isNumber() && newData.val() > now && newData.val() < now + 15000" },
+          "$x": { ".validate": false } },
+        "p": { "$r": {
+          ".validate": "$r.matches(/^[1-9][0-9]{0,2}$/)",
+          "$w": { "$i": {
+            ".write": "auth != null && !data.exists() && newData.exists() && (($w === 'a' && auth.uid === $a) || ($w === 'b' && auth.uid === root.child('live').child($a).child('b').val()))",
+            ".validate": "$i.matches(/^[0-9]{1,4}$/) && newData.isString() && newData.val().matches(/^[0-9]{1,6},[0-9]{1,3},[0-9]{1,4},[01]$/)" } } } },
+        "$x": { ".validate": false }
+      }
+    }
+  }
+}
