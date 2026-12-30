@@ -343,7 +343,7 @@ function html(home){
  }else{
   h+='<p class="acc-kies"><b>Inloggen of account maken</b><br><span>Kies hoe je wilt inloggen. Heb je geen Google-account? Maak gewoon een account met je e-mailadres en een wachtwoord.</span></p>'+(home?'':waarom())
    +'<div class="row"><button type="button" class="acc-g" data-a="in">Doorgaan met Google</button></div><p class="acc-of">of met e-mail</p>'
-   +('<form class="acc-mail" novalidate>'+(mailNieuw?'<input name="n" autocomplete="given-name" placeholder="Je voornaam" aria-label="Je voornaam" maxlength="40" value="'+esc(mailNaam)+'">':'')+'<input type="email" name="m" autocomplete="username" placeholder="E-mailadres" aria-label="E-mailadres" maxlength="120" value="'+esc(mailAdres)+'">'
+   +('<form class="acc-mail" novalidate>'+(mailNieuw?'<input type="text" name="n" autocomplete="given-name" placeholder="Je voornaam" aria-label="Je voornaam" maxlength="40" value="'+esc(mailNaam)+'">':'')+'<input type="email" name="m" autocomplete="username" placeholder="E-mailadres" aria-label="E-mailadres" maxlength="120" value="'+esc(mailAdres)+'">'
     +'<input type="password" name="w" autocomplete="current-password" placeholder="Wachtwoord (nieuw: minstens 8 tekens)" aria-label="Wachtwoord" maxlength="100" value="'+esc(mailWw)+'">'
     +'<div class="row"><button type="submit" data-m="in">Inloggen</button><button type="button" data-m="nieuw">Account maken</button><button type="button" class="lnk" data-m="reset">Wachtwoord vergeten</button></div>'
     +(mailMsg?'<p class="note">'+esc(mailMsg)+'</p>':'')+'<p class="note acc-hint">Nieuw hier? Vul je e-mailadres en een wachtwoord in en tik op Account maken. Daarna kun je altijd Inloggen.</p></form>')
