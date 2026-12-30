@@ -138,7 +138,7 @@ async function browser(){
 // offline werken; melding bij een laadfout; toegankelijkheid (axe, als axe-core geïnstalleerd is)
 const extra=()=>{const d=path.join(__dirname,'controle');return fs.existsSync(d)?fs.readdirSync(d).filter(f=>f.endsWith('.js')).sort().map(f=>path.join(d,f)):[];};
 async function handelingen(b,url){
- const blok=/nevobo|googleapis|gstatic|web3forms|github|firestore|firebasedatabase|identitytoolkit|securetoken|cdnjs|openstreetmap/;
+ const blok=/nevobo|googleapis|gstatic|web3forms|github|firestore|firebasedatabase|identitytoolkit|securetoken|cdnjs|openstreetmap|workers\.dev/;
  const stap=async(naam,fn)=>{bezig.add(naam);try{await fn();info.push(naam);}catch(e){fout(naam+': '+String(e&&e.message||e).split('\n')[0]);}finally{bezig.delete(naam);}};
  // los = stappen met een eigen venster, die naast de hoofdlijn (p) lopen; onderaan wordt op allemaal gewacht
  const los=[];

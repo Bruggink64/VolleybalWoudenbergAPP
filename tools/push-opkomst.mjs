@@ -7,6 +7,7 @@
 // GitHub start geplande taken in de praktijk maar eens per 3 tot 9 uur (gezien december 2026), ook als er elk kwartier staat. Daarom blijft
 // deze taak wachten als er binnen WACHT een melding aankomt, en verstuurt hij een gemist moment alsnog, tot het begin van de training.
 // Zonder de geheimen doet de taak niets. Met PROEF=1 wordt alleen getoond wat er verstuurd zou worden.
+import './verzender.mjs';
 import webpush from 'web-push';
 import { stuurNaar, teamsVan, isNacht } from './push-hulp.mjs';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';

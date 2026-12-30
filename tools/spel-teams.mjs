@@ -6,6 +6,7 @@
 // Zelfde account en geheimen als tools/push-wedstrijd.mjs. Zonder de geheimen doet de taak niets. PROEF=1: alleen tonen, niets schrijven of sturen.
 import webpush from 'web-push';
 import { stuurNaar } from './push-hulp.mjs';
+import { GITHUB } from './verzender.mjs';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const ROOT = 'projects/vv-woudenberg-trainersapp/databases/(default)/documents';
 const FS = 'https://firestore.googleapis.com/v1/' + ROOT;
@@ -58,7 +59,7 @@ for (const t of Object.keys(oud)) if (t !== '_top' && !T[t] && !PROEF) await fet
 
 // 3. melding bij een nieuw teamrecord
 console.log('Nieuwe teamrecords: ' + records.length);
-if (!records.length) process.exit(0);
+if (!records.length || !GITHUB) process.exit(0); // de melding zelf stuurt Cloudflare (tools/bezorger/bronnen.mjs, record)
 const abo = (await lijst('pushspel')).map(d => ({ id: d.name.split('/').pop(), sub: get(d, 'sub'), teams: ((d.fields?.teams?.arrayValue?.values) || []).map(v => v.stringValue) }));
 let ok = 0, weg = 0, fout = 0;
 for (const a of abo) {
