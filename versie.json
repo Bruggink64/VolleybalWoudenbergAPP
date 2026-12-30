@@ -1,7 +1,8 @@
 {
-  "versie": "1.108.4",
+  "versie": "1.109.0",
   "datum": "2026-12",
   "nieuw": [
+    "Je voornaam aanpassen: Mijn > Mijn rollen. De nieuwe naam staat dan ook bij je team en in de ranglijst van Net-duik.",
     "Maak je een account met je e-mailadres, dan vul je meteen je voornaam in. De app gokt je naam niet meer uit je e-mailadres.",
     "Mijn: de knop Naar Rijden & wassen opent nu het team waar je in zit. Tik op een kaart in het rooster om het schema van dat team te openen.",
     "Meld je je aan bij een jeugd- of miniteam, dan vraagt de app altijd of je speler of ouder bent. Ouders vullen in van wie ze de ouder zijn, ook als ze de link voor spelers openden.",
