@@ -3,13 +3,13 @@
 //    apparaten die in pushbeheer staan (Beheer > Overzicht > Meldingen > Toestaan). Wat al gemeld is, staat in pushstatus/beheer.
 // 2. Inzender: als een suggestie van een apparaat in pushsug op Verwerkt (live) staat, krijgt dat apparaat één melding.
 // 3. Speler, ouder of nieuwe trainer: één melding zodra de aanmelding is beoordeeld (knop in akkoord.js). 4. Teams: prikbord en ruilen.
-// 5. Speler: een teamgenoot gaf een compliment na de training. 6. Wie van ons?: tellen om 16:00. 7. Duel: jij bent aan zet.
+// 5. Speler: een teamgenoot gaf een compliment na de training. 6. Wie van ons?: tellen om 16:00. 7. Duel: jij bent aan zet. 8. Live duel: kom nu spelen.
 // Zelfde account en geheimen als tools/push-wedstrijd.mjs. Zonder de geheimen doet de taak niets.
 import webpush from 'web-push';
 import { createHash } from 'node:crypto';
 import '../dagvragen.js';
 import '../duelstand.js';
-import { stuurNaar, teamsVan, wachtVan, isNacht, uurNu, complimentenVoor, perDag, duelBerichten } from './push-hulp.mjs';
+import { stuurNaar, teamsVan, wachtVan, isNacht, uurNu, complimentenVoor, perDag, duelBerichten, liveBerichten, LIVE } from './push-hulp.mjs';
 import { teamnamen } from './teamnamen.mjs';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';
 const ROOT = 'projects/vv-woudenberg-trainersapp/databases/(default)/documents';
@@ -318,4 +318,20 @@ if (PROEF || !isNacht(Date.now())) await deel('Duel', async () => {
   }
   console.log((PROEF ? 'PROEF ' : '') + 'Duel: ' + L.length + ' bezig, verstuurd: ' + ok + ', mislukt: ' + fout + ', morgen: ' + later); if (PROEF) return;
   if (ok) await bewaarDag(); if (JSON.stringify(klaar) !== JSON.stringify(gezien)) await bewaar('duel', klaar);
+});
+
+// ---------- 8. live Net-duik-duel (december 2026, live.js) ----------
+if (PROEF || !isNacht(Date.now())) await deel('Live duel', async () => {
+  let L; try { L = await vraag('liveduel', { fieldFilter: { field: { fieldPath: 'tijd' }, op: 'GREATER_THAN', value: { timestampValue: new Date(Date.now() - LIVE).toISOString() } } }); } catch (e) { if (wacht(e)) { console.log('Live duel: de regels hiervoor staan nog niet aan.'); return; } }
+  if (!L.length) { console.log('Live duel: geen'); return; }
+  let oud = []; try { oud = JSON.parse((await status('live')) || '[]'); } catch (e) {}
+  const { B, gezien } = liveBerichten(L.map(d => ({ a: v(d.fields?.a), b: v(d.fields?.b), an: v(d.fields?.an), t: Date.parse(v(d.fields?.tijd)) })), oud, Date.now());
+  if (!PROEF && B.length) await bewaar('live', gezien.concat(B.map(b => b.sleutel))); // eerst bewaren: liever één melding te weinig dan steeds dezelfde
+  let ok = 0, fout = 0;
+  for (const b of B) for (const d of (await pushabo()).filter(d => keuzeVan(d).includes('duel') && v(d.fields?.acc) === b.uid)) {
+    if (PROEF) { ok++; continue; }
+    const r = await stuur(v(d.fields?.sub), { titel: b.titel, tekst: b.tekst, url: APP + '#mijn', tag: 'live' }, b.ttl);
+    if (r === true) ok++; else if (r === 'weg') await fetch(FS + '/pushabo/' + id(d), { method: 'DELETE', headers: H }); else fout++;
+  }
+  console.log((PROEF ? 'PROEF ' : '') + 'Live duel: ' + L.length + ' uitnodigingen, verstuurd: ' + ok + ', mislukt: ' + fout);
 });

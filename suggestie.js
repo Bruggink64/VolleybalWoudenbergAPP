@@ -238,6 +238,7 @@ function geeftMelding(url,opt){
  if(col==='spelersinfo')return b.includes('"prik":')&&b.includes('\\"m\\":1'); // prikbord met pushmelding
  if(col==='teamhulp')return /"ruil":\{"booleanValue":true/.test(b);         // rij- of wasbeurt aangeboden
  if(col==='compliment')return true;                                          // compliment van een teamgenoot
+ if(col==='liveduel')return true;                                            // uitnodiging om nu live te spelen
  if(col==='duel')return true;                                                // teamgenoot is aan zet in een duel
  if(col==='suggesties')return st('verwerkt');                              // inzender: staat live
  return false;
@@ -1154,6 +1155,7 @@ setInterval(()=>{try{if(!document.hidden&&dlg&&dlg.open&&dlg.querySelector('[dat
 // online bewaren voor de beheerder (tabblad Aanval, aanval.js): één eigen document per Google-account.
 // Wie mag lezen en schrijven staat in tools/firestore.rules (alleen de beheerder, alleen zijn eigen document).
 if(ON)window.vvwFire={
+ tok:()=>AUTH.token(), // inlogbewijs voor de live database (live.js)
  login:()=>AUTH.login(),logout:()=>AUTH.logout(),mail:(a,w,n)=>AUTH.mail(a,w,n),reset:a=>AUTH.reset(a),bevestig:()=>AUTH.bevestig(),mailVan:()=>LS.get('vvw.mailvan')||FBVAN,
  // mail door de Worker laten versturen als deze gebruiker (mail.js, rooster.js)
  mailhulp:async(pad,o,ms)=>{const t=await AUTH.token();if(!t)throw Object.assign(new Error('niet ingelogd'),{status:401});return mailhulp(pad,Object.assign({idToken:t},o),ms);},ververs:()=>AUTH.ververs(),
