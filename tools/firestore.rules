@@ -814,6 +814,24 @@ service cloud.firestore {
         && d.pb == o.pb + (sluit && (vanA ? y > x : x > y) ? 1 : 0)
         && versTijd();
     }
+    // live duel (december 2026, live.js): alleen de uitnodiging, tien minuten geldig, document-id = uid van de uitdager. Het spelen zelf gaat via
+    // de Realtime Database (tools/database.rules.json). Iedereen mag iedereen uitnodigen (Yannick, 30-12-2026): speler, ouder of trainer, van elk
+    // team, zolang beiden bij Net-duik op de clublijst staan (spelclub). De namen zijn die van de clublijst.
+    function liveNieuw(doc) {
+      let d = request.resource.data;
+      return bevestigd() && d.keys().hasOnly(['a','b','an','bn','tn','tijd'])
+        && d.a == request.auth.uid && doc == request.auth.uid
+        && d.b is string && d.b.matches('^[A-Za-z0-9]{1,128}$') && d.b != d.a
+        && d.an == get(/databases/$(database)/documents/spelclub/$(d.a)).data.naam
+        && d.tn == get(/databases/$(database)/documents/spelclub/$(d.a)).data.tnaam
+        && d.bn == get(/databases/$(database)/documents/spelclub/$(d.b)).data.naam
+        && versTijd();
+    }
+    match /liveduel/{doc} {
+      allow get, list: if request.auth != null && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid || pushTaak());
+      allow create, update: if liveNieuw(doc);
+      allow delete: if request.auth != null && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid || pushTaak());
+    }
     match /duel/{doc} {
       allow get: if request.auth != null && (resource == null ? doc.matches('^[a-z0-9]{1,30}_' + request.auth.uid + '$')
         : (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid || pushTaak()));
