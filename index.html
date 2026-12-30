@@ -23,10 +23,14 @@
 // thema: Automatisch (volgt het apparaat), Licht of Donker; de keuze staat op dit apparaat (vvw.thema)
 // sinds december 2026 is donker de standaard; 'auto' volgt het apparaat
 (function(){var t='';try{t=localStorage.getItem('vvw.thema')||'';}catch(e){}
- if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');})();
+ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');
+ // het nieuwe ontwerp (stijl2.css): alleen als een beheerder het bij Meer aanzette
+ try{var L=localStorage;if(L.getItem('vvw.stijl2')==='1'&&(L.getItem('sgAdmin')==='1'||L.getItem('vvw.rol')==='beheerder'))document.documentElement.classList.add('v2');}catch(e){}})();
 </script>
 <!-- alle stijlen van de app (1.57: de oude stijllagen en de grote <style> die hier stond, samengevoegd); print.css alleen bij afdrukken -->
 <link rel="stylesheet" href="app.css">
+<!-- het nieuwe ontwerp van v2.0, werkt alleen met html.v2 -->
+<link rel="stylesheet" href="stijl2.css">
 <link rel="preload" as="image" type="image/webp" href="img/club-smash.webp" media="(max-width:999px)" fetchpriority="high">
 <link rel="preload" as="image" type="image/webp" href="img/club-smash-pc.webp" media="(min-width:1000px)" fetchpriority="high">
 <link rel="stylesheet" href="print.css" media="print">
