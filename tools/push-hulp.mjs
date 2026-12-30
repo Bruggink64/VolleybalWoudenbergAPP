@@ -101,3 +101,12 @@ export function duelBerichten(D, L, nu) {
         : { titel: 'Jij bent aan zet', tekst: (x.beat != null ? ander + ' haalde ' + x.beat + ' in Net-duik. ' : 'Jij begint het volgende potje tegen ' + ander + '. ') + 'Je hebt nog ' + uren + ' uur.' }) };
   }).filter(Boolean);
 }
+
+// Uitnodigingen voor een live duel (live.js): meteen melden, want hij geldt tien minuten. Los van de ene melding per dag, maar hooguit één per
+// tien minuten van dezelfde uitdager aan dezelfde speler. L = [{a, b, an, t}], gezien = ['a>b|tijd']. Geeft {B: berichten, gezien: wat nog telt}
+export const LIVE = 10 * 60e3;
+export function liveBerichten(L, gezien, nu) {
+  const G = gezien.filter(x => nu - +String(x).split('|')[1] < LIVE), had = new Set(G.map(x => x.split('|')[0]));
+  return { gezien: G, B: L.filter(d => nu - d.t < LIVE && !had.has(d.a + '>' + d.b)).map(d => ({ sleutel: d.a + '>' + d.b + '|' + nu, uid: d.b, titel: d.an + ' daagt je live uit',
+    tekst: 'Speel nu samen Net-duik. Open de app, ' + d.an + ' wacht op je.', ttl: Math.max(30, Math.round((LIVE - (nu - d.t)) / 1000)) })) };
+}

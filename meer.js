@@ -207,7 +207,8 @@ const PRIV=[
   +'<li><b>Gebruik van de app:</b> we tellen per week hoe vaak elk scherm wordt geopend, door gasten, spelers, ouders en trainers. Dat zijn alleen aantallen, zonder je naam, account, team of toestel. Na een jaar halen we ze weg.</li></ul>'
   +'<p>Zonder account blijft alles op je eigen apparaat, zoals bewaarde trainingen en je favoriete teams. Dat sturen we nergens heen.</p>'],
  ['Waar staan ze?',
-  '<p>In Google Firebase, in een datacentrum in Nederland (europe-west4). De verbinding is altijd versleuteld.</p>'],
+  '<p>In Google Firebase, in een datacentrum in Nederland (europe-west4). De verbinding is altijd versleuteld.</p>'
+  +'<p>Speel je een live duel in Net-duik, dan lopen je tikken, je score en je accountnummer (geen naam) via Google Firebase in België. Dat halen we weg als het duel klaar is.</p>'],
  ['Wie ziet wat?',
   '<ul><li><b>Trainers</b> zien de spelers, aanwezigheid en spelervolgkaarten van hun eigen team.</li>'
   +'<li><b>Spelers en ouders</b> zien hun eigen gegevens en wat de trainer met het team deelt.</li>'
@@ -238,7 +239,7 @@ function privTeken(){
   +'<section class="nl-mkaart"><h2>Privacyverklaring</h2><p class="nl-plead">In deze app bewaren we zo weinig mogelijk over jou. Hier lees je welke gegevens dat zijn, waar ze staan en wie ze ziet.</p>'
   +PRIV.map(([k,t])=>'<h3>'+k+'</h3>'+t).join('')
   +'<div class="nl-pknop">'+knop('idee2','Vraag of verzoek insturen',true)+'</div>'
-  +'<p class="nl-pdat">Bijgewerkt op 28 december 2026.</p></section></div>';
+  +'<p class="nl-pdat">Bijgewerkt op 30 december 2026.</p></section></div>';
 }
 window.privacyView=on=>{if(on)privTeken();};
 // link naar de privacyverklaring, Meer of Clubhistorie: #privacy, #meer, #historie

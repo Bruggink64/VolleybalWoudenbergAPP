@@ -26,7 +26,7 @@ function lijst(){
   ['Stand','De ranglijst van je poule.','mijn:stand:sp'],
   ['Worden we kampioen?','De kans van je team, na elke uitslag opnieuw berekend.','mijn:over:sp'],
   rij?['Rijden & wassen','Wie rijdt en wie wast de shirts. Kun je niet, bied je beurt dan aan.','mijn:rw:sp']:null,
-  sp&&window.vvwDagvraag?['Wie van ons?','Elke dag een leuke vraag over je team.','mijn:over:sp']:null,sp&&window.vvwDuel?['Net-duik-duel','Daag een teamgenoot uit.','mijn:over:sp']:null,
+  sp&&window.vvwDagvraag?['Wie van ons?','Elke dag een leuke vraag over je team.','mijn:over:sp']:null,sp&&window.vvwDuel?['Net-duik-duel','Daag een teamgenoot uit, of speel live tegen iemand van de club.','mijn:over:sp']:null,
   ['Van de trainer','Prikbord, opstelling en teamgenoten.','mijn:trn:sp'],
   sp?['Tegenstander','Hoe doet de volgende tegenstander het?','mijn:teg:sp']:null,
   sp?['Thuis oefenen','Korte oefeningen en jouw eigen doelen.','mijn:oefen:sp']:null]]);

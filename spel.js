@@ -154,6 +154,7 @@ function paneel(team,opt){
   +'<div class="sp-wrap" data-team="'+esc(team)+'" data-spdeel="'+(deel?1:0)+'" data-col="'+col+'"><canvas id="sp-cv" width="400" height="500"></canvas><button type="button" class="sp-fsb" data-spel="fs" aria-label="Volledig scherm" title="Volledig scherm">&#9974;</button><button type="button" class="sp-pauzeb" data-spel="pauze" aria-label="Pauzeer het spel" title="Pauzeer het spel" style="display:none">&#10074;&#10074; Pauze</button>'
   +'<div class="sp-ov" id="sp-ov"><b>Klaar voor de duik?</b><p>Vlieg tussen de netten door.</p><button type="button" data-spel="start">Speel</button></div></div>'
   +(deel?'':'<p class="note">Je score telt pas mee voor het team als je bent aangemeld en je trainer akkoord heeft gegeven. Je beste score staat op dit apparaat.</p>')
+  +(window.vvwLive?vvwLive.kaart():'')
   +modusHtml()+'<h3>'+(col===OCOL?'Ranglijst ouders':'Teamranglijst')+'</h3><div id="'+(col===OCOL?'sp-rang-o':'sp-rang')+'">'+rangHtml(team,opt.beheerder,col)+'</div>'
   +(col===OCOL?'<p class="note">Dit is de ranglijst van de ouders van je team, los van de spelers. Daaronder zie je de spelers.</p>':'')
   +(col===OCOL&&!opt.trainer?'<h3>Ranglijst spelers</h3><div id="sp-rang">'+rangHtml(team,false,COL)+'</div>':'')
@@ -175,6 +176,10 @@ function kaart(team){
 // Zuinig: de animatielus loopt alleen tijdens het vliegen; in het wachtscherm en bij game over staat alles stil.
 // Rekenregel voor de regels (dur >= 300 ms per punt): een gouden bal staat alleen bij elk derde net, dus er zijn
 // nooit meer dan ca. 2,8 punten per seconde mogelijk (bij maximale snelheid ruim 360 ms per punt).
+// Live duel (live.js, wrap._live): beide telefoons rekenen exact dezelfde baan uit (vaste stappen, zelfde zaad, tempo naar het aantal netten en niet
+// naar je score). Dan hoeft er alleen over de lijn wanneer de ander tikte, en vliegt zijn bal hier precies goed door de netten.
+const LSTAP=240,LTEMPO=1.7; // stappen per seconde; een net telt voor het tempo als 1,7 punt
+const toeval=z=>()=>{z=(z+0x6D2B79F5)|0;let t=Math.imul(z^(z>>>15),1|z);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};
 const GRAV=1260,FLAP=-425,MAXV=580,PAD='vvw.spelgeluid';
 const logoEl=()=>document.querySelector('img.logo');
 // Het logo in de kop is maar 360 pixels breed en werd op een groot scherm wazig uitgerekt; logo.svg is op elk formaat scherp.
@@ -202,35 +207,36 @@ function stop(){bezig=false;if(raf)cancelAnimationFrame(raf);raf=0;}
 function start(wrap){
  const cv=wrap.querySelector('canvas'),ov=wrap.querySelector('#sp-ov'),scEl=wrap.querySelector('.sp-sch')||document.getElementById('sp-sc');if(!cv)return;
  const team=wrap.dataset.team,deel=wrap.dataset.spdeel==='1',col=wrap.dataset.col||COL,id=sl(col,tid(team));
- const fs=wrap.classList.contains('sp-fs');
+ const fs=wrap.classList.contains('sp-fs'),LV=wrap._live||null;
  // Volledig scherm: het speelveld houdt dezelfde afmetingen (ca. 320-440 breed, 560-650 hoog) en wordt alleen uitvergroot, zodat
  // gat, afstand en snelheid op telefoon en pc even moeilijk zijn. De hoogte staat vast op 560 (zoals het gewone scherm op een telefoon):
  // een hoger veld betekent grotere sprongen tussen de openingen van de netten, dus moeilijker
  const sc=fs?Math.max(0.5,Math.min(innerHeight/560,innerWidth/320)):1,
   dpr=Math.min(window.devicePixelRatio||1,2)*sc,
-  W=Math.round(fs?Math.min(440,innerWidth/sc):(wrap.clientWidth||320)),H=Math.round(fs?560:Math.min(W*1.5,Math.max(320,innerHeight*0.7)));
+  W=Math.round(LV?320:fs?Math.min(440,innerWidth/sc):(wrap.clientWidth||320)),H=Math.round(fs?560:Math.min(W*1.5,Math.max(320,innerHeight*0.7)));
  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=Math.round(H*sc)+'px';cv.style.width=fs?Math.round(W*sc)+'px':'';
  document.body.style.overflow=fs?'hidden':'';{const fb=wrap.querySelector('.sp-fsb');if(fb)fb.innerHTML=fs?'&#10005;':'&#9974;';}
  const ctx=cv.getContext('2d',{alpha:false});ctx.setTransform(dpr,0,0,dpr,0,0);
  const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.ceil(w*dpr);c.height=Math.ceil(h*dpr);const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return [c,x,w,h];};
- const FL=52,PH=H-FL,bx=Math.min(125,W*0.28);
+ const FL=52,PH=H-FL,bx=LV?112:Math.min(125,W*0.28); // live: iets verder naar rechts, dan past de bal van de ander erachter
  const b={x:bx,y:PH*0.45,vy:0,r:19,hr:14.5,a:0,sp:0};
- const S={st:'klaar',score:0,sx:0,px:0,shake:0,flash:0,nets:[],gold:[],deeltjes:[],teksten:[],n:0,t0:0,pauze:false,rec:false};
+ const S={st:'klaar',score:0,sx:0,px:0,shake:0,flash:0,nets:[],gold:[],deeltjes:[],teksten:[],n:0,t0:0,pauze:false,rec:false,stap:0,af:0,np:0};
+ const pad=LV?[0]:null,niv=()=>LV?Math.floor(S.np*LTEMPO):S.score,klok=()=>LV?S.stap/LSTAP:performance.now()*0.001;
  spel=S;S.b=b;spelCv=cv;bezig=true;
  const sb=wrap.querySelector('.sp-pauzeb');if(sb)sb.style.display='none'; // pauzeknop: alleen zichtbaar tijdens het vliegen
  const best0=Math.max(best(id),ikScore(id));
  [balPlaat(),logoPlaat()].forEach(im=>{if(!im.complete)im.addEventListener('load',()=>{if(S.st==='klaar'&&cv.isConnected)teken();});});
  klank.wek();if(ov)ov.style.display='none';scEl.textContent='0'; // geluid alvast opwarmen: de eerste tik hapert anders even door het starten van de audio
- const speed=()=>S.score<5?178:S.score<12?195+(S.score-5)*2.5:S.score<20?215+(S.score-12)*2.8:Math.min(285,238+(S.score-20)*1.6);
- const gat=()=>Math.min(PH*0.34,Math.max(122,162-Math.min(40,S.score*1.35)));
+ const speed=()=>{const n=niv();return n<5?178:n<12?195+(n-5)*2.5:n<20?215+(n-12)*2.8:Math.min(285,238+(n-20)*1.6);};
+ const gat=()=>Math.min(PH*0.34,Math.max(122,162-Math.min(40,niv()*1.35)));
  const deel2=(x,y,kl,n,stof)=>{for(let i=0;i<n;i++){const a=stof?Math.PI*0.65+(Math.random()-0.5)*1.1:Math.random()*7,v=stof?40+Math.random()*90:60+Math.random()*180;S.deeltjes.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,s:stof?2.5+Math.random()*3:3+Math.random()*4,l:1,d:2+Math.random()*1.5,k:kl});}};
  const tekst=(x,y,t,k,sz)=>S.teksten.push({x,y,t,k,sz,l:1});
- const spawn=x=>{S.n++;const g=gat(),top=66,max=PH-g-66,gy=top+Math.random()*Math.max(20,max-top);let amp=0,sn=0;
-  if(S.score>=12&&Math.random()<(S.score>=20?0.55:0.32)){amp=Math.min(38,22+(S.score-12)*0.8);sn=1.6+Math.random()*0.7;}
-  S.nets.push({x,w:54,base:gy,gy,g,pas:false,amp,sn,ph:Math.random()*7});
-  if(S.n%3===0)S.gold.push({x:x+27+(Math.random()<0.5?0:105),y:Math.max(55,Math.min(PH-55,gy+g/2+(Math.random()-0.5)*g*0.5)),r:13,bob:Math.random()*7,ok:false});};
+ const spawn=x=>{S.n++;const rnd=LV?toeval(LV.zaad+S.n*7919):Math.random;const g=gat(),top=66,max=PH-g-66,gy=top+rnd()*Math.max(20,max-top);let amp=0,sn=0;
+  if(niv()>=12&&rnd()<(niv()>=20?0.55:0.32)){amp=Math.min(38,22+(niv()-12)*0.8);sn=1.6+rnd()*0.7;}
+  S.nets.push({x,w:54,base:gy,gy,g,pas:false,amp,sn,ph:rnd()*7});
+  if(S.n%3===0)S.gold.push({x:x+27+(rnd()<0.5?0:105),y:Math.max(55,Math.min(PH-55,gy+g/2+(rnd()-0.5)*g*0.5)),r:13,bob:rnd()*7,ok:false});};
  const punten=(p,x,y,k)=>{S.score+=p;tekst(x,y,'+'+p,k,p>1?22:18);scEl.textContent=String(S.score);
-  if(best0>0&&S.score>best0&&!S.rec){S.rec=true;S.flash=0.45;tekst(W/2,70,'NIEUW RECORD!','#FFD100',18);}};
+  if(!LV&&best0>0&&S.score>best0&&!S.rec){S.rec=true;S.flash=0.45;tekst(W/2,70,'NIEUW RECORD!','#FFD100',18);}};
  const cirkelRechthoek=(cx,cy,cr,rx,ry,rw,rh)=>{const x=Math.max(rx,Math.min(cx,rx+rw)),y=Math.max(ry,Math.min(cy,ry+rh));return (cx-x)**2+(cy-y)**2<cr*cr;};
  // ---- tekenen ----
  // Stutters: alles wat elk beeld hetzelfde is (verlopen, gloed, logo, vloer, bal, gouden bal, netgaas, cijfers) wordt 1 keer
@@ -265,24 +271,28 @@ function start(wrap){
   ctx.drawImage(lag('bg',bouwBg),-S.px,0,W+160,PH);
   const sv=logoPlaat(),ok=sv.complete&&sv.naturalWidth,lg=ok?sv:logoEl();
   if(lg&&lg.complete&&lg.naturalWidth){const l=lag(ok?'logo':'logoKop',()=>bouwLogo(lg));ctx.drawImage(l,0,0,l.width/dpr,l.height/dpr);} // precies pixel op pixel, anders alsnog iets wazig
-  if(S.st==='bezig'){if(lagen.cs!==S.score){lagen.cs=S.score;lagen.cijfer=cijfer();}ctx.drawImage(lagen.cijfer,0,22,W,96);}
+  if(S.st==='bezig'&&!LV){if(lagen.cs!==S.score){lagen.cs=S.score;lagen.cijfer=cijfer();}ctx.drawImage(lagen.cijfer,0,22,W,96);}
  };
  const vloer=()=>{ctx.drawImage(lag('vloer',bouwVloer),-S.sx,PH,W+48,FL);};
  const netDeel=(x,y,w,h,boven)=>{if(h<=0)return;const pw=7;ctx.fillStyle='#111315';ctx.fillRect(x,y,pw,h);ctx.fillRect(x+w-pw,y,pw,h);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x+1.5,y,2,h);ctx.fillRect(x+w-pw+1.5,y,2,h);
   const nx=x+pw,nw=w-pw*2;ctx.fillStyle='rgba(17,19,21,.82)';ctx.fillRect(nx,y,nw,h);ctx.save();ctx.translate(nx,y);ctx.fillStyle=lag('gaas',bouwGaas);ctx.fillRect(0,0,nw,h);ctx.restore();
   const bh=12,by=boven?y+h-bh:y;ctx.fillStyle='#FFD100';ctx.fillRect(x-2,by,w+4,bh);ctx.fillStyle='#fff';ctx.fillRect(x-2,boven?by+bh-2.5:by,w+4,2.5);ctx.strokeStyle='#111315';ctx.lineWidth=1.5;ctx.strokeRect(x-2,by,w+4,bh);
   const ah=26,ay=boven?by-ah:by+bh;[x+1,x+w-5].forEach(ax=>{for(let s=0;s<4;s++){ctx.fillStyle=s%2?'#fff':'#FF3B30';ctx.fillRect(ax,ay+s*ah/4,4,ah/4);}});};
- const goud=()=>{const t=performance.now()*0.005,[gc,m]=lag('goud',bouwGoud);S.gold.forEach(g=>{if(g.ok)return;const gy=g.y+Math.sin(t+g.bob)*6;ctx.drawImage(gc,g.x-m,gy-m,m*2,m*2);});};
+ const goud=()=>{const t=klok()*5,[gc,m]=lag('goud',bouwGoud);S.gold.forEach(g=>{if(g.ok)return;const gy=g.y+Math.sin(t+g.bob)*6;ctx.drawImage(gc,g.x-m,gy-m,m*2,m*2);});};
  const bal=()=>{const r=b.r,im=balPlaat();ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.a+b.sp*0.3);
   if(im.complete&&im.naturalWidth){ctx.drawImage(lag('bal',()=>bouwBal(im)),-r-2,-r-2,r*2+4,r*2+4);ctx.restore();}
   else{ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fillStyle='#FFD100';ctx.fill();ctx.restore();ctx.beginPath();ctx.arc(b.x,b.y,r,0,7);ctx.lineWidth=2;ctx.strokeStyle='#111315';ctx.stroke();}};
+ // live duel: de bal van de ander, iets achter de jouwe omdat zijn tikken onderweg zijn; op die plek in de baan klopt hij precies
+ const ander=()=>{const g=LV.ander(S.stap);if(!g)return;const im=balPlaat(),r=b.r,x=b.x-(S.af-pad[Math.min(g.stap,S.stap)]);if(x<-r*2)return;
+  ctx.save();ctx.globalAlpha=g.af?0.35:S.st==='over'?1:0.6;ctx.translate(x,g.y);if(im.complete&&im.naturalWidth)ctx.drawImage(lag('bal',()=>bouwBal(im)),-r-2,-r-2,r*2+4,r*2+4);else{ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fillStyle='#fff';ctx.fill();}ctx.restore();
+  ctx.drawImage(lag('naam',()=>{const [c,q]=mk(120,20);q.font='700 13px system-ui,sans-serif';q.textAlign='center';q.textBaseline='middle';q.lineWidth=3.5;q.strokeStyle='#111315';q.strokeText(LV.naam,60,10);q.fillStyle='#fff';q.fillText(LV.naam,60,10);return c;}),Math.max(x,24)-60,g.y-r-22,120,20);};
  const effecten=()=>{S.deeltjes.forEach(p=>{ctx.save();ctx.globalAlpha=Math.max(0,p.l);ctx.fillStyle=p.k;ctx.beginPath();ctx.arc(p.x,p.y,p.s*p.l,0,7);ctx.fill();ctx.restore();});
   S.teksten.forEach(f=>{ctx.save();ctx.globalAlpha=Math.max(0,f.l);ctx.font='900 '+f.sz+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3.5;ctx.strokeStyle='#111315';ctx.strokeText(f.t,f.x,f.y);ctx.fillStyle=f.k;ctx.fillText(f.t,f.x,f.y);ctx.restore();});
   if(S.flash>0.01){ctx.fillStyle='rgba(255,209,0,'+S.flash.toFixed(2)+')';ctx.fillRect(0,0,W,H);}
   const su=klank.uit();if(lagen.su!==su){lagen.su=su;lagen.spk=speaker();}ctx.drawImage(lagen.spk,W-44,8,44,30);};
  const teken=()=>{ctx.clearRect(0,0,W,H);ctx.save();if(S.shake>0.2)ctx.translate((Math.random()-.5)*S.shake,(Math.random()-.5)*S.shake);achtergrond();
-  S.nets.forEach(n=>{netDeel(n.x,0,n.w,n.gy,true);netDeel(n.x,n.gy+n.g,n.w,PH-(n.gy+n.g),false);});goud();vloer();bal();effecten();
-  if(S.st==='klaar'){ctx.fillStyle='#FFD100';ctx.font='700 20px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Tik om te vliegen',W/2,PH*0.7);
+  S.nets.forEach(n=>{netDeel(n.x,0,n.w,n.gy,true);netDeel(n.x,n.gy+n.g,n.w,PH-(n.gy+n.g),false);});goud();vloer();if(LV)ander();if(!LV||S.st!=='over')bal();effecten();
+  if(S.st==='klaar'&&!LV){ctx.fillStyle='#FFD100';ctx.font='700 20px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Tik om te vliegen',W/2,PH*0.7);
    ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='600 13px system-ui,sans-serif';ctx.fillText('Door de netten, pak de gouden bal (+3)',W/2,PH*0.7+26);}
   if(S.pauze){ctx.fillStyle='rgba(6,10,16,.7)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='700 20px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Tik om verder te gaan',W/2,H/2);}
   ctx.restore();};
@@ -291,32 +301,38 @@ function start(wrap){
   for(let i=S.teksten.length-1;i>=0;i--){const f=S.teksten[i];f.y-=45*dt;f.l-=1.25*dt;if(f.l<=0)S.teksten.splice(i,1);}
   if(S.shake>0)S.shake=Math.max(0,S.shake-dt*36);if(S.flash>0)S.flash=Math.max(0,S.flash-dt*1.4);};
  const bij=dt=>{
-  effBij(dt);if(S.st!=='bezig')return;
-  const v=speed();S.sx=(S.sx+v*dt)%48;S.px=(S.px+v*0.3*dt)%160;
-  b.vy=Math.min(MAXV,b.vy+GRAV*dt);b.y+=b.vy*dt;b.a+=(Math.max(-.55,Math.min(1.1,b.vy/520))-b.a)*Math.min(1,dt*12);b.sp+=v*0.015*dt;
+  if(!LV)effBij(dt);const over=S.st==='over';if(S.st!=='bezig'&&!(LV&&over))return;let af=false;
+  const v=speed();if(LV){S.stap++;S.af+=v*dt;pad.push(S.af);}S.sx=(S.sx+v*dt)%48;S.px=(S.px+v*0.3*dt)%160;
+  if(!over){b.vy=Math.min(MAXV,b.vy+GRAV*dt);b.y+=b.vy*dt;b.a+=(Math.max(-.55,Math.min(1.1,b.vy/520))-b.a)*Math.min(1,dt*12);b.sp+=v*0.015*dt;
   if(b.y-b.hr<0){b.y=b.hr;b.vy=0;}
-  if(b.y+b.hr>=PH){b.y=PH-b.hr;eind();return;}
-  const sp=Math.max(205,245-Math.min(35,S.score*1.1)),last=S.nets[S.nets.length-1];if(!last||last.x<W-sp)spawn(W+60);
-  const ts=performance.now()*0.001;
+  if(b.y+b.hr>=PH){b.y=PH-b.hr;if(!LV){eind();return;}af=true;}}
+  const sp=Math.max(205,245-Math.min(35,niv()*1.1)),last=S.nets[S.nets.length-1];if(!last||last.x<W-sp)spawn(W+60);
+  const ts=klok();
   for(let i=S.nets.length-1;i>=0;i--){const n=S.nets[i];n.x-=v*dt;
    if(n.amp>0){n.gy=Math.max(58,Math.min(PH-n.g-58,n.base+Math.sin(ts*n.sn+n.ph)*n.amp));}
-   if(!n.pas&&n.x+n.w/2<b.x){n.pas=true;klank.punt();punten(1,b.x+12,b.y-26,'#FFFFFF');}
-   if(cirkelRechthoek(b.x,b.y,b.hr,n.x,0,n.w,n.gy)||cirkelRechthoek(b.x,b.y,b.hr,n.x,n.gy+n.g,n.w,PH-(n.gy+n.g))){eind();return;}
+   if(!n.pas&&n.x+n.w/2<b.x){n.pas=true;S.np++;if(!over){klank.punt();punten(1,b.x+12,b.y-26,'#FFFFFF');}}
+   if(!over&&!af&&(cirkelRechthoek(b.x,b.y,b.hr,n.x,0,n.w,n.gy)||cirkelRechthoek(b.x,b.y,b.hr,n.x,n.gy+n.g,n.w,PH-(n.gy+n.g)))){if(!LV){eind();return;}af=true;}
    if(n.x+n.w<-40)S.nets.splice(i,1);}
   for(let i=S.gold.length-1;i>=0;i--){const g=S.gold[i];g.x-=v*dt;const gy=g.y+Math.sin(ts*5+g.bob)*6;
-   if(!g.ok&&Math.hypot(b.x-g.x,b.y-gy)<b.hr+g.r+3){g.ok=true;klank.goud();deel2(g.x,gy,'#FFD100',18);deel2(g.x,gy,'#FFFFFF',8);punten(3,g.x,gy-14,'#FFD100');}
+   if(!over&&!af&&!g.ok&&Math.hypot(b.x-g.x,b.y-gy)<b.hr+g.r+3){g.ok=true;klank.goud();deel2(g.x,gy,'#FFD100',18);deel2(g.x,gy,'#FFFFFF',8);punten(3,g.x,gy-14,'#FFD100');}
    if(g.ok||g.x<-40)S.gold.splice(i,1);}
+  if(af)eind();
  };
  // ---- lus: alleen actief tijdens vliegen en kort erna (schudden/deeltjes) ----
  let vorig=0;
  const lus=now=>{
   if(!cv.isConnected){stop();document.body.style.overflow='';return;}
-  const dt=Math.min(0.035,(now-(vorig||now))/1000);vorig=now;bij(dt);teken();
+  const dt=Math.min(0.035,(now-(vorig||now))/1000);vorig=now;
+  if(LV){ // de gedeelde klok bepaalt waar de baan is, ook na een hapering
+   effBij(dt);const doel=Math.floor(LV.nu()*LSTAP/1000);if(S.st==='klaar'&&doel>=0){S.st='bezig';spawn(W+130);vlieg();}
+   if(S.st!=='klaar')for(let i=0;S.stap<doel&&i<LSTAP*3;i++)bij(1/LSTAP);
+   teken();raf=LV.door(S)?requestAnimationFrame(lus):0;return;}
+  bij(dt);teken();
   if(S.st==='bezig'||(S.st==='over'&&(S.shake>0.2||S.deeltjes.length||S.teksten.length||S.flash>0.01))){raf=requestAnimationFrame(lus);}else{raf=0;}
  };
  const loop=()=>{if(raf)return;vorig=0;raf=requestAnimationFrame(lus);};
  function eind(){
-  if(S.st==='over')return;S.st='over';S.pauze=false;if(sb)sb.style.display='none';S.shake=13;klank.fout();deel2(b.x,b.y,'#FFD100',16);deel2(b.x,b.y,'#FFFFFF',10);bezig=false;
+  if(S.st==='over')return;S.st='over';S.pauze=false;if(sb)sb.style.display='none';S.shake=13;klank.fout();deel2(b.x,b.y,'#FFD100',16);deel2(b.x,b.y,'#FFFFFF',10);if(LV){LV.tik(S.stap,b.y,S.score,1);return;}bezig=false;
   const sc=S.score,dur=Math.max(0,Math.round(performance.now()-S.t0)),oud=Math.max(best(id),ikScore(id)),wOud=weekBest(id),nieuw=sc>oud&&sc>0,nwk=!nieuw&&sc>wOud&&sc>0;
   if(sc>best(id))zetBest(id,sc);if(nieuw)S.flash=0.55;
   const be=document.getElementById('sp-best');if(be)be.textContent=String(Math.max(oud,sc));
@@ -332,9 +348,9 @@ function start(wrap){
  };
  const vlieg=()=>{
   klank.wek();
-  if(S.st==='over')return;
+  if(S.st==='over'||(LV&&S.st==='klaar'))return;
   if(S.st==='klaar'){S.st='bezig';S.t0=performance.now();bezig=true;if(sb)sb.style.display='';spawn(W+130);loop();}
-  b.vy=FLAP;klank.flap();deel2(b.x-10,b.y+8,'rgba(255,255,255,.85)',6,true);deel2(b.x-8,b.y+10,'#FFD100',4,true);
+  b.vy=FLAP;if(LV)LV.tik(S.stap,b.y,S.score,0);klank.flap();deel2(b.x-10,b.y+8,'rgba(255,255,255,.85)',6,true);deel2(b.x-8,b.y+10,'#FFD100',4,true);
  };
  cv.onpointerdown=e=>{
   e.preventDefault();
@@ -344,8 +360,8 @@ function start(wrap){
   vlieg();
  };
  S.pauzeer=()=>{if(S.st!=='bezig')return;if(S.pauze){S.pauze=false;vorig=0;bezig=true;loop();}else S.stop();};
- S.stop=()=>{S.pauze=true;if(raf)cancelAnimationFrame(raf);raf=0;bezig=false;teken();};
- teken();
+ S.stop=()=>{if(LV){if(S.st==='bezig')eind();return;}S.pauze=true;if(raf)cancelAnimationFrame(raf);raf=0;bezig=false;teken();};
+ teken();if(LV)loop();
 }
 
 // bewaart een run als hij beter is dan je beste (alltime, nooit gereset) of je beste van deze week (begint elke maandag opnieuw)
@@ -459,9 +475,12 @@ function potje(team,tekst,klaar){
  d.addEventListener('close',()=>{const S=spel,liep=S&&spelCv&&d.contains(spelCv)&&S.st==='bezig';stop();if(liep&&!w._af){w._af=true;const t=Math.max(0,Math.round(performance.now()-S.t0));klaar(S.score,t);}document.body.style.overflow='';d.remove();ververs();});
  document.body.appendChild(d);d.showModal();laad(team);
 }
+// live duel (live.js): wrap._live bepaalt zaad, klok en wat er van de ander binnenkomt
+const live=(wrap,L)=>{css();stop();wrap._live=L;wrap._klaar=()=>{};start(wrap);};
+const FYS={GRAV,FLAP,MAXV,STAP:LSTAP,HR:14.5,PH:508};
 // de spelers op de ranglijst van je team, voor het uitdagen
 const spelers=team=>{laad(team,{col:COL});const r=rv[sl(COL,tid(team))];return r?r.l:[];};
-window.vvwSpel={potje,spelers,plek,naar:naarSpel,paneel,kaart,laad,staat:()=>spel?{x:spel.b.x,y:spel.b.y,vy:spel.b.vy,score:spel.score,st:spel.st,nets:spel.nets.length,n:(spel.nets.find(n=>n.x+n.w>spel.b.x-10)||null)&&(n=>({x:n.x,gy:n.gy,g:n.g}))(spel.nets.find(n=>n.x+n.w>spel.b.x-10))}:null};
+window.vvwSpel={potje,live,css,stop,FYS,plaat:balPlaat,klank,spelers,plek,naar:naarSpel,paneel,kaart,laad,staat:()=>spel?{x:spel.b.x,y:spel.b.y,vy:spel.b.vy,score:spel.score,st:spel.st,stap:spel.stap,teller:spel.n,baan:(spel.nets[spel.nets.length-1]||{}).base,nets:spel.nets.length,n:(spel.nets.find(n=>n.x+n.w>spel.b.x-10)||null)&&(n=>({x:n.x,gy:n.gy,g:n.g}))(spel.nets.find(n=>n.x+n.w>spel.b.x-10))}:null};
 // Home stond er misschien al: de knop erbij zetten
 if(plek()&&window.vvwHomeTeken)vvwHomeTeken();
 })();

@@ -67,6 +67,7 @@ function html(team,groot){
  if(rest.length)h+='<ul class="du-l">'+rest.map(y=>'<li><span>'+esc(y.naam)+' <small>'+(y.x.klaar?(y.x.wint===y.ik?'jij won ':'jij verloor ')+y.mij+'-'+y.zij:y.zet&&!y.x.telaat?'jij bent aan zet, '+y.mij+'-'+y.zij:y.mij+'-'+y.zij)+'</small></span>'+(y.zet?knop('speel','Speel',y,'du-s'):'')+'</li>').join('')+'</ul>';
  if(O.length)h+=kies===team?'<div class="kn-kies" role="group" aria-label="Kies een tegenstander">'+O.slice(0,16).map(a=>'<button type="button" data-du="daag" data-uid="'+esc(a.uid)+'" data-n="'+esc(a.naam)+'">'+esc(a.naam)+'</button>').join('')+'</div><p class="kn-u">Je speelt meteen het eerste potje. Je hebt één poging.</p>'
   :(!e||!(groot&&e.p>=3))?knop('kies',e?'Daag nog iemand uit':'Kies een tegenstander',null,e?'kn-m':'kn-k'):'';
+ if(window.vvwLive)h+=vvwLive.knop();
  return h+(hint?'<p class="kn-u" role="alert">'+esc(hint)+'</p>':'')+'</section>';
 }
 // ---------- spelen en bewaren ----------
