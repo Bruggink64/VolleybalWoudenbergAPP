@@ -31,6 +31,7 @@ function css(){
  s.textContent='.sp-wrap{position:relative;margin:8px 0;max-width:440px;border-radius:14px;overflow:hidden;border:1px solid var(--line,#2a3340);background:#0b121b}'
  +'.sp-fsb{position:absolute;top:8px;left:8px;z-index:3;width:36px;height:36px;padding:0;border:0;border-radius:10px;background:rgba(6,10,16,.55);color:#fff;font:700 18px system-ui,sans-serif;line-height:36px;cursor:pointer}'
  +'.sp-pauzeb{position:absolute;top:8px;left:52px;z-index:3;height:36px;padding:0 12px;border:0;border-radius:10px;background:rgba(6,10,16,.55);color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}'
+ +'.sp-muzb{position:absolute;top:44px;right:4px;z-index:3;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;opacity:.8;font:700 20px/44px system-ui,sans-serif;cursor:pointer}.sp-muzb[aria-pressed=false]{opacity:.45;text-decoration:line-through}'
  +'.sp-wrap.sp-fs .sp-pauzeb{top:max(8px,env(safe-area-inset-top));left:calc(max(8px,env(safe-area-inset-left)) + 44px)}'
  +'.sp-wrap.sp-fs{position:fixed;inset:0;z-index:100000;max-width:none;width:auto;height:100dvh;margin:0;border:0;border-radius:0;background:#06090e;display:flex;justify-content:center;align-items:center}.sp-wrap.sp-fs canvas{width:auto}.sp-wrap.sp-fs .sp-fsb{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}'
  +'.sp-wrap canvas{display:block;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}'
@@ -149,7 +150,7 @@ function paneel(team,opt){
  balPlaat();naamSync();
  const b=Math.max(best(k),ikScore(k));
  return '<h3 style="margin-top:4px">Net-duik</h3>'
-  +'<p class="note">Vlieg met de Woudenberg-bal door de volleybalnetten: tik om omhoog te vliegen. Elk net is 1 punt, een gouden bal is 3 punten. Raak je een net of de vloer, dan is het klaar. Het geluid zet je uit met het luidsprekertje rechtsboven in het veld.</p>'
+  +'<p class="note">Vlieg met de Woudenberg-bal door de volleybalnetten: tik om omhoog te vliegen. Elk net is 1 punt, een gouden bal is 3 punten. Raak je een net of de vloer, dan is het klaar. Rechtsboven in het veld zet je met het luidsprekertje al het geluid uit, en met de muzieknoot alleen de muziek.</p>'
   +'<div class="sp-top"><b id="sp-sc">0</b><span>Jouw beste: <b style="font:inherit;color:var(--ink)" id="sp-best">'+b+'</b></span></div>'
   +'<div class="sp-wrap" data-team="'+esc(team)+'" data-spdeel="'+(deel?1:0)+'" data-col="'+col+'"><canvas id="sp-cv" width="400" height="500"></canvas><button type="button" class="sp-fsb" data-spel="fs" aria-label="Volledig scherm" title="Volledig scherm">&#9974;</button><button type="button" class="sp-pauzeb" data-spel="pauze" aria-label="Pauzeer het spel" title="Pauzeer het spel" style="display:none">&#10074;&#10074; Pauze</button>'
   +'<div class="sp-ov" id="sp-ov"><b>Klaar voor de duik?</b><p>Vlieg tussen de netten door.</p><button type="button" data-spel="start">Speel</button></div></div>'
@@ -203,7 +204,15 @@ const medaille=s=>s>=40?'&#128081; VVW-kampioen':s>=25?'&#129351; Gouden medaill
 const doelTekst=(k,sc)=>{const r=rv[k];if(!r||!r.l.length)return '';const ik=r.ik;let vol=null,plek=0;
  for(let i=r.l.length-1;i>=0;i--){if(r.l[i].score>sc&&r.l[i].uid!==ik){vol=r.l[i];plek=i+1;break;}}
  return vol?'Nog '+(vol.score-sc+1)+' punt'+(vol.score-sc+1===1?'':'en')+' voorbij '+vol.naam:'Jij staat bovenaan in je team!';};
-function stop(){bezig=false;if(raf)cancelAnimationFrame(raf);raf=0;}
+// muziek (netmuziek.js): alleen tijdens het vliegen
+const muziek=aan=>{const M=window.vvwNetmuziek;if(!M)return;if(aan&&!klank.uit())M.speel(klank.wek());else M.stil();};
+const vliegt=()=>!!spel&&spel.st==='bezig'&&!spel.pauze;
+function muziekKnop(wrap){
+ const M=window.vvwNetmuziek;if(!M)return;let k=wrap.querySelector('.sp-muzb');
+ if(!k){k=document.createElement('button');k.type='button';k.className='sp-muzb';k.dataset.spel='muziek';k.innerHTML='&#9835;';k.setAttribute('aria-label','Muziek');wrap.appendChild(k);}
+ const aan=!M.uit()&&!klank.uit();k.setAttribute('aria-pressed',aan);k.title=aan?'Zet de muziek uit':'Zet de muziek aan';
+}
+function stop(){muziek(false);bezig=false;if(raf)cancelAnimationFrame(raf);raf=0;}
 function start(wrap){
  const cv=wrap.querySelector('canvas'),ov=wrap.querySelector('#sp-ov'),scEl=wrap.querySelector('.sp-sch')||document.getElementById('sp-sc');if(!cv)return;
  const team=wrap.dataset.team,deel=wrap.dataset.spdeel==='1',col=wrap.dataset.col||COL,id=sl(col,tid(team));
@@ -226,7 +235,10 @@ function start(wrap){
  const sb=wrap.querySelector('.sp-pauzeb');if(sb)sb.style.display='none'; // pauzeknop: alleen zichtbaar tijdens het vliegen
  const best0=Math.max(best(id),ikScore(id));
  [balPlaat(),logoPlaat()].forEach(im=>{if(!im.complete)im.addEventListener('load',()=>{if(S.st==='klaar'&&cv.isConnected)teken();});});
- klank.wek();if(ov)ov.style.display='none';scEl.textContent='0'; // geluid alvast opwarmen: de eerste tik hapert anders even door het starten van de audio
+ {const ac=klank.wek(),M=window.vvwNetmuziek;if(M&&!klank.uit())M.maak(ac);muziekKnop(wrap);
+  // recht onder het luidsprekertje, dat op het veld getekend is
+  const k=wrap.querySelector('.sp-muzb');if(k){k.style.top=Math.round(cv.offsetTop+42*sc)+'px';k.style.right=Math.max(0,Math.round(wrap.clientWidth-cv.offsetLeft-cv.offsetWidth+24*sc-22))+'px';}}
+ if(ov)ov.style.display='none';scEl.textContent='0'; // geluid alvast opwarmen: de eerste tik hapert anders even door het starten van de audio
  const speed=()=>{const n=niv();return n<5?178:n<12?195+(n-5)*2.5:n<20?215+(n-12)*2.8:Math.min(285,238+(n-20)*1.6);};
  const gat=()=>Math.min(PH*0.34,Math.max(122,162-Math.min(40,niv()*1.35)));
  const deel2=(x,y,kl,n,stof)=>{for(let i=0;i<n;i++){const a=stof?Math.PI*0.65+(Math.random()-0.5)*1.1:Math.random()*7,v=stof?40+Math.random()*90:60+Math.random()*180;S.deeltjes.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,s:stof?2.5+Math.random()*3:3+Math.random()*4,l:1,d:2+Math.random()*1.5,k:kl});}};
@@ -324,7 +336,7 @@ function start(wrap){
   if(!cv.isConnected){stop();document.body.style.overflow='';return;}
   const dt=Math.min(0.035,(now-(vorig||now))/1000);vorig=now;
   if(LV){ // de gedeelde klok bepaalt waar de baan is, ook na een hapering
-   effBij(dt);const doel=Math.floor(LV.nu()*LSTAP/1000);if(S.st==='klaar'&&doel>=0){S.st='bezig';spawn(W+130);vlieg();}
+   effBij(dt);const doel=Math.floor(LV.nu()*LSTAP/1000);if(S.st==='klaar'&&doel>=0){S.st='bezig';muziek(true);spawn(W+130);vlieg();}
    if(S.st!=='klaar')for(let i=0;S.stap<doel&&i<LSTAP*3;i++)bij(1/LSTAP);
    teken();raf=LV.door(S)?requestAnimationFrame(lus):0;return;}
   bij(dt);teken();
@@ -332,7 +344,7 @@ function start(wrap){
  };
  const loop=()=>{if(raf)return;vorig=0;raf=requestAnimationFrame(lus);};
  function eind(){
-  if(S.st==='over')return;S.st='over';S.pauze=false;if(sb)sb.style.display='none';S.shake=13;klank.fout();deel2(b.x,b.y,'#FFD100',16);deel2(b.x,b.y,'#FFFFFF',10);if(LV){LV.tik(S.stap,b.y,S.score,1);return;}bezig=false;
+  if(S.st==='over')return;S.st='over';S.pauze=false;muziek(false);if(sb)sb.style.display='none';S.shake=13;klank.fout();deel2(b.x,b.y,'#FFD100',16);deel2(b.x,b.y,'#FFFFFF',10);if(LV){LV.tik(S.stap,b.y,S.score,1);return;}bezig=false;
   const sc=S.score,dur=Math.max(0,Math.round(performance.now()-S.t0)),oud=Math.max(best(id),ikScore(id)),wOud=weekBest(id),nieuw=sc>oud&&sc>0,nwk=!nieuw&&sc>wOud&&sc>0;
   if(sc>best(id))zetBest(id,sc);if(nieuw)S.flash=0.55;
   const be=document.getElementById('sp-best');if(be)be.textContent=String(Math.max(oud,sc));
@@ -349,19 +361,19 @@ function start(wrap){
  const vlieg=()=>{
   klank.wek();
   if(S.st==='over'||(LV&&S.st==='klaar'))return;
-  if(S.st==='klaar'){S.st='bezig';S.t0=performance.now();bezig=true;if(sb)sb.style.display='';spawn(W+130);loop();}
+  if(S.st==='klaar'){S.st='bezig';muziek(true);S.t0=performance.now();bezig=true;if(sb)sb.style.display='';spawn(W+130);loop();}
   b.vy=FLAP;if(LV)LV.tik(S.stap,b.y,S.score,0);klank.flap();deel2(b.x-10,b.y+8,'rgba(255,255,255,.85)',6,true);deel2(b.x-8,b.y+10,'#FFD100',4,true);
  };
  cv.onpointerdown=e=>{
   e.preventDefault();
   const r=cv.getBoundingClientRect();
-  if((e.clientX-r.left)*W/r.width>W-44&&(e.clientY-r.top)*H/r.height<40){klank.zet(!klank.uit());teken();return;}
-  if(S.pauze){S.pauze=false;vorig=0;bezig=true;loop();return;}
+  if((e.clientX-r.left)*W/r.width>W-44&&(e.clientY-r.top)*H/r.height<40){klank.zet(!klank.uit());muziek(vliegt());muziekKnop(wrap);teken();return;}
+  if(S.pauze){S.pauze=false;vorig=0;bezig=true;muziek(true);loop();return;}
   vlieg();
  };
- S.pauzeer=()=>{if(S.st!=='bezig')return;if(S.pauze){S.pauze=false;vorig=0;bezig=true;loop();}else S.stop();};
- S.stop=()=>{if(LV){if(S.st==='bezig')eind();return;}S.pauze=true;if(raf)cancelAnimationFrame(raf);raf=0;bezig=false;teken();};
- teken();if(LV)loop();
+ S.pauzeer=()=>{if(S.st!=='bezig')return;if(S.pauze){S.pauze=false;vorig=0;bezig=true;muziek(true);loop();}else S.stop();};
+ S.stop=()=>{if(LV){if(S.st==='bezig')eind();return;}S.pauze=true;muziek(false);if(raf)cancelAnimationFrame(raf);raf=0;bezig=false;teken();};
+ S.teken=teken;teken();if(LV)loop();
 }
 
 // bewaart een run als hij beter is dan je beste (alltime, nooit gereset) of je beste van deze week (begint elke maandag opnieuw)
@@ -428,6 +440,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.spel==='start'){const w=b.closest('.sp-wrap');if(w)start(w);}
  else if(b.dataset.spel==='dicht'){const d=b.closest('dialog');if(d)d.close();}
  else if(b.dataset.spel==='pauze'){if(spel&&spel.pauzeer)spel.pauzeer();}
+ else if(b.dataset.spel==='muziek'){const M=window.vvwNetmuziek,w=b.closest('.sp-wrap'),aan=M.uit()||klank.uit();if(aan&&klank.uit()){klank.zet(false);if(spel&&spel.teken)spel.teken();}M.zet(!aan);muziek(vliegt());muziekKnop(w);}
  else if(b.dataset.spel==='fs'){const w=b.closest('.sp-wrap');if(w)schermWissel(w);}
  else if(b.dataset.spel==='modus'){modus=b.dataset.m==='ooit'?'ooit':'week';lijstenNieuw();}
  else if(b.dataset.spel==='pm'){const P=window.vvwPush,tm=b.dataset.team,aan=meldAan(tm);b.disabled=true;

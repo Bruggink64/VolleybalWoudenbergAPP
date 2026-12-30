@@ -37,9 +37,12 @@ module.exports=async({b,url,blok,stap})=>stap('Live duel: twee spelers op dezelf
   const speel=async(ronde,ms)=>{
    for(const p of [A,B])await p.waitForFunction(()=>(vvwSpel.staat()||{}).st==='bezig'&&!document.querySelector('.lv-bord').hidden,null,{timeout:9000});
    const t=await Promise.all([A,B].map(p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>r([Date.now(),vvwSpel.staat().stap]))))));const scheef=Math.abs((t[0][1]-t[1][1])-(t[0][0]-t[1][0])*.24);if(scheef>36)fout('klokken '+Math.round(scheef/.24)+' ms uit elkaar');
+   for(const p of [A,B])if(await p.evaluate(()=>{const k=document.querySelector('dialog.lv .sp-muzb').getBoundingClientRect(),c=document.querySelector('dialog.lv canvas').getBoundingClientRect(),h=c.height/560;return k.top<c.top+40*h||k.right>c.right+1||k.left<c.right-70*h;}))fout('muzieknoot niet onder het luidsprekertje');
+   for(const p of [A,B])await p.waitForFunction(()=>vvwNetmuziek.staat().speelt,null,{timeout:4000}).catch(()=>fout('geen muziek in ronde '+ronde));
    await A.waitForTimeout(ms);if(foto&&ronde===1)await Promise.all([A.screenshot({path:foto+'/spel-telefoon.png'}),B.screenshot({path:foto+'/spel-pc.png'})]);
    await A.evaluate(()=>{__hulp=false;});await A.waitForTimeout(1500);if(foto&&ronde===1)await A.screenshot({path:foto+'/kijken.png'});await B.evaluate(()=>{__hulp=false;});
-   await Promise.all([tekst(A,'Tussenstand'),tekst(B,'Tussenstand')]);};
+   await Promise.all([tekst(A,'Tussenstand'),tekst(B,'Tussenstand')]);
+   for(const p of [A,B])await p.waitForFunction(()=>!vvwNetmuziek.staat().speelt,null,{timeout:4000}).catch(()=>fout('muziek gaat door na ronde '+ronde));};
   const lees=p=>p.evaluate(()=>document.querySelector('dialog.lv .sp-ov').innerText),pt=s=>/Jij (\d+) punt(?:en)?, \w+ (\d+)/.exec(s).slice(1).map(Number);
   const gelijk=async()=>{const a=pt(await lees(A)),bb=pt(await lees(B));if(a[0]!==bb[1]||a[1]!==bb[0])fout('uitslag verschilt: '+a+' en '+bb);
    const [x,y]=await Promise.all([A,B].map(p=>p.evaluate(()=>__baan))),sm=x.filter(q=>y.some(z=>z[0]===q[0])),n=sm.length;if(sm.some(q=>y.find(z=>z[0]===q[0])[1]!==q[1]))fout('niet dezelfde baan: '+JSON.stringify([x,y]));return n>=3&&bb[0]>=2;};
