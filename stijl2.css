@@ -42,7 +42,7 @@ html.v2 :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible{out
 html.v2 .nl-sys{border:0;border-radius:var(--rond);background:var(--k-vlak)}
 html.v2 .nl-sys button{min-height:44px;border-radius:var(--rond-s);font:600 14px/20px var(--f-tekst)!important;color:var(--k-ink)}
 html.v2 .nl-sys button:is([aria-current="page"],.nl-tik){background:var(--k-ink)!important;color:var(--k-bg)!important}
-html.v2 .nl-sys>.bw-mark{display:none!important}
+html.v2 .nl-sys>.bw-mark{background:var(--k-ink)!important;border-radius:var(--rond-s)}
 
 /* ==================== Kop en onderbalk ==================== */
 html.v2 header h1::after{display:none!important}
