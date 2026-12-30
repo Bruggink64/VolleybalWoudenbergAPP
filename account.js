@@ -214,7 +214,7 @@ let rolN=0;
 // geen tweede beheerder meer (weggehaald of uitgelogd): de knop Beheer weg
 // geen beheerder (meer) op dit toestel: uitgelogd of een ander account
 const resUit=()=>{try{localStorage.removeItem('sgReserve');localStorage.removeItem('sgAdmin');}catch(e){}};
-async function rol(u,inloggen){rolN++;try{return await rolHaal(u,inloggen);}finally{rolN--;try{if(window.vvwOnboarding)vvwOnboarding.ververs();}catch(e){}try{if(window.vvwPush)vvwPush.bijwerk();}catch(e){}}}
+async function rol(u,inloggen){rolN++;try{return await rolHaal(u,inloggen);}finally{rolN--;try{if(window.vvwOnboarding)vvwOnboarding.ververs();}catch(e){}}}
 async function rolHaal(u,inloggen){
  const F=window.vvwFire;if(!F)return;
  if(await verwijderdCheck(u))return;
@@ -297,7 +297,7 @@ async function schrijf(netGelezen){
 async function uitloggen(stil){
  try{if(window.vvwPush&&vvwPush.wisInbox)vvwPush.wisInbox();}catch(e){} // ontvangen meldingen kunnen namen bevatten
  try{await window.vvwFire.logout();}catch(e){}
- resUit();user=null;aan.set(false);try{if(window.vvwPush)vvwPush.bijwerk();}catch(e){} /* dan geen berichten van je team meer op dit toestel */ vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);localStorage.removeItem(BASISK);localStorage.removeItem(TVK);UITK.forEach(k=>localStorage.removeItem(k));}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
+ resUit();user=null;aan.set(false);vuil.set(false);open=false;try{localStorage.removeItem(NAAMK);localStorage.removeItem(ROLK);localStorage.removeItem(TEAMK);localStorage.removeItem(BASISK);localStorage.removeItem(TVK);UITK.forEach(k=>localStorage.removeItem(k));}catch(e){}try{if(window.vvwTeam)vvwTeam.sync();}catch(e){}try{if(window.leerlijnWis)window.leerlijnWis();}catch(e){}herteken();try{if(window.leerlijnRol)window.leerlijnRol();}catch(e){}
  if(!stil)melding('Uitgelogd. De trainingen blijven op dit apparaat staan');
 }
 async function wissen(btn){

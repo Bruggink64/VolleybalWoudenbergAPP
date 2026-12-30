@@ -2,7 +2,6 @@
 // onderste twee blijven, of een plek hoger) flink veranderden. Voor wie het aanzette op Mijn of bij Meer (push.js zetKans, '!kans' in teams).
 // Draait als derde stap van .github/workflows/push-wedstrijd.yml, alleen tussen 8 en 12 uur en één keer per dag. Het rekenwerk is hetzelfde
 // als in de app (kansreken.js). De vorige stand per team staat in pushstatus/kans. Hooguit één bericht per toestel per dag: het grootste verschil.
-import './verzender.mjs';
 import webpush from 'web-push';
 import '../kansreken.js';
 import { stuurNaar, teamsVan, wilKans, kansTijd, kansStand, kansBericht, perDag, datum } from './push-hulp.mjs';

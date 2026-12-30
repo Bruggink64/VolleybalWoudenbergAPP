@@ -5,7 +5,6 @@
 // 3. Speler, ouder of nieuwe trainer: één melding zodra de aanmelding is beoordeeld (knop in akkoord.js). 4. Teams: prikbord en ruilen.
 // 5. Speler: een teamgenoot gaf een compliment na de training. 6. Wie van ons?: tellen om 16:00. 7. Duel: jij bent aan zet. 8. Live duel: kom nu spelen.
 // Zelfde account en geheimen als tools/push-wedstrijd.mjs. Zonder de geheimen doet de taak niets.
-import './verzender.mjs';
 import webpush from 'web-push';
 import { createHash } from 'node:crypto';
 import '../dagvragen.js';

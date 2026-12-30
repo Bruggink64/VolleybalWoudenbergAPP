@@ -163,7 +163,7 @@ self.addEventListener('push',e=>{
  const titel=d.titel||'Volleybal Woudenberg',url=d.url||'./',i=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  // eerst tonen (verplicht bij elke push), het lijstje mag dat nooit tegenhouden. renotify: ook geluid als er nog een oudere van dezelfde soort staat
  e.waitUntil(Promise.all([
-  self.registration.showNotification(titel,{body:d.tekst||'',icon:'icon-192.png',badge:'badge-96.png',tag:d.tag||'melding-'+i,renotify:true,timestamp:Date.now(),
+  self.registration.showNotification(titel,{body:d.tekst||'',icon:'icon-192.png',badge:'badge-96.png',tag:d.tag||'wedstrijd',renotify:true,timestamp:Date.now(),
    actions:acties.map(a=>({action:a.actie,title:a.titel})),data:{url,i,acties}}),
   metMeldingen(L=>[{i,titel,tekst:d.tekst||'',url,t:Date.now()}].concat(L))]));
 });
@@ -173,15 +173,8 @@ self.addEventListener('notificationclick',e=>{
   for(const c of L){if(c.url.startsWith(self.registration.scope)&&'focus' in c){try{await c.navigate(url);}catch(err){}return c.focus();}}
   return self.clients.openWindow(url);})()]));
 });
-// De browser vervangt het abonnement, ook als de app dicht is: meteen een nieuw nemen en doorgeven aan de verzender (tools/bezorger/), met het
-// oude adres en de geheime code als bewijs. push.js zette die klaar (__adres). Lukt het niet, dan doet push.js het bij de volgende keer openen.
+// de browser vervangt het abonnement: meteen een nieuw nemen; push.js bewaart het bij de volgende keer openen
 self.addEventListener('pushsubscriptionchange',e=>{
- e.waitUntil((async()=>{
-  const c=await caches.open(MELD),k=abs('__adres'),r=await c.match(k),o=r?await r.json().catch(()=>null):null,oud=e.oldSubscription;
-  const sleutel=(oud&&oud.options&&oud.options.applicationServerKey)||(o&&Uint8Array.from(atob((o.sleutel+'='.repeat((4-o.sleutel.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0)));if(!sleutel)return;
-  const sub=(e.newSubscription||await self.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:sleutel})).toJSON();
-  if(!o||o.endpoint===sub.endpoint)return;
-  const a=await fetch(o.naar,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({oud:{endpoint:o.endpoint,auth:o.auth},sub})});
-  if(a.ok)await c.put(k,new Response(JSON.stringify(Object.assign(o,{endpoint:sub.endpoint,auth:sub.keys.auth}))));
- })().catch(()=>{}));
+ const o=e.oldSubscription&&e.oldSubscription.options;if(e.newSubscription||!o||!o.applicationServerKey)return;
+ e.waitUntil(self.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:o.applicationServerKey}).catch(()=>{}));
 });

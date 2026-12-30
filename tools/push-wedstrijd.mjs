@@ -6,7 +6,6 @@
 // GitHub start geplande taken vaak uren te laat, ook na middernacht. Daarom staan er meer starttijden in het schema: te vroeg = wachten tot
 // 17:30, gemist = de volgende ochtend alsnog (zie wedAanDeBeurt in push-hulp.mjs).
 // Zonder de geheimen doet de taak niets (en meldt dat in het logboek).
-import './verzender.mjs';
 import webpush from 'web-push';
 import { stuurNaar, teamsVan, wedAanDeBeurt, wedSleutel, datum, uurNu, VANAF } from './push-hulp.mjs';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';

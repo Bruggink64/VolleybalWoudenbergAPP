@@ -18,21 +18,21 @@ export function namenPerTeam(docs) {
 }
 
 // Geeft het aantal gewijzigde teams, of null als er niets te doen was.
-export async function teamnamen({ FS, H, lijst, nu = Date.now(), uur = 55 * 60e3, haal = fetch }) {
-  const stand = await haal(FS + '/pushstatus/teamnamen', { headers: H }), sj = await stand.json();
+export async function teamnamen({ FS, H, lijst, nu = Date.now(), uur = 55 * 60e3 }) {
+  const stand = await fetch(FS + '/pushstatus/teamnamen', { headers: H }), sj = await stand.json();
   if (!stand.ok && stand.status !== 404) throw new Error('stand lezen: HTTP ' + stand.status);
   const vorige = Date.parse(sj.fields?.tijd?.timestampValue || '') || 0;
   if (nu - vorige < uur) { // is er sinds de vorige keer iemand bij gekomen? (1 leesactie)
-    const r = await haal(FS + ':runQuery', { method: 'POST', headers: H, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'teamspeler' }], limit: 1,
+    const r = await fetch(FS + ':runQuery', { method: 'POST', headers: H, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'teamspeler' }], limit: 1,
       where: { fieldFilter: { field: { fieldPath: 'tijd' }, op: 'GREATER_THAN', value: { timestampValue: new Date(vorige - 2 * 60e3).toISOString() } } } } }) }), j = await r.json();
     if (!Array.isArray(j)) throw new Error('nieuwe leden zoeken: HTTP ' + r.status);
     if (!j.some(x => x.document)) return null;
   }
-  const proef = await haal(FS + '/teamnamen?pageSize=1', { headers: H });
+  const proef = await fetch(FS + '/teamnamen?pageSize=1', { headers: H });
   if (proef.status === 403) { console.log('Teamnamen: de regels hiervoor staan nog niet aan.'); return null; }
   const oud = Object.fromEntries((await lijst('teamnamen')).map(d => [d.name.split('/').pop(), tekst(d.fields?.l)])), T = namenPerTeam(await lijst('teamspeler'));
   let n = 0;
-  const doe = async (pad, o) => { const r = await haal(FS + '/' + pad, { headers: H, ...o }); if (!r.ok) throw new Error(pad + ': HTTP ' + r.status); };
+  const doe = async (pad, o) => { const r = await fetch(FS + '/' + pad, { headers: H, ...o }); if (!r.ok) throw new Error(pad + ': HTTP ' + r.status); };
   const tijd = { timestampValue: new Date(nu).toISOString() };
   for (const t in T) if (oud[t] !== T[t]) { await doe('teamnamen/' + t, { method: 'PATCH', body: JSON.stringify({ fields: { l: { stringValue: T[t] }, tijd } }) }); n++; }
   for (const t in oud) if (!T[t]) { await doe('teamnamen/' + t, { method: 'DELETE' }); n++; }

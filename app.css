@@ -2283,14 +2283,6 @@ header .acc-kop:not(.ingelogd){border:1px solid var(--line)}
 .nl-msoort[open]{padding-bottom:0}
 .nl-msoort[open] summary{padding-bottom:14px;border-bottom:1px solid var(--line)}
 .nl-msoort>.nl-mr:last-child{border-bottom:0}
-.nl-mstat{padding:14px 0;border-bottom:1px solid var(--line)}
-.nl-mstat ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}
-.nl-mstat li{display:flex;gap:10px;align-items:flex-start}
-.nl-mstat li>span{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 var(--f-tekst);background:var(--nl-s2);color:var(--ink)}
-.nl-mstat li.ok>span{background:#15803d;color:#fff}.nl-mstat li.mis>span{background:#b91c1c;color:#fff}
-.nl-mstat b{display:block;font:700 15px/1.4 var(--f-tekst);color:var(--ink)}
-.nl-mstat small{display:block;font-size:14px;line-height:1.4;color:var(--mut)}
-.nl-mstat p{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--ink)}.nl-mstat p:empty{display:none}
 @media (max-width:420px){
  .nl-mr{gap:10px}
  .nl-mk{padding:0 11px}

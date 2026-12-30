@@ -1,7 +1,6 @@
 // Clubnieuws op maandag (december 2026): één melding over de afgelopen week voor wie "Clubnieuws op maandag" aan heeft (push.js, '!nieuws' in teams).
 // Draait als tweede stap van .github/workflows/push-wedstrijd.yml: de wekker (tools/planner/worker.js) start die elke dag om 8 en 19 uur.
 // Alleen op maandag tussen 8 en 21 uur, en één keer per week (pushstatus/nieuws). Is er niet gespeeld, dan gaat er niets uit.
-import './verzender.mjs';
 import webpush from 'web-push';
 import { stuurNaar, wilNieuws, nieuwsTijd, nieuwsTekst, datum } from './push-hulp.mjs';
 const KEY = 'AIzaSyCrzJ9_EqRrELhFap4Aumte7a4P_Z_eVDY';

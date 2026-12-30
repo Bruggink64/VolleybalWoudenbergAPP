@@ -110,34 +110,6 @@ function teller(){
 }
 function lijstGezien(){if(document.hidden||!open()||!P()||!P().ongelezen||!P().ongelezen())return;P().inbox().forEach(x=>{if(!x.g)vers.add(x.i);});P().gelezen();}
 
-// ---------- hoe staat het ervoor op dit toestel, en de testmelding (push.js status en test) ----------
-let ST=null,stBezig=false,testT='',testBezig=false;
-async function haalStatus(){if(stBezig||!P()||!P().status)return;stBezig=true;try{ST=await P().status();}catch(e){}stBezig=false;ververs();}
-const toen=t=>{const m=Math.round((Date.now()-t)/6e4);return m<2?'zojuist':m<60?m+' minuten geleden':wanneer(t);};
-function statusHtml(){
- const p=P();if(!p||!p.status||p.kan()==='uit')return '';const k=p.kan(),s=ST&&ST.kan===k?ST:null,v=s&&s.verzender;
- const R=[],r=(goed,titel,tekst)=>R.push('<li class="'+(goed===null?'':goed?'ok':'mis')+'"><span aria-hidden="true">'+(goed===null?'…':goed?'✓':'!')+'</span><div><b>'+titel+'</b><small>'+esc(tekst)+'</small></div></li>');
- if(typeof p.ios==='function'?p.ios():p.ios)r(p.losseApp(),'Beginscherm',p.losseApp()?'De app staat op je beginscherm.':'Tik in Safari op Deel en kies Zet op beginscherm.');
- if(k==='nee')r(false,'Browser','Deze browser kan geen meldingen ontvangen.');
- else if(k!=='ios-beginscherm'){
-  const g=k!=='geblokkeerd'&&Notification.permission==='granted';
-  r(g||(k==='geblokkeerd'?false:null),'Toestemming',g?'Gegeven.':k==='geblokkeerd'?'Geweigerd. Zet meldingen aan in de instellingen van je telefoon.':'Vraagt de app als je iets aanzet.');
-  if(g){
-   const ok=!!(v&&v.bekend);
-   if(!s)r(null,'Verbinding','Even kijken...');
-   else if(!s.iets)r(null,'Verbinding','Alles staat uit.');
-   else r(ok,'Verbinding',ok?'Dit toestel is aangemeld.':s.fout==='internet'?'Geen internet. De meldingen zelf blijven aan staan.':s.fout?'De verzender antwoordt nu niet.':'Dit toestel is niet aangemeld. Een testmelding herstelt dat.');
-   if(s&&s.iets&&s.laatst)r(true,'Laatst gecontroleerd',(x=>x[0].toUpperCase()+x.slice(1))(toen(s.laatst))+(v&&v.laatst?'. Laatste melding '+toen(v.laatst)+'.':'.'));}}
- const kan=k==='ok'&&(!s||s.iets);
- return '<div class="nl-mstat"><ul>'+R.join('')+'</ul>'+(kan&&p.mag()?'<button type="button" class="nl-mk" data-a="test"'+(testBezig?' disabled':'')+'>'+(testBezig?'Even geduld...':'Stuur testmelding naar dit toestel')+'</button>':'')+'<p role="status">'+esc(testT)+'</p></div>';
-}
-async function testStuur(){
- if(testBezig)return;testBezig=true;testT='';teken();
- try{await P().test();testT='Verstuurd. Hij hoort er binnen een paar seconden te zijn. Zie je niets? Kijk of Niet storen aan staat.';}
- catch(e){testT=e&&e.code==='uit'?'Zet eerst een melding aan.':!navigator.onLine?'Geen internet. Probeer het straks opnieuw.':'Dat lukte niet. Probeer het over een minuut opnieuw.';}
- testBezig=false;ST=null;teken();haalStatus();const b=$('v_meer').querySelector('[data-a="test"]');if(b)b.focus({preventScroll:true});
-}
-
 // ---------- tekenen ----------
 let soortenOpen=false; // staan de schakelaars per soort open? Blijft zo na een tik op een schakelaar, dicht na weggaan
 M.toonMeldingen=()=>{soortenOpen=true;naar('meer');const k=$('nlMeerW');if(k)k.scrollIntoView({block:'start'});};
@@ -168,7 +140,7 @@ function teken(){
   soorten+=rij(tekst(m.titel),tekst(m.uitleg),schakel(m.id,tekst(m.titel),aan,!kan||bezig.has(m.id)));});
  if(lijst.length)h+='<details class="nl-mr nl-hulp nl-msoort"'+(soortenOpen?' open':'')+'><summary><span class="nl-mt"><b>Meldingen</b><small>'
   +(!nKan?'Kan nu niet op dit toestel. Tik om te zien waarom.':(nAan===lijst.length?'Alles staat aan.':nAan?nAan+' van de '+lijst.length+' staan aan.':'Alles staat uit.')+' Tik om per soort te kiezen.')
-  +'</small></span></summary>'+statusHtml()+soorten+'</details>';
+  +'</small></span></summary>'+soorten+'</details>';
  h+='</section>';
  // kaart 2: club en app
  const acc=window.vvwAcc,inl=!!(acc&&acc.aan&&acc.aan()),Vs=window.vvwAppVersie&&vvwAppVersie(),n=window.vvwBeheerOpen;
@@ -193,7 +165,7 @@ function klik(e){
    if(window.vvwWissel)vvwWissel(f,e.clientX,e.clientY);else f();return;}
   const m=M.meldingen.find(x=>x&&x.id===id);if(!m||typeof m.zet!=='function')return;
   bezig.add(id);s.setAttribute('aria-checked',String(nu));s.disabled=true;
-  Promise.resolve().then(()=>m.zet(nu)).catch(err=>{melding(err&&err.melding||'Dat lukte niet. Probeer het opnieuw.');}).then(()=>{bezig.delete(id);ST=null;testT='';ververs();if(id!=='thema')haalStatus();});
+  Promise.resolve().then(()=>m.zet(nu)).catch(err=>{melding(err&&err.melding||'Dat lukte niet. Probeer het opnieuw.');}).then(()=>{bezig.delete(id);ververs();});
   return;}
  const al=e.target.closest('[data-al^="a:"]'),a=e.target.closest('[data-a]')||al;if(!a)return;const w=al?al.dataset.al.slice(2):a.dataset.a;
  if(w==='idee'){const g=[...document.querySelectorAll('header .sugg')].find(b=>/idee/i.test(b.textContent));if(g)g.click();else melding('Even geduld, de app is nog aan het laden');}
@@ -206,7 +178,6 @@ function klik(e){
  else if(w==='clubtv')clubTv(true);
  else if(w==='open'){const x=P().inbox()[+a.dataset.i];if(x){const u=new URL(x.url,document.baseURI);if(u.origin===location.origin){if(location.hash===u.hash)history.replaceState(null,'',location.pathname+location.search);location.hash=u.hash;}}}
  else if(w==='alles'){alles=!alles;teken();const k=$('v_meer').querySelector('[data-a="alles"]');if(k){k.focus({preventScroll:true});if(!alles)k.scrollIntoView({block:'nearest'});}}
- else if(w==='test')testStuur();
  else if(w==='nieuw'){if(window.vvwWatNieuw)vvwWatNieuw();}
  else if(w==='acc'){if(window.vvwAcc&&vvwAcc.dlg)vvwAcc.dlg();}
  else if(w==='terug')naar('meer');
@@ -214,8 +185,8 @@ function klik(e){
 }
 ['v_meer','v_privacy'].forEach(id=>{const v=$(id);if(v)v.addEventListener('click',klik);});
 // toggle borrelt niet omhoog, dus meeluisteren op de heenweg
-$('v_meer')&&$('v_meer').addEventListener('toggle',e=>{if(e.target.isConnected&&e.target.matches('.nl-msoort')){soortenOpen=e.target.open;if(soortenOpen&&!ST)haalStatus();}},true);
-window.meerView=on=>{if(on){lijstGezien();teken();}else{vers.clear();alles=false;soortenOpen=false;ST=null;testT='';}};
+$('v_meer')&&$('v_meer').addEventListener('toggle',e=>{if(e.target.isConnected&&e.target.matches('.nl-msoort'))soortenOpen=e.target.open;},true);
+window.meerView=on=>{if(on){lijstGezien();teken();}else{vers.clear();alles=false;soortenOpen=false;}};
 window.addEventListener('vvwmeldingen',()=>{lijstGezien();teller();ververs();});teller();
 // opnieuw tekenen als er iets verandert dat op de pagina staat
 ['vvwthema','vvwbeheeropen','vvwversie','storage'].forEach(n=>window.addEventListener(n,ververs));
@@ -231,7 +202,7 @@ const PRIV=[
   +'<li><b>Aanwezigheid:</b> of je er bent bij een training of wedstrijd, en bij een afmelding de reden.</li>'
   +'<li><b>Complimenten:</b> wie een teamgenoot welk compliment gaf na een training.</li>'
   +'<li><b>Spelervolgkaarten:</b> notities van de trainer over hoe een speler groeit. Alleen trainers van dat team zien ze.</li>'
-  +'<li><b>Meldingen:</b> zet je ze aan, dan bewaren we een code van je toestel, wat je aanzette, teams die je volgt en, als je bent ingelogd, je accountnummer. Geen naam. De laatste 20 ontvangen meldingen staan alleen op je eigen apparaat.</li>'
+  +'<li><b>Meldingen:</b> zet je ze aan, dan bewaren we een code van je apparaat, je teams en soms je accountnummer (voor de melding bij akkoord, opkomst en complimenten). Geen naam. De laatste 20 ontvangen meldingen staan alleen op je eigen apparaat.</li>'
   +'<li><b>Fouten in de app:</b> loopt de app vast op een fout, dan meldt hij dat zelf: welke fout, welke versie, welk scherm en welk soort toestel en browser. Zonder je naam, account of team. De beheerder ziet dit. Komt een fout 90 dagen niet meer voor, dan halen we hem weg.</li>'
   +'<li><b>Gebruik van de app:</b> we tellen per week hoe vaak elk scherm wordt geopend, door gasten, spelers, ouders en trainers. Dat zijn alleen aantallen, zonder je naam, account, team of toestel. Na een jaar halen we ze weg.</li></ul>'
   +'<p>Zonder account blijft alles op je eigen apparaat, zoals bewaarde trainingen en je favoriete teams. Dat sturen we nergens heen.</p>'],
@@ -248,7 +219,6 @@ const PRIV=[
  ['Andere diensten',
   '<ul><li>Wedstrijden en standen komen van de Nevobo. Daarvoor sturen we geen gegevens van jou.</li>'
   +'<li>Mail van de app (je e-mailadres bevestigen, een nieuw wachtwoord, een uitnodiging en, voor ouders, een training die niet doorgaat) gaat via de mailbox van de vereniging (Microsoft 365) en Cloudflare. Die krijgen daarvoor je e-mailadres. Een trainer ziet het e-mailadres van ouders niet.</li>'
-  +'<li>Meldingen verstuurt Cloudflare voor ons. Die bewaart daarvoor een kopie van de code van je toestel, je keuzes en je accountnummer. De melding zelf gaat versleuteld via de maker van je browser of telefoon (Google, Apple, Mozilla of Microsoft); die kan hem niet lezen.</li>'
   +'<li>Een suggestie gaat ook als e-mail naar de beheerder (via Web3Forms).</li>'
   +'<li>Praat je met de meedenker (knop Idee?), dan gaan je berichten en je rol (zoals speler of ouder) naar een AI bij Cloudflare. Die geeft antwoord of maakt er een suggestie van. Cloudflare bewaart de berichten niet en gebruikt ze niet om AI te trainen. Zet er geen namen in.</li>'
   +'<li>Vraagt een trainer zelf een AI-voorstel voor een oefening, dan gaat alleen de tekst van dat idee naar dezelfde AI bij Cloudflare. Ook die tekst wordt daar niet bewaard.</li>'

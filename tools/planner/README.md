@@ -1,7 +1,5 @@
 # Wekker voor de meldingen (Cloudflare)
 
-**Alleen nog reserve.** De meldingen gaan nu via `tools/bezorger/`. Deze wekker en de taken op GitHub doen pas weer iets als `tools/verzender.json` op `github` staat.
-
 `worker.js` start elk kwartier (7:00-23:00) de meldingen-taken op GitHub. Zonder deze wekker werken ze ook, maar dan soms uren later.
 
 1. GitHub-sleutel: github.com/settings/personal-access-tokens/new. Alleen deze repository, bij Repository permissions alleen **Actions: Read and write**. Zet de vervaldatum in je agenda.

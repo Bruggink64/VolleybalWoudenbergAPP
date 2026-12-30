@@ -170,7 +170,7 @@ const AUTH={
 async function authed(url,opt){
  const t=await AUTH.token();if(!t){const e=new Error('niet ingelogd');e.status=401;throw e;}
  opt=opt||{};opt.headers=Object.assign({'Authorization':'Bearer '+t},opt.headers||{});
- const j=await api(url,opt);if(geeftMelding(url,opt))seintje(t,collectie(url));
+ const j=await api(url,opt);if(geeftMelding(url,opt))seintje(t);
  return j;
 }
 // ---------- logboek van Beheer (december 2026) ----------
@@ -189,7 +189,7 @@ async function logSchrijf(tekst,W,stil){
   {update:{name:DOCS+'beheerlog/'+id,fields:{uid:str(u.uid),naam:str(naam),tekst:str(String(tekst).slice(0,300)),doel:{arrayValue:{values:paden.map(str)}}}},updateTransforms:tijd,currentDocument:{exists:false}}].concat(
   stil?[]:[{update:{name:DOCS+'beheerstempel/'+u.uid,fields:{log:str(id)}},updateTransforms:tijd}],W)})});
  LOG=null; // volgende keer opnieuw ophalen
- if(!stil)seinBij(W);
+ if(!stil&&W.some((w,i)=>w.update&&geeftMelding(DB+'/'+paden[i],{method:'PATCH',body:JSON.stringify({fields:w.update.fields})}))){const t=await AUTH.token();if(t)seintje(t);}
 }
 // beheerders: BH = tweede beheerder(s), uid -> {naam,door}. hfUid = de beheerder zelf (vast in de regels, op e-mailadres);
 // een tweede beheerder kent hem uit 'door'. RES = ik ben zelf de tweede beheerder: suggesties en beheerders alleen bekijken.
@@ -229,8 +229,9 @@ function logHtml(){
  return h+'<p class="sgsub" data-lleeg hidden>Niets gevonden.</p>'+(logMeer?'<div class="sgr"><button type="button" data-lm>Toon oudere</button></div>':'');
 }
 // ---------- meldingen meteen (december 2026) ----------
-// Na een wijziging waar een melding bij hoort krijgt de verzender (tools/bezorger/) een seintje; die kijkt dan zelf in de database wat er
-// nieuw is en stuurt het meteen. Lukt het seintje niet, dan vindt de controle van elk kwartier het. Nieuwe soort melding? Zet hem hier ook bij.
+// Na een wijziging waar een melding bij hoort krijgt de wekker (tools/planner/worker.js) een seintje; die start de meldingen-taak dan
+// meteen (tools/push-beheer.mjs). Lukt dat niet, dan vindt de controle van elk kwartier hem. Nieuwe soort melding in die taak? Zet hem hier ook bij.
+const WEKKER='https://meldingen-wekker.yannick-bruggink.workers.dev/nu';
 function geeftMelding(url,opt){
  if(!opt||!/^(PATCH|POST)$/.test(opt.method||'')||typeof opt.body!=='string'||/:runQuery/.test(url))return false;
  const b=opt.body,m=/\/documents\/(\w+)\//.exec(url),col=m?m[1]:'',st=x=>new RegExp('"status":\\{"stringValue":"('+x+')"').test(b);
@@ -247,18 +248,12 @@ function geeftMelding(url,opt){
 }
 let accNu=0; // tijdstip waarop het ingelogde account is gemaakt
 const versAccount=()=>accNu>Date.now()-10*60e3;
-// wijzigingen die samen in één schrijfactie gingen (commit)
-async function seinBij(W){
- const M=W.filter(w=>w.update).map(w=>[w.update.name.slice(DOCS.length),w.update.fields]).filter(([p,f])=>geeftMelding(DB+'/'+p,{method:'PATCH',body:JSON.stringify({fields:f})}));if(!M.length)return;
- try{const t=await AUTH.token();if(t)M.forEach(([p])=>seintje(t,p.split('/')[0]));}catch(e){}
+let seinT=0;
+function seintje(tok){
+ clearTimeout(seinT); // meerdere wijzigingen vlak na elkaar: één seintje
+ seinT=setTimeout(()=>{try{fetch(WEKKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:tok}),keepalive:true}).catch(()=>{});}catch(e){}},700);
 }
-let seinT=0;const seinW=new Set();
-const collectie=url=>(/\/documents\/(\w+)\//.exec(url)||[])[1]||'';
-function seintje(tok,wat){
- clearTimeout(seinT);seinW.add(wat||''); // meerdere wijzigingen vlak na elkaar: één seintje
- seinT=setTimeout(()=>{const L=[...seinW];seinW.clear();try{fetch(vvwPush.adres+'/nu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({toestel:tok},L.includes('')?{}:{wat:L})),keepalive:true}).catch(()=>{});}catch(e){}},400);
-}
-const seinAnoniem=wat=>{try{window.vvwAnoniem.sessie().then(s=>seintje(s.tok,wat)).catch(()=>{});}catch(e){}};
+const seinAnoniem=()=>{try{window.vvwAnoniem.sessie().then(s=>seintje(s.tok)).catch(()=>{});}catch(e){}};
 // mailmelding via Web3Forms (publieke sleutel; het ontvangende adres staat bij Web3Forms, niet hier)
 const MAILKEY='bf125108-ba1e-4acc-a8e0-274d913dd738';
 function meld(d){
@@ -272,7 +267,7 @@ function send(d){
  if(!window.vvwAnoniem)return Promise.reject(new Error('anoniem.js ontbreekt'));
  const id=nieuwDocId();
  return window.vvwAnoniem.stuur('suggestie',[{pad:'suggesties/'+id,fields:{
-  oefening:str(d.oefening),soort:str(d.soort),tekst:str(d.tekst),naam:str(d.naam),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}}]).then(()=>{seinAnoniem('suggesties');return id;});
+  oefening:str(d.oefening),soort:str(d.soort),tekst:str(d.tekst),naam:str(d.naam),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}}]).then(()=>{seinAnoniem();return id;});
 }
 // ---------- pushmelding (december 2026): wie een suggestie instuurt kan een melding krijgen zodra hij live staat ----------
 // Geen account nodig; zie push.js (pushsug) en tools/push-beheer.mjs. Had iemand dit al aangezet, dan gaat een nieuwe suggestie stil mee.
@@ -651,7 +646,7 @@ function alleTeams(){const m=new Map();clubTeams().concat(...TR.map(t=>t.teams||
 // wie de laatste 14 dagen een account maakte en nog geen rol heeft (geen trainer, niet bij een team aangemeld)
 const nieuwAcc=()=>TR.filter(t=>rolVan(t)==='geen'&&!(t.verzoek||[]).length&&t.tijd&&Date.now()-new Date(t.tijd).getTime()<14*864e5);
 // ---------- pushmelding voor de beheerder (december 2026) ----------
-// Dit apparaat meldt zich aan bij de verzender (push.js, tools/bezorger/); die controleert of dit account beheerder is en stuurt
+// Dit apparaat meldt zich aan in pushbeheer/<uid van de beheerder>. De GitHub-taak tools/push-beheer.mjs stuurt
 // een melding bij een nieuwe suggestie, een trainer-verzoek, een nieuw account of een met de club gedeelde oefening.
 function pushBeheerHtml(){
  const P=window.vvwPush;if(!P)return '';const k=P.kan();if(k==='uit')return '';
@@ -672,7 +667,7 @@ function pushBeheerKoppel(d){
    draw();
   }catch(e){b.disabled=false;zeg(e&&e.code==='geblokkeerd'?'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je telefoon of browser.':e&&e.status===403?'Opslaan mag nog niet: de Firestore-regels voor meldingen staan nog niet aan.':'Lukte niet: '+(e&&e.message||'onbekende fout'));}};
  const t=d.querySelector('[data-pbt]');
- if(t)t.onclick=async()=>{t.disabled=true;zeg('Even geduld...');try{await vvwPush.test();zeg('Verstuurd. Hij komt binnen een paar seconden, langs dezelfde weg als de echte meldingen.');}catch(e){zeg('Proefmelding lukte niet. Controleer je internet en probeer het opnieuw.');}t.disabled=false;};
+ if(t)t.onclick=async()=>{try{const reg=await navigator.serviceWorker.ready;await reg.showNotification('Proefmelding',{body:'Zo ziet een melding van de VolleybalApp eruit.',icon:'icon-192.png',badge:'badge-96.png',tag:'proef'});zeg('Proefmelding getoond. De echte meldingen komen via de GitHub-taak.');}catch(e){zeg('Proefmelding lukte niet.');}};
 }
 function ovHtml(){
  const wacht=SPL.filter(x=>x.status==='nieuw'),nw=items.filter(i=>i.status==='nieuw'),vs=items.filter(i=>BEZIG.includes(i.status)&&PR[i.id]&&PR[i.id].open),
@@ -1178,7 +1173,7 @@ if(ON)window.vvwFire={
  wis:(col,id)=>authed(DB+'/'+col+'/'+encodeURIComponent(id)+KEY,{method:'DELETE'}),
  // meerdere wijzigingen in één schrijfactie (alles of niets), bijv. uitnodiging inwisselen (account.js): w = [{update:{name,fields}} | {delete:name}]
  pad:(col,id)=>'projects/'+FB.projectId+'/databases/(default)/documents/'+col+'/'+id,
- commit:async w=>{const j=await authed(DB+':commit'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:w})});seinBij(w);return j;},
+ commit:w=>authed(DB+':commit'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:w})}),
  lijst:(col,n,orde)=>authed(DB+'/'+col+KEY+'&pageSize='+(n||300)+(orde?'&orderBy='+encodeURIComponent(orde):'')),
  // documenten waarvan veld = waarde (bijv. aanmeldingen van spelers voor één team, spelers.js)
  // documenten waarvan alle velden gelijk zijn aan de waarden ({team:'ds3',status:'ok'}), bijv. teamgenoten (spelers.js)
@@ -1196,7 +1191,7 @@ if(ON)window.vvwClub={
   if(!window.vvwAnoniem)throw new Error('anoniem.js ontbreekt');
   await window.vvwAnoniem.stuur('club',[{pad:'cluboefeningen/'+o.id,fields:{
    naam:str(o.naam),soort:str(o.soort),data:str(o.data),door:str(o.door),status:str('nieuw'),tijd:{timestampValue:new Date().toISOString()}}}]);
-  seinAnoniem('cluboefeningen');
+  seinAnoniem();
   try{fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
    body:JSON.stringify({access_key:MAILKEY,subject:'Oefening gedeeld met de club: '+String(o.naam).slice(0,80),from_name:'VolleybalApp',
     message:'Oefening: '+o.naam+'\nVoor: '+(o.soort==='mini'?"Mini's":'Jeugd & Senioren')+'\nGedeeld door: '+o.door+'\n\nBekijken en goedkeuren: '+location.origin+location.pathname+'#beheer (tabblad Club)'})}).catch(()=>{});}catch(e){}
