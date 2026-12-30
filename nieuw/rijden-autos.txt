@@ -1,0 +1,5 @@
+groot
+Rijden & wassen: je ziet nu hoeveel plekken én hoeveel auto's er nog nodig zijn. Een auto telt als 4 plekken.
+Heeft de trainer geen aantal ingevuld, dan rekent de app met minstens een heel team: 4 plekken bij de mini's en 6 bij de jeugd.
+Voor de was is één persoon genoeg. Heeft iemand zich opgegeven, dan is het geregeld.
+Mijn: bij het rij- en wasrooster staat nu voor welk kind het is, en je eigen beurten staan apart.
