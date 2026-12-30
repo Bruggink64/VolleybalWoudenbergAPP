@@ -18,7 +18,7 @@ const s=v=>({stringValue:String(v==null?'':v)});
 const v=f=>f?(f.stringValue!=null?f.stringValue:f.timestampValue!=null?f.timestampValue:''):'';
 const naamIk=()=>{try{return localStorage.getItem('vvw.account.naam')||'';}catch(e){return '';}};
 const ververs=()=>{try{if(window.mijnVerversen)mijnVerversen();}catch(e){}};
-const docVan=d=>{const f=(d&&d.fields)||{};return {id:d&&d.name?d.name.split('/').pop():'',team:v(f.team),teamnaam:v(f.teamnaam),naam:v(f.naam),uid:v(f.uid),status:v(f.status)||'nieuw',door:v(f.door),tijd:v(f.tijd),rol:v(f.rol)||'speler',kind:v(f.kind),nr:v(f.nr)};};
+const docVan=d=>{const f=(d&&d.fields)||{};return {id:d&&d.name?d.name.split('/').pop():'',team:v(f.team),teamnaam:v(f.teamnaam),naam:v(f.naam),uid:v(f.uid),status:v(f.status)||'nieuw',door:v(f.door),tijd:v(f.tijd),rol:v(f.rol)||'speler',kind:v(f.kind),nr:v(f.nr),was:v(f.was)};};
 // ouders en rijden & wassen alleen bij jeugd en mini's (zelfde regel als jeugdTeam in tools/firestore.rules):
 // teamnaam begint met MA-MD, JA-JD, XA-XD (jongens, meiden, gemengd A t/m D), N of L + cijfer (mini's, bijv. L5 1) of CMV. DS/HS/DR/HR = senioren.
 const jeugd=team=>/^(m[a-d]|j[a-d]|x[a-d]|n[0-9]|l[0-9]|cmv)[0-9]{0,3}$/.test(teamId(team));
@@ -133,6 +133,20 @@ async function laadGenoten(team){
 }
 
 // rugnummer wijzigen: de speler zelf (eigen aanmelding) of een trainer van het team (docId uit de lijst)
+// je eigen voornaam verbeteren bij al je teams en in de ranglijsten van Net-duik. 'was' = je vorige namen (door | gescheiden, de regels
+// controleren dat): daarmee vervangt de app van de trainer je oude naam in de spelerslijst en de opstelling. true = overal gelukt
+async function zetNaam(n){
+ const f=F(),u=f&&await f.user();if(!u)return false;
+ const r=(await f.vraag(AK,'uid',u.uid,50)).map(docVan),taken=[];
+ r.forEach(a=>{
+  if(a.naam!==n)taken.push(()=>f.schrijf(AK,a.id,{naam:s(n),was:s(a.was?a.was+'|'+a.naam:a.naam)},['naam','was']));
+  for(const c of ['spelscores','ouderscores'])taken.push(async()=>{const d=await f.lees(c,a.id),kort=n.slice(0,30);if(d&&d.fields&&v(d.fields.naam)!==kort)await f.schrijf(c,a.id,{naam:s(kort)},['naam']);});
+ });
+ const uit=await Promise.allSettled(taken.map(t=>t()));
+ r.forEach(a=>{const o=status(a.teamnaam);if(o.naam&&o.naam!==n)zetStatus(a.teamnaam,Object.assign({},o,{naam:n}));});
+ await laadMijn();
+ return uit.every(x=>x.status==='fulfilled');
+}
 async function zetNr(docId,nr){
  const f=F();if(!f)throw new Error('geen verbinding');nr=nrSchoon(nr);
  await f.schrijf(AK,docId,{nr:s(nr)},['nr']);
@@ -318,5 +332,5 @@ async function leesSpelerLink(code){
  const f=F();if(!f||!f.lees)throw new Error('geen verbinding');
  const d=await f.lees('spelerlinks',code);const x=d&&d.fields;if(!x)return null;return {team:v(x.team),teamid:v(x.teamid),tijd:v(x.tijd),rol:v(x.rol)==='ouder'?'ouder':'speler'};
 }
-window.vvwSpelers={laadNamen,nrSchoon,zetNr,dubbelNr,mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,hulpOver,hulpRuil,zetPlekken,zetVertrek,planRW,planSchrijf,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink,LINKDAGEN,linkTot,linkVerlopen};
+window.vvwSpelers={laadNamen,nrSchoon,zetNr,zetNaam,dubbelNr,mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,hulpOver,hulpRuil,zetPlekken,zetVertrek,planRW,planSchrijf,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink,LINKDAGEN,linkTot,linkVerlopen};
 })();
