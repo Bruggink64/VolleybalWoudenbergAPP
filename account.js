@@ -27,16 +27,32 @@ let user=null,bezig=false,fout='',open=false,mailOpen=true,mailMsg='',mailAdres=
 // de voornaam bij het maken van het account, en laat zij het naamveld leeg (eigenNaam) als er nog geen echte naam is.
 const schoonNaam=n=>String(n||'').replace(/\|/g,' ').trim().replace(/\s+/g,' ').slice(0,40);
 const eigenNaam=()=>user&&(user.naam||'').trim()?voornaam(user):'';
+// nieuwe voornaam, met de achternaam die er al stond
+function metAchternaam(n,oud){
+ oud=String(oud||'').trim();if((oud+' ').startsWith(n+' '))return oud;
+ const rest=oud.split(/\s+/).slice(1).join(' ');
+ return ((oud+' ').toLowerCase().startsWith(n.toLowerCase()+' ')?n+oud.slice(n.length):n+(rest?' '+rest:'')).slice(0,80);
+}
 // je eigen naam bij je account zetten; een achternaam (Google) blijft erachter staan
 async function zetNaam(n){
  const F=window.vvwFire,u=user;n=schoonNaam(n);if(!F||!u||!n)return false;
- const oud=(u.naam||'').trim(),rest=oud.split(/\s+/).slice(1).join(' ');
- if((oud+' ').toLowerCase().startsWith(n.toLowerCase()+' '))return false;
- const vol=(n+(rest?' '+rest:'')).slice(0,80);
+ const vol=metAchternaam(n,u.naam);if(vol===(u.naam||'').trim())return false;
  await F.zetNaam(vol);if(u!==user)return false;
  u.naam=vol;try{localStorage.setItem(NAAMK,voornaam(u));}catch(e){}
  try{await schrijfAanmelding(u);}catch(e){} // de lijst van de beheerder; anders bij de volgende keer inloggen
  ui();return true;
+}
+// je voornaam overal verbeteren (Mijn rollen, en de vraag bij Mijn): account, trainersrol, je teams en de ranglijsten van Net-duik.
+// Geeft true als alles gelukt is. De app van de trainer zet de nieuwe naam in de spelerslijst en de opstelling (mijn.js autoSpelers).
+async function naamOveral(n){
+ const F=window.vvwFire,u=user;n=schoonNaam(n);if(!F||!u||!n)throw new Error('geen naam');
+ await zetNaam(n);let goed=true;
+ try{const d=await F.lees('rollen',u.uid),oud=d&&d.fields&&d.fields.naam&&d.fields.naam.stringValue;
+  if(d){const nw=metAchternaam(n,oud);if(nw!==oud)await F.schrijf('rollen',u.uid,{naam:{stringValue:nw}},['naam']);}}catch(e){goed=false;}
+ try{if(!await window.vvwSpelers.zetNaam(n))goed=false;}catch(e){goed=false;}
+ try{localStorage.setItem(NAAMK,voornaam(u));if(window.vvwSpelNaam)await vvwSpelNaam();}catch(e){}
+ ui();try{if(window.mijnVerversen)mijnVerversen();if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}
+ return goed;
 }
 function voornaam(u){let n=(u.naam||'').trim().split(/\s+/)[0]||(u.email||'').split('@')[0].split(/[._\-+0-9]/)[0]||'';n=n.slice(0,30);return n?n.charAt(0).toUpperCase()+n.slice(1):'';}
 // ---------- samenvoegen tussen apparaten (december 2026) ----------
@@ -424,7 +440,7 @@ window.vvwAcc={
  trainerVerzoek,trainerGevraagdTeams:tvLees,
  rolOpnieuw:()=>user?rol(user,false):Promise.resolve(),
  voornaam:()=>user?voornaam(user):'',
- eigenNaam,zetNaam,
+ eigenNaam,zetNaam,naamOveral,
  // voor de onboarding (onboard.js): inloggen, account maken en e-mailadres bevestigen in een eigen scherm
  login:()=>start(true),mail:mailActie,mailFout:()=>mailMsg,mailWis:()=>{mailMsg='';},fout:()=>fout,bezig:()=>bezig,rolBezig:()=>rolN>0,
  async bevestigdNu(){const u=user;if(!u)return false;if(!u.bevestigd){if(!await bevestigdCheck(u)||u!==user)return false;ui();await rol(u,false);herteken();}return true;},

@@ -112,6 +112,7 @@ function rollenHtml(){
   +(st.stap==='klaar'?(wacht?'<ol class="wbnu"><li class="ok"><b>Je aanmelding is binnen</b><small>'+(V.length?L.some(a=>a.status==='nieuw')?'De trainer beoordeelt je aanmelding, de beheerder je trainer-verzoek.':'De beheerder ziet je verzoek in de app.':'De trainer van '+esc(L.filter(a=>a.status==='nieuw').map(a=>a.team).join(' en '))+' ziet hem in de app.')+'</small></li><li><b>Even wachten op akkoord</b><small>Jij hoeft niets te doen. Duurt het lang? Vraag '+(L.some(a=>a.status==='nieuw')?'je trainer':'de beheerder')+' om in de app te kijken.</small></li><li><b>Daarna hoor je bij je team</b><small>Je ziet dan alles van je team bij Mijn.</small></li></ol>':'<p class="wbsub">Alles staat klaar.</p>')
    :'<p class="wbsub">Wie je bent in de app en bij welke teams. Heb je meerdere rollen, dan wissel je bij Mijn met de knoppen bovenaan.</p>')
   +(st.fout?'<p class="wbfout">'+esc(st.fout)+'</p>':'')
+  +(st.stap==='rollen'?'<section class="wbvak"><span class="wbnrr"><label style="flex:1 1 auto">Je voornaam<input data-mijnnaam maxlength="40" autocomplete="given-name" style="width:100%" value="'+esc((L.find(a=>a.naam)||{}).naam||(A()&&A().eigenNaam())||'')+'"></label><button type="button" data-w="naam">Opslaan</button></span><p class="wbsub">Zo zien je trainer en je team je.</p></section>':'')
   +(wacht&&window.vvwAkkoord?vvwAkkoord.html():'')
   +(tour?'<p class="wbsub">Terwijl je wacht kun je de app al gebruiken. We laten je in een paar stappen zien waar alles staat.</p>':'')
   +'<section class="wbvak">'+(r.length?r.join(''):'<p class="wbsub">'+(st.laden?'Laden&hellip;':'Nog geen rol. Tik op Rol of team toevoegen.')+'</p>')+'</section>'
@@ -135,7 +136,9 @@ function koppel(){
  on('[data-kx]',b=>{lees();st.kids.splice(+b.dataset.kx,1);teken();});
  on('[data-weg]',b=>trekIn(b.dataset.weg));
  on('[data-nrok]',async b=>{const id=b.dataset.nrok,i=d.querySelector('[data-nrid="'+id+'"]');if(!i||!S())return;st.fout='';try{const n=await VVW.opslaan('[data-nrok="'+VVW.attr(id)+'"]',()=>S().zetNr(id,i.value));msg(n?'Rugnummer '+n+' opgeslagen':'Rugnummer gewist');}catch(e){if(st)st.fout=e&&e.status===403?'Rugnummer opslaan kan nog niet (regels worden bijgewerkt)':'Rugnummer opslaan lukte niet. Probeer het opnieuw.';}teken();});
- on('[data-w]',b=>{const w=b.dataset.w;
+ on('[data-w="naam"]',async()=>{const i=d.querySelector('[data-mijnnaam]'),n=i.value.trim();st.fout='';if(!n){i.focus();return;}
+  try{let ok=false;await VVW.opslaan('[data-w="naam"]',async()=>{ok=await A().naamOveral(n);});if(ok)msg('Je naam is opgeslagen');else if(st)st.fout='Je naam is opgeslagen, maar nog niet bij elk team. Probeer het later opnieuw.';}catch(e){if(st)st.fout='Je naam opslaan lukte niet. Probeer het opnieuw.';}teken();});
+ on('[data-w]:not([data-w="naam"])',b=>{const w=b.dataset.w;
   if(w==='later'){sluit(true);return;}
   if(w==='sluit'){sluit(false);return;}
   if(w==='verder'){st.fout='';if(st.voor){if(st.rol.ouder)st.kids[0].t=st.voor;else if(st.rol.speler)st.spT=[st.voor];st.voor='';}st.stap='teams';teken();d.scrollTop=0;return;}

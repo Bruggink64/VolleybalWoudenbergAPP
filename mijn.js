@@ -398,12 +398,32 @@ function autoSpelers(t){
  const S=SV();if(!S||!t||autoKlaar[t.team])return;autoKlaar[t.team]=1;
  S.laadLijst(t.team).then(l=>{
   if(!Array.isArray(l))return;const a=teamsL(),i=a.findIndex(x=>x.team===t.team);if(i<0)return;const x=a[i];
+  const nwNaam=naamGewijzigd(x,l);
   const heeft=new Set([...(Array.isArray(x.spelers)?x.spelers:[]).map(n=>String(n).trim().toLowerCase()),...spelers(x).map(p=>p.naam.toLowerCase())]);
   const nieuw=l.filter(r=>r.status==='ok'&&r.rol!=='ouder'&&(r.door==='Speler-link'||r.door==='Seizoenswissel')&&r.naam&&!heeft.has(r.naam.trim().toLowerCase()));
-  if(!nieuw.length)return;x.spelers=Array.isArray(x.spelers)?x.spelers:[];
+  if(!nieuw.length&&!nwNaam)return;x.spelers=Array.isArray(x.spelers)?x.spelers:[];
   nieuw.forEach(r=>{if(x.spelers.length<MAXS&&!x.spelers.some(n=>String(n).trim().toLowerCase()===r.naam.trim().toLowerCase()))x.spelers.push(r.naam.trim());});
-  x.t=Date.now();bewaarTeams(a);teken();
+  x.t=Date.now();bewaarTeams(a);if(nwNaam)opSpelers(x);teken();
  }).catch(()=>{});
+}
+// een speler verbeterde zijn voornaam (spelers.js zetNaam): oude naam vervangen in de spelerslijst en de opstelling per set.
+// Heeft een ander in het team die oude naam, dan blijft alles staan. true = er is iets veranderd
+function naamGewijzigd(x,l){
+ const kl=n=>String(n).trim().toLowerCase(),lid=l.filter(r=>r.status==='ok'&&r.rol!=='ouder'&&r.naam);let anders=false;
+ lid.filter(r=>r.was).forEach(r=>r.was.split('|').forEach(oud=>{
+  if(!oud||oud===r.naam||lid.some(y=>y!==r&&kl(y.naam)===kl(oud)))return;
+  if(Array.isArray(x.spelers)&&x.spelers.some(n=>kl(n)===kl(oud)&&n!==r.naam)){const S=new Set();anders=true;
+   x.spelers=x.spelers.map(n=>kl(n)===kl(oud)?r.naam:n).filter(n=>!S.has(kl(n))&&S.add(kl(n)));}
+  [1,2,3,4].forEach(n=>{const o=x[opKey(n)];if(!o)return;for(const k in o)if(kl(o[k])===kl(oud)&&o[k]!==r.naam){x[opKey(n)]=Object.assign({},x[opKey(n)],{[k]:r.naam});anders=true;}});
+ }));
+ return anders;
+}
+// je naam is nog geraden uit je e-mailadres (accounts van vóór december 2026): vraag of hij klopt
+let nmTyp=null; // wat er getypt is: Mijn tekent zichzelf opnieuw als er gegevens binnenkomen
+function naamVraag(){
+ const A=window.vvwAcc;if(!A||!A.gebruiker()||A.eigenNaam())return '';
+ const a=(spAanm()||[]).find(x=>x.naam&&x.naam===A.voornaam());if(!a)return '';
+ return '<form class="mj-spa mj-form" id="mjNaam" novalidate><b>Klopt je voornaam?</b><p>Bij '+esc(a.team)+' sta je als '+esc(a.naam)+'. Die naam komt uit je e-mailadres.</p><label>Je voornaam<input name="n" maxlength="40" autocomplete="given-name" value="'+esc(nmTyp===null?a.naam:nmTyp)+'"></label><div class="mj-act" style="margin:0"><button type="submit">Opslaan</button></div></form>';
 }
 function splHtml(t){
  const S=SV();if(!S)return '<p class="mj-geen">Even laden&hellip;</p>';
@@ -1027,10 +1047,12 @@ function teken(){
  const v=$('v_mijn');if(!v||!zichtbaar)return;css();spCss();try{if(window.vvwMijnBalk)vvwMijnBalk();}catch(e){}
  const f=document.activeElement&&v.contains(document.activeElement)&&document.activeElement.name==='n'&&document.activeElement.closest('#mjAdd');
  const ae=document.activeElement,sf=ae&&v.contains(ae)&&ae.closest&&ae.closest('#mjScout')&&ae.name==='x'?[ae.selectionStart,ae.selectionEnd]:null;
+ const nf=ae&&ae.closest&&ae.closest('#mjNaam')&&ae.name==='n'?[ae.selectionStart,ae.selectionEnd]:null;
  const otb=v.querySelector('.mj-tabs'),sx=otb?otb.scrollLeft:0;
- v.innerHTML='<div class="mj"><section class="card mj-team">'+(window.vvwOnboarding?vvwOnboarding.kaart():'')+teamHtml()+(ingelogdNu()&&window.vvwWieBen?'<div class="mj-act mj-rollen"><button type="button" class="mj-2" data-a="rollen">Mijn rollen</button></div>':'')+'</section></div>'; // trainingen staan onder het tabblad Trainingen (nl.js)
+ v.innerHTML='<div class="mj"><section class="card mj-team">'+(window.vvwOnboarding?vvwOnboarding.kaart():'')+naamVraag()+teamHtml()+(ingelogdNu()&&window.vvwWieBen?'<div class="mj-act mj-rollen"><button type="button" class="mj-2" data-a="rollen">Mijn rollen</button></div>':'')+'</section></div>'; // trainingen staan onder het tabblad Trainingen (nl.js)
  try{if(window.VVW&&VVW.indeling)VVW.indeling.toepas(v);}catch(e){}
  koppel(v);if(f&&$('mjAdd'))$('mjAdd').n.focus();
+ if(nf&&$('mjNaam')){const i=$('mjNaam').n;i.focus();try{i.setSelectionRange(nf[0],nf[1]);}catch(e){}}
  // telefoon: tabbalk schuift zijwaarts; positie houden en het gekozen tabblad helemaal in beeld
  const ntb=v.querySelector('.mj-tabs');if(ntb&&ntb.scrollWidth>ntb.clientWidth){ntb.scrollLeft=sx;const a=ntb.querySelector('[aria-selected=true]');
   if(a){const r=a.getBoundingClientRect(),q=ntb.getBoundingClientRect();if(r.left<q.left+10||r.right>q.right-24)ntb.scrollLeft+=r.left-q.left-(q.width-r.width)/2;}}
@@ -1042,6 +1064,9 @@ function koppel(v){
  try{if(t&&t.gid&&!spModus&&window.vvwSpelers)autoSpelers(t);}catch(e){}
  const on=(sel,fn)=>v.querySelectorAll(sel).forEach(b=>b.onclick=e=>{e.preventDefault();fn(b);});
  on('[data-a="home"]',()=>{setView('home');scrollTo(0,0);});
+ const nmf=$('mjNaam');if(nmf)nmf.n.oninput=()=>{nmTyp=nmf.n.value;};
+ if(nmf)nmf.onsubmit=async e=>{e.preventDefault();const n=nmf.n.value.trim();if(!n){nmf.n.focus();return;}nmf.querySelector('button').disabled=true;
+  try{melding(await vvwAcc.naamOveral(n)?'Je naam is opgeslagen':'Je naam is opgeslagen, maar nog niet bij elk team. Probeer het later opnieuw bij Mijn rollen');}catch(x){melding('Opslaan lukte niet, probeer het opnieuw');}teken();};
  // trainer die ook speelt
  on('[data-a="modtr"]',()=>{spModus=false;spForm=false;tab='over';teken();});
  on('[data-tn]',b=>kiesTeamRol(teamsL(),b.dataset.tn));
