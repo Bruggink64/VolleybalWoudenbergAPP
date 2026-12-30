@@ -7,14 +7,6 @@
 const URL_='https://volleybalapp-meedenker.yannick-bruggink.workers.dev';
 const S=window.vvwSugVenster;if(!S)return;
 const esc=VVW.esc,MAX=600,MEE=11; // zelfde grenzen als de Worker: alleen de laatste 11 berichten gaan mee, het gesprek mag langer duren
-const css=document.createElement('style');
-css.textContent='.sgd .mdl{display:flex;flex-direction:column;gap:8px;max-height:min(46vh,420px);overflow:auto;margin:0 0 10px;overscroll-behavior:contain}'
-+'.sgd .mdb{max-width:86%;padding:9px 12px;border-radius:14px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}'
-+'.sgd .mdb.ai{align-self:flex-start;background:var(--chip);border-bottom-left-radius:4px}.sgd .mdb.lid{align-self:flex-end;background:var(--acc);color:#1d1d1b;border-bottom-right-radius:4px}'
-+'.sgd .mdv{border:1px solid var(--acc);border-radius:12px;padding:10px 12px;font-size:15px}.sgd .mdv b{display:block;margin-bottom:4px}.sgd .mdv p{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}'
-+'.sgd form.mdin{padding:0}.sgd #mdk .err{margin:6px 0 0;min-height:0}.sgd .mdin{display:flex;gap:8px;align-items:flex-end}.sgd .mdin textarea{flex:1;min-height:48px;height:48px;max-height:140px;font-size:16px}.sgd .mdin button{flex:none;min-height:48px}'
-+'.sgd .mdo{align-self:flex-start;min-height:44px}.sgd .mdp{color:var(--mut);font-size:14px;margin:10px 0 0}';
-document.head.appendChild(css);
 let over='',B=[],voorstel=null,bezig=false,stop=false,fout='',beurt=0;
 // wie vraagt het: alleen de rol gaat mee, geen naam of team
 const LS=k=>VVW.lsGet(k,'')||'';

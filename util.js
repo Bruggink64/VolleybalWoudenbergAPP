@@ -73,10 +73,6 @@ const WEG={gen:'home',sen:'home',leerlijn:'home',mijntr:'mijn',mijnoef:'mijn'};
 // letten (ontwerp, suggestieknoppen, teamkeuze) hoeven dan niets te doen: dat scheelt tientallen keren per seconde werk.
 VVW.alleenAnim=ms=>{for(const m of ms){let t=m.target;if(t.nodeType!==1)t=t.parentElement;if(!t||!t.closest||!t.closest('svg,[data-anim]'))return false;}return true;};
 VVW.trainingWeg=v=>Object.prototype.hasOwnProperty.call(WEG,v)&&VVW.speler()?WEG[v]:'';
-const css='html.vvw-sp #t_gen,html.vvw-sp #t_sen,html.vvw-sp #nlMijnSub,html.vvw-sp #nlMijn,'
- +'html.vvw-sp .hm-snel [data-v="gen"],html.vvw-sp .hm-snel [data-v="sen"],html.vvw-sp .hm-snel [data-v="mijntr"],html.vvw-sp .hm-snel [data-v="mijnoef"],'
- +'html.vvw-sp [data-v="leerlijn"],html.vvw-sp .hm-llk{display:none!important}';
-try{const st=document.createElement('style');st.id='vvwSpCss';st.textContent=css;(document.head||document.documentElement).appendChild(st);}catch(e){}
 const open=()=>['gen','sen','leerlijn','mijntr','mijnoef'].find(k=>{const e=document.getElementById('v_'+k);return e&&e.style.display!=='none';});
 function check(){const sp=VVW.speler(),r=document.documentElement;if(!r||!r.classList)return;
  if(r.classList.contains('vvw-sp')!==sp){r.classList.toggle('vvw-sp',sp);const h=document.getElementById('v_home');if(h&&h.style.display!=='none'&&window.vvwHomeTeken)try{window.vvwHomeTeken();}catch(e){}}

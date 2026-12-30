@@ -107,19 +107,6 @@ function gebruik(i){const d=treffers&&treffers[i];if(!d)return;
  treffers=null;melding='Overgenomen van "'+d.t+'". Pas aan wat je wilt, of tik op Ongedaan maken.';
  window.eigen.hulpZet({t:d.t+' (eigen versie)',stappen:d.stappen,min:[5,10,15,20].includes(d.min)?d.min:undefined,van:d.mini?undefined:d.id});
 }
-function css(){if($('hp_css'))return;const s=document.createElement('style');s.id='hp_css';s.textContent=
- '#eigDlg .hulp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 14px;background:var(--card)}'
- +'#eigDlg .hulp textarea{width:100%;box-sizing:border-box}'
- +'#eigDlg .hp_k{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}'
- +'#eigDlg .hp_u{margin:0 0 6px}#eigDlg .hp_ai{background:var(--acc);color:#1d1d1b;border:0;font-weight:800}#eigDlg .hp_ai:disabled{opacity:.7}'
- +'#eigDlg .hp_m{margin:8px 0 0}#eigDlg .hp_p{margin:8px 0 0;font-size:11.5px;opacity:.8}'
- +'#eigDlg .hp_l{display:grid;gap:8px;margin-top:8px}'
- +'#eigDlg .hp_t{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:8px}'
- +'#eigDlg .hp_t>div:last-child{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}'
- +'#eigDlg .hp_t button{align-self:flex-start;margin-top:4px}'
- +'#eigDlg .hp_s{width:72px;flex:none}#eigDlg .hp_s svg{width:100%;height:auto;display:block}';
- document.head.appendChild(s);}
-css();
 window.vvwHulp={html,typ:v=>{idee=v;},ai:doeAI,zoek:doeZoek,gebruik,
  terug(){if(window.eigen&&window.eigen.hulpTerug){melding='';window.eigen.hulpTerug();}},
  // eigen.js roept dit aan bij het openen van een oefening: vorige idee/treffers weg

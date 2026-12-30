@@ -76,12 +76,5 @@ document.addEventListener('click',async e=>{
  else if(a==='zet'){b.disabled=true;hint[id]='';const aan=!!b.dataset.n;
   try{await F().schrijf('wvoteam',id,{aan:{booleanValue:aan},tijd:nu()});T[id].aan=aan;msg('Wie van ons? staat '+(aan?'aan':'uit')+' voor '+t);}catch(x){hint[id]='Dat lukte niet. Controleer je internet en probeer het opnieuw.';}ververs();}
 });
-(function css(){
- const s=document.createElement('style');s.id='dvCss';
- s.textContent='.mj .kn .kn-op{font-size:14px;font-weight:600;margin:0 0 4px}.mj .kn .kn-nm{font:800 clamp(44px,15vw,68px)/1 var(--disp);letter-spacing:-.03em;margin:14px 0 10px;overflow-wrap:anywhere}.mj .kn .kn-nm.lang{font-size:32px;line-height:1.08}'
- +'.mj .kn .kn-kies{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 10px}.mj .kn .kn-kies button{min-height:50px;border:2px solid #1d1d1b;border-radius:10px;background:none;color:#1d1d1b;font-weight:700;font-size:16px;line-height:1.2;text-align:left;padding:6px 14px;cursor:pointer;min-width:0;overflow-wrap:anywhere}.mj .kn .kn-kies button[disabled]{opacity:.55}'
- +'.mj .kn .kn-gis{margin-top:12px;padding-top:12px;border-top:1px solid}.mj .kn-stil .kn-m,.mj .kn-stil .kn-kies button{color:var(--ink);border-color:var(--line)}.mj .kn-stil h3{font-size:20px;line-height:1.15}.mj .kn-stil .kn-u{margin-top:6px}.mj .kn-stil .kn-gis{border-color:var(--line)}';
- document.head.appendChild(s);
-})();
 window.vvwDagvraag={html,trainerHtml,prio,staat};
 })();

@@ -123,16 +123,5 @@ document.addEventListener('click',e=>{
  else if(d.tg==='weg')weg(d.id);
 });
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('tg-oud'))kies.oud=e.target.open;},true);
-(function css(){
- const s=document.createElement('style');s.id='tgCss';
- s.textContent='.tg-kom{margin-top:12px}.rs .tg-tel{display:flex;align-items:center;gap:10px;margin:0}.tg-tel b{font:800 52px/.9 var(--disp)}.tg-tel span{font-weight:700;font-size:16px;line-height:1.3}.tg-tel small{display:block;font-weight:500;font-size:14px;color:var(--mut)}'
- +'.rs .tg-n0{margin:12px 0 0;font-size:15px}.tg-nm{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}.tg-nm li{background:var(--chip);border-radius:8px;padding:6px 11px;font-weight:600;font-size:14.5px;overflow-wrap:anywhere}.tg-nm .ik{background:var(--acc);color:#1d1d1b}'
- +'.rs .tg-nw{background:#ffd100;border-color:#ffd100;color:#1d1d1b}.tg-nw h3,.tg-nw p{color:#1d1d1b}.tg-nw .tg-wie{margin:0;font-size:15px;font-weight:600}.tg-nw .tg-zin{margin:2px 0 6px;font:800 30px/1.05 var(--disp);overflow-wrap:anywhere}'
- +'.tg-nw button,.tg-stuur{width:100%;min-height:48px;margin-top:12px;border:0;border-radius:10px;background:#1d1d1b;color:#ffd100;font:700 15px var(--disp);cursor:pointer}.tg-stuur{background:var(--acc);color:#1d1d1b}.tg-stuur[disabled]{opacity:.5}'
- +'.tg-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tg-z{padding-top:12px;border-top:1px solid var(--line)}.tg-chip{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--chip);color:var(--ink);padding:8px 14px;font:600 15px inherit;font-family:inherit;cursor:pointer;max-width:100%;overflow-wrap:anywhere}.tg-chip[aria-pressed=true]{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}'
- +'.tg-oud summary{cursor:pointer;font-weight:650;min-height:28px}.tg-oud ul{list-style:none;margin:8px 0 0;padding:0}.tg-oud li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.tg-oud li small{display:block;color:var(--mut);font-size:14px}.tg-oud .rs-kl{min-height:44px;flex:none}'
- +'.tg-daarna{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:15px}.tg-daarna small{display:block;color:var(--mut);font-size:14px}';
- document.head.appendChild(s);
-})();
 window.vvwTeamgenoot={zet,komtHtml,kortTekst,nieuwHtml,eerderHtml,geefHtml,ZINNEN};
 })();

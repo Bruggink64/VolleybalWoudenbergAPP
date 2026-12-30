@@ -94,14 +94,6 @@ let stap='kies',bezig=null,open=new Set(),links=null,verschil='';
 const datum=t=>new Date(t).toLocaleString('nl-NL',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const mv=(n,e,m)=>n+' '+(n===1?e:m);
 const data=B=>({tr:B.tr(),sp:B.sp(),ik:B.ik()});
-const css=document.createElement('style');
-css.textContent='.szt{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 10px}.szt.an{border-color:var(--acc)}'
-+'.szr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 0}.szr>span:first-child{flex:1 1 170px;min-width:0}.szr b{color:var(--ink)}.szr small{display:block;color:var(--mut);font-size:14px}'
-+'.sgd .szr select,.sgd .szr input{width:auto;flex:0 1 210px;min-width:0;font-size:14px;min-height:40px}.szt details .szr{border-top:1px solid var(--line)}.szt summary{cursor:pointer;color:var(--mut);font-size:14px;padding:8px 0;min-height:24px}'
-+'.szk h3{font-size:17px;margin:0 0 4px}.szk ul{list-style:none;margin:0;padding:0}.szk li{padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.szk li small{color:var(--mut)}'
-+'.szb{height:10px;border-radius:9px;background:var(--chip);overflow:hidden;margin:10px 0}.szb i{display:block;height:100%;background:var(--acc)}'
-+'.szf{position:sticky;bottom:0;background:var(--card);padding:12px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line)}';
-document.head.appendChild(css);
 
 function opties(B,c,huidig,extra){
  const m=new Map();B.teams().concat(c.extra).forEach(n=>{const id=teamId(n);if(id&&!m.has(id))m.set(id,n);});

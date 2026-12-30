@@ -28,39 +28,6 @@ async function laadN(){
 window.leerlijnWis=()=>{N=[];nStatus='laden';try{localStorage.removeItem(NK);}catch(e){}};
 const MEET=['Zoveel van de 10 (start bijv. bij 4 van de 10, doel 8 van de 10)','Zoveel in 2 minuten','De langste reeks zonder fout','Wie het eerst X goede heeft, tegen een andere groep'];
 let cur=null;
-function css(){
- if($('llCss'))return;const s=document.createElement('style');s.id='llCss';
- s.textContent='.ll h2{margin:0 0 6px;font-size:19px}.ll .ll-niv{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}'
- +'.ll .ll-niv button{padding:7px 10px;border-radius:10px;border:1px solid var(--line,#cbd5e1);background:var(--card,#fff);color:inherit;font:600 14px inherit;cursor:pointer}'
- +'.ll .ll-niv button.on{background:var(--accent,#ffd100);color:#111;border-color:transparent}'
- +'.ll .ll-kop{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.ll .ll-kop span{font-size:14px;padding:3px 8px;border-radius:999px;background:rgba(127,127,127,.15)}'
- +'.ll .ll-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.ll .ll-g section{border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:10px 12px}'
- +'.ll .ll-g h3{margin:0 0 4px;font-size:15px}.ll ul{margin:4px 0;padding-left:18px}.ll li{margin:2px 0}'
- +'.ll .ll-knop{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ll .ll-knop button{padding:9px 12px;border-radius:10px;border:0;background:var(--accent,#ffd100);color:#111;font-weight:700;cursor:pointer}'
- +'.ll table{width:100%;border-collapse:collapse;font-size:14px}.ll th,.ll td{border:1px solid rgba(127,127,127,.45);padding:4px 6px;text-align:left}.ll td.c{width:30px}'
- +'.ll .ll-kaart{display:none}.ll .note{font-size:14px;opacity:.8}'
- +'.ll .ll-knop button.ll-2{background:rgba(127,127,127,.18);color:inherit}'
- +'.ll .ll-form{border:1px solid rgba(127,127,127,.35);border-radius:12px;padding:10px 12px;margin:8px 0}'
- +'.ll .ll-velden{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:8px}'
- +'.ll label{display:flex;flex-direction:column;font-size:14px;gap:3px}.ll input,.ll textarea{font:inherit;padding:7px 8px;border-radius:8px;border:1px solid rgba(127,127,127,.5);background:var(--card,#fff);color:inherit}'
- +'.ll .ll-rij{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:7px 0;border-top:1px solid rgba(127,127,127,.2)}.ll .ll-rij small{opacity:.7}'
- +'.ll .ll-o{grid-column:1/-1;font-size:14px;padding:5px 8px}'
- +'.ll .ll-sc{display:flex;gap:4px}.ll .ll-sc button{min-width:38px;padding:7px 0;border-radius:8px;border:1px solid rgba(127,127,127,.45);background:var(--card,#fff);color:inherit;font-weight:700;cursor:pointer}'
- +'.ll .ll-sc button.on{background:var(--accent,#ffd100);color:#111;border-color:transparent}'
- +'.ll .ll-opm{margin-top:8px}.ll .ll-sp{margin:6px 0}.ll .ll-sp summary{cursor:pointer;padding:4px 0}'
- +'.ll .ll-terug{margin:0 0 6px;padding:6px 12px;border-radius:999px;font-weight:600}'
- +'.ll .ll-mini{margin-left:6px;padding:3px 8px;border-radius:7px;border:1px solid rgba(127,127,127,.45);background:none;color:inherit;font-size:12px;cursor:pointer}'
- +'.ll .ll-vg{border:1px solid rgba(127,127,127,.35);border-radius:12px;padding:10px 12px;margin:8px 0}.ll .ll-vgw{overflow-x:auto}'
- +'.ll .ll-vg td.s,.ll .ll-vg th.s{text-align:center;white-space:nowrap;width:52px}.ll .ll-vg tr.g td{background:rgba(127,127,127,.12);font-weight:700}'
- +'.ll .ll-up{color:#15803d;font-weight:800}.ll .ll-dn{color:#dc2626;font-weight:800}.ll .ll-eq{opacity:.55}'
- +'.ll .ll-chip{display:inline-block;margin:2px 4px 2px 0;padding:4px 9px;border-radius:999px;border:1px solid rgba(127,127,127,.45);background:none;color:inherit;font-size:14px;cursor:pointer}.ll .ll-chip.on{background:var(--accent,#ffd100);color:#111;border-color:transparent}'
- +'.ll .ll-sam{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ll .ll-sam span{font-size:14px;padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.15)}'
- +'@media (max-width:560px){.ll .ll-rij{grid-template-columns:1fr}.ll .ll-sc button{flex:1}}'
- +'@media print{body.ll-print>*{display:none!important}body.ll-print .ll-kaartprint{display:block!important;color:#000;background:#fff}'
- +'.ll-kaartprint table{width:100%;border-collapse:collapse;font:12px sans-serif}.ll-kaartprint th,.ll-kaartprint td{border:1px solid #444;padding:4px 6px;text-align:left}.ll-kaartprint td.c{width:28px}'
- +'.ll-kaartprint td.s,.ll-kaartprint th.s{text-align:center;width:52px}.ll-kaartprint tr.g td{background:#eee;font-weight:700}}';
- document.head.appendChild(s);
-}
 const SC=['++','+','0','-','--'];
 const rijen=n=>{const r=[];n.g.forEach(([t,a])=>a.forEach(x=>r.push([t,x])));return r;};
 const sleutel=(t,x)=>t+'|'+x;
@@ -249,7 +216,7 @@ function koppel(v,n){
  });
 }
 function teken(){
- const v=$('v_leerlijn');if(!v)return;css();
+ const v=$('v_leerlijn');if(!v)return;
  if(!N.length){v.innerHTML='<div class="ll"><h2>Leerlijn</h2><div class="card"><p>'+({laden:'De Leerlijn wordt geladen&hellip;',leeg:'De Leerlijn staat nog niet online. De beheerder zet hem klaar.',geen:'Je hebt (nog) geen toegang tot de Leerlijn. Vraag de beheerder je als officiële trainer aan te wijzen.'}[nStatus]||'De Leerlijn laden lukt nu niet. Controleer je internet en probeer het opnieuw.')+'</p></div></div>';return;}
  const n=N.find(x=>x.id===cur)||N[0];cur=n.id;
  const ni=N.indexOf(n),fi='abcd'.indexOf(n.fase);
@@ -288,7 +255,7 @@ function printHtml(html){
 const magIk=()=>{try{return !!localStorage.getItem('vvw.rol');}catch(e){return false;}};
 let zichtbaar=false;
 function dicht(){
- const v=$('v_leerlijn');if(!v)return;css();
+ const v=$('v_leerlijn');if(!v)return;
  let ingelogd=false;try{ingelogd=!!(window.vvwAcc&&vvwAcc.aan());}catch(e){}
  v.innerHTML='<div class="ll"><h2>Leerlijn</h2><div class="card ll-dicht"><p><b>Alleen voor officiële trainers van Volleybalvereniging Woudenberg.</b></p>'
   +(ingelogd?'<p>Je bent ingelogd, maar nog niet aangewezen als trainer. De beheerder ziet je nu in de trainerslijst en kan je toegang geven. Daarna verschijnt de Leerlijn vanzelf.</p>'

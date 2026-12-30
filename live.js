@@ -78,7 +78,7 @@ const zetSets=(ik,hij,w)=>{const o=alles();o[ik+' '+hij]=w;try{localStorage.setI
 // ---------- het duel ----------
 let nu=null; // het duel dat openstaat
 function duel(rol,o){ // o = {uid (uitdager),naam (de ander)}, bij de uitdager ook tegen (uid van de ander) en ik {naam,team}
- if(nu)return;css();vvwSpel.css();const hij=rol==='a'?'b':'a',K=vvwSpel.FYS,naam=o.naam;
+ if(nu)return;const hij=rol==='a'?'b':'a',K=vvwSpel.FYS,naam=o.naam;
  let D=null,gezien=false,klok=0,gelijk=false,ronde=0,st=null,n=0,E=[],dood={},laatste=0,klaar=true,einde=false,tel=0,startT=Date.now();
  const ikU=rol==='a'?o.uid:uid,hijU=rol==='a'?o.tegen:o.uid;let W=leesSets(ikU,hijU),samen=false;
  const d=document.createElement('dialog');d.className='dp lv';d.setAttribute('aria-label','Live Net-duik-duel tegen '+naam);
@@ -178,7 +178,7 @@ async function kijk(){
  }catch(e){if(e&&e.status===403)uitgezet=true;}finally{kijkt=false;}
 }
 function vraagHet(x){
- if(strook&&strookId===x.doc+x.t)return;if(strook)strook.remove();css();strookId=x.doc+x.t;
+ if(strook&&strookId===x.doc+x.t)return;if(strook)strook.remove();strookId=x.doc+x.t;
  const s=strook=document.createElement('div');s.className='lv-uit';s.setAttribute('role','alertdialog');s.setAttribute('aria-label','Uitnodiging voor een live duel');
  s.innerHTML='<p><b>'+esc(x.naam)+' daagt je live uit</b>'+(x.team?esc(x.team)+'. ':'')+'Speel nu samen Net-duik.</p><div><button type="button" data-ja>Speel mee</button><button type="button" class="lv-stil" data-nee>Nu niet</button></div>';
  const klaar=()=>{pak(x);s.remove();if(strook===s){strook=null;strookId='';}};
@@ -208,19 +208,11 @@ function namen(){
   +'<div class="lv-kies" role="group" aria-label="Kies wie je uitnodigt">'+O.map(a=>'<button type="button" data-lvd="'+esc(a.uid)+'" data-n="'+esc(a.naam)+'"'+(past(a)?'':' hidden')+' data-z="'+esc((a.naam+' '+a.team).toLowerCase())+'">'+esc(a.naam)+' <small>'+esc(a.team)+(a.rol&&a.rol!=='speler'?', '+esc(a.rol):'')+'</small></button>').join('')+'</div></div>';
 }
 const past=a=>(a.naam+' '+a.team).toLowerCase().includes(zoek.trim().toLowerCase());
-const knop=()=>{if(!kan())return '';css();return '<div class="lv-in"><p class="kn-u">Allebei even tijd? Speel tegelijk en zie elkaar vliegen. Je mag iedereen van de club uitnodigen.</p>'+(kies==='knop'?namen():'<button type="button" class="kn-m" data-lvk="knop">Daag iemand live uit</button>')+'</div>';};
-const kaart=()=>{if(!kan())return '';css();vvwSpel.css();return '<div class="sp-kaart"><p><b>Live duel</b><small>Nodig iemand van de club uit. Je speelt tegelijk op dezelfde baan en ziet elkaar vliegen. Het telt niet mee voor de ranglijst.</small></p>'+(kies==='kaart'?namen():'<button type="button" data-lvk="kaart">Nodig uit</button>')+'</div>';};
+const knop=()=>{if(!kan())return '';return '<div class="lv-in"><p class="kn-u">Allebei even tijd? Speel tegelijk en zie elkaar vliegen. Je mag iedereen van de club uitnodigen.</p>'+(kies==='knop'?namen():'<button type="button" class="kn-m" data-lvk="knop">Daag iemand live uit</button>')+'</div>';};
+const kaart=()=>{if(!kan())return '';return '<div class="sp-kaart"><p><b>Live duel</b><small>Nodig iemand van de club uit. Je speelt tegelijk op dezelfde baan en ziet elkaar vliegen. Het telt niet mee voor de ranglijst.</small></p>'+(kies==='kaart'?namen():'<button type="button" data-lvk="kaart">Nodig uit</button>')+'</div>';};
 document.addEventListener('input',e=>{const i=e.target.closest&&e.target.closest('[data-lvz]');if(!i)return;zoek=i.value;const z=zoek.trim().toLowerCase();i.parentNode.querySelectorAll('[data-lvd]').forEach(b=>{b.hidden=!b.dataset.z.includes(z);});});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lvk],[data-lvd]');if(!b)return;
  if(b.dataset.lvk){kies=b.dataset.lvk;zoek='';haal();ververs();return;}
  const ik=(lijst||[]).find(a=>a.uid===uid);kies='';if(ik)duel('a',{uid,tegen:b.dataset.lvd,naam:b.dataset.n,ik});});
-function css(){
- if(document.getElementById('lvCss'))return;const s=document.createElement('style');s.id='lvCss';
- s.textContent='.lv-bord{position:absolute;z-index:3;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:4px 16px 6px;border-radius:10px;background:rgba(6,10,16,.7);color:#fff;font:600 15px system-ui;white-space:nowrap;max-width:calc(100vw - 130px)}.lv-bord[hidden]{display:none}.lv-bord div{display:flex;gap:18px;align-items:center;justify-content:center}.lv-bord .lv-sets{margin:0;text-align:center;font-size:14px;line-height:1.2}.lv-bord .lv-sets b{font-size:16px;vertical-align:0}.lv-bord span{overflow:hidden;text-overflow:ellipsis}.lv-bord b{font:800 24px var(--disp,inherit);color:#ffd100;vertical-align:-2px}'
- +'.lv-tel{position:absolute;z-index:3;left:0;right:0;top:26%;text-align:center;color:#ffd100;font:800 72px var(--disp,system-ui);pointer-events:none}.lv .sp-ov{z-index:2}.lv .dp-x{z-index:4}.lv .sp-ov button,.lv-uit button,.lv-kies button{min-height:44px}.lv .sp-ov .lv-stil,.lv-uit .lv-stil{background:none;border:1px solid currentColor;color:inherit}'
- +'.lv-uit{position:fixed;z-index:9999;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:440px;margin:auto;padding:14px 16px;border-radius:14px;background:#ffd100;color:#1d1d1b;box-shadow:0 8px 30px rgba(0,0,0,.4)}.lv-uit p{margin:0 0 10px}.lv-uit p b{display:block;font:700 19px var(--disp,inherit)}.lv-uit div{display:flex;gap:8px}.lv-uit button{flex:1;border:0;border-radius:10px;background:#1d1d1b;color:#ffd100;font:700 16px var(--disp,inherit);cursor:pointer}'
- +'.lv-in{margin-top:14px}.lv-wie{width:100%}.lv-kies{display:flex;flex-wrap:wrap;gap:8px;max-height:300px;overflow:auto}.lv-kies button[hidden]{display:none}.lv-kies small,.sp-kaart .lv-kies small{display:inline;color:inherit;font-weight:500;font-size:14px}.kn .lv-kies button{border:0;border-radius:10px;padding:8px 14px;font:700 15px var(--disp,inherit);background:#1d1d1b;color:#ffd100;cursor:pointer}.lv-wie input{width:100%;box-sizing:border-box;min-height:44px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:16px system-ui;background:#fff;color:#1d1d1b}';
- document.head.appendChild(s);
-}
 window.vvwLive={plekVan,tikken,zet,knop,kaart,kijk,open:()=>!!nu};
 })();

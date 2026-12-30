@@ -554,30 +554,10 @@ function oogBeeld(B,E,camera){
 }
 
 // ---------- groot venster: zelf draaien, zoomen, standpunt, pauze, snelheid ----------
-const CSS='#d3{border:0;padding:0;margin:0;width:100vw;max-width:100vw;height:100%;max-height:100dvh;background:var(--bg,#fff);color:inherit}'
- +'#d3[open]{display:flex;flex-direction:column}#d3::backdrop{background:rgba(0,0,0,.6)}'
- +'#d3 .d3h{display:flex;align-items:center;gap:10px;padding:10px 12px 6px}#d3 .d3h b{flex:1;font-size:16px;line-height:1.25}'
- +'#d3 button{min-height:40px;padding:6px 12px;font-weight:700;border-radius:10px}'
- +'#d3 .d3c{position:relative;flex:1;min-height:200px;margin:0 12px;border-radius:14px;overflow:hidden;background:#0c0e12;touch-action:none}'
- +'#d3 canvas{display:block;width:100%;height:100%;cursor:grab}#d3 .d3msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-align:center;padding:20px}'
- +'#d3 .d3cap{margin:8px 12px 0;font-size:15px;min-height:1.3em}'
- +'#d3 .d3bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px}#d3 .d3bar .on{outline:2px solid var(--acc,#0089fe)}'
- +'#d3 .d3oog{position:absolute;top:10px;left:10px;max-width:calc(100% - 20px);box-sizing:border-box;padding:6px 14px;border-radius:99px;border:2px solid #ffd100;background:rgba(10,12,18,.86);color:#fff;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}'
- +'#d3 .d3bar [data-cam],#d3 .d3bar [data-oog=in]{padding:6px 9px}#d3 [hidden]{display:none!important}'
- +'#d3 .d3n{margin:0 12px calc(10px + env(safe-area-inset-bottom));font-size:12.5px;opacity:.75}'
- // ingebouwde 3D over de 2D-animatie
- +'.a3w{position:relative}.a3w>canvas.a3c{position:absolute;display:none;pointer-events:none;border-radius:10px}'
- +'.a3w.a3on>canvas.a3c{display:block}.a3w.a3on>svg,.a3w.a3on>#rotSvg>svg,.a3w.a3on>#dSvg>svg{visibility:hidden}'
- +'.a3w>.a3b{position:absolute;top:6px;right:6px;display:flex;gap:6px;z-index:2}.a3w>#rotSvg~.a3b,.a3w>#dSvg~.a3b{top:16px}.a3w>.a3b button{min-height:32px;padding:4px 10px;font-size:13px;font-weight:800;border-radius:9px;border:0;background:rgba(29,29,27,.78);color:#fff;cursor:pointer}'
- +'.a3w:not(.a3on)>.a3b [data-a3=open]{display:none}.a3w.a3sm>canvas.a3c,.a3w.a3sm>.a3b{display:none!important}.a3w.a3sm.a3on>svg{visibility:visible}'
- +'@media print{.a3w>canvas.a3c,.a3w>.a3b{display:none!important}.a3w.a3on>svg,.a3w.a3on>#rotSvg>svg,.a3w.a3on>#dSvg>svg{visibility:visible!important}}';
-let cssDone=false;
-function css(){if(cssDone)return;cssDone=true;const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);}
 let V=null; // het open venster
 function ui(){
  let dlg=document.getElementById('d3');
  if(dlg)return dlg;
- css();
  dlg=document.createElement('dialog');dlg.id='d3';dlg.className='noprint';dlg.setAttribute('aria-label','3D-weergave');
  dlg.innerHTML='<div class="d3h"><b></b><button type="button" data-d3="close" aria-label="Sluiten">&#10005; Sluiten</button></div>'
   +'<div class="d3c"><div class="d3msg">3D laden&hellip;</div></div>'
@@ -739,7 +719,6 @@ function sigOf(h){if(h.kind==='rot')return 'r'+rotN+(window.vvwRotNamen?JSON.str
  if(h.kind==='gf')return 'g'+h.svg.dataset.gf;
  return 'm'+h.svg.getAttribute('aria-label')+h.svg.childElementCount;}
 function addHost(kind,target){
- css();
  let wrap;
  if(kind==='rot'||kind==='def'){wrap=target.parentNode&&target.parentNode.classList.contains('a3w')?target.parentNode:null;
   if(!wrap){wrap=document.createElement('div');wrap.className='a3w';target.parentNode.insertBefore(wrap,target);wrap.appendChild(target);}}
@@ -836,7 +815,6 @@ function loop(ts){
  if(act.length&&R)raf=requestAnimationFrame(loop);
 }
 function init(){
- css();
  io=new IntersectionObserver(es=>{es.forEach(e=>{const h=hosts.find(x=>x.wrap===e.target);if(h)h.vis=e.isIntersecting;});if(on())ensure();kick();},{rootMargin:'100px'});
  ro=new ResizeObserver(es=>{es.forEach(e=>{const h=hosts.find(x=>x.wrap===e.target);if(!h)return;h.small=e.contentRect.width<200;h.wrap.classList.toggle('a3sm',h.small);});kick();});
  hosts.forEach(h=>{io.observe(h.wrap);ro.observe(h.wrap);});

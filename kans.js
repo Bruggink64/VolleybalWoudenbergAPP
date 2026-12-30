@@ -87,17 +87,6 @@ document.addEventListener('click',async e=>{
   try{if(m)await m.zet(true);else await P().zetKans(true,[t]);}catch(x){hint=x&&x.melding||'Dat lukte niet. Controleer je internet en probeer het opnieuw.';msg(hint);}
   ververs();}
 });
-(function css(){
- const s=document.createElement('style');s.id='knCss';
- s.textContent='.kn{background:#ffd100;color:#1d1d1b;border-radius:16px;padding:18px 16px;margin:12px 0 14px}.mj .kn h3,.mj .kn h4,.mj .kn p{color:#1d1d1b}.mj .kn h3{margin:0;text-wrap:balance;font:800 26px/1.05 var(--disp)}.mj .kn p{margin:0;font-size:15px;line-height:1.45}'
- +'.mj .kn .kn-pc{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:14px 0 12px;font:800 clamp(30px,10vw,42px)/.95 var(--disp);flex-wrap:wrap}.kn-pc b{font-size:clamp(84px,30vw,124px);line-height:.78;letter-spacing:-.035em;margin-right:4px}.kn-pc em{font:800 26px/1 var(--disp);background:#1d1d1b;color:#ffd100;border-radius:8px;padding:7px 10px;text-align:right}.mj .kn .kn-pc small{display:block;font-size:14px;line-height:1.2;font-weight:600;color:#fff;margin-top:3px}'
- +'.mj .kn .kn-ja{font:800 96px/.9 var(--disp);margin:8px 0}.kn-als{border-top:2px solid #1d1d1b;margin-top:14px;padding-top:12px}.mj .kn h4{margin:0;font:800 22px/1 var(--disp)}.kn-r{margin-top:10px}.kn-r>span{display:block;font-size:14.5px;margin-bottom:5px;overflow-wrap:anywhere}.kn-r>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}'
- +'.mj .kn .kn-r button{min-height:46px;border:2px solid #1d1d1b;border-radius:10px;background:none;color:#1d1d1b;font-weight:700;font-size:15px;line-height:1.2;padding:6px 8px;cursor:pointer;min-width:0;overflow-wrap:anywhere}.mj .kn .kn-r [aria-pressed=true]{background:#1d1d1b;color:#ffd100}'
- +'.mj .kn .kn-k{width:100%;min-height:50px;margin-top:14px;border:0;border-radius:10px;background:#1d1d1b;color:#ffd100;font:700 16px var(--disp);cursor:pointer}.mj .kn .kn-m{width:100%;min-height:46px;margin-top:8px;border:2px solid #1d1d1b;border-radius:10px;background:none;color:#1d1d1b;font:700 15px var(--disp);cursor:pointer}.kn-m[disabled]{opacity:.6}'
- +'.kn-hoe{margin-top:6px}.kn-hoe summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}.kn button:focus-visible,.kn summary:focus-visible{outline:3px solid #1f5fe0;outline-offset:2px}'
- +'.kn-stil{background:var(--card);border:1px solid var(--line)}.mj .kn-stil h3,.mj .kn-stil p{color:var(--ink)}';
- document.head.appendChild(s);
-})();
 const prio=team=>{const r=uitkomst(team);return !r||r.st==='niets'?0:vers(team)?2:r.st==='ok'?1:.2;};
 window.vvwKans={html,vers,prio,deelTekst,uitkomst};
 })();

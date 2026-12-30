@@ -111,13 +111,5 @@ async function naNul(team,q){
  catch(e){hint=e&&e.status===403?q.naam+' heeft intussen toch gespeeld.':'Dat lukte niet. Controleer je internet en probeer het opnieuw.';}
  T[teamId(team)].t=0;ververs();
 }
-(function css(){
- const s=document.createElement('style');s.id='duCss';
- s.textContent='.mj .kn h3+.kn-u,.mj .kn button+.kn-u{margin-top:10px}.du-b{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:6px;margin:16px 0 12px;text-align:center;font-weight:600;font-size:15px}.du-b>div{min-width:0;overflow-wrap:anywhere}.du-b b{display:block;font:800 60px/.9 var(--disp);letter-spacing:-.03em;margin-bottom:8px}.du-b em{font:800 18px/1 var(--disp);padding-bottom:34px}'
- +'.kn-stil .du-b b{font-size:40px}.kn-stil .du-b em{font-size:15px;padding-bottom:28px}.kn-stil .du-b{margin:12px 0 8px}.du-l{list-style:none;margin:12px 0 0;padding:0}.du-l li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;border-top:1px solid;font-weight:650}.kn-stil .du-l li{border-color:var(--line)}.du-l small{display:block;font-weight:500;font-size:14px}'
- +'.mj .kn .du-s{min-height:44px;border:0;border-radius:10px;background:#1d1d1b;color:#ffd100;font:700 15px var(--disp);padding:0 18px}.mj .kn-stil .du-s{background:var(--acc);color:#1d1d1b}'
- +'.dp{border:0;padding:0;margin:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#06090e}.dp-x{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:4;min-width:44px;min-height:44px;border:0;border-radius:10px;background:rgba(6,10,16,.6);color:#fff;font:700 18px system-ui;cursor:pointer}';
- document.head.appendChild(s);
-})();
 window.vvwDuel={html,prio,lijst};
 })();

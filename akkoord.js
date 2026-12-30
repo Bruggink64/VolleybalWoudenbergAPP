@@ -26,12 +26,7 @@ function binnen(){
  if(staatAan(L))return '<p class="akkok">🔔 Je krijgt een melding zodra er akkoord is. Je hoeft nu niets te doen.</p>';
  return '<button type="button" class="akkgo" data-akk="aan"'+(bezig?' disabled':'')+'>'+(bezig?'Even geduld&hellip;':'🔔 Stuur me een melding bij akkoord')+'</button>'+(fout?'<p role="alert">'+esc(fout)+'</p>':'');
 }
-function css(){
- if(document.getElementById('akkCss'))return;const c=document.createElement('style');c.id='akkCss';
- c.textContent='.akk{display:flex;flex-direction:column;gap:8px;margin:10px 0;font-size:15px;line-height:1.45}.akk:empty{display:none}.akk p{margin:0}.akk .akkgo{background:#ffd100;color:#111;border-color:#ffd100;font-weight:700;min-height:48px;width:100%}.akk .akkok{font-weight:700}';
- document.head.appendChild(c);
-}
-function html(){css();return '<div class="akk">'+binnen()+'</div>';}
+function html(){return '<div class="akk">'+binnen()+'</div>';}
 const teken=()=>document.querySelectorAll('.akk').forEach(e=>{const h=binnen();if(e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h;}});
 async function aan(){
  if(bezig)return;bezig=true;fout='';teken();
