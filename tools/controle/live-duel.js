@@ -14,6 +14,8 @@ module.exports=async({b,url,blok,stap})=>stap('Live duel: twee spelers op dezelf
  const s=await server(),FB={},C=[],P={},foto=process.env.LIVE_FOTO;
  const maak=async(u,naam)=>{
   const c=await b.newContext({viewport:u==='ua'?{width:390,height:844}:{width:1280,height:800},serviceWorkers:'block',timezoneId:'Europe/Amsterdam',locale:'nl-NL'});C.push(c);await c.route(blok,r=>r.abort());
+  // de stuurpiloot kijkt bij elke rekenstap, niet per beeld: anders botst hij op een trage machine die beelden overslaat
+  await c.route(/\/spel\.js/,async r=>{const a=await r.fetch(),t=await a.text(),n=t.replace('i++)bij(1/LSTAP);','i++){if(window.__stuur)__stuur();bij(1/LSTAP);}');if(n===t)throw new Error('live-duel.js (controle): lus in spel.js niet gevonden');await r.fulfill({response:a,body:n});});
   await c.exposeFunction('__fb',(wat,k,v)=>{if(wat==='zet')FB[k]={name:'x/'+k.split('/')[1],fields:v};else if(wat==='wis')delete FB[k];else return Object.keys(FB).filter(x=>x.startsWith(k+'/')&&Object.keys(v).every(y=>(FB[x].fields[y]||{}).stringValue===v[y])).map(x=>FB[x]);});
   const p=P[u]=await c.newPage();p.fouten=[];p.on('pageerror',e=>p.fouten.push(e.message));await p.goto(url);await p.waitForFunction(()=>window.__appKlaar&&window.vvwLive&&window.vvwSpel,null,{timeout:30000});
   await p.evaluate(([u,naam,db])=>{window.vvwLiveDb={url:db};
@@ -21,33 +23,36 @@ module.exports=async({b,url,blok,stap})=>stap('Live duel: twee spelers op dezelf
    Object.assign(vvwSpelers,{status:()=>({status:'ok',rol:'speler',naam}),mijnAanm:()=>[{id:'ds3',team:'DS 3',status:'ok',rol:'speler'}]});vvwSpel.plek=()=>({team:'DS 3'});
    const v=document.createElement('main');v.id='proef';v.style.cssText='position:fixed;inset:0;overflow:auto;z-index:9998;background:#111;padding:12px';document.body.prepend(v);window.mijnVerversen=()=>{v.innerHTML=vvwLive.kaart();};
    window.__baan=[];window.__hulp=true; // stuurpiloot: mikt op het midden van het volgende net
-   setInterval(()=>{const q=vvwSpel.staat(),cv=document.querySelector('dialog.lv canvas');if(!q||!cv)return;if(q.baan!=null&&!__baan.some(x=>x[0]===q.teller))__baan.push([q.teller,q.baan]);
-    if(window.__hulp&&q.st==='bezig'&&q.vy>-100&&q.y>(q.n?q.n.gy+q.n.g-38:260))cv.onpointerdown({preventDefault(){},clientX:5,clientY:500});},8);
+   window.__stuur=()=>{const q=vvwSpel.staat(),cv=document.querySelector('dialog.lv canvas');if(!q||!cv)return;if(q.stap<window.__stap)__baan=[];window.__stap=q.stap;if(q.baan!=null&&!__baan.some(x=>x[0]===q.teller))__baan.push([q.teller,q.baan]);
+    if(window.__hulp&&q.st==='bezig'&&q.vy>-100&&q.y>(q.n?q.n.gy+q.n.g-38:260))cv.onpointerdown({preventDefault(){},clientX:5,clientY:500});};
    mijnVerversen();vvwLive.kijk();},[u,naam,process.env.LIVE_DB||s.url]);return p;};
  try{
   ['ua:Ada:ds3:speler','ub:Bo:l41:ouder','uc:Cas:ds3:trainer'].concat(Array.from({length:9},(_,i)=>'u'+i+':Naam'+i+':hs'+i+':speler')).forEach(x=>{const [u,n,t,rol]=x.split(':');FB['spelclub/'+u]={name:'x/'+u,fields:{uid:{stringValue:u},naam:{stringValue:n},team:{stringValue:t},tnaam:{stringValue:t.toUpperCase()},score:{integerValue:'9'},rol:{stringValue:rol}}};});
   const [A,B]=await Promise.all([maak('ua','Ada'),maak('ub','Bo')]),fout=t=>{throw new Error(t);};
+  const klik=(p,wat)=>p.click(wat,{timeout:12000}).catch(e=>fout((p===A?'A':'B')+' klikt '+wat+': '+(/[^\n]*intercepts[^\n]*/.exec(e.message)||[e.message.split('\n')[0]])[0].trim()));
   const tekst=(p,r,ms)=>p.waitForFunction(r=>new RegExp(r).test((document.querySelector('dialog.lv .sp-ov')||{}).innerText||''),r,{timeout:ms||8000}).catch(async()=>fout('geen "'+r+'" maar: '+await p.evaluate(()=>(document.querySelector('dialog.lv')||document.body).innerText.slice(0,200))));
-  await A.click('#proef [data-lvk]');const w=await A.locator('#proef [data-lvd]').allInnerTexts();if(w[0]!=='Cas DS3, trainer'||w.length!==11||!w.includes('Bo L41, ouder'))fout('lijst: '+w);await A.fill('#proef [data-lvz]','l41');if(await A.locator('#proef [data-lvd]:visible').count()!==1)fout('zoeken');if(foto)await A.screenshot({path:foto+'/kiezen.png'});await A.click('#proef [data-lvd=ub]');await tekst(A,'Wachten op Bo');if(foto)await A.screenshot({path:foto+'/wachten.png'});
+  await klik(A,'#proef [data-lvk]');const w=await A.locator('#proef [data-lvd]').allInnerTexts();if(w[0]!=='Cas DS3, trainer'||w.length!==11||!w.includes('Bo L41, ouder'))fout('lijst: '+w);await A.fill('#proef [data-lvz]','l41');if(await A.locator('#proef [data-lvd]:visible').count()!==1)fout('zoeken');if(foto)await A.screenshot({path:foto+'/kiezen.png'});await klik(A,'#proef [data-lvd=ub]');await tekst(A,'Wachten op Bo');if(foto)await A.screenshot({path:foto+'/wachten.png'});
   await B.evaluate(()=>vvwLive.kijk());await B.waitForSelector('.lv-uit');if(!/Ada daagt je live uit/.test(await B.innerText('.lv-uit')))fout('strook');if(foto)await B.screenshot({path:foto+'/strook.png'});
-  await B.click('.lv-uit [data-ja]');if(Object.keys(FB).some(k=>k.startsWith('liveduel/')))await A.waitForTimeout(300);
+  await klik(B,'.lv-uit [data-ja]');if(Object.keys(FB).some(k=>k.startsWith('liveduel/')))await A.waitForTimeout(300);
   const speel=async(ronde,ms)=>{
    for(const p of [A,B])await p.waitForFunction(()=>(vvwSpel.staat()||{}).st==='bezig'&&!document.querySelector('.lv-bord').hidden,null,{timeout:9000});
    const t=await Promise.all([A,B].map(p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>r([Date.now(),vvwSpel.staat().stap]))))));const scheef=Math.abs((t[0][1]-t[1][1])-(t[0][0]-t[1][0])*.24);if(scheef>36)fout('klokken '+Math.round(scheef/.24)+' ms uit elkaar');
    await A.waitForTimeout(ms);if(foto&&ronde===1)await Promise.all([A.screenshot({path:foto+'/spel-telefoon.png'}),B.screenshot({path:foto+'/spel-pc.png'})]);
    await A.evaluate(()=>{__hulp=false;});await A.waitForTimeout(1500);if(foto&&ronde===1)await A.screenshot({path:foto+'/kijken.png'});await B.evaluate(()=>{__hulp=false;});
    await Promise.all([tekst(A,'Tussenstand'),tekst(B,'Tussenstand')]);};
-  await speel(1,6000);if(foto)await A.screenshot({path:foto+'/uitslag.png'});
   const lees=p=>p.evaluate(()=>document.querySelector('dialog.lv .sp-ov').innerText),pt=s=>/Jij (\d+) punt(?:en)?, \w+ (\d+)/.exec(s).slice(1).map(Number);
-  const a=pt(await lees(A)),bb=pt(await lees(B));if(a[0]!==bb[1]||a[1]!==bb[0])fout('uitslag verschilt: '+a+' en '+bb);if(!(bb[0]>=2))fout('te weinig punten voor een goede proef: '+a);
-  const [x,y]=await Promise.all([A,B].map(p=>p.evaluate(()=>__baan))),n=Math.min(x.length,y.length);if(n<3||JSON.stringify(x.slice(0,n))!==JSON.stringify(y.slice(0,n)))fout('niet dezelfde baan: '+JSON.stringify([x,y]));
-  await Promise.all([A,B].map(p=>p.evaluate(()=>{__hulp=true;__baan=[];})));await A.click('dialog.lv [data-lv=weer]');await tekst(B,'Ada wil nog een keer');await B.click('dialog.lv [data-lv=weer]');await speel(2,1500);
-  await A.click('dialog.lv [data-lv=dicht]:not(.dp-x)');await tekst(B,'Ada is gestopt');await B.click('dialog.lv [data-lv=dicht]:not(.dp-x)');
+  const gelijk=async()=>{const a=pt(await lees(A)),bb=pt(await lees(B));if(a[0]!==bb[1]||a[1]!==bb[0])fout('uitslag verschilt: '+a+' en '+bb);
+   const [x,y]=await Promise.all([A,B].map(p=>p.evaluate(()=>__baan))),sm=x.filter(q=>y.some(z=>z[0]===q[0])),n=sm.length;if(sm.some(q=>y.find(z=>z[0]===q[0])[1]!==q[1]))fout('niet dezelfde baan: '+JSON.stringify([x,y]));return n>=3&&bb[0]>=2;};
+  const weer=async()=>{await Promise.all([A,B].map(p=>p.evaluate(()=>{__hulp=true;})));await klik(A,'dialog.lv [data-lv=weer]');await tekst(B,'Ada wil nog een keer');await klik(B,'dialog.lv [data-lv=weer]');};
+  await speel(1,6000);if(foto)await A.screenshot({path:foto+'/uitslag.png'});if(!await gelijk())fout('te weinig gevlogen voor een goede proef');
+  await weer();await speel(2,1500);await gelijk();
+  await klik(A,'dialog.lv [data-lv=dicht]:not(.dp-x)');await tekst(B,'Ada is gestopt');await klik(B,'dialog.lv [data-lv=dicht]:not(.dp-x)');
   for(const p of [A,B])await p.waitForFunction(()=>!document.querySelector('dialog.lv'),null,{timeout:3000}).catch(()=>fout('venster blijft staan'));
   await A.waitForTimeout(400);if(Object.keys(FB).some(k=>k.startsWith('liveduel/'))||(s.data().live||{}).ua)fout('niet opgeruimd');
   // elkaar tegelijk uitnodigen: een van de twee gaat naar de ander
-  await Promise.all([A,B].map(p=>p.evaluate(()=>{__hulp=true;})));await Promise.all([[A,'ub'],[B,'ua']].map(async([p,u])=>{await p.click('#proef [data-lvk]');await p.click('#proef [data-lvd='+u+']');}));
+  await Promise.all([A,B].map(p=>p.evaluate(()=>{__hulp=true;})));// (klik van binnenuit: de strook met de uitnodiging van de ander mag hier al over de knop staan)
+  await Promise.all([[A,'ub'],[B,'ua']].map(async([p,u])=>{await p.evaluate(()=>document.querySelector('#proef [data-lvk]').click());await p.waitForSelector('#proef [data-lvd='+u+']',{timeout:9000}).catch(()=>fout('lijst voor '+u));await p.evaluate(u=>document.querySelector('#proef [data-lvd='+u+']').click(),u);}));
   await A.waitForFunction(()=>!document.querySelector('.lv-bord').hidden,null,{timeout:16000}).catch(()=>fout('elkaar tegelijk uitnodigen'));
   const f=A.fouten.concat(B.fouten);if(f.length)fout(f[0]);
- }finally{await Promise.all(C.map(c=>c.close()));s.stop();}
+ }finally{await Promise.all(C.map(c=>c.close().catch(()=>{})));s.stop();}
 });
