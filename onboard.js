@@ -28,7 +28,7 @@ let o=null;          // de lopende uitnodiging (zie hierboven)
 let info=null;       // na het inloggen: {laden}|{weg}|{oud}|{fout}|{st: status van mijn aanmelding}
 let v=leegV();       // wat er in de velden staat (blijft staan bij opnieuw tekenen)
 let dlg=null,bezig=false,fout='',sleutel='',mailTijd=0;
-function leegV(){return {nieuw:true,m:'',w:'',n:null,k:'',nr:''};}
+function leegV(){return {nieuw:true,m:'',w:'',vn:'',n:null,k:'',nr:''};}
 function lees(){
  const x=VVW.get(K,null);if(x&&x.soort&&Date.now()-(x.t||0)<GELDIG)return x;
  if(x)VVW.put(K,null);
@@ -107,7 +107,7 @@ function loginHtml(){
  const f=a.mailFout()||a.fout();
  return '<h2>'+(v.nieuw?'Maak je account':'Inloggen')+'</h2><p class="obsub">Met je account blijf je bij '+esc(team())+' ingeschreven, ook op een andere telefoon.</p>'
   +'<button type="button" class="obgoogle" data-w="google">Doorgaan met Google</button><p class="obof">of met je e-mailadres</p>'
-  +'<form class="obform" novalidate><label>E-mailadres<input type="email" name="m" autocomplete="username" maxlength="120" value="'+esc(v.m)+'"></label>'
+  +'<form class="obform" novalidate>'+(v.nieuw?'<label>Je voornaam<input name="vn" maxlength="40" autocomplete="given-name" value="'+esc(v.vn)+'"></label>':'')+'<label>E-mailadres<input type="email" name="m" autocomplete="username" maxlength="120" value="'+esc(v.m)+'"></label>'
   +'<label>'+(v.nieuw?'Kies een wachtwoord (minstens 8 tekens)':'Wachtwoord')+'<input type="password" name="w" autocomplete="'+(v.nieuw?'new-password':'current-password')+'" maxlength="100" value="'+esc(v.w)+'"></label>'
   +foutHtml(f)+'<button type="submit" class="obgo">'+(v.nieuw?'Account maken':'Inloggen')+'</button></form>'
   +'<div class="obact"><button type="button" class="oblnk" data-w="wissel">'+(v.nieuw?'Ik heb al een account':'Ik heb nog geen account')+'</button>'+(v.nieuw?'':'<button type="button" class="oblnk" data-w="reset">Wachtwoord vergeten</button>')+later+'</div>'
@@ -125,7 +125,7 @@ function naamHtml(){
  if(info.weg||info.oud)return '<h2>Deze link werkt niet meer</h2><p class="obsub">De link is '+(info.oud?'ouder dan 30 dagen':'ingetrokken of niet helemaal gekopieerd')+'. Vraag je trainer om een nieuwe. Je account is wel klaar.</p><div class="obact">'+knop('stop','Naar de app',1)+'</div>';
  if(info.st==='nee')return '<h2>Je aanmelding is geweigerd</h2><p class="obsub">De trainer van '+esc(team())+' heeft je aanmelding eerder geweigerd. Klopt dat niet? Vraag het aan de trainer.</p><div class="obact">'+knop('stop','Naar de app',1)+'</div>';
  if(vraagWie()&&!o.wil)return '<h2>Wie ben je?</h2><p class="obsub">Zo weet de trainer van '+esc(team())+' of je zelf speelt, of van wie je de ouder bent.</p>'+wieHtml()+'<div class="obact">'+later+'</div>';
- if(v.n===null)v.n=A().voornaam()||'';
+ if(v.n===null)v.n=A().eigenNaam();
  const ou=o.rol==='ouder';
  return '<h2>Schrijf je in bij '+esc(team())+'</h2><p class="obsub">'+(ou?'Vul je eigen voornaam in en die van je kind.'+(o.wil&&!code()?' De trainer geeft daarna akkoord.':''):'Zo weet je trainer wie je bent.')+'</p>'
   +'<form class="obform" novalidate><label>Je voornaam<input name="n" maxlength="40" autocomplete="given-name" value="'+esc(v.n)+'"></label>'
@@ -199,10 +199,10 @@ function teken(){
 }
 // alleen opnieuw tekenen als er echt iets veranderd is: anders verspringt de cursor tijdens het typen
 const maakSleutel=()=>{const s=stap(),a=A();return JSON.stringify([s,a.bezig(),a.mailFout(),a.fout(),s==='koppel'?koppelStand():0,s==='meld'?[pushKan(),pushAan(),appLos(),!!(I()&&I().kan())]:0]);};
-function leesV(){const f=dlg.querySelector('.obform');if(f)['m','w','n','k','nr'].forEach(k=>{if(f[k])v[k]=f[k].value;});}
+function leesV(){const f=dlg.querySelector('.obform');if(f)['m','w','vn','n','k','nr'].forEach(k=>{if(f[k])v[k]=f[k].value;});}
 function koppel(){
  const f=dlg.querySelector('.obform');
- if(f){f.onsubmit=e=>{e.preventDefault();leesV();if(stap()==='login')A().mail(v.nieuw?'nieuw':'in',v.m.trim(),v.w);else schrijfIn();};
+ if(f){f.onsubmit=e=>{e.preventDefault();leesV();if(stap()==='login')A().mail(v.nieuw?'nieuw':'in',v.m.trim(),v.w,v.vn);else schrijfIn();};
   if(f.nr)f.nr.oninput=()=>{const x=f.nr.value.replace(/\D/g,'').slice(0,2);if(x!==f.nr.value)f.nr.value=x;};}
  dlg.querySelectorAll('[data-rol]').forEach(b=>b.onclick=()=>{o.rol=b.dataset.rol;if(o.code)o.wil=o.rol;o.gezien=1;bewaar();volgende();});
  dlg.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>doe(b.dataset.w));
@@ -270,6 +270,7 @@ async function schrijfIn(){
   // een aanmelding die nog op akkoord wacht: die mag je niet wijzigen, wel weghalen en met de code opnieuw doen
   if(info.st==='nieuw'){await S().afmelden(o.team);info.st='geen';}
   await S().aanmelden(o.team,n,{rol:ou?'ouder':'speler',kind:k,nr:v.nr,code:code()});
+  A().zetNaam(n).catch(()=>{});
   bezig=false;ingeschreven(code()?'ok':'nieuw');
  }catch(e){bezig=false;fout=e&&e.status===403?'Inschrijven lukt niet. Misschien is de link net ingetrokken: vraag je trainer om een nieuwe.':'Inschrijven lukt nu niet. Controleer je internet en probeer het opnieuw.';teken();}
 }

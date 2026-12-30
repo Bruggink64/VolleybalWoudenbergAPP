@@ -151,9 +151,12 @@ async function stuurBev(auth,U){
 const AUTH={
  async login(){const {auth,U}=await fb();await U.signInWithPopup(auth,new U.GoogleAuthProvider());},
  // inloggen met e-mail en een zelfgekozen wachtwoord (voor trainers zonder Google-account)
- async mail(adres,ww,nieuw){const {auth,U}=await fb();await (nieuw?U.createUserWithEmailAndPassword:U.signInWithEmailAndPassword)(auth,adres,ww);
+ async mail(adres,ww,nieuw,naam){const {auth,U}=await fb();await (nieuw?U.createUserWithEmailAndPassword:U.signInWithEmailAndPassword)(auth,adres,ww);
+  if(nieuw&&naam){try{await AUTH.naam(naam);}catch(e){}} // lukt het niet, dan vraagt het aanmelden bij een team er nog eens om
   // nieuw account met e-mail: meteen een mail om het adres te bevestigen (pas daarna kan de beheerder je als trainer aanwijzen)
   if(nieuw&&auth.currentUser&&!auth.currentUser.emailVerified){try{await stuurBev(auth,U);}catch(e){}}},
+ // de naam bij het account zelf (Firebase Authentication): geldt op elk toestel
+ async naam(n){const {auth,U}=await fb();if(!auth.currentUser)throw Object.assign(new Error('niet ingelogd'),{status:401});await U.updateProfile(auth.currentUser,{displayName:n});},
  async bevestig(){const {auth,U}=await fb();if(auth.currentUser)await stuurBev(auth,U);},
  // na het klikken op de link in de mail: gegevens opnieuw ophalen en een nieuw token, zodat de regels het zien
  async ververs(){const {auth}=await fb();const u=auth.currentUser;if(!u)return false;await u.reload();if(u.emailVerified)await u.getIdToken(true);return !!u.emailVerified;},
@@ -1159,7 +1162,7 @@ setInterval(()=>{try{if(!document.hidden&&dlg&&dlg.open&&dlg.querySelector('[dat
 // Wie mag lezen en schrijven staat in tools/firestore.rules (alleen de beheerder, alleen zijn eigen document).
 if(ON)window.vvwFire={
  tok:()=>AUTH.token(), // inlogbewijs voor de live database (live.js)
- login:()=>AUTH.login(),logout:()=>AUTH.logout(),mail:(a,w,n)=>AUTH.mail(a,w,n),reset:a=>AUTH.reset(a),bevestig:()=>AUTH.bevestig(),mailVan:()=>LS.get('vvw.mailvan')||FBVAN,
+ login:()=>AUTH.login(),logout:()=>AUTH.logout(),mail:(a,w,n,naam)=>AUTH.mail(a,w,n,naam),zetNaam:n=>AUTH.naam(n),reset:a=>AUTH.reset(a),bevestig:()=>AUTH.bevestig(),mailVan:()=>LS.get('vvw.mailvan')||FBVAN,
  // mail door de Worker laten versturen als deze gebruiker (mail.js, rooster.js)
  mailhulp:async(pad,o,ms)=>{const t=await AUTH.token();if(!t)throw Object.assign(new Error('niet ingelogd'),{status:401});return mailhulp(pad,Object.assign({idToken:t},o),ms);},ververs:()=>AUTH.ververs(),
  // hangt de inlogcontrole (tijd:true), dan de fout doorgeven: niet stilletjes uitloggen
