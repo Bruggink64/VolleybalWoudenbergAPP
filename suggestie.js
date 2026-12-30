@@ -441,8 +441,11 @@ async function spelerLijst(){let out=[],pt='';
   pt=j.nextPageToken||'';}while(pt&&out.length<3000);
  return out.sort((a,b)=>(a.status==='nieuw'?0:1)-(b.status==='nieuw'?0:1)||String(a.teamnaam).localeCompare(String(b.teamnaam))||String(b.tijd).localeCompare(String(a.tijd)));}
 const wieS=x=>(x.naam||'(geen naam)')+(x.rol==='ouder'?' (ouder'+(x.kind?' van '+x.kind:'')+')':'')+' bij '+spTeam(x);
-const spelerZet=(x,st)=>logSchrijf((st==='ok'?'Akkoord voor ':'Geweigerd: ')+wieS(x),[wZet('teamspeler/'+x.id,{status:str(st),door:str('Beheerder'),tijd:nuV()},['status','door','tijd'])]);
-const spelerWeg=x=>logSchrijf('Weggehaald: '+wieS(x),[wWeg('teamspeler/'+x.id)]);
+// na elk besluit over een aanmelding: Wacht op jou op Home meteen bijwerken (ook het deel voor trainers, teambeheer.js)
+let aanmT=0;
+const naAanm=r=>{clearTimeout(aanmT);aanmT=setTimeout(()=>{badge();if(window.vvwTrainerActies)vvwTrainerActies();},300);return r;};
+const spelerZet=(x,st)=>logSchrijf((st==='ok'?'Akkoord voor ':'Geweigerd: ')+wieS(x),[wZet('teamspeler/'+x.id,{status:str(st),door:str('Beheerder'),tijd:nuV()},['status','door','tijd'])]).then(naAanm);
+const spelerWeg=x=>logSchrijf('Weggehaald: '+wieS(x),[wWeg('teamspeler/'+x.id)]).then(naAanm);
 // alleen wie wacht staat open in beeld (december 2026); wat al is afgehandeld zit ingeklapt. Trainer maken gaat via de kaart bij Mensen.
 function splHtml(){
  const lbl={nieuw:'Wacht op akkoord',ok:'Akkoord',nee:'Geweigerd'},cls={nieuw:'nieuw',ok:'verwerkt',nee:'afgewezen'};
