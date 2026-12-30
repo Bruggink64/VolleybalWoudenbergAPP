@@ -6,6 +6,8 @@
 //   #speler=<code>&t=<team>&r=<rol>   speler- of ouder-link: meteen erbij, zonder akkoord. t en r zijn alleen voor de tekst vóór het
 //                                     inloggen; na het inloggen telt wat er in spelerlinks/<code> staat (de Firestore-regels ook)
 //   #team=<team> en #ouders=<team>    aanmelden, de trainer geeft daarna akkoord
+//                                     jeugd en mini's: een ouder opent ook wel eens de speler-link. Daarom vraagt de stap Gegevens dan eerst
+//                                     'Wie ben je?' (o.wil). Kiest iemand ouder, dan vult die de naam van het kind in en geeft de trainer akkoord
 //   #uitnodiging=<code>&t=<team>      trainer; het koppelen zelf doet account.js (rol)
 // Op dit apparaat: vvw.onboarding {soort, code, team, rol, t, gezien, later, fase, status}. Zo gaat hij verder waar je was,
 // ook als je tussendoor de app sluit om je e-mailadres te bevestigen. 'Later' = niet meer vanzelf openen, wel een kaart bij Mijn.
@@ -35,6 +37,10 @@ function lees(){
  return null;
 }
 const bewaar=()=>VVW.put(K,o);
+// speler-link van een jeugd- of miniteam: eerst vragen of je zelf speelt of ouder bent
+const vraagWie=()=>o.soort==='speler'&&o.rol!=='ouder'&&jeugd(o.team);
+// een speler-link geeft alleen spelers meteen toegang (Firestore-regels): een ouder meldt zich daarmee aan zonder code
+const code=()=>o.wil==='ouder'?'':o.code||'';
 function wis(){o=null;info=null;v=leegV();VVW.put(K,null);}
 
 // ---------- de link ----------
@@ -84,13 +90,14 @@ const linkVan=()=>location.origin+location.pathname+(o.soort==='team'?'#'+(o.rol
 const eerstApp=()=>!!P()&&P().kan()==='ios-beginscherm'&&!appLos()&&!A().gebruiker();
 let gekopieerd=false;
 const appHtml=()=>'<section class="obvak"><b>\u{1F4F1} Zet eerst de app op je beginscherm</b><p>Dan hoef je maar één keer in te loggen en kun je meldingen krijgen.</p><ol class="obnrs"><li>'+knop('kopieer',gekopieerd?'\u2713 Uitnodiging gekopieerd':'Kopieer je uitnodiging',!gekopieerd)+'</li><li>Tik in Safari op <b>Deel</b> (vierkantje met pijl omhoog) en kies <b>Zet op beginscherm</b>.</li><li>Open de app vanaf je beginscherm en plak daar je uitnodiging.</li></ol>'+foutHtml(fout)+'</section>';
+const wieHtml=()=>'<div class="obkies">'
+  +'<button type="button" class="obk" data-rol="speler"><span aria-hidden="true">🏐</span><span><b>Speler</b><small>Ik speel in '+esc(o.team)+'</small></span></button>'
+  +'<button type="button" class="obk" data-rol="ouder"><span aria-hidden="true">👨‍👩‍👧</span><span><b>Ouder</b><small>Mijn kind speelt in '+esc(o.team)+'</small></span></button></div>';
 function welkomHtml(){
  const kies=o.soort==='team'&&!o.rol,u=A().gebruiker();
- const als=o.rol==='trainer'?'als trainer':o.rol==='ouder'?'als ouder':o.rol==='speler'?'als speler':'';
+ const als=vraagWie()?'':o.rol==='trainer'?'als trainer':o.rol==='ouder'?'als ouder':o.rol==='speler'?'als speler':'';
  let h='<h2>Welkom'+(o.team?' bij '+esc(o.team):'')+'!</h2><p class="obsub">Je bent uitgenodigd'+(als?' '+als:'')+' in de app van VV Woudenberg.'+(u?'':' Je maakt een gratis account en hoort daarna bij je team. Dat duurt ongeveer een minuut.')+'</p>';
- if(kies)return h+'<h3>Wie ben je?</h3><div class="obkies">'
-  +'<button type="button" class="obk" data-rol="speler"><span aria-hidden="true">🏐</span><span><b>Speler</b><small>Ik speel in '+esc(o.team)+'</small></span></button>'
-  +'<button type="button" class="obk" data-rol="ouder"><span aria-hidden="true">👨‍👩‍👧</span><span><b>Ouder</b><small>Mijn kind speelt in '+esc(o.team)+'</small></span></button></div><div class="obact">'+later+'</div>';
+ if(kies)return h+'<h3>Wie ben je?</h3>'+wieHtml()+'<div class="obact">'+later+'</div>';
  if(eerstApp())return h+appHtml()+'<div class="obact">'+knop('start','Liever hier in Safari verder')+later+'</div>';
  return h+punten(WAT[o.rol]||WAT.speler)+'<div class="obact">'+knop('start','Aan de slag',1)+later+'</div>';
 }
@@ -117,13 +124,14 @@ function naamHtml(){
  if(info.fout)return '<h2>Dat lukte niet</h2><p class="obsub">Je uitnodiging ophalen lukt nu niet. Controleer je internet.</p><div class="obact">'+knop('opnieuw','Probeer opnieuw',1)+later+'</div>';
  if(info.weg||info.oud)return '<h2>Deze link werkt niet meer</h2><p class="obsub">De link is '+(info.oud?'ouder dan 30 dagen':'ingetrokken of niet helemaal gekopieerd')+'. Vraag je trainer om een nieuwe. Je account is wel klaar.</p><div class="obact">'+knop('stop','Naar de app',1)+'</div>';
  if(info.st==='nee')return '<h2>Je aanmelding is geweigerd</h2><p class="obsub">De trainer van '+esc(team())+' heeft je aanmelding eerder geweigerd. Klopt dat niet? Vraag het aan de trainer.</p><div class="obact">'+knop('stop','Naar de app',1)+'</div>';
+ if(vraagWie()&&!o.wil)return '<h2>Wie ben je?</h2><p class="obsub">Zo weet de trainer van '+esc(team())+' of je zelf speelt, of van wie je de ouder bent.</p>'+wieHtml()+'<div class="obact">'+later+'</div>';
  if(v.n===null)v.n=A().voornaam()||'';
  const ou=o.rol==='ouder';
- return '<h2>Schrijf je in bij '+esc(team())+'</h2><p class="obsub">'+(ou?'Vul je eigen voornaam in en die van je kind.':'Zo weet je trainer wie je bent.')+'</p>'
+ return '<h2>Schrijf je in bij '+esc(team())+'</h2><p class="obsub">'+(ou?'Vul je eigen voornaam in en die van je kind.'+(o.wil&&!code()?' De trainer geeft daarna akkoord.':''):'Zo weet je trainer wie je bent.')+'</p>'
   +'<form class="obform" novalidate><label>Je voornaam<input name="n" maxlength="40" autocomplete="given-name" value="'+esc(v.n)+'"></label>'
   +(ou?'<label>Voornaam van je kind<input name="k" maxlength="40" autocomplete="off" value="'+esc(v.k)+'"><small>Twee kinderen in dit team? Vul ze allebei in, bijvoorbeeld Anna en Bo.</small></label>'
    :'<label>Rugnummer (mag leeg blijven)<input name="nr" inputmode="numeric" maxlength="2" autocomplete="off" value="'+esc(v.nr)+'"></label>')
-  +foutHtml(fout)+'<button type="submit" class="obgo"'+(bezig?' disabled':'')+'>'+(bezig?'Inschrijven&hellip;':'Schrijf me in')+'</button></form><div class="obact">'+later+'</div>';
+  +foutHtml(fout)+'<button type="submit" class="obgo"'+(bezig?' disabled':'')+'>'+(bezig?'Inschrijven&hellip;':'Schrijf me in')+'</button></form><div class="obact">'+(o.wil&&o.code?'<button type="button" class="oblnk" data-w="wie">Toch '+(ou?'speler':'ouder')+'?</button>':'')+later+'</div>';
 }
 // trainer: account.js koppelt; hier alleen wachten en de uitkomst tonen
 function koppelStand(){
@@ -196,7 +204,7 @@ function koppel(){
  const f=dlg.querySelector('.obform');
  if(f){f.onsubmit=e=>{e.preventDefault();leesV();if(stap()==='login')A().mail(v.nieuw?'nieuw':'in',v.m.trim(),v.w);else schrijfIn();};
   if(f.nr)f.nr.oninput=()=>{const x=f.nr.value.replace(/\D/g,'').slice(0,2);if(x!==f.nr.value)f.nr.value=x;};}
- dlg.querySelectorAll('[data-rol]').forEach(b=>b.onclick=()=>{o.rol=b.dataset.rol;o.gezien=1;bewaar();volgende();});
+ dlg.querySelectorAll('[data-rol]').forEach(b=>b.onclick=()=>{o.rol=b.dataset.rol;if(o.code)o.wil=o.rol;o.gezien=1;bewaar();volgende();});
  dlg.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>doe(b.dataset.w));
 }
 async function doe(w){
@@ -208,6 +216,7 @@ async function doe(w){
  if(w==='google'){a.login();return;}
  if(w==='wissel'){leesV();v.nieuw=!v.nieuw;a.mailWis();teken();return;}
  if(w==='reset'){leesV();a.mail('reset',v.m.trim(),'');return;}
+ if(w==='wie'){leesV();o.rol='speler';delete o.wil;bewaar();volgende();return;}
  if(w==='opnieuw'){info=null;volgende();return;}
  if(w==='koppel'){a.rolOpnieuw();return;}
  if(w==='bevok'||w==='bevnog'){bezig=true;teken();
@@ -242,7 +251,7 @@ async function haal(){
   if(o.code){
    const l=await S().leesSpelerLink(o.code);
    if(!l)r={weg:1};
-   else{if(S().linkVerlopen(l.tijd))r={oud:1};deze.team=l.team;deze.rol=l.rol;}
+   else{if(S().linkVerlopen(l.tijd))r={oud:1};deze.team=l.team;if(l.rol==='ouder'||!jeugd(l.team))delete deze.wil;deze.rol=deze.wil||l.rol;}
   }
   if(!r){const st=await S().vernieuw(deze.team);if(st.fout)throw new Error(st.fout);r={st:st.status};if((st.status==='ok'||st.status==='nieuw')&&st.rol&&!(deze.code&&st.status==='nieuw'))deze.rol=st.rol;}
  }catch(e){r={fout:1};}
@@ -260,8 +269,8 @@ async function schrijfIn(){
  try{
   // een aanmelding die nog op akkoord wacht: die mag je niet wijzigen, wel weghalen en met de code opnieuw doen
   if(info.st==='nieuw'){await S().afmelden(o.team);info.st='geen';}
-  await S().aanmelden(o.team,n,{rol:ou?'ouder':'speler',kind:k,nr:v.nr,code:o.code});
-  bezig=false;ingeschreven(o.code?'ok':'nieuw');
+  await S().aanmelden(o.team,n,{rol:ou?'ouder':'speler',kind:k,nr:v.nr,code:code()});
+  bezig=false;ingeschreven(code()?'ok':'nieuw');
  }catch(e){bezig=false;fout=e&&e.status===403?'Inschrijven lukt niet. Misschien is de link net ingetrokken: vraag je trainer om een nieuwe.':'Inschrijven lukt nu niet. Controleer je internet en probeer het opnieuw.';teken();}
 }
 // 'Wie ben je?' hoeft voor dit account niet meer (wieben.js)

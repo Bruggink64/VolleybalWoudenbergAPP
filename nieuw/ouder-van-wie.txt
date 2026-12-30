@@ -1,0 +1,2 @@
+klein
+Meld je je aan bij een jeugd- of miniteam, dan vraagt de app altijd of je speler of ouder bent. Ouders vullen in van wie ze de ouder zijn, ook als ze de link voor spelers openden.

@@ -385,7 +385,7 @@ function slHtml(t){
  if(!L&&!slGehaald['l'+t.team]){slGehaald['l'+t.team]=1;S.laadSpelerLinks(t.team);}
  const dt=x=>{const d=new Date(x);return isNaN(d)?'':d.toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short'});};
  const jg=jeugdT(t.team),dg=S.LINKDAGEN||30;
- let h='<h3>Uitnodigingslink (meteen erbij, zonder akkoord)</h3><p class="note" style="margin-top:0">Wie deze link opent, inlogt en zijn voornaam invult, hoort meteen bij '+esc(t.team)+(jg?' als speler, of met een ouder-link als ouder (met de naam van het kind)':' als speler')+'. Jij hoeft niets goed te keuren. Een link werkt '+dg+' dagen. Zet hem alleen in de besloten team- of oudergroep; hoort iemand er niet bij, trek dan de link in én haal hem weg met Toegang intrekken (anders kan hij met de link terug).</p>';
+ let h='<h3>Uitnodigingslink (meteen erbij, zonder akkoord)</h3><p class="note" style="margin-top:0">Wie deze link opent, inlogt en zijn voornaam invult, hoort meteen bij '+esc(t.team)+(jg?' als speler, of met een ouder-link als ouder (met de naam van het kind)':' als speler')+'. Jij hoeft niets goed te keuren.'+(jg?' Opent een ouder de speler-link, dan vult die de naam van het kind in en staat eerst bij Aanmeldingen.':'')+' Een link werkt '+dg+' dagen. Zet hem alleen in de besloten team- of oudergroep; hoort iemand er niet bij, trek dan de link in én haal hem weg met Toegang intrekken (anders kan hij met de link terug).</p>';
  if(L&&L.fout==='regels')return h+'<p class="note" style="color:#c0392b">Uitnodigingslinks staan nog niet aan.</p>';
  const lijst=L&&L.l?L.l:[];
  if(lijst.length)h+='<ul class="mj-tg-l mj-spl">'+lijst.map(u=>{const oud=S.linkVerlopen&&S.linkVerlopen(u.tijd),tot=S.linkTot?S.linkTot(u.tijd):0;
@@ -452,7 +452,7 @@ function splHtml(t){
 // openbare Nevobo-gegevens: volgende wedstrijd, stand en vorm, programma en uitslagen (met puntenverloop) en de
 // tegenstander zonder scoutingnotities. Spelers, spelervolgkaarten, leerdoelen, opstelling en trainingen blijven voor trainers.
 const SPK='vvw.spelerteam',SPTABS=[['over','Overzicht'],['prog','Programma'],['stand','Stand'],['teg','Tegenstander'],['oefen','Oefenen']];
-let spForm=false,spSet=1,spGehaald={};
+let spWie='',spForm=false,spSet=1,spGehaald={};
 const SV=()=>window.vvwSpelers||null;
 const ingelogdNu=()=>{try{return !!(window.vvwAcc&&vvwAcc.aan());}catch(e){return false;}};
 // stap 2 (december 2026): ingelogde spelers melden zich aan bij hun team; na akkoord van de trainer zien ze wat de
@@ -465,8 +465,15 @@ function spStatus(naam){
 }
 const isOuder=naam=>{const S=SV();if(!S||!S.jeugd(naam))return false;const r=(S.status(naam)||{}).rol;return r?r==='ouder':S.rolIk()==='ouder';};
 function aanmeldHtml(naam,st){
- const kop='<div class="mj-spa"><b>Van je trainer</b>';
- if(isOuder(naam))return ouderAanHtml(naam,st,kop);
+ let kop='<div class="mj-spa"><b>Van je trainer</b>';
+ // jeugd en mini's: eerst vragen wie zich aanmeldt. Anders staat een ouder die niets kiest als speler in het team, zonder naam van het kind
+ const S=SV(),open=st.status==='geen'&&st.bevestigd!==false&&st.fout!=='regels'&&S&&S.jeugd(naam),ou=isOuder(naam);
+ if(open){
+  const gekozen=ou||spWie===naam,wie='<div class="mj-chips" role="group" aria-label="Wie ben je">'+[['speler','Ik ben speler'],['ouder','Ik ben ouder van een speler']].map(([r,n])=>'<button type="button" data-spwie="'+r+'" aria-pressed="'+(gekozen&&(r==='ouder')===ou)+'">'+n+'</button>').join('')+'</div>';
+  if(!gekozen)return kop+'<p>Meld je aan bij '+esc(naam)+'. Speel je zelf, of ben je de ouder van een speler?</p>'+wie+'</div>';
+  kop+=wie;
+ }
+ if(ou)return ouderAanHtml(naam,st,kop);
  if(st.status==='geen-js')return '';
  if(st.status==='uit')return kop+'<p>Log in op Home bij <b>Mijn account</b> en meld je hier aan bij '+esc(naam)+'. Na akkoord van je trainer zie je ook de opstelling en berichten van je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="home">Naar Home</button></div></div>';
  if(st.fout==='regels'&&st.status!=='ok'&&st.status!=='nieuw')return kop+'<p class="mj-geen">Aanmelden bij je team is nog niet beschikbaar.</p></div>';
@@ -1064,6 +1071,7 @@ function koppel(v){
  // spelersversie: team kiezen of wisselen, wedstrijdinfo
  on('[data-a="spwissel"]',()=>{spForm=true;teken();});
  on('[data-spk]',b=>{const n=b.dataset.spk,a=(SV()&&SV().mijnAanm()||[]).find(x=>x.team===n);try{localStorage.setItem(SPK,n);}catch(e){}if(a&&SV())SV().zetRol(a.rol);spForm=false;tab='over';teken();});
+ on('[data-spwie]',b=>{spWie=spTeam();SV().zetRol(b.dataset.spwie);teken();});
  on('[data-sprol]',b=>{if(SV())SV().zetRol(b.dataset.sprol);teken();});
  // rijden & wassen
  // plek (optioneel) = selector van de opslaanknop die Bezig/Opgeslagen laat zien (VVW.opslaan in util.js)
