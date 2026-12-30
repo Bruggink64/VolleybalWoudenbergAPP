@@ -37,11 +37,14 @@ module.exports=async({b,url,blok,stap})=>stap('Live duel: twee spelers op dezelf
    await A.waitForTimeout(ms);if(foto&&ronde===1)await Promise.all([A.screenshot({path:foto+'/spel-telefoon.png'}),B.screenshot({path:foto+'/spel-pc.png'})]);
    await A.evaluate(()=>{__hulp=false;});await A.waitForTimeout(1500);if(foto&&ronde===1)await A.screenshot({path:foto+'/kijken.png'});await B.evaluate(()=>{__hulp=false;});
    await Promise.all([tekst(A,'Tussenstand'),tekst(B,'Tussenstand')]);};
-  await speel(1,6000);if(foto)await A.screenshot({path:foto+'/uitslag.png'});
   const lees=p=>p.evaluate(()=>document.querySelector('dialog.lv .sp-ov').innerText),pt=s=>/Jij (\d+) punt(?:en)?, \w+ (\d+)/.exec(s).slice(1).map(Number);
-  const a=pt(await lees(A)),bb=pt(await lees(B));if(a[0]!==bb[1]||a[1]!==bb[0])fout('uitslag verschilt: '+a+' en '+bb);if(!(bb[0]>=2))fout('te weinig punten voor een goede proef: '+a);
-  const [x,y]=await Promise.all([A,B].map(p=>p.evaluate(()=>__baan))),n=Math.min(x.length,y.length);if(n<3||JSON.stringify(x.slice(0,n))!==JSON.stringify(y.slice(0,n)))fout('niet dezelfde baan: '+JSON.stringify([x,y]));
-  await Promise.all([A,B].map(p=>p.evaluate(()=>{__hulp=true;__baan=[];})));await A.click('dialog.lv [data-lv=weer]');await tekst(B,'Ada wil nog een keer');await B.click('dialog.lv [data-lv=weer]');await speel(2,1500);
+  const gelijk=async()=>{const a=pt(await lees(A)),bb=pt(await lees(B));if(a[0]!==bb[1]||a[1]!==bb[0])fout('uitslag verschilt: '+a+' en '+bb);
+   const [x,y]=await Promise.all([A,B].map(p=>p.evaluate(()=>__baan))),n=Math.min(x.length,y.length);if(JSON.stringify(x.slice(0,n))!==JSON.stringify(y.slice(0,n)))fout('niet dezelfde baan: '+JSON.stringify([x,y]));return n>=3&&bb[0]>=2;};
+  const weer=async()=>{await Promise.all([A,B].map(p=>p.evaluate(()=>{__hulp=true;__baan=[];})));await A.click('dialog.lv [data-lv=weer]');await tekst(B,'Ada wil nog een keer');await B.click('dialog.lv [data-lv=weer]');};
+  // op een trage machine botst de stuurpiloot soms meteen: dan nog een ronde, tot er genoeg gevlogen is om de banen te vergelijken
+  let r=1,goed=false;for(;r<=6&&!goed;r++){if(r>1)await weer();await speel(r,6000);if(foto&&r===1)await A.screenshot({path:foto+'/uitslag.png'});goed=await gelijk();}
+  if(!goed)fout('in zes rondes te weinig punten voor een goede proef');
+  await weer();await speel(r,1500);await gelijk();
   await A.click('dialog.lv [data-lv=dicht]:not(.dp-x)');await tekst(B,'Ada is gestopt');await B.click('dialog.lv [data-lv=dicht]:not(.dp-x)');
   for(const p of [A,B])await p.waitForFunction(()=>!document.querySelector('dialog.lv'),null,{timeout:3000}).catch(()=>fout('venster blijft staan'));
   await A.waitForTimeout(400);if(Object.keys(FB).some(k=>k.startsWith('liveduel/'))||(s.data().live||{}).ua)fout('niet opgeruimd');
