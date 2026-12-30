@@ -4,7 +4,9 @@
 // Het spelen zelf: Firebase Realtime Database live/<uid uitdager> (tools/database.rules.json), zonder namen. Eigen gratis tegoed, los van Firestore.
 // Beide telefoons rekenen dezelfde baan uit (spel.js, wrap._live). Over de lijn gaat alleen: ik tikte bij stap n op hoogte y met s punten.
 // De bal van de ander loopt minstens een kwart seconde achter, en meer als zijn tikken later binnenkomen (traag). Anders ligt hij op de grond terwijl de ander vliegt.
-// De uitslag telt nergens mee en wordt niet bewaard.
+// De uitslag telt niet mee voor de ranglijst.
+// Elk gewonnen potje is een set. De setstand hoort bij twee spelers: elk toestel bewaart hem (vvw.livesets) en bij het begin wisselen ze hem uit
+// in 'ronde' 999 als "mijn sets,0,jouw sets,0"; de langste telling geldt, dus ook een nieuwe telefoon loopt weer gelijk.
 // De uitdager ruimt de kamer op als hij stopt; bij een volgende uitnodiging wordt een achtergebleven kamer eerst gewist.
 (function(){
 'use strict';
@@ -39,7 +41,9 @@ function zet(D,pad,data,samen){ // wijziging uit de stroom in de kopie D verwerk
  D=D||{};let o=D;P.slice(0,-1).forEach(k=>{o=o[k]=o[k]&&typeof o[k]==='object'?o[k]:{};});
  if(data==null)delete o[P[P.length-1]];else o[P[P.length-1]]=data;return D;
 }
-if(typeof window.document==='undefined'){window.vvwLive={plekVan,tikken,zet,traag};return;}
+// setstand [ik,hij] uit twee tellingen: de langste geldt, bij gelijk aantal die van de uitdager; mijn en zijn zijn allebei vanuit mij gezien
+const eens=(mijn,zijn,ikUitdager)=>{const a=mijn[0]+mijn[1],b=zijn[0]+zijn[1];return a>b||(a===b&&ikUitdager)?mijn:zijn;};
+if(typeof window.document==='undefined'){window.vvwLive={plekVan,tikken,zet,traag,eens};return;}
 // ---------- verbinding ----------
 function lijn(kamer,bij){
  const basis=window.vvwLiveDb||{url:RT};let tok='',tokT=0,es=null,dicht=false,D=null,rij=null,druk=0,mis=0,stuk=0;
@@ -52,7 +56,7 @@ function lijn(kamer,bij){
  async function leeg(){if(druk>2||!rij||dicht)return;druk++;const w=rij;rij=null;
   try{await stuur('PATCH','',w);mis=0;}catch(e){const K=Object.keys(w);if(e.status===401)tok='';
    if(e.status!==401&&e.status!==403&&++mis<20){rij=Object.assign(w,rij);await wacht(300);}
-   else if(e.status===403&&K.length>1)for(const k of K)await stuur('PATCH','',{[k]:w[k]}).catch(()=>{}); // één was er al (antwoord kwijtgeraakt): de rest moet wel door
+   else if(K.length>1)for(const k of K)await stuur('PATCH','',{[k]:w[k]}).catch(()=>{}); // één geweigerd (stond er al, antwoord kwijtgeraakt): de rest moet wel door
   }
   druk--;if(rij)leeg();}
  async function open(){
@@ -67,15 +71,21 @@ function lijn(kamer,bij){
  }
  return {stuur,open,schrijf(o){rij=Object.assign(rij||{},o);leeg();},sluit(){dicht=true;if(es)es.close();}};
 }
+// ---------- setstand per tegenstander ----------
+const SETS='vvw.livesets',alles=()=>{try{const o=JSON.parse(localStorage.getItem(SETS));return o&&typeof o==='object'?o:{};}catch(e){return {};}};
+const heel=(x,max)=>Math.min(max,Math.max(0,Math.floor(+x)||0)),leesSets=(ik,hij)=>{const x=alles()[ik+' '+hij];return Array.isArray(x)?[heel(x[0],9999),heel(x[1],9999)]:[0,0];};
+const zetSets=(ik,hij,w)=>{const o=alles();o[ik+' '+hij]=w;try{localStorage.setItem(SETS,JSON.stringify(o));}catch(e){}};
 // ---------- het duel ----------
 let nu=null; // het duel dat openstaat
 function duel(rol,o){ // o = {uid (uitdager),naam (de ander)}, bij de uitdager ook tegen (uid van de ander) en ik {naam,team}
  if(nu)return;css();vvwSpel.css();const hij=rol==='a'?'b':'a',K=vvwSpel.FYS,naam=o.naam;
- let D=null,gezien=false,klok=0,gelijk=false,ronde=0,st=null,n=0,E=[],dood={},laatste=0,klaar=true,einde=false,tel=0,startT=Date.now();const W={ik:0,hij:0};
+ let D=null,gezien=false,klok=0,gelijk=false,ronde=0,st=null,n=0,E=[],dood={},laatste=0,klaar=true,einde=false,tel=0,startT=Date.now();
+ const ikU=rol==='a'?o.uid:uid,hijU=rol==='a'?o.tegen:o.uid;let W=leesSets(ikU,hijU),samen=false;
  const d=document.createElement('dialog');d.className='dp lv';d.setAttribute('aria-label','Live Net-duik-duel tegen '+naam);
  d.innerHTML='<div class="sp-wrap sp-fs" data-team=""><canvas width="320" height="560"></canvas><span class="sp-sch" hidden></span><button type="button" class="dp-x" data-lv="dicht" aria-label="Stoppen">&#10005;</button>'
-  +'<div class="lv-bord" hidden><span>Jij <b data-lvs="ik">0</b></span><span><b data-lvs="hij">0</b> '+esc(naam)+'</span></div><div class="lv-tel" aria-live="assertive"></div><div class="sp-ov"></div></div>';
+  +'<div class="lv-bord" hidden><div><span>Jij <b data-lvs="ik">0</b></span><span><b data-lvs="hij">0</b> '+esc(naam)+'</span></div><p class="lv-sets">Sets <b></b></p></div><div class="lv-tel" aria-live="assertive"></div><div class="sp-ov"></div></div>';
  const w=d.firstChild,ov=w.querySelector('.sp-ov'),bord=w.querySelector('.lv-bord'),telEl=w.querySelector('.lv-tel'),sEl={ik:w.querySelector('[data-lvs=ik]'),hij:w.querySelector('[data-lvs=hij]')};
+ const setsEl=w.querySelector('.lv-sets b'),toonSets=()=>{setsEl.textContent=W[0]+' - '+W[1];};toonSets();
  const T=traag(),srv=()=>Date.now()+klok,toon=(kop,tekst,kn)=>{const h='<b>'+kop+'</b>'+(tekst?'<p>'+tekst+'</p>':'')+(kn||[]).map(k=>'<button type="button" data-lv="'+k[0]+'"'+(k[2]?' class="lv-stil"':'')+'>'+k[1]+'</button>').join('');if(ov._h!==h){ov._h=h;ov.innerHTML=h;}ov.style.display='flex';};
  const L=lijn(o.uid,x=>{D=x;bij();});
  const wil=x=>+(((D||{}).k||{})[x]||0);
@@ -84,13 +94,15 @@ function duel(rol,o){ // o = {uid (uitdager),naam (de ander)}, bij de uitdager o
   if(einde)return;
   if(!D){if(gezien)stop(esc(naam)+' is gestopt',stand());return;}
   gezien=true;
+  // zijn telling is binnen: samen één setstand
+  if(!samen){const z=tikken(((D.p||{})[999]||{})[hij])[0];if(z){samen=true;if(!ronde){W=eens(W,[heel(z.s,9999),heel(z.n,9999)],rol==='a').slice();zetSets(ikU,hijU,W);toonSets();}bord.hidden=false;}}
   if(rol==='a'&&D.nee)return stop(esc(naam)+' kan nu niet','Probeer het later nog eens, of daag iemand anders uit.');
   if(D.st&&D.st.r>ronde){begin(D.st);return;}
   if(ronde){const Z=tikken(((D.p||{})[ronde]||{})[hij]);if(Z.length>E.length){const s=(srv()-st.t)*K.STAP/1000;Z.slice(E.length).forEach(z=>T.bij(s-z.n));E=Z;laatste=performance.now();const e=E[E.length-1];if(e.d&&!dood.hij)dood.hij=e;}}
   if((D.weg||{})[hij]&&(klaar||!ronde))return stop(esc(naam)+' is gestopt',stand());
   if(klaar)wachten();
  }
- const stand=()=>W.ik+W.hij?'Jullie eindigen op '+W.ik+'-'+W.hij+'.':'';
+ const stand=()=>W[0]+W[1]?'De setstand tegen '+esc(naam)+' is '+W[0]+'-'+W[1]+'.':'';
  function wachten(){
   const r=ronde+1;if(!ronde){
    if(rol==='b')toon('Zo begint het','Verbinden met '+esc(naam)+'. Kom je niet verder? Dan heeft '+esc(naam)+' de app even dicht.');
@@ -112,12 +124,12 @@ function duel(rol,o){ // o = {uid (uitdager),naam (de ander)}, bij de uitdager o
     const a=String(S.score),b=String(e?e.s:0);if(sEl.ik.textContent!==a)sEl.ik.textContent=a;if(sEl.hij.textContent!==b)sEl.hij.textContent=b;
     // al een tijd niets gehoord: verbinding weg, dan telt wat er stond
     if(!dood.hij&&performance.now()-laatste>STIL)dood.hij={n:S.stap,s:E.length?E[E.length-1].s:0,weg:1};
-    if(dood.ik&&dood.hij&&S.stap>dood.ik.n+K.STAP*.8&&zie>dood.hij.n+K.STAP*.5){klaar=true;W[dood.ik.s>dood.hij.s?'ik':dood.ik.s<dood.hij.s?'hij':'x']++;setTimeout(bij,0);uitslag();return false;}
+    if(dood.ik&&dood.hij&&S.stap>dood.ik.n+K.STAP*.8&&zie>dood.hij.n+K.STAP*.5){klaar=true;if(dood.ik.s!==dood.hij.s){W[dood.ik.s>dood.hij.s?0:1]++;zetSets(ikU,hijU,W);toonSets();}setTimeout(bij,0);uitslag();return false;}
     return true;}});
  }
  function uitslag(){
   const a=dood.ik.s,b=dood.hij.s,ikWil=wil(rol)>ronde||w._wil===ronde,zijWil=wil(hij)>ronde;
-  toon(a>b?'Jij wint':a<b?esc(naam)+' wint':'Gelijkspel','Jij '+punten(a)+', '+esc(naam)+' '+punten(b)+'.'+(dood.hij.weg?' De verbinding met '+esc(naam)+' viel weg.':'')+'<br>Tussenstand: '+W.ik+'-'+W.hij+'.'
+  toon(a>b?'Jij wint':a<b?esc(naam)+' wint':'Gelijkspel','Jij '+punten(a)+', '+esc(naam)+' '+punten(b)+'.'+(dood.hij.weg?' De verbinding met '+esc(naam)+' viel weg.':'')+'<br>Setstand: '+W[0]+'-'+W[1]+'.'
    +(ikWil?'<br>Wachten op '+esc(naam)+'.':zijWil?'<br>'+esc(naam)+' wil nog een keer.':''),ikWil?[['dicht','Stoppen',1]]:[['weer','Nog een keer'],['dicht','Stoppen',1]]);
  }
  // klok gelijkzetten: de snelste van vijf rondjes naar de server telt. Opnieuw na elke pauze van de telefoon.
@@ -146,7 +158,7 @@ function duel(rol,o){ // o = {uid (uitdager),naam (de ander)}, bij de uitdager o
   }
   L.open();
   await ijk();
-  gelijk=true;L.schrijf({['k/'+rol]:1});
+  gelijk=true;L.schrijf({['k/'+rol]:1,['p/999/'+rol+'/0']:W[0]+',0,'+W[1]+',0'});
  }catch(e){if(nu)stop('Dat lukte niet',e&&(e.status===401||e.status===403)?(rol==='b'?esc(naam)+' is al gestopt.':'Jullie moeten allebei een score in Net-duik hebben.'):'Controleer je internet en probeer het opnieuw.');}})();
 }
 window.addEventListener('pagehide',e=>{if(nu&&!e.persisted)nu.weg();});
@@ -204,7 +216,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  const ik=(lijst||[]).find(a=>a.uid===uid);kies='';if(ik)duel('a',{uid,tegen:b.dataset.lvd,naam:b.dataset.n,ik});});
 function css(){
  if(document.getElementById('lvCss'))return;const s=document.createElement('style');s.id='lvCss';
- s.textContent='.lv-bord{position:absolute;z-index:3;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:18px;padding:0 16px;min-height:44px;align-items:center;border-radius:10px;background:rgba(6,10,16,.7);color:#fff;font:600 15px system-ui;white-space:nowrap;max-width:calc(100vw - 130px)}.lv-bord[hidden]{display:none}.lv-bord span{overflow:hidden;text-overflow:ellipsis}.lv-bord b{font:800 24px var(--disp,inherit);color:#ffd100;vertical-align:-2px}'
+ s.textContent='.lv-bord{position:absolute;z-index:3;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:4px 16px 6px;border-radius:10px;background:rgba(6,10,16,.7);color:#fff;font:600 15px system-ui;white-space:nowrap;max-width:calc(100vw - 130px)}.lv-bord[hidden]{display:none}.lv-bord div{display:flex;gap:18px;align-items:center;justify-content:center}.lv-bord .lv-sets{margin:0;text-align:center;font-size:14px;line-height:1.2}.lv-bord .lv-sets b{font-size:16px;vertical-align:0}.lv-bord span{overflow:hidden;text-overflow:ellipsis}.lv-bord b{font:800 24px var(--disp,inherit);color:#ffd100;vertical-align:-2px}'
  +'.lv-tel{position:absolute;z-index:3;left:0;right:0;top:26%;text-align:center;color:#ffd100;font:800 72px var(--disp,system-ui);pointer-events:none}.lv .sp-ov{z-index:2}.lv .dp-x{z-index:4}.lv .sp-ov button,.lv-uit button,.lv-kies button{min-height:44px}.lv .sp-ov .lv-stil,.lv-uit .lv-stil{background:none;border:1px solid currentColor;color:inherit}'
  +'.lv-uit{position:fixed;z-index:9999;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:440px;margin:auto;padding:14px 16px;border-radius:14px;background:#ffd100;color:#1d1d1b;box-shadow:0 8px 30px rgba(0,0,0,.4)}.lv-uit p{margin:0 0 10px}.lv-uit p b{display:block;font:700 19px var(--disp,inherit)}.lv-uit div{display:flex;gap:8px}.lv-uit button{flex:1;border:0;border-radius:10px;background:#1d1d1b;color:#ffd100;font:700 16px var(--disp,inherit);cursor:pointer}'
  +'.lv-in{margin-top:14px}.lv-wie{width:100%}.lv-kies{display:flex;flex-wrap:wrap;gap:8px;max-height:300px;overflow:auto}.lv-kies button[hidden]{display:none}.lv-kies small,.sp-kaart .lv-kies small{display:inline;color:inherit;font-weight:500;font-size:14px}.kn .lv-kies button{border:0;border-radius:10px;padding:8px 14px;font:700 15px var(--disp,inherit);background:#1d1d1b;color:#ffd100;cursor:pointer}.lv-wie input{width:100%;box-sizing:border-box;min-height:44px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:16px system-ui;background:#fff;color:#1d1d1b}';

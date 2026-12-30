@@ -21,6 +21,7 @@ export default async function({t,sign,H,FS,ROOT,AU,EIG,str,iv,now}){
  t('kamer: klok',await db(b,'PUT','in/b',nu),200);t('kamer: verkeerde klok',await db(b,'PUT','in/b',5),401);t('kamer: klok van de ander',await db(b,'PUT','in/a',nu),401);
  t('kamer: klaar',await db(b,'PATCH','',{'k/b':1}),200);t('kamer: genodigde start niet',await db(b,'PATCH','',{st:{r:1,z:5,t:Date.now()+3500}}),401);t('kamer: start te ver weg',await db(a,'PATCH','',{st:{r:1,z:5,t:Date.now()+60000}}),401);t('kamer: start',await db(a,'PATCH','',{st:{r:1,z:5,t:Date.now()+3500}}),200);
  t('kamer: twee tikken tegelijk',await db(a,'PATCH','',{['p/'+s1]:'0,229,0,0','p/1/a/1':'90,210,1,0'}),200);t('kamer: tik wijzigen',await db(a,'PATCH','',{['p/'+s1]:'0,100,0,0'}),401);t('kamer: tik van de ander',await db(a,'PATCH','',{'p/1/b/0':'0,229,0,0'}),401);
+ t('kamer: setstand uitwisselen',await db(a,'PATCH','',{'k/a':1,'p/999/a/0':'9999,0,9999,0'}),200);
  t('kamer: rare tik',await db(b,'PATCH','',{'p/1/b/0':'hallo'}),401);t('kamer: buitenstaander tikt',await db(c,'PATCH','',{'p/1/b/0':'0,229,0,0'}),401);t('kamer: genodigde tikt',await db(b,'PATCH','',{'p/1/b/0':'0,229,0,0'}),200);
  t('kamer: uitdager vervangt hem halverwege',await db(a,'PUT','',{b:c.localId,m:nu}),401);t('kamer: genodigde stopt',await db(b,'PUT','weg/b',true),200);t('kamer: genodigde wist niet',await db(b,'DELETE','',null),401);t('kamer: uitdager ruimt op',await db(a,'DELETE','',null),200);
 }

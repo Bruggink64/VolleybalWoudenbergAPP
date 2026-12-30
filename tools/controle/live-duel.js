@@ -33,20 +33,25 @@ module.exports=async({b,url,blok,stap})=>stap('Live duel: twee spelers op dezelf
   const [A,B]=await Promise.all([maak('ua','Ada'),maak('ub','Bo')]),fout=t=>{throw new Error(t);};
   const klik=(p,wat)=>p.click(wat,{timeout:12000}).catch(async e=>fout('scherm: '+(await p.evaluate(()=>(document.querySelector('dialog.lv')||document.body).innerText.slice(0,200))).replace(/\n+/g,' | ')+'. '+(p===A?'A':'B')+' klikt '+wat+': '+(/[^\n]*intercepts[^\n]*/.exec(e.message)||[e.message.split('\n')[0]])[0].trim()));
   const tekst=(p,r,ms)=>p.waitForFunction(r=>{const o=document.querySelector('dialog.lv .sp-ov');return !!o&&o.style.display!=='none'&&new RegExp(r).test(o.innerText);},r,{timeout:ms||8000}).catch(async()=>fout('geen "'+r+'" maar: '+await p.evaluate(()=>(document.querySelector('dialog.lv')||document.body).innerText.slice(0,200))));
+  await A.evaluate(()=>localStorage.setItem('vvw.livesets',JSON.stringify({'ua ub':[2,1],'ua uc':[7,7]})));
   await klik(A,'#proef [data-lvk]');const w=await A.locator('#proef [data-lvd]').allInnerTexts();if(w[0]!=='Cas DS3, trainer'||w.length!==11||!w.includes('Bo L41, ouder'))fout('lijst: '+w);await A.fill('#proef [data-lvz]','l41');if(await A.locator('#proef [data-lvd]:visible').count()!==1)fout('zoeken');if(foto)await A.screenshot({path:foto+'/kiezen.png'});await klik(A,'#proef [data-lvd=ub]');await tekst(A,'Wachten op Bo');if(foto)await A.screenshot({path:foto+'/wachten.png'});
   await B.evaluate(()=>vvwLive.kijk());await B.waitForSelector('.lv-uit');if(!/Ada daagt je live uit/.test(await B.innerText('.lv-uit')))fout('strook');if(foto)await B.screenshot({path:foto+'/strook.png'});
   await klik(B,'.lv-uit [data-ja]');if(Object.keys(FB).some(k=>k.startsWith('liveduel/')))await A.waitForTimeout(300);
+  // setstand: A had al 2-1 staan tegen B (en iets anders tegen Cas), B heeft een nieuwe telefoon; daarna telt elk potje bij allebei mee
+  const st=[2,1],sets=async(wat)=>{const [a,b]=await Promise.all([A,B].map(p=>p.evaluate(()=>{const e=document.querySelector('.lv-sets');return e.offsetHeight?e.innerText.replace(/\s+/g,' '):'weg';})));if(a!=='Sets '+st.join(' - ')||b!=='Sets '+st.slice().reverse().join(' - '))fout('setstand '+wat+': '+a+' en '+b+', verwacht '+st);};
+  const tel=async()=>{const a=pt(await lees(A));if(a[0]!==a[1])st[a[0]>a[1]?0:1]++;await sets('na een potje');};
   const speel=async(ronde,ms)=>{
    for(const p of [A,B])await p.waitForFunction(()=>(vvwSpel.staat()||{}).st==='bezig'&&!document.querySelector('.lv-bord').hidden,null,{timeout:9000});
    const t=await Promise.all([A,B].map(p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>r([Date.now(),vvwSpel.staat().stap]))))));const scheef=Math.abs((t[0][1]-t[1][1])-(t[0][0]-t[1][0])*.24);if(scheef>36)fout('klokken '+Math.round(scheef/.24)+' ms uit elkaar');
    for(const p of [A,B])if(await p.evaluate(()=>{const k=document.querySelector('dialog.lv .sp-muzb').getBoundingClientRect(),c=document.querySelector('dialog.lv canvas').getBoundingClientRect(),h=c.height/560;return k.top<c.top+40*h||k.right>c.right+1||k.left<c.right-70*h;}))fout('muzieknoot niet onder het luidsprekertje');
    for(const p of [A,B])await p.waitForFunction(()=>vvwNetmuziek.staat().speelt,null,{timeout:4000}).catch(()=>fout('geen muziek in ronde '+ronde));
+   await sets('tijdens potje '+ronde);
    await A.waitForTimeout(ms);if(foto&&ronde===1)await Promise.all([A.screenshot({path:foto+'/spel-telefoon.png'}),B.screenshot({path:foto+'/spel-pc.png'})]);
    await A.evaluate(()=>{__hulp=false;});await A.waitForTimeout(1500);if(foto&&ronde===1)await A.screenshot({path:foto+'/kijken.png'});await B.evaluate(()=>{__hulp=false;});
-   await Promise.all([tekst(A,'Tussenstand'),tekst(B,'Tussenstand')]);
+   await Promise.all([tekst(A,'Setstand'),tekst(B,'Setstand')]);
    for(const p of [A,B])await p.waitForFunction(()=>!vvwNetmuziek.staat().speelt,null,{timeout:4000}).catch(()=>fout('muziek gaat door na ronde '+ronde));};
   const lees=p=>p.evaluate(()=>document.querySelector('dialog.lv .sp-ov').innerText),pt=s=>/Jij (\d+) punt(?:en)?, \w+ (\d+)/.exec(s).slice(1).map(Number);
-  const gelijk=async()=>{const a=pt(await lees(A)),bb=pt(await lees(B));if(a[0]!==bb[1]||a[1]!==bb[0])fout('uitslag verschilt: '+a+' en '+bb);
+  const gelijk=async()=>{await tel();const a=pt(await lees(A)),bb=pt(await lees(B));if(a[0]!==bb[1]||a[1]!==bb[0])fout('uitslag verschilt: '+a+' en '+bb);
    const [x,y]=await Promise.all([A,B].map(p=>p.evaluate(()=>__baan))),sm=x.filter(q=>y.some(z=>z[0]===q[0])),n=sm.length;if(sm.some(q=>y.find(z=>z[0]===q[0])[1]!==q[1]))fout('niet dezelfde baan: '+JSON.stringify([x,y]));return n>=3&&bb[0]>=2;};
   const weer=async()=>{await Promise.all([A,B].map(p=>p.evaluate(()=>{__hulp=true;})));await klik(A,'dialog.lv [data-lv=weer]');await tekst(B,'Ada wil nog een keer');await klik(B,'dialog.lv [data-lv=weer]');};
   await speel(1,6000);if(foto)await A.screenshot({path:foto+'/uitslag.png'});if(!await gelijk())fout('te weinig gevlogen voor een goede proef');
@@ -64,7 +69,7 @@ module.exports=async({b,url,blok,stap})=>stap('Live duel: twee spelers op dezelf
   // elkaar tegelijk uitnodigen: een van de twee gaat naar de ander
   await Promise.all([A,B].map(p=>p.evaluate(()=>{__hulp=true;})));// (klik van binnenuit: de strook met de uitnodiging van de ander mag hier al over de knop staan)
   await Promise.all([[A,'ub'],[B,'ua']].map(async([p,u])=>{await p.evaluate(()=>document.querySelector('#proef [data-lvk]').click());await p.waitForSelector('#proef [data-lvd='+u+']',{timeout:9000}).catch(()=>fout('lijst voor '+u));await p.evaluate(u=>document.querySelector('#proef [data-lvd='+u+']').click(),u);}));
-  await A.waitForFunction(()=>!document.querySelector('.lv-bord').hidden,null,{timeout:16000}).catch(()=>fout('elkaar tegelijk uitnodigen'));
+  await A.waitForFunction(()=>(vvwSpel.staat()||{}).st==='bezig'&&document.querySelector('.lv-tel'),null,{timeout:16000}).catch(()=>fout('elkaar tegelijk uitnodigen'));await sets('in een nieuw duel');if(await A.evaluate(()=>JSON.parse(localStorage.getItem('vvw.livesets'))['ua uc'].join())!=='7,7')fout('setstand tegen een ander veranderd');
   const f=A.fouten.concat(B.fouten);if(f.length)fout(f[0]);
  }finally{await Promise.all(C.map(c=>c.close().catch(()=>{})));s.stop();}
 });
