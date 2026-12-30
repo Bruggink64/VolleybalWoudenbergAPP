@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { liveBerichten } from './push-hulp.mjs';
 const w = {}; vm.runInNewContext(fs.readFileSync(new URL('../live.js', import.meta.url), 'utf8'), { window: w });
-const { plekVan, tikken, zet, traag } = w.vvwLive, K = { GRAV: 1260, FLAP: -425, MAXV: 580, STAP: 240, HR: 14.5, PH: 508 }, plat = x => JSON.parse(JSON.stringify(x));
+const { plekVan, tikken, zet, traag, eens } = w.vvwLive, K = { GRAV: 1260, FLAP: -425, MAXV: 580, STAP: 240, HR: 14.5, PH: 508 }, plat = x => JSON.parse(JSON.stringify(x));
 const E = tikken({ 0: '0,229,0,0', 1: '100,215,1,0', 10: '300,400,4,1', 2: '180,200,1,0' });
 assert.deepEqual(plat(E.map(e => e.n)), [0, 100, 180, 300]);
 assert.deepEqual(tikken(['0,229,0,0', null, 'stuk']).length, 1);
@@ -22,4 +22,5 @@ const nu = 1e12, L = [{ a: 'x', b: 'y', an: 'Ada', t: nu - 60e3 }, { a: 'z', b: 
 const r = liveBerichten(L, [], nu); assert.equal(r.B.length, 1); assert.equal(r.B[0].uid, 'y'); assert.equal(r.B[0].ttl, 540);
 assert.equal(liveBerichten(L, [r.B[0].sleutel], nu + 60e3).B.length, 0); // opnieuw uitnodigen binnen tien minuten: geen tweede melding
 assert.deepEqual(liveBerichten([], [r.B[0].sleutel], nu + 11 * 60e3).gezien, []);
+assert.deepEqual([eens([3, 1], [1, 1], false), eens([0, 0], [2, 5], true), eens([2, 1], [1, 2], true), eens([2, 1], [1, 2], false)], [[3, 1], [2, 5], [2, 1], [1, 2]]); // langste telling, anders die van de uitdager
 console.log('Live duel: alle tests goed');
