@@ -8,7 +8,7 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>stap('Wacht op jou: afgehand
  let status='nieuw',baas=false;
  const doc=()=>({name:'projects/x/databases/(default)/documents/teamspeler/ds3_u1',fields:{team:s('ds3'),teamnaam:s('DS 3'),naam:s('Lars'),uid:s('u1'),status:s(status),tijd:{timestampValue:'2026-12-01T10:00:00Z'}}});
  try{
-  await c.route(blok,r=>r.abort());
+  await c.route(blok,r=>r.abort());await c.route(/workers\.dev/,r=>r.abort()); // geen echt seintje aan de meldingen-wekker
   await c.route(/firebasejs\/.*firebase-(app|auth)\.js/,r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:/-app\.js/.test(r.request().url())?APP:AUTH}));
   await c.route(/firestore\.googleapis\.com/,r=>{const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},q=r.request();
    if(q.method()==='OPTIONS')return r.fulfill({status:204,headers:h});
