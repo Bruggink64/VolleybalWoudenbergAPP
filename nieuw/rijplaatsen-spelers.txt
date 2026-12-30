@@ -1,2 +1,0 @@
-klein
-Rijden & wassen: ook als de trainer geen aantal plekken heeft ingevuld, staat er nu hoeveel plekken er nog nodig zijn (het aantal spelers).
