@@ -183,7 +183,7 @@ function teken(){
   +rij('Volleybalvereniging Woudenberg App','Versie '+(Vs&&Vs.versie?Vs.versie:'onbekend'),knop('nieuw','Wat is nieuw'))
   +rij(inl?'Account':'Inloggen',inl?'Ingelogd'+(acc.voornaam&&acc.voornaam()?' als '+acc.voornaam():'')+'. Hier log je ook uit.':'Log in of maak een account. Nodig voor je team en om trainingen te bewaren op al je apparaten.',knop('acc',inl?'Account':'Inloggen',!inl))
   +'</section></div>';
- v.innerHTML=h;
+ VVW.zet(v,h);
 }
 // klikken (één luisteraar op de pagina)
 function klik(e){
