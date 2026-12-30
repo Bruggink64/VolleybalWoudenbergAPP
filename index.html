@@ -232,6 +232,7 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
 <script src="foutmelder.js"></script>
 <script src="opslag.js"></script>
 <script src="util.js"></script>
+<script src="schermen.js"></script>
 <script src="teken-scherm.js"></script>
 <script src="indeling.js"></script>
 <script src="zuinig.js"></script>
@@ -354,7 +355,7 @@ tv:clubtv.js
   if(!G[g]){OK[g]=1;return P[g]=Promise.resolve();}
   P[g]=Promise.all((DEP[g]||[]).map(groep)).then(function(){return KERN;})
    .then(function(){return Promise.all(G[g].map(zet));})
-   .then(function(){if(!heel(g))throw new Error('bundel '+g+' niet compleet');OK[g]=1;if(NA[g])try{NA[g]();}catch(e){if(window.console)console.warn('laden '+g,e);if(window.vvwFout)vvwFout(e);}});
+   .then(function(){if(!heel(g))throw new Error('bundel '+g+' niet compleet');OK[g]=1;if(NA[g])try{NA[g]();}catch(e){if(window.console)console.warn('laden '+g,e);if(window.vvwFout)vvwFout(e);}if(V.sein)V.sein('geladen');});
   return P[g];}
  // opnieuw starten met een nieuwe versie (pwa.js) en daarna hetzelfde tabblad weer openen
  var HK='vvw.naHerstart';
@@ -390,7 +391,7 @@ tv:clubtv.js
   // een bestand niet binnengekomen, of de app zelf (setView) niet geladen: niet doen alsof alles klaar is
   if(fout||window.setView===window.__tijdelijkView||!heel('start')||!heel('kern')||!Object.keys(START).every(heel)){kernNee(new Error('laden'));window.vvwHerstel();return;}
   try{sessionStorage.removeItem('vvw.herstel');}catch(e){}
-  Object.keys(START).forEach(function(g){OK[g]=1;P[g]=Promise.resolve();if(B&&NA[g]&&g!=='mini')NA[g]();});kernOk();
+  Object.keys(START).forEach(function(g){OK[g]=1;P[g]=Promise.resolve();if(B&&NA[g]&&g!=='mini')NA[g]();});kernOk();if(V.sein)V.sein('geladen');
   // trainers: daarna, als de telefoon rustig is, alles op de achtergrond laden, zodat Mini's en Jeugd & Senioren meteen openen.
   // Bezoekers, spelers en ouders krijgen alleen Tactiek (klein) op de achtergrond; trainingsdata laadt bij hen nooit vanzelf.
   var tr=false;try{tr=localStorage.getItem('vvw.rol')==='trainer'&&!(V.speler&&V.speler());}catch(e){}

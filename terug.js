@@ -8,8 +8,7 @@
 (function(){
 if(window.top!==window||!history.pushState)return; // niet in de proefversie (die draait in een venster binnen de app)
 const qa=s=>Array.from(document.querySelectorAll(s));
-const VIEWS=['home','gen','sen','rot','def','aanval','gf','leerlijn','mijn','mijntr','mijnoef','meer','privacy','toto','historie'];
-const view=()=>VIEWS.find(k=>{const e=document.getElementById('v_'+k);return e&&e.style.display!=='none';})||'home';
+const VIEWS=VVW.scherm.lijst,view=VVW.scherm.nu; // schermen.js
 
 // welke vensters zijn open, in de volgorde waarin ze opengingen
 let order=[];
@@ -37,20 +36,11 @@ function sync(){
  if(n>ov){for(let i=ov+1;i<=n;i++)push(view(),i);}
  else if(n<ov){const d=ov-n;ov=n;skip++;history.go(-d);}
 }
-// alleen bij een verandering die een venster kan openen of sluiten (dialog, zijpaneel, zaalmodus); andere klassen en
-// stijlen (animaties, de 3D-rotaties) veranderen tientallen keren per seconde en hoeven hier niets te doen
-const telt=m=>{const t=m.target;return m.attributeName==='open'||t.tagName==='DIALOG'||t.tagName==='ASIDE'||t.id==='hall';};
-new MutationObserver(ms=>{if(ms.some(telt))sync();}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','class','style']});
+VVW.bij('venster',sync);
 
-// een ander tabblad: een stap erbij
-const orig=window.setView;
-if(typeof orig==='function')window.setView=function(v){
- const was=view();
- // naar een ander tabblad: open vensters horen bij het vorige tabblad, dus eerst sluiten (bovenste eerst)
- if(v!==was&&VIEWS.includes(v)&&!restoring){sync();while(order.length){shut(order.pop());}ov=0;}
- orig.apply(this,arguments);
- if(!restoring&&v!==was&&VIEWS.includes(v))push(v,order.length);
-};
+// een ander tabblad: een stap erbij. Open vensters horen bij het vorige tabblad, dus eerst sluiten (bovenste eerst)
+VVW.scherm.voor.push(()=>{if(restoring)return;sync();while(order.length){shut(order.pop());}ov=0;});
+VVW.scherm.na.push((v,was)=>{if(!restoring&&v!==was&&VIEWS.includes(v))push(v,order.length);});
 
 // terug (of vooruit)
 window.addEventListener('popstate',e=>{
@@ -61,7 +51,7 @@ window.addEventListener('popstate',e=>{
   const want=s?s.ov:0;
   // vensters die op deze stap niet open waren: sluiten, bovenste eerst
   while(order.length>want){const el=order.pop();shut(el);}
-  if(s&&s.v&&s.v!==view()){orig(s.v);window.scrollTo(0,0);}
+  if(s&&s.v&&s.v!==view()){window.setView(s.v,true);window.scrollTo(0,0);}
   ov=order.length;
  }finally{setTimeout(()=>{restoring=false;sync();},0);}
 });

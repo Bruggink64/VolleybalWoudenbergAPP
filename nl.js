@@ -40,7 +40,7 @@ function sysKnop(){const sen=$('t_sen');if(!sen||$('t_sys'))return;
  // aan/uit volgt de verborgen knoppen
  const sync=()=>{sysBalk();const on=SYS.some(([k])=>{const t=$('t_'+k);return t&&t.className==='on';});b.className=on?'on':'';
   SYS.forEach(([k])=>{const t=$('t_'+k);if(t&&t.className==='on')LS.set('vvw.nl.sys',k);});
-  document.querySelectorAll('.nl-sys:not(.nl-trn):not(.nl-mijn) button').forEach(x=>{const t=$('t_'+x.dataset.v);x.toggleAttribute('aria-current',false);if(t&&t.className==='on')x.setAttribute('aria-current','page');});};
+  document.querySelectorAll('.nl-sys:not(.nl-trn):not(.nl-mijn) button').forEach(x=>{const t=$('t_'+x.dataset.v);x.toggleAttribute('aria-current',false);if(t&&t.className==='on')x.setAttribute('aria-current','page');});VVW.sein('keuze');};
  const mo=new MutationObserver(sync);SYS.forEach(([k])=>{const t=$('t_'+k);if(t)mo.observe(t,{attributes:true,attributeFilter:['class']});});sync();}
 function sysBalk(){SYS.forEach(([k])=>{const v=$('v_'+k);if(!v||v.querySelector(':scope>.nl-sys'))return;
  const n=document.createElement('nav');n.className='nl-sys noprint';n.setAttribute('aria-label','Systeem');
@@ -63,7 +63,7 @@ function mijnKnop(){const m=$('t_mijn');if(!m||m.dataset.nlm)return;m.dataset.nl
   document.querySelectorAll('.nl-mijn button,#nlMijnSub button').forEach(x=>{x.hidden=sp;}); // speler: alleen Mijn team, dus geen keuzebalk
   if(v){if(m.className!=='on')m.className='on';LS.set('vvw.nl.mijn',v[0]);}
   const nb=$('nlMijn');if(nb)nb.hidden=!v||sp;
-  document.querySelectorAll('.nl-mijn button,#nlMijnSub button').forEach(x=>{x.toggleAttribute('aria-current',false);if(v&&x.dataset.v===v[0])x.setAttribute('aria-current','page');});};
+  document.querySelectorAll('.nl-mijn button,#nlMijnSub button').forEach(x=>{x.toggleAttribute('aria-current',false);if(v&&x.dataset.v===v[0])x.setAttribute('aria-current','page');});VVW.sein('keuze');};
  const mo=new MutationObserver(sync);MIJN.forEach(([x])=>{const e=$('v_'+x);if(e)mo.observe(e,{attributes:true,attributeFilter:['style']});});mo.observe(m,{attributes:true,attributeFilter:['class']});window.vvwMijnBalk=sync;sync();}
 function mijnBalk(){if($('nlMijn'))return;const v=$('v_mijn');if(!v)return;
  // één balk vóór de drie weergaven: mijn.js tekent de weergaven telkens opnieuw, dus de balk staat erbuiten
@@ -118,7 +118,7 @@ function navSync(){
  // Leerlijn hoort bij Trainen maar is geen van de drie keuzes: dan geen schakelaar (anders blijft de schuivende markering
  // van beweging.js op de vorige keuze staan)
  const n=$('nlTrn');if(n){const h=!k||isSpeler();if(n.hidden!==h)n.hidden=h;
-  n.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===k;if(b.hasAttribute('aria-current')===on)return;if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}}
+  n.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===k;if(b.hasAttribute('aria-current')===on)return;if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});VVW.sein('keuze');}}
 
 // ---------- snelle aanraking in het dock en de keuzebalken op telefoon ----------
 // Op touchschermen wacht een gewone 'click' tot je vinger weer loslaat (en valt weg bij 2px schuiven).
@@ -156,7 +156,7 @@ function init(){sysKnop();sysBalk();trnBalk();mijnBalk();mijnKnop();nieuwDock();
 // ontwerp.js zet de iconen in de knoppen; daarna pas ons werk
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);
 // aanval.js en de rest laden later en kunnen de weergaven opnieuw vullen
-new MutationObserver(()=>{if(!$('t_sys')||!$('t_trainen'))init();else{sysBalk();trnBalk();mijnBalk();mijnKnop();snelleDock();}}).observe(document.body,{childList:true});
+VVW.bij('geladen',()=>{if(!$('t_sys')||!$('t_trainen'))init();else{sysBalk();trnBalk();mijnBalk();mijnKnop();snelleDock();}});
 // open: vroeger het menu rechtsboven; dat staat nu op de pagina Meer
 window.vvwMenu={open:()=>{naar('meer');scrollTo(0,0);},dicht(){},zetThema};
 window.vvwNav={trainen:trainenNaar,sync:navSync};
