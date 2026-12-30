@@ -12,5 +12,5 @@ Clubscherm voor de tv in de kantine: Meer > Clubscherm voor de tv.
 - Daarna: elke regel is één punt in "Wat is nieuw", in gewone taal voor trainers, spelers en ouders. Bij `klein` mag dit leeg blijven.
 - Alleen iets in `tools/` of `.github/` veranderd? Dan is geen bestand nodig.
 
-Na het samenvoegen zet `.github/workflows/versie.yml` het nieuwtje in `versie.json`, telt het nummer op en haalt het bestand hier weg.
-Dat duurt ongeveer een halve minuut. Zo kunnen meerdere pull requests tegelijk klaar zijn zonder te botsen op het nummer.
+Na het samenvoegen controleert `.github/workflows/publiceren.yml` alles nog eens, zet het nieuwtje in `versie.json`, telt het nummer op, haalt het
+bestand hier weg en zet code en nummer samen online. Dat duurt een paar minuten; zijn de controles rood, dan gaat er niets online. Zo kunnen meerdere pull requests tegelijk klaar zijn zonder te botsen op het nummer.

@@ -1,8 +1,7 @@
 // De app als echte app op de telefoon (december 2026, versie 1.0):
 // - meldt de service worker aan (sw.js): offline werken in de zaal
 // - blokje "Zet de app op je beginscherm" onderaan Home (Android/Chrome: met één tik; iPhone: korte uitleg)
-// - melding "Nieuwe versie beschikbaar" als versie.json online een ander nummer heeft dan toen de app opende;
-//   kom je na meer dan een minuut terug in de app, dan vernieuwt hij bij een nieuwe versie vanzelf
+// - melding "Nieuwe versie staat klaar" zodra een nieuwe versie compleet is binnengehaald (sw.js)
 // - onderaan Home: versienummer met "Wat is nieuw"
 (function(){
 'use strict';
@@ -12,20 +11,43 @@ const esc=VVW.esc; // util.js
 const LS={get:k=>VVW.lsGet(k,null),set:(k,v)=>VVW.lsSet(k,v)};
 
 // ---------- service worker ----------
+// Een nieuwe versie wordt op de achtergrond compleet binnengehaald (sw.js) en wacht dan. Wisselen gebeurt nooit terwijl je bezig bent:
+// alleen als de app dicht is geweest, na een tik op de melding, of als je na een half uur weg weer terugkomt.
 const swOk='serviceWorker' in navigator&&location.protocol!=='file:';
-if(swOk){
- window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});
-  // sinds 1.50 komt de app uit de opslag op de telefoon; even na het openen op de achtergrond kijken of er iets nieuws is
-  setTimeout(()=>swVervers(false),4000);});
- // de service worker heeft nieuwe bestanden binnen: kijken of er een nieuwe versie is (melding of vanzelf vernieuwen)
- navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='vvw-bijgewerkt')controleer();});
+const MIJN=window.VVW_BOUW?VVW_BOUW.id:'';
+let reg=null,wacht=null; // wacht = de nieuwe versie die compleet klaarstaat
+const vraagSw=(w,type,ms)=>new Promise(ok=>{const t=setTimeout(()=>ok(null),ms||3000),k=new MessageChannel();k.port1.onmessage=e=>{clearTimeout(t);ok(e.data||null);};
+ try{w.postMessage({type},[k.port2]);}catch(e){clearTimeout(t);ok(null);}});
+async function staatKlaar(w){
+ const a=await vraagSw(w,'vvw-wie');
+ // dezelfde versie als deze pagina (kwam al binnen via de service worker van voor v2.0): stil overnemen
+ if(a&&a.id&&a.id===MIJN){w.postMessage({type:'vvw-wissel'});return;}
+ wacht=w;melding();
 }
-// vraag de service worker om de bestanden te verversen; klaar = alles binnen (of na 12 s opgeven)
-function swVervers(nu){return new Promise(res=>{const c=swOk&&navigator.serviceWorker.controller;if(!c)return res(false);
- const t=setTimeout(()=>res(false),12000);const k=new MessageChannel();k.port1.onmessage=e=>{clearTimeout(t);res(!!(e.data&&e.data.nieuw));};
- try{c.postMessage({type:'vvw-ververs',nu:!!nu},[k.port2]);}catch(e){clearTimeout(t);res(false);}});}
-// eerst de nieuwe bestanden binnenhalen, dan pas herladen (anders laadt de app weer de oude uit de opslag)
-async function herlaad(){await swVervers(true);location.reload();}
+function volg(r){
+ reg=r;if(r.waiting&&r.active)staatKlaar(r.waiting);
+ const kijk=()=>{const w=r.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&r.active&&r.active!==w)staatKlaar(w);});};
+ r.addEventListener('updatefound',kijk);kijk();
+}
+const zoek=()=>reg?reg.update().catch(()=>{}):Promise.resolve();
+if(swOk){
+ const meld=()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(volg).catch(()=>{});
+  // 3D en foto's voor in de zaal, als het rustig is (niet met databesparing aan)
+  setTimeout(()=>{const c=navigator.serviceWorker.controller;if(c&&!(navigator.connection&&navigator.connection.saveData))c.postMessage({type:'vvw-extra'});},15000);};
+ if(document.readyState==='complete')meld();else window.addEventListener('load',meld);
+ // in een ander tabblad is gewisseld: deze pagina werkt gewoon door, maar is nu de oude versie
+ navigator.serviceWorker.addEventListener('controllerchange',async()=>{const c=navigator.serviceWorker.controller;if(bezigHerlaad||!c||!MIJN)return;
+  const a=await vraagSw(c,'vvw-wie');if(a&&a.id&&a.id!==MIJN)melding();});
+}
+let bezigHerlaad=false;
+const waar=()=>{const e=[...document.querySelectorAll('[id^="v_"]')].find(x=>x.style.display!=='none');return e&&e.id!=='v_home'?{v:e.id.slice(2)}:{};};
+// wisselen naar de versie die klaarstaat en herladen, op hetzelfde tabblad
+async function herlaad(){
+ if(bezigHerlaad)return;bezigHerlaad=true;
+ const w=wacht||(reg&&reg.waiting);
+ if(w)await new Promise(ok=>{const t=setTimeout(ok,4000);navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(t);ok();},{once:true});w.postMessage({type:'vvw-wissel'});});
+ if(VVW.herstart)VVW.herstart(waar());else location.reload();
+}
 
 // ---------- versie en "Nieuwe versie beschikbaar" ----------
 let V=null;           // versie.json zoals bij het openen van de app
@@ -35,28 +57,27 @@ function melding(){
  if(gemeld||$('vvwNieuw'))return;gemeld=true;
  const d=document.createElement('button');d.type='button';d.id='vvwNieuw';d.className='noprint';
  d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h,0px) + 16px);z-index:9998;background:#1d2433;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:600 15px Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 24px)';
- d.innerHTML='Nieuwe versie beschikbaar. <u>Tik om te vernieuwen</u>';
+ d.innerHTML='Nieuwe versie staat klaar. <u>Vernieuwen</u>';
  d.onclick=()=>{d.innerHTML='Nieuwe versie laden&hellip;';herlaad();};document.body.appendChild(d);
 }
 async function controleer(){
- // V = de versie van de code die nu draait (uit de opslag van de service worker), niet de nieuwste online
- if(!V){try{V=await haalVersie(true);home();try{window.dispatchEvent(new Event('vvwversie'));}catch(e){}}catch(e){}}
+ // V = de versie van de code die nu draait, niet de nieuwste online
+ if(!V){try{V=await haalVersie(true);if(window.VVW_BOUW&&VVW_BOUW.v)V=Object.assign({},V,{versie:VVW_BOUW.v});home();try{window.dispatchEvent(new Event('vvwversie'));}catch(e){}}catch(e){}}
  if(!navigator.onLine)return;
- try{const n=await haalVersie();if(!V){V=n;home();return;}if(n.versie!==V.versie||JSON.stringify(n.nieuw)!==JSON.stringify(V.nieuw))melding();}catch(e){}
+ // met service worker: laat hem zoeken; de melding komt pas als alles binnen is. Zonder: alleen het nummer vergelijken.
+ if(swOk&&navigator.serviceWorker.controller){zoek();return;}
+ try{const n=await haalVersie();if(V&&n.versie!==V.versie)melding();}catch(e){}
 }
 controleer();
 window.vvwVersie={controleer};
-// terug in de app (telefoon uit de zak, ander tabblad) of elk half uur: even kijken
-let laatst=Date.now();
-// Terug in de app na een tijd weg (telefoon uit de zak): staat er een nieuwe versie klaar, dan vernieuwt de app vanzelf
-// (behalve als je net iets aan het typen bent of een venster open hebt). Zo draait niemand dagen op oude code.
-let weg=0;
-const bezig=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('dialog[open]');};
-async function zelfVernieuwen(){if(!navigator.onLine||!V||bezig())return false;
- try{const n=await haalVersie();if(n.versie!==V.versie){await herlaad();return true;}}catch(e){}return false;}
-document.addEventListener('visibilitychange',async()=>{
+// terug in de app (telefoon uit de zak, ander tabblad) of elk half uur: even kijken. Was je een half uur weg en staat er een nieuwe
+// versie klaar, dan telt dat als opnieuw openen (behalve als je nog iets aan het invullen was of een venster open had).
+let laatst=Date.now(),weg=0;
+const bezig=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('dialog[open]')
+ ||(document.getElementById('hall')||{style:{}}).style.display==='block'||!!document.getElementById('clubtv');};
+document.addEventListener('visibilitychange',()=>{
  if(document.hidden){weg=Date.now();return;}
- if(weg&&Date.now()-weg>60e3&&await zelfVernieuwen())return;
+ if(wacht&&weg&&Date.now()-weg>30*60e3&&!bezig()){herlaad();return;}
  if(Date.now()-laatst>5*60e3){laatst=Date.now();controleer();}});
 setInterval(()=>{if(!document.hidden){laatst=Date.now();controleer();}},30*60e3);
 

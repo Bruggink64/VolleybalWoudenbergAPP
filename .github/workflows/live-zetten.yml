@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Voorstellen met status live samenvoegen
+        id: samen
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -42,25 +43,29 @@ jobs:
                   continue
               if pr['user']['login'] != os.environ['OWNER'] or pr['head']['repo']['full_name'] != os.environ['REPO']:
                   print('overgeslagen (niet van de eigenaar):', pr['number']); continue
-              # alleen samenvoegen als de automatische controle (controle.yml: jobs controle en regels) groen is;
+              # alleen samenvoegen als de automatische controle (controle.yml: jobs controle, bijwerken en regels) groen is;
               # main heeft geen branch-bescherming, dus deze taak moet dat zelf nagaan
               runs = gh('/commits/%s/check-runs?per_page=100' % pr['head']['sha']).get('check_runs', [])
-              staat = {r['name']: (r['status'], r['conclusion']) for r in runs if r['name'] in ('controle', 'regels')}
-              if len(staat) < 2 or any(v != ('completed', 'success') for v in staat.values()):
+              staat = {r['name']: (r['status'], r['conclusion']) for r in runs if r['name'] in ('controle', 'bijwerken', 'regels')}
+              if len(staat) < 3 or any(v != ('completed', 'success') for v in staat.values()):
                   print('wacht op groene controle: #%d %s' % (pr['number'], staat)); continue
               try:
                   gh('/pulls/%d/merge' % pr['number'], 'PUT', {'merge_method': 'squash'})
                   print('samengevoegd: #%d' % pr['number'])
+                  open(os.environ['GITHUB_OUTPUT'], 'a').write('nieuw=1\n')
               except Exception as e:
                   print('mislukt: #%d %s' % (pr['number'], e))
           PY
-      # samenvoegen vanuit een taak start geen andere taken: het versienummer (versie.yml) daarom hier zelf aanzetten.
-      # Meteen ook het vangnet: staat er nog een nieuwtje te wachten, dan wordt dat alsnog verwerkt.
-      - name: Versienummer bijwerken als er nieuwtjes wachten
+      # samenvoegen vanuit een taak start geen andere taken: het publiceren (publiceren.yml) daarom hier zelf aanzetten.
+      # Meteen ook het vangnet: wacht er een nieuwtje en is de nieuwste stand van main nog nooit gepubliceerd, dan alsnog.
+      - name: Publiceren
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          NIEUW: ${{ steps.samen.outputs.nieuw }}
         run: |
           n=$(gh api "repos/$REPO/contents/nieuw?ref=main" --jq '[.[] | select(.name | endswith(".txt"))] | length')
-          echo "nieuwtjes: $n"
-          if [ "$n" -gt 0 ]; then gh workflow run versie.yml --repo "$REPO" --ref main; fi
+          sha=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          runs=$(gh api "repos/$REPO/actions/workflows/publiceren.yml/runs?head_sha=$sha" --jq .total_count)
+          echo "samengevoegd: ${NIEUW:-0}, nieuwtjes: $n, al gestart: $runs"
+          if [ "$NIEUW" = 1 ] || { [ "$n" -gt 0 ] && [ "$runs" -eq 0 ]; }; then gh workflow run publiceren.yml --repo "$REPO" --ref main; fi

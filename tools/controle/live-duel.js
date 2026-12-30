@@ -15,7 +15,8 @@ module.exports=async({b,url,blok,stap})=>stap('Live duel: twee spelers op dezelf
  const maak=async(u,naam)=>{
   const c=await b.newContext({viewport:u==='ua'?{width:390,height:844}:{width:1280,height:800},serviceWorkers:'block',timezoneId:'Europe/Amsterdam',locale:'nl-NL'});C.push(c);await c.route(blok,r=>r.abort());
   // de stuurpiloot kijkt bij elke rekenstap, niet per beeld: anders botst hij op een trage machine die beelden overslaat
-  await c.route(/\/spel\.js/,async r=>{const a=await r.fetch(),t=await a.text(),n=t.replace('i++)bij(1/LSTAP);','i++){if(window.__stuur)__stuur();bij(1/LSTAP);}');if(n===t)throw new Error('live-duel.js (controle): lus in spel.js niet gevonden');await r.fulfill({response:a,body:n});});
+  await c.route(/\/kern\.\w+\.js/,async r=>{const a=await r.fetch(),t=await a.text(),n=t.replace('i++)bij(1/LSTAP);','i++){if(window.__stuur)__stuur();bij(1/LSTAP);}'); // spel.js zit in de bundel kern
+   if(n===t)throw new Error('live-duel.js (controle): lus in spel.js niet gevonden');await r.fulfill({response:a,body:n});});
   await c.exposeFunction('__fb',(wat,k,v)=>{if(wat==='zet')FB[k]={name:'x/'+k.split('/')[1],fields:v};else if(wat==='wis')delete FB[k];else return Object.keys(FB).filter(x=>x.startsWith(k+'/')&&Object.keys(v).every(y=>(FB[x].fields[y]||{}).stringValue===v[y])).map(x=>FB[x]);});
   const p=P[u]=await c.newPage();p.fouten=[];p.on('pageerror',e=>p.fouten.push(e.message));await p.goto(url);await p.waitForFunction(()=>window.__appKlaar&&window.vvwLive&&window.vvwSpel,null,{timeout:30000});
   await p.evaluate(([u,naam,db])=>{window.vvwLiveDb={url:db};
