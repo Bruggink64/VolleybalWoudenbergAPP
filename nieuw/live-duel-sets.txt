@@ -1,2 +1,0 @@
-groot
-Live duel: elk gewonnen potje telt als een set. De setstand tegen die speler blijft altijd in beeld, ook bij een nieuw potje of een volgend duel.
