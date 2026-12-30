@@ -1,7 +1,8 @@
 {
-  "versie": "1.108.0",
+  "versie": "1.108.1",
   "datum": "2026-12",
   "nieuw": [
+    "Wacht op jou op Home: een aanmelding die al akkoord heeft of geweigerd is, verdwijnt nu meteen.",
     "Live duel: elk gewonnen potje telt als een set. De setstand tegen die speler blijft altijd in beeld, ook bij een nieuw potje of een volgend duel.",
     "Live duel: de bal van de ander blijft niet meer beneden liggen als de verbinding traag is of een telefoon even uit stond.",
     "Muziek onder Net-duik: een eigen avontuurlijk deuntje dat begint zodra je vliegt, ook in een duel. Uitzetten kan met de muzieknoot rechtsboven in het veld.",

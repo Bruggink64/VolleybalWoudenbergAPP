@@ -1,2 +1,0 @@
-klein
-Wacht op jou op Home: een aanmelding die al akkoord heeft of geweigerd is, verdwijnt nu meteen.
