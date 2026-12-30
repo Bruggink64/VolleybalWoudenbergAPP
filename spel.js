@@ -177,7 +177,10 @@ function kaart(team){
 // nooit meer dan ca. 2,8 punten per seconde mogelijk (bij maximale snelheid ruim 360 ms per punt).
 const GRAV=1260,FLAP=-425,MAXV=580,PAD='vvw.spelgeluid';
 const logoEl=()=>document.querySelector('img.logo');
-let balImg=null;
+// Het logo in de kop is maar 360 pixels breed en werd op een groot scherm wazig uitgerekt; logo.svg is op elk formaat scherp.
+// Zolang logo.svg er niet is (nog aan het laden, of offline) doet het logo uit de kop het werk.
+let balImg=null,logoImg=null;
+const logoPlaat=()=>{if(!logoImg){logoImg=new Image();logoImg.src='logo.svg';}return logoImg;};
 const balPlaat=()=>{if(!balImg){balImg=new Image();balImg.src='icon-512.png';}return balImg;};
 const klank=(()=>{
  let ac=null,uit=false;try{uit=localStorage.getItem(PAD)==='uit';}catch(e){}
@@ -216,7 +219,7 @@ function start(wrap){
  spel=S;S.b=b;spelCv=cv;bezig=true;
  const sb=wrap.querySelector('.sp-pauzeb');if(sb)sb.style.display='none'; // pauzeknop: alleen zichtbaar tijdens het vliegen
  const best0=Math.max(best(id),ikScore(id));
- {const im=balPlaat();if(!im.complete)im.addEventListener('load',()=>{if(S.st==='klaar'&&cv.isConnected)teken();});}
+ [balPlaat(),logoPlaat()].forEach(im=>{if(!im.complete)im.addEventListener('load',()=>{if(S.st==='klaar'&&cv.isConnected)teken();});});
  klank.wek();if(ov)ov.style.display='none';scEl.textContent='0'; // geluid alvast opwarmen: de eerste tik hapert anders even door het starten van de audio
  const speed=()=>S.score<5?178:S.score<12?195+(S.score-5)*2.5:S.score<20?215+(S.score-12)*2.8:Math.min(285,238+(S.score-20)*1.6);
  const gat=()=>Math.min(PH*0.34,Math.max(122,162-Math.min(40,S.score*1.35)));
@@ -260,8 +263,8 @@ function start(wrap){
  const achtergrond=()=>{
   ctx.fillStyle='#14171D';ctx.fillRect(0,0,W,PH);
   ctx.drawImage(lag('bg',bouwBg),-S.px,0,W+160,PH);
-  const lg=logoEl();
-  if(lg&&lg.complete&&lg.naturalWidth)ctx.drawImage(lag('logo',()=>bouwLogo(lg)),0,0,W,PH);
+  const sv=logoPlaat(),ok=sv.complete&&sv.naturalWidth,lg=ok?sv:logoEl();
+  if(lg&&lg.complete&&lg.naturalWidth){const l=lag(ok?'logo':'logoKop',()=>bouwLogo(lg));ctx.drawImage(l,0,0,l.width/dpr,l.height/dpr);} // precies pixel op pixel, anders alsnog iets wazig
   if(S.st==='bezig'){if(lagen.cs!==S.score){lagen.cs=S.score;lagen.cijfer=cijfer();}ctx.drawImage(lagen.cijfer,0,22,W,96);}
  };
  const vloer=()=>{ctx.drawImage(lag('vloer',bouwVloer),-S.sx,PH,W+48,FL);};

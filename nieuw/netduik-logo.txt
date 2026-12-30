@@ -1,0 +1,2 @@
+klein
+Net-duik: het clublogo op de achtergrond is nu scherp, ook op een groot scherm.
