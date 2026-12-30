@@ -522,18 +522,28 @@ function rwTijdHtml(team,k,W,hulp,tr){
 }
 function rwDagen(team,n){const S=SV(),m=new Map();spKomend({team}).forEach(w=>{const k=S.wKey(w);if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(w);});return Array.from(m.entries()).slice(0,n||12);}
 function rwStand(team,k,W,L,nodig){const H=window.HM,uit=W.some(w=>!H.isThuis(w)),E=(L?L.l:[]).filter(a=>a.w===k),R=E.filter(a=>a.soort==='rij'),Wa=E.filter(a=>a.soort==='was'),pl=R.reduce((s,a)=>s+(a.plek||0),0);
- return {uit,R,Wa,pl,rijOk:!uit||(nodig?pl>=nodig:R.length>0),wasOk:Wa.length>0};}
+ return {uit,R,Wa,pl,rijOk:!uit||pl>=nodig,wasOk:Wa.length>0};}
 function rwLaad(team){const S=SV(),L=S.hulp(team);if((!L||Date.now()-L.t>60e3)&&!rwGehaald[team]){rwGehaald[team]=1;S.laadHulp(team).then(()=>{rwGehaald[team]=0;});}return L;}
-function rwNodig(team,i){const p=(i&&i.hulp&&+i.hulp.p)||0;if(p)return p;const S=SV(),L=S&&S.lijst(team);return L?L.l.filter(a=>a.status==='ok'&&a.rol==='speler').length:0;} // niet ingevuld door de trainer: het aantal spelers met akkoord
+// Plekken nodig bij uit: wat de trainer heeft ingevuld. Anders een schatting: de spelers en kinderen van ouders in de app (dubbele namen
+// één keer), maar minstens genoeg om te kunnen spelen: 4 bij de mini's, 6 bij de jeugd. Zonder dat minimum leek 4 van de 4 al genoeg (30-12).
+const rwNamen={},rwIngevuld=i=>(i&&i.hulp&&+i.hulp.p)||0;
+function rwNodig(team,i){
+ const p=rwIngevuld(i),S=SV(),c=rwNamen[team];
+ if(S&&S.hulp(team)&&S.laadNamen&&(!c||(c.fout&&Date.now()-c.t>60e3))){const r=rwNamen[team]={n:0,t:Date.now()};
+  Promise.all([S.leesInfo(team).catch(()=>{}),S.laadNamen(team).then(l=>{r.n=new Set(l.map(a=>String(a.n).trim().toLowerCase())).size;}).catch(()=>{r.fout=1;r.t=Date.now();})]).then(()=>{if(window.mijnVerversen)mijnVerversen();});}
+ return p||Math.max(rwMini(team)?4:6,(rwNamen[team]||{}).n||0);
+}
+const RWAUTO=4; // plekken naast de bestuurder in een gewone auto
+const rwNog=n=>{const a=Math.ceil(n/RWAUTO);return 'nog '+n+(n===1?' plek':' plekken')+' nodig ('+a+(a===1?" auto)":" auto's)");};
 function rwHtml(team,tr){
  const S=SV();if(!S)return '';rwNu={team,tr};
  const L=rwLaad(team),i=S.info(team)||{},nodig=rwNodig(team,i),H=window.HM;
- if(!S.lijst(team)&&!splGehaald['rw'+team]){splGehaald['rw'+team]=1;S.laadLijst(team).catch(()=>{});}
- let h='<h3 style="margin-top:4px">Rijden &amp; wassen</h3><p class="note">'+(tr?'Ouders en spelers met akkoord schrijven zich hier in. Rood is nog niet geregeld. Je kunt iemand weghalen of zelf iemand zonder app erbij zetten.':'Geef op wanneer je kunt rijden (met het aantal plekken) of de shirts kunt wassen. Iedereen van het team met akkoord ziet wie wat doet.')+'</p>';
+ let h='<h3 style="margin-top:4px">Rijden &amp; wassen</h3><p class="note">'+(tr?'Ouders en spelers met akkoord schrijven zich hier in. Rood is nog niet geregeld. Je kunt iemand weghalen of zelf iemand zonder app erbij zetten.':'Geef op wanneer je kunt rijden (met het aantal plekken) of de shirts kunt wassen. Iedereen van het team met akkoord ziet wie wat doet.')+' Voor de was is één persoon genoeg. Een auto telt als '+RWAUTO+' plekken.</p>';
  if(!L)return h+'<p class="mj-geen">Schema laden&hellip;</p>';
  if(L.fout)h+='<p class="note" style="color:#c0392b">'+(L.fout==='regels'?'Rijden &amp; wassen staat nog niet aan.':'Laden lukte niet (geen internet?).')+'</p>';
  const D=rwDagen(team);
- if(!D.length)return h+'<p class="mj-geen">Nog geen wedstrijden in het programma. Zodra Nevobo ze heeft, staan ze hier vanzelf.</p>'+(tr?rwInstel(nodig):'');
+ if(!rwIngevuld(i)&&D.some(([,W])=>W.some(w=>!H.isThuis(w))))h+='<p class="note">Het aantal plekken is een schatting: '+nodig+', op basis van de spelers in de app. '+(tr?'Vul onderaan in hoeveel er echt mee moeten, dan klopt ook het aantal auto’s.':'Je trainer kan invullen hoeveel er echt mee moeten.')+'</p>';
+ if(!D.length)return h+'<p class="mj-geen">Nog geen wedstrijden in het programma. Zodra Nevobo ze heeft, staan ze hier vanzelf.</p>'+(tr?rwInstel(rwIngevuld(i)):'');
  const ik=L.uid;
  h+='<div class="mj-rw">'+D.map(([k,W])=>{
   const d=new Date(W[0].t),x=rwStand(team,k,W,L,nodig);
@@ -541,17 +551,17 @@ function rwHtml(team,tr){
   const nm=a=>'<span class="mj-rwn'+(mijn(a)?' ik':'')+'">'+esc(a.naam)+(a.soort==='rij'&&a.plek?' <small>'+a.plek+' pl.</small>':'')+((mijn(a)||tr)?'<button type="button" data-rwx="'+esc(a.id)+'" aria-label="'+(a.voor&&a.voor===ik?'Kan niet: haal '+esc(a.naam)+' weg':'Haal '+esc(a.naam)+' weg')+'">'+(rwZeker===a.id?'Zeker?':a.voor&&a.voor===ik?'Kan niet':'&times;')+'</button>':'')+'</span>';
   let c='<div class="mj-rwd"><div class="mj-rwk"><b>'+esc(H.dag(d))+'</b><small>'+W.map(w=>(H.isThuis(w)?'Thuis':'Uit')+' tegen '+esc(kortNaam(tegVan(w)))+' · '+esc(H.tijd(new Date(w.t)))).join('<br>')
    +([W[0].zaal,W[0].plaats].filter(Boolean).length?'<br>'+esc([W[0].zaal,W[0].plaats].filter(Boolean).join(', ')):'')+'</small>'+rwTijdHtml(team,k,W,i.hulp,tr)+'</div>';
-  if(x.uit)c+='<div class="mj-rwr'+(x.rijOk?'':' open')+'"><span class="mj-rwl">&#128663; Rijden<small>'+(nodig?x.pl+' van '+nodig+' plekken'+(x.pl<nodig?' · <b>nog '+(nodig-x.pl)+' nodig</b>':' · genoeg'):x.pl+' plekken')+'</small></span><div class="mj-rwe">'+(x.R.length?x.R.map(nm).join(''):'<i>Nog niemand</i>')+'</div>'
+  if(x.uit)c+='<div class="mj-rwr'+(x.rijOk?'':' open')+'"><span class="mj-rwl">&#128663; Rijden<small>'+x.pl+' van '+nodig+' plekken'+(x.rijOk?' · genoeg':'')+'</small></span><div class="mj-rwe">'+(x.R.length?x.R.map(nm).join(''):'<i>Nog niemand</i>')+(x.rijOk?'':'<b class="mj-rwnog">'+rwNog(nodig-x.pl)+'</b>')+'</div>'
    +(x.R.some(mijn)?'':'<span class="mj-rwi"><select data-rwp="'+k+'" aria-label="Aantal plekken naast de bestuurder">'+[1,2,3,4,5,6,7,8].map(n=>'<option value="'+n+'"'+(n===3?' selected':'')+'>'+n+' pl.</option>').join('')+'</select><button type="button" class="mj-klein mj-ok" data-rwrij="'+k+'">Ik rijd</button></span>')+'</div>';
-  c+='<div class="mj-rwr'+(x.wasOk?'':' open')+'"><span class="mj-rwl">&#128085; Wassen</span><div class="mj-rwe">'+(x.Wa.length?x.Wa.map(nm).join(''):'<i>Nog niemand</i>')+'</div>'
-   +(x.Wa.some(mijn)?'':'<span class="mj-rwi"><button type="button" class="mj-klein mj-ok" data-rwwas="'+k+'">Ik was</button></span>')+'</div>';
+  c+='<div class="mj-rwr'+(x.wasOk?'':' open')+'"><span class="mj-rwl">&#128085; Wassen<small>'+(x.wasOk?'geregeld':'1 persoon nodig')+'</small></span><div class="mj-rwe">'+(x.Wa.length?x.Wa.map(nm).join(''):'<i>Nog niemand</i>')+'</div>'
+   +(x.wasOk?'':'<span class="mj-rwi"><button type="button" class="mj-klein mj-ok" data-rwwas="'+k+'">Ik was</button></span>')+'</div>';
   return c+'</div>';}).join('')+'</div>';
  h+='<div class="mj-act"><button type="button" class="mj-2" data-a="rwdeel">Deel schema via WhatsApp</button></div>';
  if(tr)h+=rwPlanHtml(team)+'<h3>Iemand zonder app erbij zetten</h3><form class="mj-form" id="mjRwPlus" novalidate><label>Speeldag<select name="d">'+D.map(([k,W])=>'<option value="'+k+'">'+esc(H.dag(new Date(W[0].t)))+'</option>').join('')+'</select></label>'
   +'<label>Wat<select name="s"><option value="rij">Rijden</option><option value="was">Wassen</option></select></label>'
   +'<label>Naam<input name="n" maxlength="60" placeholder="Bijv. Joke (oma van Bo)" autocomplete="off"></label>'
   +'<label>Plekken (bij rijden)<select name="p">'+[1,2,3,4,5,6,7,8].map(n=>'<option'+(n===3?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
-  +'<div class="mj-act" style="margin:0"><button type="submit">Erbij zetten</button></div></form>'+rwInstel(nodig);
+  +'<div class="mj-act" style="margin:0"><button type="submit">Erbij zetten</button></div></form>'+rwInstel(rwIngevuld(i));
  return h+'<p class="note">Alleen voornamen. Wie zich inschrijft, kan zichzelf weer weghalen'+(tr?'; trainers kunnen iedereen weghalen':'')+'.</p>';
 }
 // ---------- automatisch plannen per seizoenshelft (trainer; spelers.js planRW) ----------
@@ -565,8 +575,7 @@ function rwPlanHtml(team){
  if(P.fout)h+='<p class="note" style="color:#c0392b">'+esc(P.fout)+'</p>';
  if(!P.items&&!P.bezig){
   h+='<form class="mj-form" id="mjRwPl" novalidate><label>Rijders per uitwedstrijd<input name="r" type="number" min="1" max="8" inputmode="numeric" value="'+P.rijders+'"></label>'
-   +'<label>Wassers per speeldag<input name="w" type="number" min="1" max="3" inputmode="numeric" value="'+P.wassers+'"></label>'
-   +'<p class="note" style="margin:0">'+(rwMiniT(team)?'Mini’s spelen vaak een toernooi met meerdere wedstrijden op één dag: dat is één speeldag en dus maar één ouder per taak.':'Bij een uitwedstrijd rijden meerdere ouders; bij thuis hoeft niemand te rijden.')+' Een ouder krijgt per speeldag niet beide taken en rijdt niet op dezelfde dag voor twee van je teams.</p>'
+   +'<p class="note" style="margin:0">'+(rwMiniT(team)?'Mini’s spelen vaak een toernooi met meerdere wedstrijden op één dag: dat is één speeldag, dus iedereen rijdt of wast hooguit één keer per dag.':'Bij een uitwedstrijd rijden meerdere ouders; bij thuis hoeft niemand te rijden.')+' Een ouder krijgt per speeldag niet beide taken en rijdt niet op dezelfde dag voor twee van je teams.</p>'
    +'<div class="mj-act" style="margin:0"><button type="submit">Maak voorstel</button><button type="button" class="mj-2" data-a="rwplanx">Annuleer</button></div></form>';
  }
  if(P.items){
@@ -580,8 +589,8 @@ function rwPlanHtml(team){
  }
  return h;
 }
-async function rwPlanMaak(team,r,w){
- const S=SV();if(!S||!rwP)return;rwP.bezig=true;rwP.fout='';rwP.rijders=r;rwP.wassers=w;teken();
+async function rwPlanMaak(team,r){
+ const S=SV();if(!S||!rwP)return;rwP.bezig=true;rwP.fout='';rwP.rijders=r;teken();
  try{
   // alle jeugdteams van deze trainer inladen: zo botst iemand die in twee teams zit niet met zichzelf
   const mijnT=teamsL().filter(x=>x.gid&&jeugdT(x.team)).map(x=>x.team);if(!mijnT.includes(team))mijnT.push(team);
@@ -594,24 +603,24 @@ async function rwPlanMaak(team,r,w){
   const dagen=rwDagen(team,60).map(([k,W])=>({k,uit:W.some(x=>!window.HM.isThuis(x))}));
   if(!dagen.length)throw new Error('Nog geen wedstrijden in het programma.');
   const i=S.info(team)||{},nodig=(i.hulp&&+i.hulp.p)||0;
-  const res=S.planRW(dagen,ouders,bestaand,{team,rijders:r,wassers:w});
+  const res=S.planRW(dagen,ouders,bestaand,{team,rijders:r,wassers:1});
   Object.assign(rwP,{items:res.items,tekort:res.tekort,nodig,bezig:false});
  }catch(e){rwP.bezig=false;rwP.fout=e&&e.message||'Dat lukte niet, probeer het opnieuw.';}
  teken();
 }
 async function rwPlanZet(team){
  const S=SV();if(!S||!rwP||!rwP.items)return;rwP.bezig=true;teken();
- try{const r=await S.planSchrijf(team,rwP.items,3);rwP.klaar=true;rwP.bezig=false;rwP.fout=r.zonderVoor?'Let op: ouders kunnen nog niet zelf op Kan niet tikken (de beheerder moet de nieuwe regels nog publiceren); jij kunt wel iemand weghalen.':'';melding(r.gelukt+' plekken ingevuld');}
+ try{const r=await S.planSchrijf(team,rwP.items,RWAUTO);rwP.klaar=true;rwP.bezig=false;rwP.fout=r.zonderVoor?'Let op: ouders kunnen nog niet zelf op Kan niet tikken (de beheerder moet de nieuwe regels nog publiceren); jij kunt wel iemand weghalen.':'';melding(r.gelukt+' plekken ingevuld');}
  catch(e){rwP.bezig=false;rwP.fout=e&&e.status===403?'Dat mag niet (alleen trainers van een gedeeld team).':'Opslaan lukte niet, probeer het opnieuw. Wat al is gelukt staat in het schema.';}
  teken();
 }
-function rwInstel(nodig){return '<h3>Plekken nodig bij een uitwedstrijd</h3><form class="mj-add" id="mjRwIn" novalidate><input name="p" type="number" min="1" max="30" inputmode="numeric" value="'+(nodig||'')+'" placeholder="Bijv. 8" aria-label="Aantal plekken nodig"><button type="submit">Bewaren</button></form><p class="note" style="margin-top:4px">Spelers plus begeleiding die mee moeten. Leeg = elke rijder is genoeg.</p>';}
+function rwInstel(nodig){return '<h3>Plekken nodig bij een uitwedstrijd</h3><form class="mj-add" id="mjRwIn" novalidate><input name="p" type="number" min="1" max="30" inputmode="numeric" value="'+(nodig||'')+'" placeholder="Bijv. 8" aria-label="Aantal plekken nodig"><button type="submit">Bewaren</button></form><p class="note" style="margin-top:4px">Iedereen die een plek in een auto nodig heeft: spelers en begeleiding, zonder de ouders die rijden. Niet ingevuld? Dan schat de app het aantal.</p>';}
 // kort blok op Overzicht: hoe staat de volgende speeldag ervoor
 function rwStandHtml(team){
  const S=SV();if(!S||!S.jeugd(team))return '';const L=rwLaad(team);if(!L)return '';
  const D=rwDagen(team);if(!D.length)return '';const [k,W]=D[0],i=S.info(team)||{},nodig=rwNodig(team,i),x=rwStand(team,k,W,L,nodig),H=window.HM;
  return '<b>Rijden &amp; wassen · '+esc(H.dag(new Date(W[0].t)))+'</b>'
-  +(x.uit?'<span class="'+(x.rijOk?'':'rood')+'">&#128663; Rijden: '+(x.R.length?esc(x.R.map(a=>a.naam).join(', '))+' ('+x.pl+(nodig?' van '+nodig:'')+' plekken'+(nodig&&x.pl<nodig?', nog '+(nodig-x.pl)+' nodig':'')+')':'nog niemand')+'</span>':'')
+  +(x.uit?'<span class="'+(x.rijOk?'':'rood')+'">&#128663; Rijden: '+(x.R.length?esc(x.R.map(a=>a.naam).join(', '))+' ('+x.pl+' van '+nodig+' plekken)':'nog niemand')+(x.rijOk?'':' · '+rwNog(nodig-x.pl))+'</span>':'')
   +'<span class="'+(x.wasOk?'':'rood')+'">&#128085; Wassen: '+(x.Wa.length?esc(x.Wa.map(a=>a.naam).join(', ')):'nog niemand')+'</span>';
 }
 window.vvwRwStand=rwStandHtml; // rooster.js: bij speler en ouder in het blok met je eigen beurten
@@ -620,7 +629,7 @@ function rwTekst(team){
  const S=SV(),L=S.hulp(team),i=S.info(team)||{},nodig=rwNodig(team,i),H=window.HM;
  return 'Rijden & wassen '+team+'\n'+rwDagen(team).map(([k,W])=>{const x=rwStand(team,k,W,L,nodig);
   const tt=rwTijden(team,k,W,i.hulp);
-  return '\n'+H.dag(new Date(W[0].t))+' ('+(x.uit?'uit':'thuis')+')\nAanwezig '+tt.aanw+(tt.vertrek?', vertrek De Camp '+(tt.ca?'ca. ':'')+tt.vertrek:'')+(x.uit?'\nRijden: '+(x.R.length?x.R.map(a=>a.naam+(a.plek?' '+a.plek:'')).join(', ')+(nodig?' ('+x.pl+' van '+nodig+(x.pl<nodig?', nog '+(nodig-x.pl)+' nodig':'')+')':''):'nog niemand'):'')+'\nWassen: '+(x.Wa.length?x.Wa.map(a=>a.naam).join(', '):'nog niemand');}).join('\n')
+  return '\n'+H.dag(new Date(W[0].t))+' ('+(x.uit?'uit':'thuis')+')\nAanwezig '+tt.aanw+(tt.vertrek?', vertrek De Camp '+(tt.ca?'ca. ':'')+tt.vertrek:'')+(x.uit?'\nRijden: '+(x.R.length?x.R.map(a=>a.naam+(a.plek?' '+a.plek:'')).join(', ')+' ('+x.pl+' van '+nodig+' plekken)':'nog niemand')+(x.rijOk?'':', '+rwNog(nodig-x.pl)):'')+'\nWassen: '+(x.Wa.length?x.Wa.map(a=>a.naam).join(', '):'nog niemand');}).join('\n')
   +'\n\nInschrijven in de app: '+appLink();
 }
 // naam bij een eigen inschrijving: ouder "Mark (Anna)", speler "Sanne", trainer "Yannick (trainer)"
@@ -784,6 +793,7 @@ function spCss(){
   +'.mj .mj-rwr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;padding:8px 10px;border-radius:10px;border-left:4px solid #34d399;background:rgba(52,211,153,.08)}'
   +'.mj .mj-rwr.open{border-left-color:#ef4444;background:rgba(239,68,68,.08)}.mj .mj-rwl{flex:0 0 auto;min-width:96px;font-weight:700}.mj .mj-rwl small{display:block;font-weight:500;color:var(--mut);font-size:12px}'
   +'.mj .mj-rwe{flex:1 1 140px;display:flex;flex-wrap:wrap;gap:6px}.mj .mj-rwe i{color:var(--mut);font-size:14px}'
+  +'.mj .mj-rwnog{align-self:center;font-size:14px;color:#ef4444}.mj .mj-rwnog::first-letter{text-transform:uppercase}'
   +'.mj .mj-rwn{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px}.mj .mj-rwn.ik{border-color:var(--acc)}.mj .mj-rwn small{color:var(--mut)}'
   +'.mj .mj-rwn button{border:0;background:none;color:var(--mut);font-size:15px;padding:0 6px;min-height:0;line-height:1}.mj .mj-rwn:not(:has(button)){padding-right:10px}'
   +'.mj .mj-rwi{display:inline-flex;gap:6px;align-items:center;margin-left:auto}.mj .mj-rwi select{width:auto;padding:4px 6px;font-size:14px}'
@@ -1061,12 +1071,14 @@ function koppel(v){
  on('[data-rwrij]',b=>{if(!rwNu)return;const k=b.dataset.rwrij,sel=v.querySelector('[data-rwp="'+k+'"]');rwDo(()=>SV().schrijfIn(rwNu.team,k,'rij',rwMijnNaam(rwNu.team,rwNu.tr),sel?+sel.value:3),'Top, je rijdt! Dank je wel');});
  on('[data-rwwas]',b=>{if(!rwNu)return;rwDo(()=>SV().schrijfIn(rwNu.team,b.dataset.rwwas,'was',rwMijnNaam(rwNu.team,rwNu.tr),0),'Top, jij wast de shirts! Dank je wel');});
  on('[data-rwx]',b=>{if(!rwNu)return;const id=b.dataset.rwx;if(rwZeker!==id){rwZeker=id;teken();return;}rwZeker=null;rwDo(()=>SV().hulpWeg(rwNu.team,id),'Weggehaald');});
- on('[data-a="rwplan"]',()=>{if(!rwNu)return;const i=SV().info(rwNu.team)||{},nodig=(i.hulp&&+i.hulp.p)||0;rwP={team:rwNu.team,rijders:rwMiniT(rwNu.team)?1:Math.max(2,Math.min(8,nodig?Math.ceil(nodig/4):2)),wassers:1};teken();});
+ on('[data-a="rwplan"]',()=>{if(!rwNu)return;rwP={team:rwNu.team,rijders:Math.min(8,Math.ceil(rwNodig(rwNu.team,SV().info(rwNu.team)||{})/RWAUTO))};teken();});
  on('[data-a="rwplanx"]',()=>{rwP=null;teken();});
  on('[data-a="rwplanok"]',()=>{if(rwNu)rwPlanZet(rwNu.team);});
- const rwpl=$('mjRwPl');if(rwpl)rwpl.onsubmit=e=>{e.preventDefault();const r=Math.max(1,Math.min(8,+rwpl.r.value||1)),w=Math.max(1,Math.min(3,+rwpl.w.value||1));if(rwNu)rwPlanMaak(rwNu.team,r,w);};
+ const rwpl=$('mjRwPl');if(rwpl)rwpl.onsubmit=e=>{e.preventDefault();const r=Math.max(1,Math.min(8,+rwpl.r.value||1));if(rwNu)rwPlanMaak(rwNu.team,r);};
  on('[data-a="rwdeel"]',()=>{if(rwNu)vvwWhatsApp(rwTekst(rwNu.team));});
- const rwp=$('mjRwPlus');if(rwp)rwp.onsubmit=e=>{e.preventDefault();const n=rwp.n.value.trim();if(!n){rwp.n.focus();return;}rwDo(()=>SV().schrijfIn(rwNu.team,rwp.d.value,rwp.s.value,n,+rwp.p.value),n+' staat erbij');};
+ const rwp=$('mjRwPlus');if(rwp)rwp.onsubmit=e=>{e.preventDefault();const n=rwp.n.value.trim();if(!n){rwp.n.focus();return;}
+  if(rwp.s.value==='was'){const a=((SV().hulp(rwNu.team)||{}).l||[]).find(x=>x.soort==='was'&&x.w===rwp.d.value);if(a){melding(a.naam+' wast die dag al');return;}}
+  rwDo(()=>SV().schrijfIn(rwNu.team,rwp.d.value,rwp.s.value,n,+rwp.p.value),n+' staat erbij');};
  v.querySelectorAll('form[data-rwv]').forEach(f=>f.onsubmit=e=>{e.preventDefault();if(!rwNu)return;const t2=f.v.value;rwDo(()=>SV().zetVertrek(rwNu.team,f.dataset.rwv,t2),t2?'Vertrektijd bewaard: '+t2:'Vertrektijd gewist, de schatting staat er weer','form[data-rwv="'+VVW.attr(f.dataset.rwv)+'"] button');});
  const rwi=$('mjRwIn');if(rwi)rwi.onsubmit=e=>{e.preventDefault();const p=+rwi.p.value;if(!(p>=1&&p<=30)){rwi.p.focus();return;}rwDo(()=>SV().zetPlekken(rwNu.team,p),'Bewaard: '+p+' plekken nodig','#mjRwIn button');};
  on('[data-a="slmaak"]',async()=>{try{await SV().maakSpelerLink(t.team);melding('Speler-link gemaakt; tik op Delen');}catch(x){melding(x&&x.status===403?'Dat mag niet (alleen trainers van dit team)':'Dat lukte niet, probeer het opnieuw');}teken();});
