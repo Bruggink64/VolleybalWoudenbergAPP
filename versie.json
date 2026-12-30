@@ -1,7 +1,8 @@
 {
-  "versie": "1.108.1",
+  "versie": "1.108.2",
   "datum": "2026-12",
   "nieuw": [
+    "Meld je je aan bij een jeugd- of miniteam, dan vraagt de app altijd of je speler of ouder bent. Ouders vullen in van wie ze de ouder zijn, ook als ze de link voor spelers openden.",
     "Wacht op jou op Home: een aanmelding die al akkoord heeft of geweigerd is, verdwijnt nu meteen.",
     "Live duel: elk gewonnen potje telt als een set. De setstand tegen die speler blijft altijd in beeld, ook bij een nieuw potje of een volgend duel.",
     "Live duel: de bal van de ander blijft niet meer beneden liggen als de verbinding traag is of een telefoon even uit stond.",
