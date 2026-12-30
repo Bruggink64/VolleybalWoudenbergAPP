@@ -473,7 +473,7 @@ function spelerHtml(team){
 let hulpGehaald={};
 function hulpVan(team){const S=SV(),L=S.hulp(team);if((!L||Date.now()-L.t>60e3)&&!hulpGehaald[team]){hulpGehaald[team]=1;S.laadHulp(team).then(()=>{hulpGehaald[team]=0;});}return L;}
 const dagW=w=>{const d=new Date(w+'T12:00:00');return isNaN(d)?w:hoofd(d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}));};
-function takenHtml(A,titel){
+function takenHtml(A,titel,nu){ // nu: het team waar je in zit; daar gaat de knop onderaan heen. Een tik op een kaart opent het team van die kaart
  const S=SV();if(!S)return '';const J=A.filter(a=>S.jeugd(a.team));if(!J.length)return '';
  const v=ymd(Date.now());let mijn=[],aanbod=[],fout='';
  J.forEach(a=>{const L=hulpVan(a.team);if(!L)return;if(L.fout==='regels')fout='regels';
@@ -481,12 +481,13 @@ function takenHtml(A,titel){
  const uniek=(l)=>l.filter((x,i)=>l.findIndex(y=>y.id===x.id)===i).sort((p,q)=>p.w.localeCompare(q.w));mijn=uniek(mijn);aanbod=uniek(aanbod);
  const wat=x=>x.soort==='rij'?'&#128663; Rijden'+(x.plek?' ('+x.plek+' pl.)':''):'&#128085; Wassen';
  let h='<div class="rs-k"><div class="rs-kop"><div><h3>'+titel+'</h3><p class="rs-mut">Kun je niet? Bied je beurt aan; een andere ouder of speler van het team kan hem overnemen.</p></div>'+(mijn.length?'<span class="rs-bad">'+mijn.length+' gepland</span>':'')+'</div>';
- if(window.vvwRwStand)h+=J.map(a=>a.team).filter((n,i,l)=>l.indexOf(n)===i).map(n=>{const x=vvwRwStand(n);const k=J.filter(a=>a.team===n&&a.rol==='ouder'&&a.kind).map(a=>a.kind).join(' en ');return x?'<div class="mj-rwkort">'+(k||J.length>1?'<small>'+esc(n+(k?' · '+k:''))+'</small>':'')+x+'</div>':'';}).join('');
+ if(window.vvwRwStand)h+=J.map(a=>a.team).filter((n,i,l)=>l.indexOf(n)===i).map(n=>{const x=vvwRwStand(n);const k=J.filter(a=>a.team===n&&a.rol==='ouder'&&a.kind).map(a=>a.kind).join(' en ');return x?'<button type="button" class="mj-rwkort" data-r="rwtab" data-t="'+esc(n)+'">'+(k||J.length>1?'<small>'+esc(n+(k?' · '+k:''))+'</small>':'')+x+'</button>':'';}).join('');
  h+=mijn.length?'<div class="rs-eb" style="margin:14px 0 6px">Jouw beurten</div><ul class="rs-tk">'+mijn.map(x=>'<li><span><b>'+wat(x)+'</b><small>'+esc(dagW(x.w))+' · '+esc(x.team)+(x.ruil?' · <em>aangeboden</em>':'')+'</small></span><button type="button" class="rs-kl'+(x.ruil?'':' rs-1')+'" data-r="ruil" data-t="'+esc(x.team)+'" data-id="'+esc(x.id)+'" data-v="'+(x.ruil?0:1)+'">'+(x.ruil?'Aanbod intrekken':'Bied aan')+'</button></li>').join('')+'</ul>'
   :'<p class="rs-mut">Je staat nergens ingeschreven. Schrijf je in bij Rijden &amp; wassen.</p>';
  if(aanbod.length)h+='<div class="rs-eb" style="margin-top:10px">Aangeboden door anderen</div><ul class="rs-tk">'+aanbod.map(x=>'<li><span><b>'+wat(x)+'</b><small>'+esc(dagW(x.w))+' · '+esc(x.team)+' · van '+esc(x.naam)+'</small></span><button type="button" class="rs-kl rs-1" data-r="over" data-t="'+esc(x.team)+'" data-id="'+esc(x.id)+'">Overnemen</button></li>').join('')+'</ul>';
  if(fout==='regels')h+='<p class="rs-mut">Ruilen is nog niet beschikbaar.</p>';
- return h+'<div class="rs-act"><button type="button" class="rs-2" data-r="rwtab" data-t="'+esc(J[0].team)+'">Naar Rijden &amp; wassen &#8250;</button></div></div>';
+ const doel=(J.find(a=>a.team===nu)||J[0]).team;
+ return h+'<div class="rs-act"><button type="button" class="rs-2" data-r="rwtab" data-t="'+esc(doel)+'">Naar Rijden &amp; wassen'+(J.some(a=>a.team!==doel)?' van '+esc(doel):'')+' &#8250;</button></div></div>';
 }
 
 // ---------- ouder: wedstrijdpas per kind, gezinsagenda, rij- en wasrooster ----------
@@ -502,7 +503,7 @@ function pasTekst(a,p){
  return 'Wedstrijd '+a.team+(a.kind?' ('+a.kind+')':'')+'\n'+dagTekst(p.w.t)+' '+hhmm(p.w.t)+': '+(p.thuis?'thuis tegen ':'uit bij ')+tegenstander(p.w)
   +'\n'+(p.vertrek?'Vertrek De Camp '+p.vertrek+'\n':'')+'Aanwezig '+hhmm(p.aanw)+(p.zaal?'\n'+p.zaal+'\nRoute: '+routeUrl(p.zaal):'');
 }
-function ouderHtml(A){
+function ouderHtml(A,nu){
  const S=SV();if(!S)return '';A=(A||[]).filter(a=>a.rol==='ouder'&&a.status==='ok');if(!A.length)return '';
  A.forEach(a=>{if(!S.info(a.team)&&!infoGehaald[a.team]){infoGehaald[a.team]=1;S.leesInfo(a.team).then(ververs).catch(()=>{});}if(S.jeugd(a.team))hulpVan(a.team);});
  // (1.92) één blok: eerst de wedstrijdpas per kind (de vroegste bovenaan), daaronder wat er verder nog is deze week
@@ -521,7 +522,7 @@ function ouderHtml(A){
   :'<p class="rs-mut">'+(PAS.length?'Verder geen':'Geen')+' trainingen of wedstrijden.</p>';
  h+='</div>';
  A.map(a=>a.team).filter((n,i,l)=>l.indexOf(n)===i).forEach(n=>{h+=prikHtml(n,false);});
- h+=takenHtml(A,'Rij- &amp; wasrooster');
+ h+=takenHtml(A,'Rij- &amp; wasrooster',nu);
  return h+'</div>';
 }
 // staat de volgende wedstrijd van dit team al bovenaan Mijn? Dan laat mijn.js het blok Volgende wedstrijd weg.
