@@ -804,6 +804,7 @@ function spCss(){
   +'.mj .mj-rwn{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px}.mj .mj-rwn.ik{border-color:var(--acc)}.mj .mj-rwn small{color:var(--mut)}'
   +'.mj .mj-rwn button{border:0;background:none;color:var(--mut);font-size:15px;padding:0 6px;min-height:0;line-height:1}.mj .mj-rwn:not(:has(button)){padding-right:10px}'
   +'.mj .mj-rwi{display:inline-flex;gap:6px;align-items:center;margin-left:auto}.mj .mj-rwi select{width:auto;padding:4px 6px;font-size:14px}'
+  +'.mj button.mj-rwkort{display:block;width:100%;text-align:left;background:none;color:inherit;font:inherit;cursor:pointer}.mj button.mj-rwkort:hover{border-color:var(--acc)}.mj button.mj-rwkort small::after{content:" \\203A";color:var(--acc)}'
   +'.mj .mj-rwkort{margin:12px 0 0;padding:10px 14px;border-radius:12px;border:1px solid var(--line)}.mj .mj-rwkort b{display:block}.mj .mj-rwkort span{display:block;font-size:14px;margin-top:2px}.mj .mj-rwkort .rood{color:#ef4444}'
   +'.mj .mj-stand .hm-stand{margin:8px 0 0;box-shadow:none;border:0;padding:0;background:none}.mj .mj-stand table{width:100%;border-collapse:collapse;font-size:14px}'
   +'.mj .mj-stand th,.mj .mj-stand td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}.mj .mj-stand .hm-sn{text-align:left}.mj .mj-stand tr.eigen td{background:var(--chip);font-weight:700}'
@@ -866,7 +867,7 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  const top=boeit[0]&&boeit[0].p>=1?boeit.shift():null;
  if(top&&top.p>=2)h+=boeitHtml(top,true);
  let mvp='';try{if(ok&&!ou&&window.vvwClub&&vvwClub.mvpBoven)mvp=vvwClub.mvpBoven(naam);}catch(e){}if(mvp)h+=IB(SC,'mvp','Speler van de wedstrijd',mvp);
- try{if(R&&ok){h+=IB(SC,'rooster',ou?'Wedstrijdpas en gezinsagenda':'Aanwezigheid en jouw rol',ou?R.ouderHtml(spAanm()):R.spelerHtml(naam));boven=R.toontWed(naam,ou?spAanm():null);}}catch(e){}
+ try{if(R&&ok){h+=IB(SC,'rooster',ou?'Wedstrijdpas en gezinsagenda':'Aanwezigheid en jouw rol',ou?R.ouderHtml(spAanm(),naam):R.spelerHtml(naam));boven=R.toontWed(naam,ou?spAanm():null);}}catch(e){}
  if(top&&top.p<2)h+=boeitHtml(top,true);
  h+=boeit.map(x=>boeitHtml(x,false)).join('');
  h+=(boven?'':IB(SC,'wed','Volgende wedstrijd',wedHtml(t)))+IB(SC,'melding','Meldingen',meldingHtml(naam));
