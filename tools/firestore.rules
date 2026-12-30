@@ -312,6 +312,10 @@ service cloud.firestore {
         // een eigen uitnodiging voor zijn eigen team er een willekeurig ander team bij zetten)
         && !(uitTeam() in resource.data.get('teams', []))
         && request.resource.data.teams == resource.data.get('teams', []).concat([uitTeam()]);
+      // een trainer verbetert zijn eigen naam (december 2026, account.js); verder niets aan zijn rol
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
+        && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 80;
       allow create, update: if (beheerder() || rolReserve(uid))
         && request.resource.data.keys().hasOnly(['officieel','naam','teams','teamnamen','code','tijd'])
         && request.resource.data.officieel is bool
@@ -448,6 +452,14 @@ service cloud.firestore {
         && resource.data.get('rol', 'speler') == 'speler'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nr'])
         && request.resource.data.get('nr', '') is string && request.resource.data.get('nr', '').matches('^[0-9]{0,2}$');
+      // je eigen voornaam verbeteren (december 2026, spelers.js zetNaam): alleen naam, en in 'was' de vorige namen (door | gescheiden), zodat de
+      // app van de trainer de oude naam in de spelerslijst en de opstelling kan vervangen. 'was' moet kloppen: niemand kan er een andere speler in zetten.
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam','was'])
+        && request.resource.data.naam is string && request.resource.data.naam.matches('^[^|]{1,40}$')
+        && request.resource.data.naam != resource.data.naam
+        && request.resource.data.get('was', '') is string && request.resource.data.get('was', '').size() <= 400
+        && request.resource.data.get('was', '') == (resource.data.get('was', '') == '' ? resource.data.naam : resource.data.was + '|' + resource.data.naam);
       allow update: if (teamlid(resource.data.team) || (reserve() && resource.data.uid != request.auth.uid && gelogd('teamspeler/' + doc)))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','door','tijd'])
         && request.resource.data.status in ['ok','nee']
@@ -511,6 +523,9 @@ service cloud.firestore {
       allow update: if resource != null && resource.data.uid == request.auth.uid && request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol','tijd'])
         && request.resource.data.rol in ['speler','trainer','ouder'] && request.resource.data.tijd is timestamp;
+      allow update: if request.auth != null && resource != null && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
+        && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
       allow update: if (beheerder() || (reserve() && gelogd('spelscores/' + doc)))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
@@ -530,6 +545,9 @@ service cloud.firestore {
       allow update: if resource != null && resource.data.uid == request.auth.uid && request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol','tijd'])
         && request.resource.data.rol in ['speler','trainer','ouder'] && request.resource.data.tijd is timestamp;
+      allow update: if request.auth != null && resource != null && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
+        && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
       allow update: if (beheerder() || (reserve() && gelogd('ouderscores/' + doc)))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam'])
         && request.resource.data.naam is string && request.resource.data.naam.size() > 0 && request.resource.data.naam.size() <= 30;
