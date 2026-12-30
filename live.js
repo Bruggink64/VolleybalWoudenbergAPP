@@ -3,11 +3,12 @@
 // Uitnodiging: Firestore liveduel/<uid uitdager> (tools/firestore.rules, liveNieuw), tien minuten geldig, met een melding (soort duel).
 // Het spelen zelf: Firebase Realtime Database live/<uid uitdager> (tools/database.rules.json), zonder namen. Eigen gratis tegoed, los van Firestore.
 // Beide telefoons rekenen dezelfde baan uit (spel.js, wrap._live). Over de lijn gaat alleen: ik tikte bij stap n op hoogte y met s punten.
-// De bal van de ander loopt een kwart seconde achter, zodat zijn tikken er op tijd zijn. De uitslag telt nergens mee en wordt niet bewaard.
+// De bal van de ander loopt minstens een kwart seconde achter, en meer als zijn tikken later binnenkomen (traag). Anders ligt hij op de grond terwijl de ander vliegt.
+// De uitslag telt nergens mee en wordt niet bewaard.
 // De uitdager ruimt de kamer op als hij stopt; bij een volgende uitnodiging wordt een achtergebleven kamer eerst gewist.
 (function(){
 'use strict';
-const RT='https://vv-woudenberg-trainersapp-default-rtdb.europe-west1.firebasedatabase.app',GELDIG=10*60e3,ACHTER=60,STIL=6000,AFTEL=3500;
+const RT='https://vv-woudenberg-trainersapp-default-rtdb.europe-west1.firebasedatabase.app',GELDIG=10*60e3,ACHTER=60,MAXA=960,STIL=6000,AFTEL=3500;
 const esc=s=>VVW.esc(s),F=()=>window.vvwFire||null;
 const ververs=()=>{if(window.mijnVerversen)mijnVerversen();},msg=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};
 const v=f=>f?(f.stringValue!=null?f.stringValue:f.timestampValue||''):'',sv=x=>({stringValue:String(x)}),wacht=ms=>new Promise(r=>setTimeout(r,ms));
@@ -17,8 +18,16 @@ const punten=n=>n+(n===1?' punt':' punten');
 function plekVan(E,doel,K){
  let e=null;for(const x of E){if(x.n>doel)break;e=x;}if(!e)return null;
  if(e.d)return {stap:e.n,y:e.y,af:true};
- let y=e.y,vy=K.FLAP;for(let i=e.n;i<doel;i++){vy=Math.min(K.MAXV,vy+K.GRAV/K.STAP);y+=vy/K.STAP;if(y<K.HR){y=K.HR;vy=0;}if(y>K.PH-K.HR){y=K.PH-K.HR;break;}}
+ let y=e.y,vy=K.FLAP;for(let i=e.n;i<doel;i++){vy=Math.min(K.MAXV,vy+K.GRAV/K.STAP);y+=vy/K.STAP;if(y<K.HR){y=K.HR;vy=0;}
+  // op de grond zonder bericht dat hij af is: dan missen we tikken. Even later zweeft hij licht op zijn laatste hoogte tot er weer iets binnenkomt.
+  if(y>K.PH-K.HR){y=K.PH-K.HR;if(doel-i>K.STAP*.25)return {stap:doel,y:e.y,af:true};break;}}
  return {stap:doel,y,af:false};
+}
+// hoeveel stappen loopt de bal van de ander achter? Groeit meteen mee als tikken later binnenkomen, en zakt daarna langzaam terug
+function traag(){
+ let nu=ACHTER,rij=[],vorig=0;
+ return {bij(l){rij.push(l);if(rij.length>8)rij.shift();},ronde(){vorig=0;},
+  op(stap){const doel=Math.min(MAXA,Math.max(ACHTER,...rij.map(l=>l+30))),d=Math.max(0,stap-vorig);vorig=stap;nu=doel>nu?doel:Math.max(doel,nu-d*.1);return Math.round(nu);}};
 }
 const lees=t=>{const a=String(t).split(',').map(Number);return a.length===4&&a.every(isFinite)?{n:a[0],y:a[1],s:a[2],d:a[3]}:null;};
 // Firebase maakt van genummerde sleutels soms een lijst; allebei goed, op volgorde van tikken
@@ -30,18 +39,22 @@ function zet(D,pad,data,samen){ // wijziging uit de stroom in de kopie D verwerk
  D=D||{};let o=D;P.slice(0,-1).forEach(k=>{o=o[k]=o[k]&&typeof o[k]==='object'?o[k]:{};});
  if(data==null)delete o[P[P.length-1]];else o[P[P.length-1]]=data;return D;
 }
-if(typeof window.document==='undefined'){window.vvwLive={plekVan,tikken,zet};return;}
+if(typeof window.document==='undefined'){window.vvwLive={plekVan,tikken,zet,traag};return;}
 // ---------- verbinding ----------
 function lijn(kamer,bij){
- const basis=window.vvwLiveDb||{url:RT};let tok='',tokT=0,es=null,dicht=false,D=null,rij=null,druk=false,mis=0,stuk=0;
+ const basis=window.vvwLiveDb||{url:RT};let tok='',tokT=0,es=null,dicht=false,D=null,rij=null,druk=0,mis=0,stuk=0;
  const adres=async(pad,meer)=>{if(!tok||Date.now()-tokT>9e5){tok=await F().tok();tokT=Date.now();}if(!tok)throw Object.assign(new Error('uit'),{status:401});
   return basis.url+'/live/'+kamer+(pad?'/'+pad:'')+'.json?'+(basis.ns?'ns='+basis.ns+'&':'')+(meer||'')+'auth='+encodeURIComponent(tok);};
  // POST met methode in het adres: dan vraagt de browser niet voor elk bericht eerst toestemming (scheelt een rondje per tik)
  const stuur=async(m,pad,data,o)=>{const r=await fetch(await adres(pad,m==='POST'?'':'x-http-method-override='+m+'&'),{method:'POST',body:JSON.stringify(data===undefined?null:data),...o});
   if(!r.ok)throw Object.assign(new Error('live '+r.status),{status:r.status});return r.status===204?null:r.json();};
- async function leeg(){if(druk||!rij||dicht)return;druk=true;const w=rij;rij=null;
-  try{await stuur('PATCH','',w);mis=0;}catch(e){if(e.status!==401&&e.status!==403&&++mis<20){rij=Object.assign(w,rij);await wacht(300);}else if(e.status===401)tok='';}
-  druk=false;if(rij)leeg();}
+ // hooguit drie berichten tegelijk onderweg: wachten op het vorige maakt tikken op een trage verbinding dubbel zo laat
+ async function leeg(){if(druk>2||!rij||dicht)return;druk++;const w=rij;rij=null;
+  try{await stuur('PATCH','',w);mis=0;}catch(e){const K=Object.keys(w);if(e.status===401)tok='';
+   if(e.status!==401&&e.status!==403&&++mis<20){rij=Object.assign(w,rij);await wacht(300);}
+   else if(e.status===403&&K.length>1)for(const k of K)await stuur('PATCH','',{[k]:w[k]}).catch(()=>{}); // één was er al (antwoord kwijtgeraakt): de rest moet wel door
+  }
+  druk--;if(rij)leeg();}
  async function open(){
   if(dicht)return;let url;try{url=await adres('');}catch(e){setTimeout(open,2000);return;}if(dicht)return;
   if(es)es.close();const s=es=new EventSource(url);
@@ -63,7 +76,7 @@ function duel(rol,o){ // o = {uid (uitdager),naam (de ander)}, bij de uitdager o
  d.innerHTML='<div class="sp-wrap sp-fs" data-team=""><canvas width="320" height="560"></canvas><span class="sp-sch" hidden></span><button type="button" class="dp-x" data-lv="dicht" aria-label="Stoppen">&#10005;</button>'
   +'<div class="lv-bord" hidden><span>Jij <b data-lvs="ik">0</b></span><span><b data-lvs="hij">0</b> '+esc(naam)+'</span></div><div class="lv-tel" aria-live="assertive"></div><div class="sp-ov"></div></div>';
  const w=d.firstChild,ov=w.querySelector('.sp-ov'),bord=w.querySelector('.lv-bord'),telEl=w.querySelector('.lv-tel'),sEl={ik:w.querySelector('[data-lvs=ik]'),hij:w.querySelector('[data-lvs=hij]')};
- const srv=()=>performance.now()+klok,toon=(kop,tekst,kn)=>{const h='<b>'+kop+'</b>'+(tekst?'<p>'+tekst+'</p>':'')+(kn||[]).map(k=>'<button type="button" data-lv="'+k[0]+'"'+(k[2]?' class="lv-stil"':'')+'>'+k[1]+'</button>').join('');if(ov._h!==h){ov._h=h;ov.innerHTML=h;}ov.style.display='flex';};
+ const T=traag(),srv=()=>Date.now()+klok,toon=(kop,tekst,kn)=>{const h='<b>'+kop+'</b>'+(tekst?'<p>'+tekst+'</p>':'')+(kn||[]).map(k=>'<button type="button" data-lv="'+k[0]+'"'+(k[2]?' class="lv-stil"':'')+'>'+k[1]+'</button>').join('');if(ov._h!==h){ov._h=h;ov.innerHTML=h;}ov.style.display='flex';};
  const L=lijn(o.uid,x=>{D=x;bij();});
  const wil=x=>+(((D||{}).k||{})[x]||0);
  function stop(kop,tekst){if(einde)return;einde=true;vvwSpel.stop();L.sluit();telEl.textContent='';toon(kop,tekst,[['dicht','Klaar']]);}
@@ -73,7 +86,7 @@ function duel(rol,o){ // o = {uid (uitdager),naam (de ander)}, bij de uitdager o
   gezien=true;
   if(rol==='a'&&D.nee)return stop(esc(naam)+' kan nu niet','Probeer het later nog eens, of daag iemand anders uit.');
   if(D.st&&D.st.r>ronde){begin(D.st);return;}
-  if(ronde){const T=tikken(((D.p||{})[ronde]||{})[hij]);if(T.length>E.length){E=T;laatste=performance.now();const e=E[E.length-1];if(e.d&&!dood.hij)dood.hij=e;}}
+  if(ronde){const Z=tikken(((D.p||{})[ronde]||{})[hij]);if(Z.length>E.length){const s=(srv()-st.t)*K.STAP/1000;Z.slice(E.length).forEach(z=>T.bij(s-z.n));E=Z;laatste=performance.now();const e=E[E.length-1];if(e.d&&!dood.hij)dood.hij=e;}}
   if((D.weg||{})[hij]&&(klaar||!ronde))return stop(esc(naam)+' is gestopt',stand());
   if(klaar)wachten();
  }
@@ -89,17 +102,17 @@ function duel(rol,o){ // o = {uid (uitdager),naam (de ander)}, bij de uitdager o
    L.schrijf({st:{r,z:Math.floor(Math.random()*1e9),t:Math.round(srv()+AFTEL)}});setTimeout(()=>{if(!einde&&ronde<r){st=null;bij();}},4000);}
  }
  function begin(s){
-  ronde=s.r;st=s;n=0;E=[];dood={};klaar=false;laatste=performance.now()+Math.max(0,s.t-srv());ov.style.display='none';bord.hidden=false;sEl.ik.textContent=sEl.hij.textContent='0';
+  ronde=s.r;st=s;n=0;T.ronde();E=[];dood={};klaar=false;laatste=performance.now()+Math.max(0,s.t-srv());ov.style.display='none';bord.hidden=false;sEl.ik.textContent=sEl.hij.textContent='0';
   clearInterval(tel);const tk=()=>{const m=s.t-srv(),t=m>3000?'Klaar?':m>0?String(Math.ceil(m/1000)):m>-700?'Vlieg!':'';if(telEl.textContent!==t)telEl.textContent=t;if(m<=-700)clearInterval(tel);};tel=setInterval(tk,50);tk();
-  vvwSpel.live(w,{zaad:s.z|0,naam,nu:()=>srv()-s.t,ander:stap=>plekVan(E,Math.max(0,stap-ACHTER),K),
+  vvwSpel.live(w,{zaad:s.z|0,naam,nu:()=>srv()-s.t,ander:stap=>plekVan(E,Math.max(0,stap-T.op(stap)),K),
    tik(stap,y,sc,af){if(af)dood.ik={n:stap,s:sc};L.schrijf({['p/'+s.r+'/'+rol+'/'+n++]:stap+','+Math.round(y)+','+sc+','+af});},
    door(S){
     if(einde||klaar||ronde!==s.r||!d.isConnected)return false;
-    let e=null;for(const x of E){if(x.n>S.stap-ACHTER)break;e=x;}
+    const zie=S.stap-T.op(S.stap);let e=null;for(const x of E){if(x.n>zie)break;e=x;}
     const a=String(S.score),b=String(e?e.s:0);if(sEl.ik.textContent!==a)sEl.ik.textContent=a;if(sEl.hij.textContent!==b)sEl.hij.textContent=b;
     // al een tijd niets gehoord: verbinding weg, dan telt wat er stond
     if(!dood.hij&&performance.now()-laatste>STIL)dood.hij={n:S.stap,s:E.length?E[E.length-1].s:0,weg:1};
-    if(dood.ik&&dood.hij&&S.stap>dood.ik.n+K.STAP*.8&&S.stap-ACHTER>dood.hij.n+K.STAP*.5){klaar=true;W[dood.ik.s>dood.hij.s?'ik':dood.ik.s<dood.hij.s?'hij':'x']++;setTimeout(bij,0);uitslag();return false;}
+    if(dood.ik&&dood.hij&&S.stap>dood.ik.n+K.STAP*.8&&zie>dood.hij.n+K.STAP*.5){klaar=true;W[dood.ik.s>dood.hij.s?'ik':dood.ik.s<dood.hij.s?'hij':'x']++;setTimeout(bij,0);uitslag();return false;}
     return true;}});
  }
  function uitslag(){
@@ -107,8 +120,11 @@ function duel(rol,o){ // o = {uid (uitdager),naam (de ander)}, bij de uitdager o
   toon(a>b?'Jij wint':a<b?esc(naam)+' wint':'Gelijkspel','Jij '+punten(a)+', '+esc(naam)+' '+punten(b)+'.'+(dood.hij.weg?' De verbinding met '+esc(naam)+' viel weg.':'')+'<br>Tussenstand: '+W.ik+'-'+W.hij+'.'
    +(ikWil?'<br>Wachten op '+esc(naam)+'.':zijWil?'<br>'+esc(naam)+' wil nog een keer.':''),ikWil?[['dicht','Stoppen',1]]:[['weer','Nog een keer'],['dicht','Stoppen',1]]);
  }
+ // klok gelijkzetten: de snelste van vijf rondjes naar de server telt. Opnieuw na elke pauze van de telefoon.
+ async function ijk(){let best=1e9,k=klok;for(let i=0;i<5&&nu;i++){const t0=Date.now(),t=await L.stuur('PUT','in/'+rol,{'.sv':'timestamp'}),t1=Date.now();if(t1-t0<best){best=t1-t0;k=t-(t0+t1)/2;}}klok=k;}
+ const terug=()=>{if(!document.hidden&&gelijk&&!einde&&nu)ijk().catch(()=>{});};document.addEventListener('visibilitychange',terug);
  function weg(){ // opruimen; keepalive zodat het ook lukt als de app dichtgaat
-  if(!nu)return;nu=null;clearInterval(tel);clearInterval(omT);clearInterval(kijkT);vvwSpel.stop();L.sluit();document.body.style.overflow='';const k={keepalive:true};
+  if(!nu)return;nu=null;document.removeEventListener('visibilitychange',terug);clearInterval(tel);clearInterval(omT);clearInterval(kijkT);vvwSpel.stop();L.sluit();document.body.style.overflow='';const k={keepalive:true};
   if(rol==='a'){L.stuur('DELETE','',null,k).catch(()=>{});if(o.doc)F().wis('liveduel',o.doc).catch(()=>{});}else if(D)L.stuur('PUT','weg/b',true,k).catch(()=>{});
   d.remove();ververs();
  }
@@ -129,8 +145,7 @@ function duel(rol,o){ // o = {uid (uitdager),naam (de ander)}, bij de uitdager o
    if(!nu){f.wis('liveduel',doc).catch(()=>{});L.stuur('DELETE','',null).catch(()=>{});return;}
   }
   L.open();
-  // klok gelijkzetten: de snelste van vijf rondjes naar de server telt
-  let best=1e9;for(let i=0;i<5;i++){const t0=performance.now(),t=await L.stuur('PUT','in/'+rol,{'.sv':'timestamp'}),t1=performance.now();if(t1-t0<best){best=t1-t0;klok=t-(t0+t1)/2;}}
+  await ijk();
   gelijk=true;L.schrijf({['k/'+rol]:1});
  }catch(e){if(nu)stop('Dat lukte niet',e&&(e.status===401||e.status===403)?(rol==='b'?esc(naam)+' is al gestopt.':'Jullie moeten allebei een score in Net-duik hebben.'):'Controleer je internet en probeer het opnieuw.');}})();
 }

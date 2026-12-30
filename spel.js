@@ -283,7 +283,7 @@ function start(wrap){
   if(im.complete&&im.naturalWidth){ctx.drawImage(lag('bal',()=>bouwBal(im)),-r-2,-r-2,r*2+4,r*2+4);ctx.restore();}
   else{ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fillStyle='#FFD100';ctx.fill();ctx.restore();ctx.beginPath();ctx.arc(b.x,b.y,r,0,7);ctx.lineWidth=2;ctx.strokeStyle='#111315';ctx.stroke();}};
  // live duel: de bal van de ander, iets achter de jouwe omdat zijn tikken onderweg zijn; op die plek in de baan klopt hij precies
- const ander=()=>{const g=LV.ander(S.stap);if(!g)return;const im=balPlaat(),r=b.r,x=b.x-(S.af-pad[Math.min(g.stap,S.stap)]);if(x<-r*2)return;
+ const ander=()=>{const g=LV.ander(S.stap);if(!g)return;const im=balPlaat(),r=b.r,x=Math.max(r+4,b.x-(S.af-pad[Math.min(g.stap,S.stap)])); // loopt hij ver achter, dan blijft hij links in beeld
   ctx.save();ctx.globalAlpha=g.af?0.35:S.st==='over'?1:0.6;ctx.translate(x,g.y);if(im.complete&&im.naturalWidth)ctx.drawImage(lag('bal',()=>bouwBal(im)),-r-2,-r-2,r*2+4,r*2+4);else{ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fillStyle='#fff';ctx.fill();}ctx.restore();
   ctx.drawImage(lag('naam',()=>{const [c,q]=mk(120,20);q.font='700 13px system-ui,sans-serif';q.textAlign='center';q.textBaseline='middle';q.lineWidth=3.5;q.strokeStyle='#111315';q.strokeText(LV.naam,60,10);q.fillStyle='#fff';q.fillText(LV.naam,60,10);return c;}),Math.max(x,24)-60,g.y-r-22,120,20);};
  const effecten=()=>{S.deeltjes.forEach(p=>{ctx.save();ctx.globalAlpha=Math.max(0,p.l);ctx.fillStyle=p.k;ctx.beginPath();ctx.arc(p.x,p.y,p.s*p.l,0,7);ctx.fill();ctx.restore();});
