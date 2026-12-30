@@ -1,0 +1,116 @@
+# De enige weg naar de live app (v2.0, fase 1): controleren, versienummer, bouwen en in één keer online zetten.
+# - Eerst alle controles van controle.yml. Eén rood kruisje = er gaat niets online en de oude versie blijft staan.
+# - Dan pas de nieuwtjes uit nieuw/*.txt in versie.json (tools/versie.js), bouwen (tools/bouw.mjs) en precies die map nog eens openen in een browser.
+# - Code en versienummer gaan als één pakket online. Er loopt altijd maar één publicatie; komt er iets nieuwers bij, dan neemt die het over.
+# - Terug naar een eerdere versie: Actions > Publiceren > Run workflow, en bij "terug" de commit invullen.
+# Nodig: Settings > Pages > Source = GitHub Actions.
+name: Publiceren
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      terug:
+        description: 'Leeg laten. Alleen om terug te gaan: de commit van een eerdere versie'
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: publiceren
+  cancel-in-progress: false
+jobs:
+  controle:
+    if: ${{ !inputs.terug }}
+    uses: ./.github/workflows/controle.yml
+  publiceren:
+    needs: controle
+    if: ${{ !cancelled() && (needs.controle.result == 'success' || (needs.controle.result == 'skipped' && inputs.terug)) && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.zet.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SITE: https://bruggink64.github.io/VolleybalWoudenbergAPP/
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Staat GitHub Pages goed?
+        run: |
+          soort=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          if [ "$soort" != workflow ]; then echo "::error::Zet eerst Settings > Pages > Source op GitHub Actions (staat nu op: $soort)"; exit 1; fi
+      - run: npm ci
+      # Is er na de gecontroleerde commit iets anders bijgekomen, dan loopt daar al een nieuwere publicatie voor: dan stopt deze.
+      # Alleen de versie-commit van een eerdere poging mag ertussen zitten (opnieuw starten na een storing).
+      - name: Versienummer
+        id: versie
+        if: ${{ !inputs.terug }}
+        run: |
+          anders=$(git diff --name-only "$GITHUB_SHA" HEAD | grep -vE '^(versie\.json|nieuw/[^/]+\.txt)$' || true)
+          if [ -n "$anders" ]; then echo "Er is al iets nieuwers op main; die publicatie neemt het over."; echo "stop=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          v=$(node tools/versie.js)
+          if [ -n "$v" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add versie.json nieuw
+            git commit -qm "Versie $v"
+          else echo "Geen nieuwtjes: het nummer blijft gelijk"; fi
+      - name: Bouwen
+        if: ${{ !steps.versie.outputs.stop && !inputs.terug }}
+        run: node tools/bouw.mjs --uit dist --vorige "$SITE"
+      - name: Eerdere versie klaarzetten
+        if: ${{ inputs.terug }}
+        env:
+          TERUG: ${{ inputs.terug }}
+        run: |
+          case "$TERUG" in *[!0-9a-f]*) echo "::error::Vul een commit in (alleen cijfers en a tot f)"; exit 1;; esac
+          git merge-base --is-ancestor "$TERUG" HEAD || { echo "::error::Deze commit staat niet op main"; exit 1; }
+          mkdir ../eerder && git archive "$TERUG" | tar x -C ../eerder
+          # van voor v2.0: de losse bestanden zoals ze toen online stonden
+          if [ -f ../eerder/tools/bouw.mjs ]; then node tools/bouw.mjs --bron ../eerder --uit dist --vorige "$SITE"; else mv ../eerder dist; fi
+      - name: De gebouwde app openen
+        if: ${{ !steps.versie.outputs.stop && !inputs.terug }}
+        run: |
+          npm install --no-save --no-package-lock playwright@1.48.2
+          npx playwright install chromium
+          APP_MAP=dist node tools/controle-pr.js --kort
+      # pas nu de versie-commit; is er intussen iets nieuwers samengevoegd, dan neemt die publicatie het over
+      - name: Versienummer op main zetten
+        id: main
+        if: ${{ !steps.versie.outputs.stop && !inputs.terug }}
+        run: |
+          git fetch -q origin main
+          if git merge-base --is-ancestor origin/main HEAD; then
+            if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+              git push -q origin HEAD:main || { echo "Net iets nieuwers op main; die publicatie neemt het over."; echo "stop=1" >> "$GITHUB_OUTPUT"; }
+            fi
+          else echo "Er is al iets nieuwers op main; die publicatie neemt het over."; echo "stop=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: ${{ !steps.versie.outputs.stop && !steps.main.outputs.stop }}
+        with:
+          path: dist
+      - name: Online zetten
+        id: zet
+        if: ${{ !steps.versie.outputs.stop && !steps.main.outputs.stop }}
+        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
+      - name: Nakijken of het echt online staat
+        if: ${{ !steps.versie.outputs.stop && !steps.main.outputs.stop && !inputs.terug }}
+        run: |
+          wil=$(node -p "JSON.parse(require('fs').readFileSync('dist/bouw.json')).id")
+          for i in $(seq 1 20); do
+            is=$(curl -s "${SITE}bouw.json?n=$RANDOM" | node -p "try{JSON.parse(require('fs').readFileSync(0)).id}catch(e){'-'}")
+            if [ "$is" = "$wil" ]; then echo "Versie $wil staat online"; exit 0; fi
+            sleep 6
+          done
+          echo "::warning::Geplaatst, maar na 2 minuten staat online nog $is in plaats van $wil (tussenopslag van GitHub, duurt hooguit 10 minuten)"

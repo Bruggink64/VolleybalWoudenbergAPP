@@ -39,8 +39,15 @@ function schoon(t){
 function plekVan(stack){
  const L=String(stack||'').match(/(?:https?|blob|[a-z-]+-extension):\/\/[^\s()]+:\d+:\d+/g);if(!L)return null;
  for(const r of L){const m=/^(https?:\/\/[^/]+)\/(?:[^?#\s]*\/)?([\w.-]*)(?:[?#]\S*?)?:(\d+):(\d+)$/.exec(r);
-  if(m&&m[1]===location.origin&&(m[2]===''||/\.(js|html)$/.test(m[2])))return (m[2]||'index.html').slice(0,40)+':'+m[3]+':'+m[4];}
+  if(m&&m[1]===location.origin&&(m[2]===''||/\.(js|html)$/.test(m[2])))return uitBundel(m[2]||'index.html',m[3],m[4]).slice(0,60);}
  return '';
+}
+// In de gebouwde app (tools/bouw.mjs) staan de bestanden samen in een bundel, elk vanaf een eigen regel (VVW_BOUW.r). Terug naar het bestand;
+// regel en kolom zijn van de ingekorte code. De plek in de broncode: node tools/bouw.mjs --plek mijn.js:1:5234
+function uitBundel(naam,rg,kol){
+ const m=/^([a-z]+)\.[0-9a-f]{10}\.js$/.exec(naam),R=m&&window.VVW_BOUW&&VVW_BOUW.r&&VVW_BOUW.r[m[1]];if(!R)return naam+':'+rg+':'+kol;
+ let x=null;for(const r of R)if(r[0]<=+rg)x=r;
+ return x?x[1]+':'+(rg-x[0]+1)+':'+kol:naam+':'+rg+':'+kol;
 }
 // wat geen fout van de app is: geen internet, afgebroken, geweigerde toestemming, inloggen geannuleerd
 function ruis(e,t){

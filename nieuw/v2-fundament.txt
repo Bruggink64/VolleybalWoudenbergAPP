@@ -1,0 +1,4 @@
+groot
+Een nieuwe versie van de app komt voortaan in één keer compleet binnen. Zolang hij niet helemaal binnen is, werkt de oude gewoon door.
+De app wisselt niet meer van versie terwijl je bezig bent. Staat er een nieuwe klaar, dan zie je Vernieuwen, of je krijgt hem de volgende keer dat je de app opent.
+Lettertypen en het 3D-veld zitten nu in de app zelf. Daardoor werkt ook de 3D-weergave in een zaal zonder bereik.

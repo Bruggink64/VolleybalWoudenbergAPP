@@ -1,0 +1,13 @@
+{
+  "name": "volleybalwoudenbergapp",
+  "private": true,
+  "description": "Alleen gereedschap om de app te bouwen (tools/bouw.mjs). De app zelf heeft geen pakketten nodig.",
+  "scripts": {
+    "bouw": "node tools/bouw.mjs",
+    "controle": "node tools/controle-pr.js"
+  },
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "esbuild": "0.25.12"
+  }
+}

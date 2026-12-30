@@ -89,9 +89,8 @@ function kiesOntwerp(sleutel,ctx,team,schud){
 // cursief extra vet laden; lukt dat niet, dan gebruikt het canvas de gewone vette Barlow Condensed
 let vetP=null;
 function laadVet(){
- return vetP||(vetP=new Promise(ok=>{const t=setTimeout(ok,2500),l=document.createElement('link');l.rel='stylesheet';
-  l.href='https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,900&display=swap';
-  l.onload=()=>document.fonts.load('italic 900 80px "Barlow Condensed"').catch(()=>{}).then(()=>{clearTimeout(t);ok();});l.onerror=()=>{clearTimeout(t);vetP=null;ok();};document.head.appendChild(l);}));
+ return vetP||(vetP=new Promise(ok=>{const t=setTimeout(()=>{vetP=null;ok();},2500);
+  document.fonts.load('italic 900 80px "Barlow Condensed"').then(()=>{clearTimeout(t);ok();},()=>{clearTimeout(t);vetP=null;ok();});}));
 }
 const VET=n=>'italic 900 '+n+'px "Barlow Condensed",Poppins,sans-serif',TXT=n=>'600 '+n+'px Inter,system-ui,sans-serif';
 function pas(g,t,maxW,max,min){let n=max;g.font=VET(n);const w=g.measureText(t).width;if(w>maxW)n=Math.max(min||10,Math.floor(n*maxW/w));g.font=VET(n);return n;}

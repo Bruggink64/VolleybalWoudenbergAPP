@@ -1,11 +1,10 @@
-# Automatische controle bij elke pull request (en bij elke wijziging op main): code geldig, alle bestanden aanwezig,
+# Automatische controle bij elke pull request (en op main vlak voor het publiceren, zie publiceren.yml): code geldig, alle bestanden aanwezig,
 # oefeningen compleet, leerlijnteksten niet in de openbare code, en de app opent zonder fouten op telefoon en computer.
 # Zie tools/controle-pr.js. Gratis: de repo is openbaar, dus GitHub Actions kost niets.
 name: Controle
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +19,7 @@ jobs:
           node-version: 20
       - name: Playwright installeren
         run: |
+          npm ci
           npm install --no-save --no-package-lock playwright@1.48.2 axe-core@4
           npx playwright install chromium   # de systeembibliotheken staan al op ubuntu-latest
       - name: Controleren
@@ -35,6 +35,22 @@ jobs:
           node tools/test-back-up.mjs
           node tools/test-versie.js
           node tools/controle-pr.js
+  # wat er op een telefoon gebeurt bij een nieuwe versie: bijwerken, afgebroken download, terugvallen, zonder internet
+  bijwerken:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Playwright installeren
+        run: |
+          npm ci
+          npm install --no-save --no-package-lock playwright@1.48.2
+          npx playwright install chromium
+      - name: Bijwerken naspelen
+        run: node tools/test-bouw.mjs
   # de Firestore-regels testen in de Firebase-emulator (gratis, draait alleen op GitHub; verandert niets aan de echte database)
   regels:
     runs-on: ubuntu-latest

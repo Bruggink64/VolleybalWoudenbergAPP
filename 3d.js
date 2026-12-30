@@ -3,12 +3,12 @@
 // De 2D-animatie blijft eronder bestaan als reserve: bij geen internet, geen WebGL, een te trage telefoon
 // of als de trainer zelf op "2D" tikt. De 3D-beelden volgen de 2D-animatie (zelfde tijd, zelfde knoppen),
 // dus er wordt niets per oefening opnieuw getekend.
-// three.js (open source, r186) komt van jsDelivr en wordt pas geladen als er een animatie in beeld is.
+// three.js (open source, r186) staat in bieb/ en wordt pas geladen als er een animatie in beeld is.
 (function(){
 'use strict';
-// three.js: nieuwe versie (r186, 2026) als module van jsDelivr. Om de app er hetzelfde uit te laten zien als met r128
+// three.js: nieuwe versie (r186, 2026) als module (bieb/). Om de app er hetzelfde uit te laten zien als met r128
 // zetten we het oude kleurbeheer en de oude lichtsterkte terug: lampen x PI, geen sRGB-omzetting (zie compat hieronder).
-const SRC='https://cdn.jsdelivr.net/npm/three@0.186.1/+esm';
+const SRC=new URL('bieb/three-0.186.1.js',document.baseURI).href;
 let loading=null;
 function compat(m){
  const T=Object.assign({},m);

@@ -1,12 +1,12 @@
-// rondleiding.js – rondleiding door de hele app, per soort bezoeker (gast, speler/ouder, trainer, beheerder) (december 2026), met driver.js (open source, MIT, jsDelivr).
+// rondleiding.js – rondleiding door de hele app, per soort bezoeker (gast, speler/ouder, trainer, beheerder) (december 2026), met driver.js (open source, MIT, bieb/).
 // - Start één keer per rol vanzelf op Home na het aanmelden (zie kijkEens); iedereen kan hem starten via Meer > Rondleiding.
 // - driver.js laadt pas als de rondleiding start (ongeveer 30 kB), dus de app wordt er niet trager van.
 // - Wijst alleen knoppen aan die op dit scherm te zien zijn (telefoon: onderbalk, computer: zijbalk).
 (function(){
 'use strict';
 const VER='1.10.2';
-const JS='https://cdn.jsdelivr.net/npm/driver.js@'+VER+'/dist/driver.js.iife.js';
-const CSS='https://cdn.jsdelivr.net/npm/driver.js@'+VER+'/dist/driver.css';
+const JS='bieb/driver-'+VER+'.js';
+const CSS='bieb/driver-'+VER+'.css';
 const KEY2='vvw.rondleiding2'; // {speler:1,trainer:1,...}: al gezien op dit apparaat
 const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
 

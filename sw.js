@@ -1,113 +1,141 @@
-// Service worker (december 2026): de app werkt ook zonder internet, bijvoorbeeld in een zaal zonder bereik.
-// Werkwijze (sinds 1.50, sneller openen):
-// - Bij installeren haalt hij index.html op en bewaart hij alle bestanden die daarin staan (scripts, data-later-lijst,
-//   stijlen, iconen). Zo werkt de app offline nadat hij één keer is geopend, ook tabbladen die je nog niet hebt bekeken.
-// - Eigen bestanden komen meteen uit de opslag op de telefoon: de app opent dan net zo snel met slecht of geen bereik.
-//   Vroeger vroeg hij bij elke start eerst ruim 50 bestanden aan de server (tot 2 seconden wachten in de zaal).
-// - Na het openen kijkt hij op de achtergrond of er iets nieuws is (ververs): alle bestanden opnieuw ophalen (de server
-//   antwoordt meestal "niets veranderd") en pas als ALLES binnen is de veranderde bestanden in één keer vervangen.
-//   Zo krijg je nooit een mengsel van oude en nieuwe bestanden. Daarna meldt pwa.js "Nieuwe versie" of vernieuwt vanzelf.
-// - versie.json: altijd eerst het netwerk (daarmee ziet pwa.js of er een nieuwe versie is).
-// - three.js (3D) en de lettertypen: de bewaarde versie (die veranderen niet).
+// Service worker (v2.0, fase 1): de app werkt zonder internet en draait altijd één complete versie.
+// tools/bouw.mjs vult BOUW in: het nummer van de versie en elk bestand met zijn controlecode (SHA-256). In de losse broncode
+// (lokaal, zonder bouwen) is BOUW leeg; dan bewaart hij niets en doet hij alleen de meldingen.
+// - Installeren: alle bestanden van de versie ophalen en nakijken. Mist er één of klopt een code niet (half gedownload, inlogpagina
+//   van de wifi in de sporthal), dan mislukt de installatie en blijft de oude versie gewoon draaien. De browser probeert het later
+//   opnieuw; wat al goed binnen is, hoeft dan niet nog eens.
+// - Elke versie heeft een eigen opslag: vvw-app-<versie>-<code>. Bestanden van een draaiende versie veranderen dus nooit.
+// - Niet vanzelf wisselen: een nieuwe versie wacht tot de app dicht is geweest of tot pwa.js 'vvw-wissel' stuurt (tik op Vernieuwen).
+// - De vorige versie blijft staan: voor een ander tabblad dat nog openstaat en om op terug te vallen (vvwHerstel in index.html).
+// - vvw-extra-1: grote dingen die niet nodig zijn om te starten (3D, foto's). Lukt dat niet, dan is er niets aan de hand.
 // - Nevobo, Firebase en andere diensten: altijd via het netwerk, nooit bewaard.
-// Er hoeft niets bijgewerkt te worden bij een nieuwe versie van de app.
 'use strict';
-const CACHE='vvw-app-2';
-const EXTERN='vvw-extern-1';
+const BOUW=null; // {id, versie, nodig:[[bestand, sha256]], extra:[bestand]}
+const APP='vvw-app-',CACHE=BOUW?APP+BOUW.id:'';
+const EXTRA='vvw-extra-1',EXTERN='vvw-extern-1',STAND='vvw-stand';
 const MELD='vvw-meldingen'; // ontvangen meldingen op dit apparaat (push.js, Meer)
-const VAST=['./','index.html','manifest.webmanifest','versie.json','favicon.svg','logo.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png','badge-96.png'];
-const LIJST='__lijst'; // in de opslag: welke bestanden bij de app horen (die worden alleen samen ververst)
-function lijstUit(h){const s=new Set(VAST);
- for(const m of h.matchAll(/<script[^>]+src="([^"]+)"/g))s.add(m[1]);
- for(const m of h.matchAll(/<link[^>]+rel="(?:stylesheet|icon|apple-touch-icon|manifest)"[^>]+href="([^"]+)"/g))s.add(m[1]);
- const later=/data-later="([^"]+)"/.exec(h);if(later)later[1].split(/\s+/).filter(Boolean).forEach(f=>s.add(f));
- return [...s].filter(f=>!/^(https?:)?\/\//.test(f));
-}
 const abs=f=>new URL(f,self.registration.scope).href;
-let lijstMem=null;
-async function lijst(){if(lijstMem)return lijstMem;try{const c=await caches.open(CACHE);const r=await c.match(abs(LIJST));lijstMem=r?new Set(await r.json()):new Set();}catch(e){lijstMem=new Set();}return lijstMem;}
-async function bewaarLijst(c,L){lijstMem=new Set(L.map(abs));await c.put(abs(LIJST),new Response(JSON.stringify([...lijstMem]),{headers:{'content-type':'application/json'}}));}
-self.addEventListener('install',e=>{
- e.waitUntil((async()=>{const c=await caches.open(CACHE);
-  // een bestand dat niet lukt mag de rest niet tegenhouden
-  try{const h=await (await fetch('index.html',{cache:'no-cache'})).text();const L=lijstUit(h);
-   await Promise.all(L.map(f=>fetch(f,{cache:'no-cache'}).then(r=>r.ok?c.put(abs(f),r):null).catch(()=>null)));await bewaarLijst(c,L);}catch(err){}
-  await self.skipWaiting();})());
-});
-// alleen eigen opslag (vvw-) opruimen: de app van Keistad staat op hetzelfde webadres en deelt deze lijst
-self.addEventListener('activate',e=>{
- e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('vvw-')&&k!==CACHE&&k!==EXTERN&&k!==MELD)await caches.delete(k);await self.clients.claim();})());
-});
-// ---------- op de achtergrond verversen ----------
-let bezig=null,laatst=0;
-const zelfde=(a,b)=>{if(a.byteLength!==b.byteLength)return false;const x=new Uint8Array(a),y=new Uint8Array(b);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true;};
-function ververs(nu){
- if(bezig)return bezig;
- if(!nu&&Date.now()-laatst<60e3)return Promise.resolve(false);
- bezig=(async()=>{
-  const c=await caches.open(CACHE);
-  const h=await (await fetch('index.html',{cache:'no-cache'})).text();
-  const L=lijstUit(h);
-  // alles ophalen; mislukt er één, dan niets vervangen (volgende keer opnieuw)
-  const nieuw=await Promise.all(L.map(async f=>{const r=await fetch(f,{cache:'no-cache'});if(!r.ok||r.type!=='basic')throw new Error(f+' '+r.status);
-   const b=await r.clone().arrayBuffer();const oud=await c.match(abs(f));const ob=oud?await oud.arrayBuffer():null;return {f,r,anders:!ob||!zelfde(ob,b)};}));
-  const weg=nieuw.filter(x=>x.anders);
-  for(const x of weg)await c.put(abs(x.f),x.r);
-  // './' is dezelfde pagina als index.html
-  if(weg.some(x=>x.f==='index.html')){const r=await c.match(abs('index.html'));if(r)await c.put(abs('./'),r);}
-  await bewaarLijst(c,L);laatst=Date.now();
-  if(weg.length){const cl=await self.clients.matchAll({type:'window'});cl.forEach(k=>k.postMessage({type:'vvw-bijgewerkt',n:weg.length}));}
-  return weg.length>0;
- })().catch(()=>false).finally(()=>{bezig=null;});
- return bezig;
+const KLAAR='__klaar'; // staat in de opslag van een versie als die compleet is
+const NODIG=new Set(BOUW?BOUW.nodig.map(x=>abs(x[0])):[]),EXTRAS=new Set(BOUW?BOUW.extra.map(abs):[]);
+const metTijd=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('te traag')),ms);p.then(v=>{clearTimeout(t);res(v);},err=>{clearTimeout(t);rej(err);});});
+const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
+
+// ---------- installeren: alles of niets ----------
+const appOpslag=async()=>(await caches.keys()).filter(k=>k.startsWith(APP)); // op volgorde van aanmaken
+async function haal(f,code,vers){
+ let fout;
+ for(const cache of vers?['reload']:['no-cache','reload']){
+  try{const r=await metTijd(fetch(abs(f),{cache}),45000);if(!r.ok||r.type!=='basic')throw new Error(f+' '+r.status);
+   const b=await metTijd(r.arrayBuffer(),45000);if(await sha(b)!==code)throw new Error(f+' klopt niet');
+   return new Response(b,{headers:{'content-type':r.headers.get('content-type')||'application/octet-stream'}});}
+  catch(e){fout=e;}
+ }
+ throw fout;
 }
-self.addEventListener('message',e=>{const d=e.data||{};
- if(d.type==='vvw-ververs'){const p=ververs(!!d.nu).then(r=>{if(e.ports&&e.ports[0])e.ports[0].postMessage({klaar:true,nieuw:r});});e.waitUntil(p);}
+async function vul(naam,vers){
+ const c=await caches.open(naam),oud=vers?[]:(await appOpslag()).filter(k=>k!==naam).reverse(),rij=BOUW.nodig.slice();
+ const een=async()=>{for(let x;(x=rij.shift());){
+  const [f,code]=x;let r=null;
+  for(const k of vers?[]:[naam,...oud]){const o=await (await caches.open(k)).match(abs(f));if(!o)continue;
+   const b=await o.clone().arrayBuffer();if(await sha(b)===code){if(k===naam){r=true;}else r=o;break;}}
+  if(r===true)continue;
+  await c.put(abs(f),r||await haal(f,code,vers));}};
+ await Promise.all([een(),een(),een(),een(),een(),een()]);
+ await c.put(abs(KLAAR),new Response('1'));
+}
+self.addEventListener('install',e=>{if(BOUW)e.waitUntil(vul(CACHE));
+ // de losse broncode hoort niet online te staan; gebeurt dat toch, dan houdt iedereen zijn huidige versie
+ else if(!/^(localhost|127\.0\.0\.1)$/.test(self.location.hostname))e.waitUntil(Promise.reject(new Error('niet gebouwd')));else self.skipWaiting();});
+// alleen eigen opslag (vvw-) opruimen: de app van Keistad staat op hetzelfde webadres en deelt deze lijst
+self.addEventListener('activate',e=>{if(BOUW)e.waitUntil((async()=>{
+ await kies(null);
+ const heel=[];for(const k of await appOpslag())if(k!==CACHE&&(k==='vvw-app-2'||await (await caches.open(k)).match(abs(KLAAR))))heel.push(k);
+ const houd=new Set([CACHE,heel.pop(),EXTRA,EXTERN,STAND,MELD]);
+ for(const k of await caches.keys())if(k.startsWith('vvw-')&&!houd.has(k))await caches.delete(k);
+ // de allereerste keer: meteen meedoen, er is geen oudere versie om mee te botsen
+ if(houd.has(undefined))await self.clients.claim();
+})());});
+
+// ---------- terug naar de vorige versie (als de nieuwe niet start) ----------
+// gekozen = naam van de opslag waaruit de app nu komt; niets gekozen = deze versie. Vervalt zodra er een nieuwere versie is.
+let gekozen;
+async function kies(naam){gekozen=naam||'';const c=await caches.open(STAND);if(naam)await c.put(abs('__kies'),new Response(naam));else await c.delete(abs('__kies'));}
+async function keuze(){if(gekozen===undefined){const r=await (await caches.open(STAND)).match(abs('__kies'));gekozen=r?await r.text():'';if(gekozen&&!await caches.has(gekozen))gekozen='';}return gekozen||CACHE;}
+async function terug(){const A=await appOpslag(),L=A.slice(0,Math.max(0,A.indexOf(CACHE))); // alleen oudere, geen halve nieuwe
+ for(const k of L.reverse()){const c=await caches.open(k);if(await c.match(abs('index.html'))&&(k==='vvw-app-2'||await c.match(abs(KLAAR)))){await kies(k);return true;}}
+ return false;}
+async function opnieuw(){await vul(CACHE,true);await kies(null);return true;}
+// 3D en foto's op de achtergrond, na het starten
+let extraBezig=null;
+function haalExtra(){return extraBezig||(extraBezig=(async()=>{const c=await caches.open(EXTRA);
+ for(const f of BOUW.extra)if(!await c.match(abs(f)))try{const r=await fetch(abs(f));if(r.ok&&r.type==='basic')await c.put(abs(f),r);}catch(e){}
+ // oude uitgaven van bibliotheken weg
+ for(const q of await c.keys())if(q.url.startsWith(abs('bieb/'))&&!EXTRAS.has(q.url))await c.delete(q);
+ return true;})().catch(()=>false).finally(()=>{extraBezig=null;}));}
+self.addEventListener('message',e=>{const d=e.data||{},meld=x=>{if(e.ports&&e.ports[0])e.ports[0].postMessage(x);};
+ const doe=(p,x)=>e.waitUntil(p.then(r=>meld(Object.assign({klaar:!!r},x)),()=>meld({klaar:false})));
+ if(d.type==='vvw-wie')meld({id:BOUW?BOUW.id:''});
+ if(d.type==='vvw-wissel')e.waitUntil(self.skipWaiting());
+ if(BOUW&&d.type==='vvw-terug')doe(terug());
+ if(BOUW&&d.type==='vvw-opnieuw')doe(opnieuw());
+ if(BOUW&&d.type==='vvw-extra')doe(haalExtra());
+ // van een pagina van voor v2.0 die nog openstaat: alles is al binnen, hij mag herladen
+ if(d.type==='vvw-ververs')meld({klaar:true,nieuw:false});
  if(d.type==='vvw-meldingen-gelezen')e.waitUntil(gelezen());
  if(d.type==='vvw-meldingen-wis')e.waitUntil(gelezen(null,true));
 });
+
 // ---------- bestanden leveren ----------
-const metTijd=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('te traag')),ms);p.then(v=>{clearTimeout(t);res(v);},err=>{clearTimeout(t);rej(err);});});
 const sleutelVan=req=>{const u=new URL(req.url);return u.origin+u.pathname;};
-// bestanden van de app: meteen uit de opslag; nog niet bewaard: van het netwerk (en bewaren)
-async function eerstOpslag(req){
- const c=await caches.open(CACHE);const k=sleutelVan(req);
- const b=await c.match(k)||(req.mode==='navigate'?await c.match(abs('index.html')):null);
- if(b)return b;
- const r=await fetch(req);if(r&&r.ok&&r.type==='basic')c.put(k,r.clone());return r;
+// een bestand van de app: uit de gekozen versie, dan deze, dan de vorige (ander tabblad), dan het netwerk
+async function uitApp(k){
+ const K=await keuze();
+ for(const n of new Set([K,CACHE,...(await appOpslag()).reverse()])){if(!await caches.has(n))continue;const b=await (await caches.open(n)).match(k);if(b)return b;}
+ return null;
+}
+async function appBestand(req,k){
+ const b=await uitApp(k);if(b)return b;
+ const r=await fetch(req);
+ // de telefoon heeft de opslag (deels) opgeruimd: weer aanvullen, maar alleen als het precies het bestand van deze versie is
+ if(r.ok&&r.type==='basic'&&NODIG.has(k)){const f=BOUW.nodig.find(x=>abs(x[0])===k),b2=await r.clone().arrayBuffer();
+  if(await sha(b2)===f[1])try{await (await caches.open(CACHE)).put(k,r.clone());}catch(e){}}
+ return r;
+}
+async function pagina(req){
+ return await uitApp(abs('index.html'))||fetch(req);
 }
 // versie.json en andere losse bestanden: eerst het netwerk (max ms), anders de bewaarde versie
-async function eerstNetwerk(req,ms,nietBewaren){
- const c=await caches.open(CACHE);const k=sleutelVan(req);
- const net=fetch(req,{cache:'no-cache'}).then(r=>{if(!nietBewaren&&r&&r.ok&&r.type==='basic')c.put(k,r.clone());return r;});
- try{return await metTijd(net,ms||2000);}
- catch(err){const b=await c.match(k);if(b)return b;return net;} // niets bewaard: toch op het netwerk wachten
+async function eerstNetwerk(req,ms,bewaar){
+ const k=sleutelVan(req),net=fetch(req,{cache:'no-cache'}).then(async r=>{if(bewaar&&r.ok&&r.type==='basic'){const x=r.clone();(await caches.open(EXTRA)).put(k,x).catch(()=>{});}return r;});
+ net.catch(()=>{});
+ try{return await metTijd(net,ms);}
+ catch(err){const b=await (await caches.open(EXTRA)).match(k)||await uitApp(k);if(b)return b;return net;} // niets bewaard: toch op het netwerk wachten
 }
-async function eerstCacheDanNetwerk(req){
- const c=await caches.open(CACHE);const k=sleutelVan(req);
- const b=await c.match(k);
- const net=fetch(req).then(r=>{if(r&&r.ok&&r.type==='basic')c.put(k,r.clone());return r;}).catch(()=>null);
- if(b){net;return b;}
- return (await net)||Response.error();
+// foto's en 3D: de bewaarde versie; foto's (vaste naam) op de achtergrond verversen
+async function uitExtra(req,k){
+ const c=await caches.open(EXTRA),b=await c.match(k)||await uitApp(k),vast=k.startsWith(abs('bieb/'));
+ if(b&&vast)return b;
+ const net=fetch(req).then(r=>{if(r.ok&&r.type==='basic')c.put(k,r.clone()).catch(()=>{});return r;});
+ if(b){net.catch(()=>{});return b;}
+ return net;
 }
 async function eerstBewaard(req){
  const c=await caches.open(EXTERN);const b=await c.match(req);if(b)return b;
  const r=await fetch(req);if(r&&(r.ok||r.type==='opaque'))c.put(req,r.clone());return r;
 }
 self.addEventListener('fetch',e=>{
- const req=e.request;if(req.method!=='GET')return;
- const u=new URL(req.url);
+ const req=e.request;if(!BOUW||req.method!=='GET')return;
+ const u=new URL(req.url),k=sleutelVan(req);
  if(u.origin===self.location.origin){
-  if(/\.(png|jpe?g|webp|svg|ico|woff2?)$/i.test(u.pathname)){e.respondWith(eerstCacheDanNetwerk(req));return;}
-  // versie.json?bewaard = de versie van de bestanden die nu in de opslag staan (= de code die draait);
-  // gewoon versie.json = de nieuwste online. Die laatste niet bewaren: alleen ververs() vervangt de bewaarde.
-  if(/\/versie\.json$/.test(u.pathname)){e.respondWith(u.search.includes('bewaard')?eerstOpslag(req):eerstNetwerk(req,3500,true));return;}
-  e.respondWith((async()=>{const L=await lijst();const k=sleutelVan(req);
-   // de pagina zelf en alles uit index.html: uit de opslag (samen ververst); andere eigen bestanden: eerst het netwerk
-   if(req.mode==='navigate'||L.has(k))return eerstOpslag(req);
-   return eerstNetwerk(req,2000);})());
-  return;}
- if(/^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|www\.gstatic\.com|cdn\.jsdelivr\.net)$/.test(u.hostname)){e.respondWith(eerstBewaard(req));return;}
+  if(req.mode==='navigate'){e.respondWith(pagina(req));return;}
+  // versie.json?bewaard = de versie van de code die nu draait; gewoon versie.json = de nieuwste online
+  if(/\/versie\.json$/.test(u.pathname)){e.respondWith(u.search.includes('bewaard')?appBestand(req,k):u.search?fetch(req):eerstNetwerk(req,3500));return;}
+  if(NODIG.has(k)){e.respondWith(appBestand(req,k));return;}
+  if(EXTRAS.has(k)||/\.(png|jpe?g|webp|svg|ico|woff2?)$/i.test(u.pathname)){e.respondWith(uitExtra(req,k));return;}
+  // scripts en stijlen van een andere versie (ander tabblad, of teruggevallen): uit die opslag
+  if(/\.(js|css)$/.test(u.pathname)){e.respondWith(appBestand(req,k));return;}
+  e.respondWith(eerstNetwerk(req,2000,true));return;}
+ if(u.hostname==='www.gstatic.com')e.respondWith(eerstBewaard(req)); // Firebase (vaste versienummers)
  // al het andere (Nevobo, Firebase, kaarten): gewoon het netwerk
 });
 

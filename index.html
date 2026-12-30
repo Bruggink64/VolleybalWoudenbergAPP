@@ -17,12 +17,8 @@
 <meta property="og:description" content="Trainingen maken, oefeningen met animaties, wedstrijden en live standen.">
 <meta property="og:image" content="https://bruggink64.github.io/VolleybalWoudenbergAPP/icon-512.png">
 <meta property="og:type" content="website">
-<!-- Clublettertype (Poppins). Zonder internet valt de app terug op een systeemlettertype; alles blijft werken. -->
-<!-- lettertypen laden zonder het eerste beeld op te houden -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600&display=swap"></noscript>
+<!-- lettertypen uit de app zelf (bieb/): werkt ook zonder internet -->
+<link rel="stylesheet" href="lettertypen.css">
 <script>
 // thema: Automatisch (volgt het apparaat), Licht of Donker; de keuze staat op dit apparaat (vvw.thema)
 // sinds december 2026 is donker de standaard; 'auto' volgt het apparaat
@@ -204,6 +200,23 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
 // tot de app geladen is: een gekozen tabblad onthouden en daarna openen
 window.setView=function(v){window.__wilView=v;if(v==='home')return;var t=document.getElementById('toast');if(t){t.textContent='Even laden...';t.className='show';}};
 window.__tijdelijkView=window.setView;
+// De app start niet (bestand weg of kapot, of een fout in een nieuwe versie). Zelf herstellen, zonder iets van de gebruiker te wissen:
+// 1. terug naar de vorige versie die nog op dit apparaat staat; 2. alles één keer opnieuw ophalen (alleen met internet);
+// 3. een balk met "Opnieuw laden". Eigen gegevens (localStorage) en meldingen (vvw-meldingen) blijven altijd staan, en de
+// service worker wordt nooit afgemeld: dan zou het abonnement op meldingen weg zijn.
+window.vvwHerstel=function(){var K='vvw.herstel',n=9,sw=null;
+ try{n=+sessionStorage.getItem(K)||0;sw=navigator.serviceWorker&&navigator.serviceWorker.controller;}catch(e){}
+ if(!sw||n>1||window.LAAD_TXT){window.vvwLaadFout();return;}
+ var stand=function(x){try{sessionStorage.setItem(K,String(x));return sessionStorage.getItem(K)===String(x);}catch(e){return false;}};
+ var vraag=function(type,ms){return new Promise(function(ok){var t=setTimeout(function(){ok(null);},ms),k=new MessageChannel();
+  k.port1.onmessage=function(e){clearTimeout(t);ok(e.data&&e.data.klaar);};try{sw.postMessage({type:type},[k.port2]);}catch(e){clearTimeout(t);ok(null);}});};
+ var schoon=function(){if(!stand(2)){window.vvwLaadFout();return;}
+  fetch('versie.json?h='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return vraag('vvw-opnieuw',60000);}).then(function(ok){
+   if(ok)return;
+   return caches.keys().then(function(L){return Promise.all(L.filter(function(k){return k.indexOf('vvw-app-')===0;}).map(function(k){return caches.delete(k);}));});
+  }).then(function(){location.reload();},function(){stand(1);window.vvwLaadFout();});}; // geen internet: na "Opnieuw laden" nog eens proberen
+ if(n===0){if(!stand(1)){window.vvwLaadFout();return;}vraag('vvw-terug',3000).then(function(ok){if(ok)location.reload();else schoon();});}
+ else schoon();};
 // mislukt het laden van een deel van de app (slecht bereik): een balk met "Opnieuw laden" in plaats van eeuwig "Even laden..."
 window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var t=document.getElementById('toast');if(t&&t.textContent==='Even laden...')t.className='';
  var d=document.createElement('div');d.id='laadfout';d.setAttribute('role','alert');
@@ -212,6 +225,7 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
  d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);};
 </script>
 <script src="foutmelder.js"></script>
+<script src="opslag.js"></script>
 <script src="util.js"></script>
 <script src="indeling.js"></script>
 <script src="zuinig.js"></script>
@@ -312,6 +326,8 @@ tv:clubtv.js
  // na het laden van een groep: wat de rest van de app anders bij het starten had gedaan
  var NA={mini:function(){if(window.vvwMiniData)window.vvwMiniData();},
   sen:function(){try{if(window.eigenSync)window.eigenSync();}catch(e){}}};
+ // in de gebouwde app (tools/bouw.mjs) is elke groep één bundel; die zet als laatste VVW_KLAAR.<groep>. Ontbreekt dat, dan is hij gestopt op een fout.
+ var B=window.VVW_BOUW&&!T?window.VVW_BOUW:null,heel=function(g){return !B||!!(window.VVW_KLAAR&&window.VVW_KLAAR[g]);};
  // per tabblad: nodig (eerst laden) en ook (daarna op de achtergrond, bijv. 3D-knoppen)
  var VIEW={gen:{n:['mini','teken'],o:['tactiek']},sen:{n:['sen'],o:['tactiek']},aanval:{n:['tactiek']},gf:{n:['tactiek']},rot:{o:['tactiek']},def:{o:['tactiek']},mijnoef:{n:['teken']},historie:{n:['hist']}};
  // bij het starten al nodig: proefversie (alles staat als tekst klaar) of een link naar een training of aanval
@@ -332,18 +348,14 @@ tv:clubtv.js
   if(!G[g]){OK[g]=1;return P[g]=Promise.resolve();}
   P[g]=Promise.all((DEP[g]||[]).map(groep)).then(function(){return KERN;})
    .then(function(){return Promise.all(G[g].map(zet));})
-   .then(function(){OK[g]=1;if(NA[g])try{NA[g]();}catch(e){if(window.console)console.warn('laden '+g,e);if(window.vvwFout)vvwFout(e);}});
+   .then(function(){if(!heel(g))throw new Error('bundel '+g+' niet compleet');OK[g]=1;if(NA[g])try{NA[g]();}catch(e){if(window.console)console.warn('laden '+g,e);if(window.vvwFout)vvwFout(e);}});
   return P[g];}
- // Nieuwe versie binnen (sw.js vvw-bijgewerkt) terwijl deze code nog draait: een groep die nu nog moet laden zou uit de
- // nieuwe versie komen en niet passen bij de rest. Dan liever opnieuw starten met de nieuwe versie en daarna hetzelfde
- // tabblad (of dezelfde training) openen.
- var nieuw=false,HK='vvw.naHerstart';
- try{navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='vvw-bijgewerkt')nieuw=true;});}catch(e){}
- function herstart(info){try{sessionStorage.setItem(HK,JSON.stringify(info||{}));}catch(e){}
-  var t=document.getElementById('toast');if(t){t.textContent='Nieuwe versie laden...';t.className='show';}location.reload();}
+ // opnieuw starten met een nieuwe versie (pwa.js) en daarna hetzelfde tabblad weer openen
+ var HK='vvw.naHerstart';
+ V.herstart=function(info){try{sessionStorage.setItem(HK,JSON.stringify(info||{}));}catch(e){}
+  var t=document.getElementById('toast');if(t){t.textContent='Nieuwe versie laden...';t.className='show';}location.reload();};
  var SAMEN={};
  V.laad=function(gs,stil,info){gs=[].concat(gs||[]);var k=gs.join('+');if(gs.every(function(g){return OK[g];}))return Promise.resolve();
-  if(nieuw&&!T){if(stil)return Promise.reject(new Error('nieuwe versie'));herstart(info);return new Promise(function(){});}
   if(SAMEN[k])return SAMEN[k];
   if(!stil)melding(true);
   var p=SAMEN[k]=Promise.all(gs.map(groep)).then(function(){delete SAMEN[k];if(!stil)melding(false);},
@@ -370,8 +382,9 @@ tv:clubtv.js
   s.src=f;s.async=false;s.onerror=function(){fout=true;};document.body.appendChild(s);last=s;});
  function klaar(){
   // een bestand niet binnengekomen, of de app zelf (setView) niet geladen: niet doen alsof alles klaar is
-  if(fout||window.setView===window.__tijdelijkView){kernNee(new Error('laden'));window.vvwLaadFout();return;}
-  Object.keys(START).forEach(function(g){OK[g]=1;P[g]=Promise.resolve();});kernOk();
+  if(fout||window.setView===window.__tijdelijkView||!heel('start')||!heel('kern')||!Object.keys(START).every(heel)){kernNee(new Error('laden'));window.vvwHerstel();return;}
+  try{sessionStorage.removeItem('vvw.herstel');}catch(e){}
+  Object.keys(START).forEach(function(g){OK[g]=1;P[g]=Promise.resolve();if(B&&NA[g]&&g!=='mini')NA[g]();});kernOk();
   // trainers: daarna, als de telefoon rustig is, alles op de achtergrond laden, zodat Mini's en Jeugd & Senioren meteen openen.
   // Bezoekers, spelers en ouders krijgen alleen Tactiek (klein) op de achtergrond; trainingsdata laadt bij hen nooit vanzelf.
   var tr=false;try{tr=localStorage.getItem('vvw.rol')==='trainer'&&!(V.speler&&V.speler());}catch(e){}
@@ -379,9 +392,9 @@ tv:clubtv.js
   setTimeout(function(){rust(function(){(tr?['tactiek','teken','mini','sen']:['tactiek']).reduce(function(q,g){
    return q.then(function(){return V.laad(g,true);}).catch(function(){});},Promise.resolve());},{timeout:4000});},2500);
   var v=window.__wilView;window.__wilView=null;var t=document.getElementById('toast');if(t&&t.textContent==='Even laden...')t.className='';
-  // net opnieuw gestart voor een nieuwe versie (herstart hierboven): hetzelfde tabblad of dezelfde training weer openen
+  // net opnieuw gestart voor een nieuwe versie (V.herstart hierboven): hetzelfde tabblad of dezelfde training weer openen
   var hs=null;try{hs=JSON.parse(sessionStorage.getItem(HK)||'null');sessionStorage.removeItem(HK);}catch(e){}
-  if(hs&&!v&&!window.__wilTr){if(hs.tr)window.__wilTr=hs.tr;else if(hs.v)v=hs.v;}
+  if(hs&&(!v||v==='home')&&!window.__wilTr){if(hs.tr)window.__wilTr=hs.tr;else if(hs.v)v=hs.v;}
   if(v)setView(v);window.__appKlaar=true;
   var w=window.__wilTr;window.__wilTr=null;if(w&&window.vvwOpenTraining)window.vvwOpenTraining(w[0],w[1]);}
  if(last){last.addEventListener('load',klaar);last.addEventListener('error',klaar);}else klaar();})();

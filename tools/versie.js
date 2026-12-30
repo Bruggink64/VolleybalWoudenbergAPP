@@ -1,5 +1,5 @@
 // tools/versie.js – zet de nieuwtjes uit nieuw/*.txt in versie.json en telt het versienummer op.
-// Draait vanzelf na het samenvoegen (.github/workflows/versie.yml). Een pull request raakt versie.json dus niet aan;
+// Draait vanzelf na het samenvoegen (.github/workflows/publiceren.yml). Een pull request raakt versie.json dus niet aan;
 // zo botsen pull requests die tegelijk klaar zijn niet meer op het versienummer. Uitleg: nieuw/LEESMIJ.md.
 // Gebruik: node tools/versie.js            (verwerken: versie.json bijwerken en de verwerkte bestanden weghalen)
 //          node tools/versie.js --controle (alleen nakijken)

@@ -1,10 +1,13 @@
 // tools/controle-pr.js – automatische controle bij elke pull request (.github/workflows/controle.yml), ook lokaal te draaien.
 // Gebruik: node tools/controle-pr.js            (alle controles, ook de app in een browser openen; Playwright nodig)
 //          node tools/controle-pr.js --zonder-browser
+//          node tools/controle-pr.js --kort      (alleen elk scherm openen op telefoon en computer)
 // Stopt met foutcode 1 als er iets mis is, zodat de pull request een rood kruisje krijgt.
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const ROOT=path.join(__dirname,'..');
+// de browser opent de gebouwde app (tools/bouw.mjs), precies zoals hij online komt. APP_MAP = een al gebouwde map controleren (publiceren.yml)
+const APP=process.env.APP_MAP?path.resolve(process.env.APP_MAP):fs.mkdtempSync(path.join(require('os').tmpdir(),'vvw-app-'));
 const fouten=[],info=[];
 const fout=t=>fouten.push(t);
 
@@ -68,7 +71,7 @@ const ll=fs.readFileSync(path.join(ROOT,'leerlijn.js'),'utf8');
 if(/const N=\[\s*\{id:'cmv1'/.test(ll)||/Plezier in bewegen en spelen/.test(ll))fout('leerlijn.js bevat weer de leerlijnteksten; die horen alleen in Firestore (leerlijn/inhoud)');
 
 // 5b. app-bestanden voor op de telefoon (versie 1.0): manifest en versie.json zijn geldige JSON, iconen bestaan
-for(const f of ['manifest.webmanifest','versie.json']){try{const j=JSON.parse(fs.readFileSync(path.join(ROOT,f),'utf8'));
+for(const f of ['manifest.webmanifest','versie.json','package.json']){try{const j=JSON.parse(fs.readFileSync(path.join(ROOT,f),'utf8'));
  if(f==='versie.json'&&(!j.versie||!Array.isArray(j.nieuw)))fout('versie.json: versie of nieuw ontbreekt');
  if(f==='manifest.webmanifest')(j.icons||[]).forEach(i=>{if(!fs.existsSync(path.join(ROOT,i.src)))fout('manifest: icoon '+i.src+' bestaat niet');});}
  catch(e){fout(f+': '+e.message);}}
@@ -103,10 +106,11 @@ const waak=()=>setTimeout(()=>{info.forEach(t=>console.log('✓ '+t));fouten.for
 const samen=async L=>{for(const x of await Promise.allSettled(L))if(x.status==='rejected')fout('browser: '+String(x.reason&&x.reason.message||x.reason).split('\n')[0]);};
 async function browser(){
  let chromium;try{({chromium}=require('playwright'));}catch(e){fout('Playwright niet gevonden (npm i playwright), browsercontrole overgeslagen');return;}
+ if(!process.env.APP_MAP)try{info.push(require('child_process').execFileSync(process.execPath,[path.join(__dirname,'bouw.mjs'),'--uit',APP],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim().split(':')[0]+' gebouwd');}catch(e){fout('bouwen mislukt: '+String(e.stderr||e.message).trim().split('\n').slice(0,8).join(' | '));return;}
  const http=require('http');
- const TYPE={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
- const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/,'/index.html'));
-  if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);r.end();return;}
+ const TYPE={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+ const srv=http.createServer((q,r)=>{const f=path.join(APP,decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/,'/index.html'));
+  if(!f.startsWith(APP)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);r.end();return;}
   r.writeHead(200,{'Content-Type':TYPE[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);});
  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
  const url='http://127.0.0.1:'+srv.address().port+'/index.html';
@@ -126,7 +130,7 @@ async function browser(){
    info.push('app geopend op '+naam+': '+(err.length?err.length+' fout(en)':'geen fouten'));
    await p.close();bezig.delete('app openen op '+naam);
   });
-  await samen([...schermen,handelingen(b,url)]);
+  await samen(process.argv.includes('--kort')?schermen:[...schermen,handelingen(b,url)]);
  }finally{await b.close();srv.close();}
 }
 
@@ -141,7 +145,9 @@ async function handelingen(b,url){
  const ctx=await b.newContext({viewport:{width:390,height:844}});await ctx.route(blok,r=>r.abort());
  const p=await ctx.newPage();const err=[];p.on('pageerror',e=>err.push(e.message));
  const klaar=()=>p.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});
- const js=()=>p.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name.split('/').pop().split('?')[0]).filter(n=>/\.js$/.test(n)));
+ // geladen bestanden: elke bundel telt als de bestanden die erin zitten
+ const GROEP=JSON.parse(fs.readFileSync(path.join(APP,'bouw.json'),'utf8')).groepen;
+ const js=async()=>(await p.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name.split('/').pop().split('?')[0]).filter(n=>/\.js$/.test(n)))).flatMap(n=>GROEP[n.split('.')[0]]||[n]);
  // bezoeker zonder rol en zonder eigen trainingen: geen Mini's en Jeugd & Senioren, en een trainingslink opent Home
  await stap('bezoeker zonder trainersrol ziet geen trainingen',async()=>{
   await p.goto(url);await klaar();
@@ -356,14 +362,14 @@ async function handelingen(b,url){
   if(await p.evaluate(()=>!!document.getElementById('laadfout')))throw new Error('laadfout offline');});
  // laadfout: app.js komt niet binnen
  los.push((async()=>{
- const c2=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c2.route(blok,r=>r.abort());await c2.route(/\/app\.js/,r=>r.abort());
+ const c2=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c2.route(blok,r=>r.abort());await c2.route(/\/kern\.\w+\.js/,r=>r.abort());
  const p2=await c2.newPage();await p2.goto(url);
  await stap('bij een laadfout verschijnt "Opnieuw laden"',async()=>{await p2.waitForSelector('#laadfout',{timeout:15000});});
  await c2.close();
  })());
  // laadfout in een deel dat later laadt (senioren.js): ook dan "Opnieuw laden", geen eeuwige "Even laden..."
  los.push((async()=>{
- const c3=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c3.route(blok,r=>r.abort());await c3.route(/\/senioren\.js/,r=>r.abort());
+ const c3=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c3.route(blok,r=>r.abort());await c3.route(/\/sen\.\w+\.js/,r=>r.abort());
  await c3.addInitScript(alsTrainer);const p3=await c3.newPage();await p3.goto(url);
  await stap('laadfout bij later laden (Jeugd & Senioren) geeft "Opnieuw laden"',async()=>{
   await p3.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});await p3.evaluate(()=>setView('sen'));

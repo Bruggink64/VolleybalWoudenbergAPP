@@ -248,8 +248,7 @@ function toets(e){
 async function wakkerHouden(){try{if(el&&!document.hidden&&navigator.wakeLock){slot=await navigator.wakeLock.request('screen');if(!el)slot.release();}}catch(e){}}
 function open(volledig){
  if(el)return;
- if(!document.getElementById('ctCss')){const s=document.createElement('style');s.id='ctCss';s.textContent=CSS;document.head.appendChild(s);
-  const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,900&display=swap';document.head.appendChild(l);}
+ if(!document.getElementById('ctCss')){const s=document.createElement('style');s.id='ctCss';s.textContent=CSS;document.head.appendChild(s);}
  const v=['meer','home'].find(k=>{const x=document.getElementById('v_'+k);return x&&x.style.display!=='none';});terugNaar=v||'home';
  setView('home'); // Home moet open staan: alleen dan ververst home.js de uitslagen en de live standen
  history.replaceState(history.state,'',location.pathname+location.search+'#clubscherm');
