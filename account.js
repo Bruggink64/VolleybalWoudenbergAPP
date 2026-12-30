@@ -20,9 +20,24 @@ const aan=vlag(VLAG),vuil=vlag(VUIL);
 const esc=VVW.esc; // util.js
 const melding=t=>{try{if(typeof toast==='function')toast(t);}catch(e){}};
 let bewaarT=null;
-let user=null,bezig=false,fout='',open=false,mailOpen=true,mailMsg='',mailAdres='',mailWw='';
+let user=null,bezig=false,fout='',open=false,mailOpen=true,mailMsg='',mailAdres='',mailWw='',mailNaam='',mailNieuw=false;
 
 // voornaam: eerste woord van de Google-naam, anders het begin van het e-mailadres (jan.jansen@... -> Jan)
+// Bij een account met e-mail is dat laatste maar een gok (irisvanewijk@... -> Irisvanewijk). Daarom vraagt de app sinds december 2026
+// de voornaam bij het maken van het account, en laat zij het naamveld leeg (eigenNaam) als er nog geen echte naam is.
+const schoonNaam=n=>String(n||'').replace(/\|/g,' ').trim().replace(/\s+/g,' ').slice(0,40);
+const eigenNaam=()=>user&&(user.naam||'').trim()?voornaam(user):'';
+// je eigen naam bij je account zetten; een achternaam (Google) blijft erachter staan
+async function zetNaam(n){
+ const F=window.vvwFire,u=user;n=schoonNaam(n);if(!F||!u||!n)return false;
+ const oud=(u.naam||'').trim(),rest=oud.split(/\s+/).slice(1).join(' ');
+ if((oud+' ').toLowerCase().startsWith(n.toLowerCase()+' '))return false;
+ const vol=(n+(rest?' '+rest:'')).slice(0,80);
+ await F.zetNaam(vol);if(u!==user)return false;
+ u.naam=vol;try{localStorage.setItem(NAAMK,voornaam(u));}catch(e){}
+ try{await schrijfAanmelding(u);}catch(e){} // de lijst van de beheerder; anders bij de volgende keer inloggen
+ ui();return true;
+}
 function voornaam(u){let n=(u.naam||'').trim().split(/\s+/)[0]||(u.email||'').split('@')[0].split(/[._\-+0-9]/)[0]||'';n=n.slice(0,30);return n?n.charAt(0).toUpperCase()+n.slice(1):'';}
 // ---------- samenvoegen tussen apparaten (december 2026) ----------
 // Per lijst een drieweg-vergelijking: b = wat dit apparaat de vorige keer online zag (vvw.account.basis),
@@ -290,8 +305,9 @@ const MAILVAN='noreply@vv-woudenberg-trainersapp.firebaseapp.com';
 function mailHulp(){return '<div class="mailhulp"><b>&#128233; Geen mail gezien?</b> Kijk in je map Spam of Ongewenste e-mail.<ol><li>Zoek de mail van <span class="mailvan">'+esc(window.vvwFire&&vvwFire.mailVan?vvwFire.mailVan():MAILVAN)+'</span>.</li><li>Open hem en kies <b>Geen spam</b> (of <b>Geen ongewenste e-mail</b>). In de spammap werkt de link vaak niet.</li><li>Tik op de link in de mail en kom hier terug.</li></ol></div>';}
 // uitkomst van 'Stuur de mail opnieuw' in gewone woorden
 const mailWeer=e=>!e?'Bevestigingsmail opnieuw verstuurd. Kijk ook in je spam':e.code==='auth/too-many-requests'?'Er is net al een mail verstuurd. Kijk in je spam, of probeer het over een paar minuten opnieuw':'Versturen lukt nu niet, probeer het later opnieuw';
-async function mailActie(m,adres,ww){
- const F=window.vvwFire;if(!F||bezig)return;mailMsg='';
+async function mailActie(m,adres,ww,naam){
+ const F=window.vvwFire;if(!F||bezig)return;mailMsg='';naam=schoonNaam(naam);
+ if(m==='nieuw'&&!naam){mailNieuw=true;mailMsg='Vul ook je voornaam in, dan weten je trainer en je team wie je bent.';ui();return;}
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adres)){mailMsg='Vul eerst je e-mailadres in.';ui();return;}
  if(m==='reset'){
   try{const van=await F.reset(adres);mailMsg='Als er een account met dit adres is, staat er nu een mail klaar om een nieuw wachtwoord te kiezen. Niet gezien? Kijk in je map Spam of Ongewenste e-mail, bij afzender '+(van||MAILVAN)+'.';}
@@ -300,8 +316,8 @@ async function mailActie(m,adres,ww){
  }
  if(m==='nieuw'&&ww.length<8){mailMsg='Kies een wachtwoord van minstens 8 tekens.';ui();return;}
  let mis='';
- await start(async()=>{try{await F.mail(adres,ww,m==='nieuw');}catch(e){mis=MAILFOUT[e&&e.code]||'Inloggen lukt nu niet, probeer het opnieuw.';throw Object.assign(new Error('popup'),{code:'auth/popup-mail'});}});
- if(mis)mailMsg=mis;else{mailMsg='';mailWw='';}
+ await start(async()=>{try{await F.mail(adres,ww,m==='nieuw',naam);}catch(e){mis=MAILFOUT[e&&e.code]||'Inloggen lukt nu niet, probeer het opnieuw.';throw Object.assign(new Error('popup'),{code:'auth/popup-mail'});}});
+ if(mis)mailMsg=mis;else{mailMsg='';mailWw='';mailNaam='';mailNieuw=false;}
  ui();
  // nieuw account met e-mail: meteen laten zien dat er een bevestigingsmail is en waar die staat
  if(m==='nieuw'&&!mis&&user&&!user.bevestigd&&!document.querySelector('dialog[open]')){dlgOpen();dlgBev=!!dlgEl;}
@@ -327,7 +343,7 @@ function html(home){
  }else{
   h+='<p class="acc-kies"><b>Inloggen of account maken</b><br><span>Kies hoe je wilt inloggen. Heb je geen Google-account? Maak gewoon een account met je e-mailadres en een wachtwoord.</span></p>'+(home?'':waarom())
    +'<div class="row"><button type="button" class="acc-g" data-a="in">Doorgaan met Google</button></div><p class="acc-of">of met e-mail</p>'
-   +('<form class="acc-mail" novalidate><input type="email" name="m" autocomplete="username" placeholder="E-mailadres" aria-label="E-mailadres" maxlength="120" value="'+esc(mailAdres)+'">'
+   +('<form class="acc-mail" novalidate>'+(mailNieuw?'<input type="text" name="n" autocomplete="given-name" placeholder="Je voornaam" aria-label="Je voornaam" maxlength="40" value="'+esc(mailNaam)+'">':'')+'<input type="email" name="m" autocomplete="username" placeholder="E-mailadres" aria-label="E-mailadres" maxlength="120" value="'+esc(mailAdres)+'">'
     +'<input type="password" name="w" autocomplete="current-password" placeholder="Wachtwoord (nieuw: minstens 8 tekens)" aria-label="Wachtwoord" maxlength="100" value="'+esc(mailWw)+'">'
     +'<div class="row"><button type="submit" data-m="in">Inloggen</button><button type="button" data-m="nieuw">Account maken</button><button type="button" class="lnk" data-m="reset">Wachtwoord vergeten</button></div>'
     +(mailMsg?'<p class="note">'+esc(mailMsg)+'</p>':'')+'<p class="note acc-hint">Nieuw hier? Vul je e-mailadres en een wachtwoord in en tik op Account maken. Daarna kun je altijd Inloggen.</p></form>')
@@ -353,7 +369,7 @@ function ui(){
    else if(a==='bevnog'){window.vvwFire.bevestig().then(()=>melding(mailWeer()),e=>melding(mailWeer(e||{})));}
    else if(a==='bevok'){window.vvwFire.ververs().then(ok=>{if(ok&&user){user.bevestigd=true;if(dlgBev)dlgDicht();try{localStorage.removeItem(AANK);}catch(e){}rol(user,false);ui();melding('E-mailadres bevestigd');}else melding('Nog niet bevestigd: klik eerst op de link in de mail');},()=>melding('Controleren lukt nu niet, probeer het opnieuw'));}});
   const f=el.querySelector('.acc-mail');
-  if(f){const doe=m=>{mailAdres=f.m.value.trim();mailWw=f.w.value;mailActie(m,mailAdres,mailWw);};f.onsubmit=e=>{e.preventDefault();doe('in');};f.querySelectorAll('button[type=button][data-m]').forEach(b=>b.onclick=()=>doe(b.dataset.m));}
+  if(f){const doe=m=>{mailAdres=f.m.value.trim();mailWw=f.w.value;if(f.n)mailNaam=f.n.value;mailActie(m,mailAdres,mailWw,mailNaam);if(m==='nieuw'&&mailNieuw&&!mailNaam.trim()){const i=el.querySelector('.acc-mail [name=n]');if(i)i.focus();}};f.onsubmit=e=>{e.preventDefault();doe('in');};f.querySelectorAll('button[type=button][data-m]').forEach(b=>b.onclick=()=>doe(b.dataset.m));}
  });
 }
 // ---------- uitnodiging om een account te maken (1.66) ----------
@@ -408,6 +424,7 @@ window.vvwAcc={
  trainerVerzoek,trainerGevraagdTeams:tvLees,
  rolOpnieuw:()=>user?rol(user,false):Promise.resolve(),
  voornaam:()=>user?voornaam(user):'',
+ eigenNaam,zetNaam,
  // voor de onboarding (onboard.js): inloggen, account maken en e-mailadres bevestigen in een eigen scherm
  login:()=>start(true),mail:mailActie,mailFout:()=>mailMsg,mailWis:()=>{mailMsg='';},fout:()=>fout,bezig:()=>bezig,rolBezig:()=>rolN>0,
  async bevestigdNu(){const u=user;if(!u)return false;if(!u.bevestigd){if(!await bevestigdCheck(u)||u!==user)return false;ui();await rol(u,false);herteken();}return true;},

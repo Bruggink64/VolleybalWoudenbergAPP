@@ -26,7 +26,7 @@ const aanm=()=>(S()&&S().mijnAanm()||[]);
 
 let dlg=null,st=null,bezig=false,zeker='';
 function nieuwSt(stap){
- const r=LS('vvw.spelerrol'),t=LS('vvw.spelerteam'),vn=(A()&&A().voornaam())||'';
+ const r=LS('vvw.spelerrol'),t=LS('vvw.spelerteam'),vn=(A()&&A().eigenNaam())||'';
  const o={stap,rol:{speler:false,ouder:false,trainer:false},naam:vn,spT:[],kids:[{k:'',t:''}],trT:[],nr:{},fout:'',weg:[]};
  // al een team gekozen op dit apparaat (bijv. via de ouders-link): alvast invullen
  if(stap==='wie'&&t&&club().includes(t)&&!aanm().some(a=>a.team===t)){if(r==='ouder'&&jeugd(t)){o.rol.ouder=true;o.kids[0].t=t;}
@@ -81,7 +81,7 @@ function teamsHtml(){
  const al=aanm().map(a=>a.team),trAl=trTeams().concat(verzoek());
  let h='<h2>Van welk team?</h2><p class="wbsub">Tik de teams aan. Je aanmelding gaat naar de trainer'+(st.rol.trainer?' (en je trainer-verzoek naar de beheerder)':'')+'; na akkoord zie je alles bij Mijn.</p>';
  if(!C.length)return h+'<p class="wbsub">De teams van de club worden geladen&hellip;</p><div class="wbact"><button type="button" data-w="terug">Terug</button></div>';
- if(st.rol.speler||st.rol.ouder)h+='<label>Je voornaam<input data-naam maxlength="40" autocomplete="given-name" value="'+esc(st.naam)+'" placeholder="Bijv. Sanne"></label>';
+ h+='<label>Je voornaam<input data-naam maxlength="40" autocomplete="given-name" value="'+esc(st.naam)+'" placeholder="Bijv. Sanne"></label>';
  if(st.rol.speler)h+='<section class="wbvak"><h3>🏐 Ik speel in</h3><div class="wbchips">'+C.filter(t=>!al.includes(t)).map(t=>chip(t,st.spT.includes(t),'data-sp')).join('')+'</div>'
   +(st.spT.length?'<div class="wbnr">'+st.spT.map(t=>'<label>Rugnummer '+esc(t)+' (mag leeg)<input data-nr="'+esc(t)+'" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" value="'+esc(st.nr[t]||'')+'" placeholder="Bijv. 7"></label>').join('')+'<p class="wbsub">Je trainer ziet je nummer. Je kunt het later altijd aanpassen bij Mijn rollen; niemand anders dan je team ziet het.</p></div>':'')
   +(al.length?'<p class="wbsub">Al aangemeld bij: '+esc(al.join(', '))+'</p>':'')+'</section>';
@@ -157,7 +157,7 @@ async function stuur(){
  const s=S(),a=A(),u=a&&a.gebruiker();st.fout='';
  if(!s||!u){st.fout='Log eerst in bij Mijn account op Home.';teken();return;}
  const kids=st.rol.ouder?st.kids.filter(x=>x.k||x.t):[];
- if((st.rol.speler||st.rol.ouder)&&!st.naam){st.fout='Vul je voornaam in.';teken();const n=dlg.querySelector('[data-naam]');if(n)n.focus();return;}
+ if(!st.naam){st.fout='Vul je voornaam in.';teken();const n=dlg.querySelector('[data-naam]');if(n)n.focus();return;}
  if(st.rol.speler&&!st.spT.length){st.fout='Tik het team aan waarin je speelt.';teken();return;}
  if(st.rol.ouder&&!kids.length){st.fout='Vul de voornaam en het team van je kind in.';teken();return;}
  if(kids.some(x=>!x.k||!x.t)){st.fout='Vul bij elk kind de voornaam én het team in.';teken();return;}
@@ -168,6 +168,7 @@ async function stuur(){
  if(dubbel.length){st.fout='Je kunt in '+dubbel.join(', ')+' niet tegelijk speler en ouder zijn. Kies er één.';teken();return;}
  if(!u.bevestigd&&(st.rol.speler||ouder.size)){st.fout='Bevestig eerst je e-mailadres (zie hierboven).';teken();return;}
  bezig=true;teken();
+ try{await a.zetNaam(st.naam);}catch(e){} // ook bij je account, zodat de beheerder bij een trainer-verzoek een echte naam ziet
  const mis=[];let eerste=null;
  for(const t of (st.rol.speler?st.spT:[])){try{await s.aanmelden(t,st.naam,{rol:'speler',nr:st.nr[t]});eerste=eerste||{t,r:'speler'};}catch(e){mis.push(t);}}
  for(const [t,l] of ouder){const k=l.length>1?l.slice(0,-1).join(', ')+' en '+l[l.length-1]:l[0];try{await s.aanmelden(t,st.naam,{rol:'ouder',kind:k.slice(0,40)});eerste=eerste||{t,r:'ouder'};}catch(e){mis.push(t);}}

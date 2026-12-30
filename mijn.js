@@ -482,7 +482,7 @@ function aanmeldHtml(naam,st){
  if(st.status==='nee')return kop+'<p>Je trainer heeft je aanmelding bij '+esc(naam)+' niet goedgekeurd. Klopt dat niet? Vraag het je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding verwijderen</button></div></div>';
  if(st.status==='ok')return ''; // bij akkoord is de kaart overbodig: tabblad Team staat in de tabbalk
  if(st.bevestigd===false)return kop+'<p>Bevestig eerst je e-mailadres met de link in de mail die je kreeg. Daarna kun je je hier aanmelden bij '+esc(naam)+'.</p>'+(window.vvwAcc&&vvwAcc.mailHulp?vvwAcc.mailHulp():'')+'</div>';
- let vn='';try{vn=(localStorage.getItem('vvw.account.naam')||'').trim().split(/\s+/)[0]||'';}catch(e){}
+ const vn=(window.vvwAcc&&vvwAcc.eigenNaam())||''; // leeg als we alleen het e-mailadres kennen
  return kop+'<p>Meld je aan bij '+esc(naam)+'. Je trainer ziet je voornaam en geeft akkoord. Daarna zie je hier de opstelling en berichten van je trainer.</p>'
   +'<form class="mj-form" id="mjSpAan" novalidate><label>Je voornaam<input name="n" maxlength="40" autocomplete="given-name" value="'+esc(vn)+'"></label>'
   +'<div class="mj-act" style="margin:0"><button type="submit">Aanmelden bij '+esc(naam)+'</button></div></form>'
@@ -498,7 +498,7 @@ function ouderAanHtml(naam,st,kop){
  if(st.status==='nee')return kop+'<p>De trainer heeft je aanmelding bij '+esc(naam)+' niet goedgekeurd. Klopt dat niet? Vraag het de trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding verwijderen</button></div></div>';
  if(st.status==='ok')return ''; // rw en trn staan al als tabblad in de tabbalk
  if(st.bevestigd===false)return kop+'<p>Bevestig eerst je e-mailadres met de link in de mail die je kreeg. Daarna kun je je hier aanmelden bij '+esc(naam)+'.</p>'+(window.vvwAcc&&vvwAcc.mailHulp?vvwAcc.mailHulp():'')+'</div>';
- let vn='';try{vn=(localStorage.getItem('vvw.account.naam')||'').trim().split(/\s+/)[0]||'';}catch(e){}
+ const vn=(window.vvwAcc&&vvwAcc.eigenNaam())||''; // leeg als we alleen het e-mailadres kennen
  return kop+'<p>Meld je aan als ouder bij '+esc(naam)+'. De trainer ziet jouw voornaam en die van je kind en geeft akkoord. Daarna geef je hier op wanneer je kunt rijden of wassen.</p>'
   +'<form class="mj-form" id="mjSpAan" novalidate><label>Je voornaam<input name="n" maxlength="40" autocomplete="given-name" value="'+esc(vn)+'"></label>'
   +'<label>Voornaam van je kind<input name="k" maxlength="40" autocomplete="off" placeholder="Twee kinderen in het team? Bijv. Anna en Bo"></label>'
@@ -1104,7 +1104,7 @@ function koppel(v){
   try{localStorage.setItem(SPK,n);}catch(e){}spForm=false;spGehaald={};tab='over';melding(n+' is nu jouw team');try{if(window.vvwHomeTeken)vvwHomeTeken();}catch(e){}teken();scrollTo(0,0);};
  on('[data-spset]',b=>{spSet=+b.dataset.spset;teken();});
  const spa=$('mjSpAan');if(spa)spa.onsubmit=async e=>{e.preventDefault();const n=spa.n.value.trim();if(!n){spa.n.focus();return;}const btn=spa.querySelector('button');btn.disabled=true;
-  if(spa.k&&!spa.k.value.trim()){spa.k.focus();btn.disabled=false;return;}try{await SV().aanmelden(spTeam(),n,isOuder(spTeam())?{rol:'ouder',kind:spa.k?spa.k.value.trim():''}:{rol:'speler'});melding('Aangemeld bij '+spTeam()+'; je trainer krijgt het te zien');mijnGehaald=false;}catch(x){btn.disabled=false;melding(x&&x.status===403?'Aanmelden lukt niet (is je e-mailadres bevestigd?)':'Aanmelden lukte niet, probeer het opnieuw');}teken();};
+  if(spa.k&&!spa.k.value.trim()){spa.k.focus();btn.disabled=false;return;}try{await SV().aanmelden(spTeam(),n,isOuder(spTeam())?{rol:'ouder',kind:spa.k?spa.k.value.trim():''}:{rol:'speler'});melding('Aangemeld bij '+spTeam()+'; je trainer krijgt het te zien');mijnGehaald=false;vvwAcc.zetNaam(n).catch(()=>{});}catch(x){btn.disabled=false;melding(x&&x.status===403?'Aanmelden lukt niet (is je e-mailadres bevestigd?)':'Aanmelden lukte niet, probeer het opnieuw');}teken();};
  on('[data-a="spaf"]',async()=>{try{await SV().afmelden(spTeam());melding('Aanmelding verwijderd');mijnGehaald=false;try{localStorage.removeItem(SPK);}catch(e){}}catch(x){melding('Dat lukte niet, probeer het opnieuw');}teken();});
  // trainer: aanmeldingen van spelers
  const splDo=async(f,ok)=>{try{await f();if(ok)melding(ok);}catch(x){melding(x&&x.status===403?'Dat mag niet (alleen trainers van dit team)':'Dat lukte niet, probeer het opnieuw');}teken();};
