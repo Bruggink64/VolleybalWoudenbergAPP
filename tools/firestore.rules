@@ -26,7 +26,7 @@ service cloud.firestore {
       return s.tijd == request.time && l.tijd == request.time && l.uid == request.auth.uid && pad in l.doel;
     }
     match /beheerders/{uid} {
-      allow get: if beheerder() || (request.auth != null && request.auth.uid == uid) || reserve();
+      allow get: if beheerder() || (request.auth != null && request.auth.uid == uid) || pushTaak() || reserve();
       allow list: if beheerder() || reserve();
       allow delete: if beheerder();
       allow create, update: if beheerder() && uid != request.auth.uid
@@ -938,6 +938,22 @@ service cloud.firestore {
         && request.resource.data.tijd is timestamp;
       allow update: if pushTaak() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ids'])
         && request.resource.data.ids is list && request.resource.data.ids.size() <= 10;
+    }
+    // één document per toestel (v2.0, fase 2, tools/bezorger/toestel.mjs), in plaats van de vijf verzamelingen hierboven. Document-id = het
+    // anonieme account van het toestel. Alleen de verzender (het vaste account) leest en schrijft: die controleert eerst bij Google van wie
+    // het account is, zodat niemand berichten van een ander team of account kan aanzetten. De app vraagt haar eigen stand aan de verzender.
+    match /pushtoestel/{uid} {
+      allow read, delete: if pushTaak();
+      allow create, update: if pushTaak() && uid.matches('^[A-Za-z0-9]{1,128}$')
+        && request.resource.data.keys().hasOnly(['sub','acc','res','soorten','volg','uit','akk','sug','spel','tijd'])
+        && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000
+        && request.resource.data.acc is string && request.resource.data.acc.size() <= 128 && request.resource.data.res in ['', '1']
+        && request.resource.data.soorten is list
+        && request.resource.data.soorten.hasOnly(['wed','prik','rij','opk','cmp','wvo','duel','nieuws','kans','beheer','trainer','sug','spel','akk'])
+        && request.resource.data.volg is list && request.resource.data.volg.size() <= 10 && request.resource.data.uit is list && request.resource.data.uit.size() <= 10
+        && request.resource.data.akk is list && request.resource.data.akk.size() <= 8 && request.resource.data.sug is list && request.resource.data.sug.size() <= 10
+        && request.resource.data.spel is list && request.resource.data.spel.size() <= 5
+        && request.resource.data.tijd is timestamp;
     }
     // wat de meldingen-taak al gemeld heeft (zodat niets dubbel gaat): één document, alleen de taak zelf
     match /pushstatus/{id} {
