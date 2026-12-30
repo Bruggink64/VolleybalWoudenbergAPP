@@ -15,7 +15,7 @@
 const CACHE='vvw-app-2';
 const EXTERN='vvw-extern-1';
 const MELD='vvw-meldingen'; // ontvangen meldingen op dit apparaat (push.js, Meer)
-const VAST=['./','index.html','manifest.webmanifest','versie.json','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png','badge-96.png'];
+const VAST=['./','index.html','manifest.webmanifest','versie.json','favicon.svg','logo.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png','badge-96.png'];
 const LIJST='__lijst'; // in de opslag: welke bestanden bij de app horen (die worden alleen samen ververst)
 function lijstUit(h){const s=new Set(VAST);
  for(const m of h.matchAll(/<script[^>]+src="([^"]+)"/g))s.add(m[1]);
