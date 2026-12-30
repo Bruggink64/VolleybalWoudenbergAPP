@@ -6,7 +6,7 @@
 // De vijf oude verzamelingen (pushabo, pushbeheer, pushtrainer, pushsug, pushspel) worden naar hetzelfde model omgezet zolang niet iedereen over is.
 import { teamsVan, wachtVan } from '../push-hulp.mjs';
 
-export const SOORTEN = ['wed', 'prik', 'rij', 'opk', 'cmp', 'wvo', 'duel', 'nieuws', 'kans', 'beheer', 'trainer', 'sug', 'spel'];
+export const SOORTEN = ['wed', 'prik', 'rij', 'opk', 'cmp', 'wvo', 'duel', 'nieuws', 'kans', 'beheer', 'trainer', 'sug', 'spel', 'akk'];
 export const OUD = ['pushabo', 'pushbeheer', 'pushtrainer', 'pushsug', 'pushspel'];
 const tekst = f => (f && (f.stringValue ?? f.timestampValue)) || '';
 const rij = f => (f?.arrayValue?.values || []).map(x => x.stringValue || '');

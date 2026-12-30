@@ -144,7 +144,7 @@ export class Bezorger {
   async ronde() {
     if (this.bezig) return; this.bezig = true; this.n = 0;
     try { for (;;) { const nu = this.klok();
-      if (nacht(nu)) { const t = this.ochtend(nu); this.sql('UPDATE rij SET na=? WHERE na<?', t, t); this.sql('UPDATE taak SET na=? WHERE na<?', t, t); break; } // 's nachts geen meldingen
+      if (this.aan && nacht(nu)) { const t = this.ochtend(nu); this.sql('UPDATE rij SET na=? WHERE na<?', t, t); this.sql('UPDATE taak SET na=? WHERE na<?', t, t); break; } // 's nachts geen meldingen; kijkt hij alleen, dan mag het
       if (this.n >= MAX) break;
       const R = this.sql('SELECT * FROM rij WHERE na<=? ORDER BY n LIMIT ?', nu, MAX - this.n); if (R.length) { await this.verstuur(R); continue; }
       const T = this.sql('SELECT * FROM taak WHERE na<=?', nu), orde = [...Object.keys(BRONNEN), 'opruim', 'spiegel'], t = T.sort((a, b) => orde.indexOf(a.naam) - orde.indexOf(b.naam))[0];
@@ -176,7 +176,7 @@ export class Bezorger {
       const gelijk = was?.bron === 'pushtoestel' && JSON.stringify(velden(was, 0)) === JSON.stringify(velden(t, 0)) && nu - (+this.lees('t:' + id) || 0) < 7 * 864e5;
       if (!gelijk) { await db.schrijf([{ pad: k, fields: velden(t, nu) }]); this.zet('t:' + id, nu); }
       if (t.sub) { this.sql("DELETE FROM klaar WHERE ep=? AND sleutel='dood'", t.sub.endpoint); for (const x of this.alleToestellen("WHERE ep=? AND bron='pushtoestel' AND id<>?", t.sub.endpoint, id)) { this.bewaarToestel({ ...x, sub: null }); this.sql('INSERT OR REPLACE INTO weg VALUES(?, ?)', 'pushtoestel/' + x.id + '/0', t.sub.endpoint); } }
-      this.bewaarToestel(t); return [200, { soorten: t.soorten, account: !!t.acc, sug: t.sug.length }];
+      this.bewaarToestel(t); return [200, { soorten: t.soorten, account: !!t.acc, lid: [...R], sug: t.sug.length }];
     }
     const t = this.alleToestellen('WHERE k=?', 'pushtoestel/' + id + '/0')[0], bekend = !!t?.sub && (!o.ep || t.sub.endpoint === o.ep);
     if (pad === '/status') return [200, { bekend, account: !!t?.acc, soorten: t?.soorten || [], laatst: bekend ? this.sql('SELECT ok FROM laatst WHERE ep=?', t.sub.endpoint)[0]?.ok || 0 : 0, werkt: nu - (+this.lees('cron') || 0) < 20 * MIN, aan: this.aan }];

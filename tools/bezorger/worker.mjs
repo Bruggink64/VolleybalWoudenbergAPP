@@ -22,7 +22,7 @@ export async function beheerder(uid, tok, haal = fetch, fs = FS) {
 }
 export async function verzoek(pad, j, { haal, auth, fs } = {}) { // -> [status, fout] of het verzoek voor de verzender
   if (pad === '/vervang') return { oud: j.oud, sub: j.sub };
-  const id = await wie(j.toestel, haal, auth); if (!id) return [401, 'inlogbewijs ongeldig'];
+  const id = await wie(j.toestel, haal, auth); if (!id) return [401, 'inlogbewijs ongeldig', 'toestel'];
   if (pad === '/nu') return { id, wat: Array.isArray(j.wat) ? j.wat.slice(0, 10).map(String) : null };
   if (pad !== '/toestel') return { id, ep: typeof j.ep === 'string' ? j.ep : '' };
   if (j.sub && !goedSub(j.sub)) return [400, 'abonnement klopt niet'];
@@ -44,7 +44,7 @@ export default {
     if (req.method !== 'POST' || van !== SITE) return uit(403, { fout: 'niet uit de app' });
     if (+req.headers.get('Content-Length') > 20000) return uit(413, { fout: 'te groot' });
     let j; try { j = JSON.parse(await req.text()); } catch (e) { } if (!j || typeof j !== 'object') return uit(400, { fout: 'klopt niet' });
-    try { const o = await verzoek(pad, j); if (Array.isArray(o)) return uit(o[0], { fout: o[1] }); const r = await naar(env, pad, o); return uit(r.status, await r.json()); }
+    try { const o = await verzoek(pad, j); if (Array.isArray(o)) return uit(o[0], { fout: o[1], wie: o[2] }); const r = await naar(env, pad, o); return uit(r.status, await r.json()); }
     catch (e) { console.error(pad + ': ' + e.message); return uit(502, { fout: 'even niet gelukt' }); }
   },
 };

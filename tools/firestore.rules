@@ -949,7 +949,7 @@ service cloud.firestore {
         && request.resource.data.sub is string && request.resource.data.sub.size() <= 2000
         && request.resource.data.acc is string && request.resource.data.acc.size() <= 128 && request.resource.data.res in ['', '1']
         && request.resource.data.soorten is list
-        && request.resource.data.soorten.hasOnly(['wed','prik','rij','opk','cmp','wvo','duel','nieuws','kans','beheer','trainer','sug','spel'])
+        && request.resource.data.soorten.hasOnly(['wed','prik','rij','opk','cmp','wvo','duel','nieuws','kans','beheer','trainer','sug','spel','akk'])
         && request.resource.data.volg is list && request.resource.data.volg.size() <= 10 && request.resource.data.uit is list && request.resource.data.uit.size() <= 10
         && request.resource.data.akk is list && request.resource.data.akk.size() <= 8 && request.resource.data.sug is list && request.resource.data.sug.size() <= 10
         && request.resource.data.spel is list && request.resource.data.spel.size() <= 5
