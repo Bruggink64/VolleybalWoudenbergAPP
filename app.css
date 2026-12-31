@@ -1860,6 +1860,11 @@ header.kop-home{position:absolute;left:0;right:0;top:0}
 }
 #rotBtns button,#dBtns button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:var(--nl-s2);color:var(--ink);min-width:0;transition:transform .2s,border-color .2s,background .2s}
 /*! background style=""; color style="" */
+/* zes naast elkaar: smalle knoppen */
+@media (min-width:700px){#rotBtns button{padding:10px 8px;white-space:nowrap}#rotBtns small{letter-spacing:0}}
+/* smalle kaart (kleine laptop): twee rijen van drie */
+#v_rot>.card:has(>#rotBtns){container:rot/inline-size}
+@container rot (max-width:460px){#rotBtns{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #rotBtns button.on,#dBtns button.on{background:var(--acc,var(--geel))!important;border-color:transparent;color:var(--op-geel)!important}
 #rotBtns button:focus-visible,#dBtns button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (hover:hover){#rotBtns button:not(.on):hover,#dBtns button:not(.on):hover{border-color:var(--acc);transform:translateY(-2px)}}
