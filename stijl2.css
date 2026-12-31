@@ -82,6 +82,7 @@ html.v2 .v-knop.rustig{background:transparent;box-shadow:inset 0 0 0 1px var(--k
 html.v2 .v-held .v-knop.rustig{color:var(--k-heldink);box-shadow:inset 0 0 0 1px var(--k-heldgrijs)}
 html.v2 .v-knop:disabled{opacity:.5;cursor:default}
 html.v2 .v-regel{appearance:none;border:0;background:transparent;color:inherit;width:100%;min-height:64px;padding:var(--a-2) var(--a-4);display:flex;align-items:center;gap:var(--a-3);text-align:left;font:var(--t-16);cursor:pointer}
+html.v2 .v-kaart .v-regel{border-radius:0!important}
 html.v2 .v-regel+.v-regel{border-top:1px solid var(--k-lijn)}
 html.v2 .v-regel>span{flex:1;min-width:0}
 html.v2 .v-regel b{display:block;font:600 16px/22px var(--f-tekst)}
@@ -500,4 +501,29 @@ html.v2 .gf-beeld h2{font:var(--t-28)!important}
  html.v2 #v_aanval>.av-combi{grid-column:2;grid-row:3}
  html.v2 #v_gf>.tk-voet{display:none}
 }
+}
+
+/* ==================== Meer (meer.js, fase 5) ==================== */
+html.v2 .m3{max-width:680px;box-sizing:border-box;padding-inline:var(--a-4);gap:var(--a-4)}
+html.v2 .m3-wie{appearance:none;border:0;cursor:pointer;display:flex;align-items:center;gap:var(--a-3);width:100%;min-height:72px;padding:var(--a-3) var(--a-4);border-radius:20px;background:var(--k-kaart);color:var(--k-ink);text-align:left}
+html.v2 .m3-wie i{flex:none;width:48px;height:48px;border-radius:var(--rond-vol);display:grid;place-items:center;background:var(--k-geel);color:var(--k-opgeel);font:var(--t-28);font-style:normal}
+html.v2 .m3-wie>span{flex:1;min-width:0}html.v2 .m3-wie b{display:block;font:var(--t-20);overflow-wrap:anywhere}html.v2 .m3-wie small{display:block;font:var(--t-14);color:var(--k-grijs)}
+html.v2 .m3-wie.geel{background:var(--k-geel);color:var(--k-opgeel)}html.v2 .m3-wie.geel small{color:inherit;font-weight:600}html.v2 .m3-wie.geel i{background:var(--k-opgeel);color:var(--k-geel)}
+html.v2 .m3-g{display:grid;gap:var(--a-2)}
+html.v2 .m3-g>h2{margin:0;padding-left:var(--a-4);font:600 14px/20px var(--f-tekst)!important;color:var(--k-grijs)}
+html.v2 .m3 .v-regel{min-height:56px;box-sizing:border-box}
+html.v2 .m3 .v-regel>.h2-i{color:var(--k-grijs)}
+html.v2 .m3 .v-regel em{flex:none;font:var(--t-14);font-style:normal;color:var(--k-grijs)}
+html.v2 .m3 .v-regel .m3-n{padding:2px var(--a-2);border-radius:var(--rond-vol);background:var(--k-geel);color:var(--k-opgeel);font-weight:700}
+html.v2 .m3 .m3-z{cursor:default}
+html.v2 .m3 .v-kaart>*+*{border-top:1px solid var(--k-lijn)}
+html.v2 .m3-d>summary{list-style:none}html.v2 .m3-d>summary::-webkit-details-marker{display:none}
+html.v2 .m3-d>summary::before,html.v2 .m3-d>summary::after{display:none!important}
+html.v2 .m3-d>summary>.h2-i:last-child{transform:rotate(90deg)}html.v2 .m3-d[open]>summary>.h2-i:last-child{transform:rotate(-90deg)}
+html.v2 .m3-in{padding:0 var(--a-4) var(--a-3)}html.v2 .m3-in>p{margin:0 0 var(--a-3);font:var(--t-14)}html.v2 .m3-in>.nl-mr:last-child{border-bottom:0}
+html.v2 #t2Dlg .al{padding:0}html.v2 #t2Dlg .al>:is(h2,.al-in){display:none}
+@media (min-width:1000px){
+ html.v2 .m3{display:block;max-width:1000px;columns:2;column-gap:var(--a-6)}
+ html.v2 .m3>*{break-inside:avoid;margin:0 0 var(--a-6)}
+ html.v2 .m3>:not(.m3-g){column-span:all}
 }

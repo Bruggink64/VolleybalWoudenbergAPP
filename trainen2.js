@@ -110,7 +110,7 @@ function naarLes(){bezig=true;begin=false;kies.sen={n:'',i:0};if(aan())VVW.sein(
 function naarBegin(){dicht();begin=true;teken();scrollTo(0,0);}
 
 // ---------- tekenen ----------
-function kop(){const h=q('header'),v=VVW.scherm.nu(),tr=aan()&&['gen','sen','rot','def','aanval','gf'].includes(v);h.classList.toggle('kop-trn',tr);if(tr){const t=q('h1',h),n=VVW.speler&&VVW.speler()?'Tactiek':'Trainen';if(t.textContent!==n)t.textContent=n;}}
+function kop(){const h=q('header'),v=VVW.scherm.nu(),tr=aan()&&['gen','sen','rot','def','aanval','gf'].includes(v);h.classList.toggle('kop-trn',tr||(aan()&&['meer','privacy'].includes(v)));if(tr){const t=q('h1',h),n=VVW.speler&&VVW.speler()?'Tactiek':'Trainen';if(t.textContent!==n)t.textContent=n;}}
 // nieuwe stijl uitgezet zonder te herladen: alles weer zoals het was
 function ruim(){if(open)dicht();qa('.t2-kop,.t2-les,.t2-start,#t2Bron,#t2Bar').forEach(e=>e.remove());qa('#v_gen>aside,#v_sen>aside').forEach(a=>a.classList.remove('t2-p1','t2-p2'));}
 function teken(){kop();if(!aan()){ruim();return;}const k=nu();if(!k){if(open)dicht();return;}
