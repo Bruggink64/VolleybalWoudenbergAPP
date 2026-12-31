@@ -1,12 +1,12 @@
 // home2.js – de nieuwe Home van v2.0 (fase 4). Alleen met html.v2 (Meer > Nieuwe stijl, voorlopig alleen beheerders); home.js tekent anders de oude.
 // home.js houdt de gegevens, de banner en de meeste knoppen (data-cw, data-spot, data-maak, hm_team, hm_ver, hm_fav); dit bestand maakt de inhoud.
-// Bovenaan staat altijd jóuw volgende wedstrijd (rooster.js voorHome), met aan- of afmelden en de opkomst. Rijden en wassen staat op Mijn.
+// Bovenaan staat altijd jóuw volgende wedstrijd (rooster.js voorHome). Rijden en wassen staat op Mijn.
 // Dat antwoord staat ook op dit toestel (vvw.home.mij), zodat het er zonder internet en bij een koude start meteen staat. Uitloggen wist het (account.js).
 (function(){
 'use strict';
 const esc=VVW.esc,MK='vvw.home.mij',TZ={timeZone:'Europe/Amsterdam'},H=()=>window.HM;
 const aan=()=>document.documentElement.classList.contains('v2');
-const PAD={mens:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.600-6.500 8-6.500s8 2.500 8 6.500',rechts:'M9 5l7 7-7 7',neer:'M5 9l7 7 7-7',
+const PAD={rechts:'M9 5l7 7-7 7',neer:'M5 9l7 7 7-7',
  plus:'M12 5v14M5 12h14',bel:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',spel:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3c-2 5-1 9 7 13M4 8c5-1 9 1 11 12M3.500 14c3-4 8-5 16-3'};
 const ico=(n,k)=>'<svg class="h2-i'+(k?' '+k:'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+PAD[n]+'"/></svg>';
 const ymd=t=>new Date(t).toLocaleDateString('sv-SE',TZ);
@@ -27,25 +27,22 @@ function mij(){
   let n=M;try{n=vvwRooster.voorHome(M);}catch(e){if(window.console)console.warn('home2',e);}
   if(JSON.stringify(n)!==JSON.stringify(M))VVW.put(MK,n);M=n;}
  if(!M)return null;
- return M.e&&M.e.w&&M.e.t>Date.now()-2*3600e3?M:null;
+ return M.w&&M.w.t>Date.now()-2*3600e3?M:null;
 }
 const plek=(w,naam)=>{const p=H().plek(w.team,naam);return p?p[0]+'e van '+p[1]:'';};
 const wapen=(w,k,naam,sub,eigen)=>'<span class="h2-team"><i class="h2-wapen'+(eigen?' wij':'')+'" aria-hidden="true">'+esc(k)+'</i><b>'+esc(naam)+'</b><small>'+esc(sub)+'</small></span>';
 const knopH=(k,t,kl)=>'<button type="button" class="v-knop'+(kl||'')+'" '+k+'>'+t+'</button>';
 // de volgende wedstrijd: van jou (rooster.js voorHome), anders van je favoriete team of de club (home.js spotKeuze)
 function kaart(o){
- const M=mij(),e=M&&M.e,w=e?e.w:o.spot,maak=o.maak?'<div class="h2-rij h2-maak">'+knopH('data-maak="1"','Training maken')+knopH('data-maak="0"','Mijn trainingen')+'</div>':'';
+ const M=mij(),w=M?M.w:o.spot,maak=o.maak?'<div class="h2-rij h2-maak">'+knopH('data-maak="1"','Training maken')+knopH('data-maak="0"','Mijn trainingen')+'</div>':'';
  if(!w)return maak;
  const thuis=H().isThuis(w),k=esc(H().liveKey(w)),lv=o.LIVE&&o.LIVE[H().liveKey(w)],s=lv?(wij(w)?lv.stand:lv.stand.slice().reverse()).join('-'):'',n=over(ymd(w.t));
- const wie=e&&M.rol==='ou'&&M.kind?M.kind:'';
- let onder='';
- if(e&&M.sp)onder+='<div class="h2-rij" role="group" aria-label="Kom je?">'+['ja','nee'].map(x=>'<button type="button" class="v-knop h2-'+x+'" data-h2="'+x+'" aria-pressed="'+(M.stand===x)+'">'+(x==='ja'?'Aanwezig':'Afwezig')+'</button>').join('')+'</div>';
- if(e&&M.tel){const t=M.tel;onder+='<p class="h2-feit">'+ico('mens',t.n&&t.ja*3<t.n*2?'v-let':'v-goed')+(t.n>=t.ja&&t.n?t.ja+' van '+t.n+' komen':t.ja+(t.ja===1?' speler komt':' spelers komen'))+'</p>';}
+ const wie=M?M.kind:'';
  return '<section class="h2-kaart" aria-label="'+(lv?'Wedstrijd nu live':'Volgende wedstrijd')+'"><button type="button" class="h2-op" data-spot="'+k+'">'
   +'<span class="h2-wan"><b>'+(lv?'<i class="hm-puls"></i>Nu live':'Volgende wedstrijd'+(wie?' van '+esc(wie):''))+'</b><span>'+(lv?'':n===0?'Vandaag':n===1?'Morgen':'Over '+n+' dagen')+'</span></span>'
   +'<span class="h2-dat">'+esc(dagVol(w.t))+' · '+(thuis?'thuis':'uit'+(w.plaats?' in '+esc(w.plaats):''))+'</span>'
   +'<span class="h2-vs">'+wapen(w,code(w.team),'Woudenberg',plek(w,wij(w)?w.a:w.b),1)+'<strong class="h2-tijd">'+(s||esc(H().tijd(new Date(w.t))))+'</strong>'+wapen(w,eersteLetters(tegNaam(w)),tegNaam(w),plek(w,teg(w)))+'</span></button>'
-  +onder+'<div class="h2-rij h2-kn">'+knopH('data-spot="'+k+'"','Wedstrijd bekijken',' geel')+knopH('data-spst="'+k+'"','Poster')
+  +'<div class="h2-rij h2-kn">'+knopH('data-spot="'+k+'"','Wedstrijd bekijken',' geel')+knopH('data-spst="'+k+'"','Poster')
   +(w.adres?'<a class="v-knop" href="https://www.google.com/maps/dir/?api=1&amp;destination='+encodeURIComponent(w.adres)+'" target="_blank" rel="noopener">Route</a>':'')+'</div></section>'+maak;
 }
 let meerS=false; // stand op de pc: alle teams
@@ -56,8 +53,7 @@ let straks=0;
 function sein(){
  if(straks||!aan())return;
  straks=setTimeout(()=>{straks=0;const el=document.getElementById('hm_mij');if(!el||!el.offsetParent)return;
-  const h=kaartNu();if(h===laatst)return;const foc=el.contains(document.activeElement)&&document.activeElement.dataset.h2;
-  laatst=h;el.innerHTML=h;koppelKaart(el);if(foc){const b=el.querySelector('[data-h2="'+foc+'"]');if(b)b.focus({preventScroll:true});}},150);
+  const h=kaartNu();if(h===laatst)return;laatst=h;el.innerHTML=h;koppelKaart(el);},150);
 }
 VVW.bij('scherm',sein);VVW.bij('geladen',sein);
 
@@ -117,14 +113,7 @@ function html(o){
   +o.B('nieuws','Clubnieuws',nieuws(o))+o.B('wedstrijden','Programma, uitslagen en stand',(o.D?o.live():'')+wedstrijden(o))+o.club()+o.B('top3','Net-duik en Club-Toto',spel(o))
   +(o.fout?'<p class="note hm-bron">'+esc(o.fout)+'.</p>':'')+'</div>';
 }
-const tegoed=()=>{try{toast('Even laden...');}catch(e){}};
-async function kaartTik(b){
- const M=mij(),wat=b.dataset.h2;if(!M)return;
- if(!window.vvwRooster||!vvwRooster.meldAanw)return tegoed();
- b.disabled=true;try{await vvwRooster.meldAanw(M.e.team,M.e.ev,wat);}finally{b.disabled=false;}
-}
 function koppelKaart(el){
- el.querySelectorAll('[data-h2]').forEach(b=>b.onclick=()=>kaartTik(b));
  el.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>window.vvwHomeWed&&vvwHomeWed(b.dataset.spot));
  el.querySelectorAll('[data-spst]').forEach(b=>b.onclick=()=>window.vvwHomePoster&&vvwHomePoster(b.dataset.spst));
  el.querySelectorAll('[data-maak]').forEach(b=>b.onclick=()=>window.vvwHomeMaak&&vvwHomeMaak(b));

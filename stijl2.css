@@ -106,8 +106,11 @@ html.v2{--t-36:700 36px/40px var(--nl-d);--k-foto:rgba(10,11,13,.72);--k-fotoink
 html.v2 .nl-held2{min-height:300px!important;padding:0 var(--a-4) 40px!important;display:flex!important;align-items:flex-end!important;background:var(--k-fotobg)!important}
 html.v2 .nl-held2 .nl-collage{top:0;bottom:auto;height:278px;-webkit-mask:none;mask:none}
 html.v2 .nl-held2 .nl-collage::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,var(--k-foto),transparent 88px,transparent 110px,var(--k-fotobg) 262px)}
-html.v2 .nl-held2 :is(.nl-held-p,.nl-trlog,.nl-logo,.nl-groet br),html.v2 .nl-held-t>.on-hoed{display:none!important}
+html.v2 .nl-held2 :is(.nl-held-p,.nl-trlog){display:none!important}
+@media (max-width:700px){html.v2 .nl-held2 :is(.nl-logo,.nl-groet br),html.v2 .nl-held-t>.on-hoed{display:none!important}}
 html.v2 .nl-held2 .nl-held-t{display:block;width:100%}
+/* tablet en pc: clublogo met de groet linksboven, de foto's eronder en ernaast (zoals op de gewone Home) */
+@media (min-width:701px){html.v2 .nl-held2{align-items:flex-start!important;padding:40px!important;border-radius:20px}html.v2 .nl-held2 .nl-held-t{display:flex}html.v2 .nl-held2 .nl-collage{height:100%}html.v2 .nl-held2 .nl-collage::after{display:none}}
 html.v2 .nl-held2 .nl-datum{display:block;margin:0;font:var(--t-14);letter-spacing:0;text-transform:none;color:var(--k-fotoink)}
 html.v2 .nl-held2 .nl-groet{margin:0!important;font:var(--t-36)!important;letter-spacing:0!important;text-transform:none!important;color:var(--k-fotoink)!important}
 html.v2 .nl-held2 .nl-groet span:not(.bw-w),html.v2 .nl-held2 .nl-groet span .bw-w{color:var(--k-geel)!important}
@@ -127,7 +130,6 @@ html.v2 .h2-wan .hm-puls{margin-right:6px}
 html.v2 .h2-wan b{font:700 16px/20px var(--f-tekst);color:var(--k-ink)}
 html.v2 .h2-dat{margin-top:-8px;font:var(--t-14);color:var(--k-grijs)}
 html.v2 .h2-team small{margin-top:-8px;font:var(--t-14);color:var(--k-grijs)}
-html.v2 .h2-feit{display:flex;align-items:center;gap:var(--a-2);margin:0;font:600 14px/20px var(--f-tekst)}
 html.v2 .h2-rij.h2-kn>*{flex:1 1 auto;font:700 14px/20px var(--f-tekst)!important;text-decoration:none}
 html.v2 .h2-maak{margin-top:var(--a-2)}
 html.v2 .h2-vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:var(--a-3);align-items:start}
@@ -139,8 +141,6 @@ html.v2 .h2-wapen.wij{background:var(--k-geel);color:var(--k-opgeel)}
 html.v2 .h2-rij{display:flex;gap:var(--a-2)}
 html.v2 .h2-rij>*{flex:1 1 0;min-width:0}
 html.v2 .h2-rij .v-knop{padding:0 var(--a-2)}
-html.v2 .h2-ja[aria-pressed="true"]{background:var(--k-geel);color:var(--k-opgeel)}
-html.v2 .h2-nee[aria-pressed="true"]{background:var(--k-ink);color:var(--k-bg)}
 html.v2 .h2-i{flex:none;width:20px;height:20px;fill:none!important;background:none!important;border-radius:0!important;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* de rest: één rustige kolom */
@@ -188,13 +188,11 @@ html.v2 .h2-lijst .hm-stand{padding:0 var(--a-3) var(--a-3);border-top:1px solid
  html.v2 header.kop-home #ideeKnop{position:static;order:18;flex:none;width:44px;height:44px;min-width:44px;margin-left:auto;padding:0;align-self:center;border:0;border-radius:var(--rond-vol);background:var(--k-foto);color:var(--k-fotoink);box-shadow:none}
  html.v2 header.kop-home #ideeKnop span{display:none}
 }
-@media (min-width:701px) and (max-width:999px){html.v2 #hm_mij,html.v2 #v_home .h2{width:100%;max-width:680px;margin-left:auto;margin-right:auto}html.v2 .nl-held2 .nl-held-t{max-width:680px;margin:0 auto}}
+@media (min-width:701px) and (max-width:999px){html.v2 #hm_mij,html.v2 #v_home .h2{width:100%;max-width:680px;margin-left:auto;margin-right:auto}html.v2 #hm_mij{margin-top:var(--a-3)}}
 @media (min-width:1000px){
  /* de wedstrijd rechts op de foto; daaronder clubnieuws naast het spel en de drie lijsten naast elkaar */
  html.v2 .nl-top{display:grid;grid-template-columns:minmax(0,1fr) 440px}
- html.v2 .nl-top>.nl-held2{grid-area:1/1/2/3;min-height:460px!important;padding:40px 500px 40px 40px!important;border-radius:20px}
- html.v2 .nl-held2 .nl-collage{height:100%}
- html.v2 .nl-held2 .nl-collage::after{background:linear-gradient(180deg,transparent 45%,var(--k-fotobg))}
+ html.v2 .nl-top>.nl-held2{grid-area:1/1/2/3;min-height:480px!important;padding-right:488px!important}
  html.v2 #hm_mij{grid-area:1/2/2/3;align-self:center;margin:24px 24px 24px 0}
  html.v2 #v_home .h2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:dense;align-items:start}
  html.v2 #v_home .h2>*{grid-column:1/-1}

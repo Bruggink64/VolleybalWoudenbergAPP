@@ -33,7 +33,7 @@ module.exports=async({b,url,blok,stap})=>{
    await p.evaluate(()=>setView('meer'));if(!await p.$('#v_meer [data-a=indelen]'))throw new Error('Indelen mist op Meer');await p.click('[data-sw=stijl2]');await p.waitForTimeout(100);if(await ziet()!=='false,true,true')throw new Error('oud: '+await ziet());});}),
  stap('nieuwe Home: ouder ziet de wedstrijd van het kind, geen rijbeurt, ook zonder internet',()=>open(ouder,async(p,c)=>{
   await p.waitForFunction(()=>/wedstrijd van Noor/.test(document.getElementById('hm_mij').innerText));const t=await mij(p);eis(t,['Zaterdag 9 januari · uit in Utrecht','09:45','Over 2 dagen','Zovoc','Wedstrijd bekijken','Poster']);
-  if(/rijdt|auto|wast/i.test(t)||await p.evaluate(()=>__GET.includes('teamhulp')))throw new Error('rijden hoort op Mijn: '+t);if(await p.$('#hm_mij [data-h2=ja]'))throw new Error('ouder ziet Aanwezig');await foto(p,'ouder');
+  if(/rijdt|auto|wast/i.test(t)||await p.evaluate(()=>__GET.includes('teamhulp')))throw new Error('rijden hoort op Mijn: '+t);await foto(p,'ouder');
   // koude start zonder gegevens van Firestore: staat er uit het geheugen van het toestel
   await p.reload();await p.waitForFunction(()=>/wedstrijd van Noor/.test((document.getElementById('hm_mij')||{}).innerText||''),null,{timeout:3000});})),
  stap('nieuwe Home: eerst je eigen wedstrijd als speler, dan die van je kind, dan als trainer',()=>open({naam:'Mark',tr:1,tt:[{d:5,u:'19:00',m:90,z:'De Camp',v:''}],aanm:[{id:'mc1',team:'MC 1',status:'ok',rol:'ouder',naam:'Mark',kind:'Noor'},{id:'jc1',team:'JC 1',status:'ok',rol:'speler',naam:'Mark'}]},async p=>{
@@ -41,23 +41,21 @@ module.exports=async({b,url,blok,stap})=>{
   const ziet=x=>p.waitForFunction(x=>document.getElementById('hm_mij').innerText.includes(x),x,{timeout:5000}).catch(async()=>{throw new Error(x+' niet bovenaan: '+await mij(p));});
   await ziet('Keistad');await p.evaluate(()=>{const A=vvwSpelers.mijnAanm();A.pop();vvwHomeTeken();});await ziet('Rivo Rijssen');await p.evaluate(()=>{const A=vvwSpelers.mijnAanm();A.pop();vvwHomeTeken();});await ziet('Zovoc');
   if(/Training (morgen|vrijdag)/.test(await mij(p)))throw new Error('training bovenaan');})),
- stap('nieuwe Home: speler meldt zich aan',()=>open({naam:'Sanne',aanm:[{id:'ma1',team:'MA 1',status:'ok',rol:'speler',naam:'Sanne'}]},async p=>{
-  await p.waitForSelector('#hm_mij [data-h2=ja]');await p.waitForFunction(()=>/9 spelers komen/.test(document.getElementById('hm_mij').innerText.replace(/\s+/g,' ')));await foto(p,'speler');
-  await p.click('#hm_mij [data-h2=ja]');await p.waitForSelector('#hm_mij [data-h2=ja][aria-pressed=true]');if(!await p.evaluate(()=>__GET.includes('zet aanwezig')))throw new Error('niet bewaard');
-  await p.click('#hm_mij [data-h2=nee]');await p.waitForSelector('.rs-dlg[open]');eis(await p.$eval('.rs-dlg',e=>e.innerText),['Waarom kom je niet?']);await p.click('.rs-dlg [data-v=Werk]');await p.waitForSelector('#hm_mij [data-h2=nee][aria-pressed=true]');})),
- stap('nieuwe Home: trainer ziet de opkomst, en Home haalt niet steeds opnieuw op',()=>open({naam:'Mark',tr:1,aanm:[],tt:[{d:5,u:'19:00',m:90,z:'De Camp',v:'Veld 2'}],prik:[{i:'z',x:'x',v:'t202701081900',r:'zaal'}]},async p=>{
-  await p.waitForFunction(()=>/9 van 11 komen/.test(document.getElementById('hm_mij').innerText.replace(/\s+/g,' ')));eis(await mij(p),['Training maken','Mijn trainingen']);await foto(p,'trainer');
-  const n=await p.evaluate(()=>__GET.length);await p.evaluate(async()=>{for(let i=0;i<5;i++){mijnVerversen();vvwHomeTeken();await new Promise(r=>setTimeout(r,200));}});const m=await p.evaluate(()=>__GET.join());if(m.split(',').length!==n)throw new Error('opnieuw opgehaald: '+m);
-  if(n>4)throw new Error('te veel ophaalacties: '+m);await p.click('#hm_mij .h2-op');await p.waitForSelector('dialog.wd[open]');})),
+ // voor een wedstrijd meld je je niet aan of af (keuze Yannick 31-12); de kaart haalt daarom niets op bij Firestore
+ ...[['speler',{naam:'Sanne',aanm:[{id:'ma1',team:'MA 1',status:'ok',rol:'speler',naam:'Sanne'}]}],['trainer',{naam:'Mark',tr:1,aanm:[]}]].map(([n,o])=>stap('nieuwe Home: '+n+' ziet de wedstrijd zonder aan- of afmelden',()=>open(o,async p=>{
+  await p.waitForFunction(()=>/Zovoc/.test(document.getElementById('hm_mij').innerText));const t=await mij(p);await foto(p,n);if(/aanwezig|afwezig|komen|komt/i.test(t))throw new Error(t);
+  const g=await p.evaluate(()=>__GET.join());if(/aanwezig|komt/.test(g))throw new Error('opgehaald: '+g);if(n==='trainer')eis(t,['Training maken','Mijn trainingen']);
+  await p.click('#hm_mij .h2-op');await p.waitForSelector('dialog.wd[open]');}))),
  stap('nieuwe Home: gast, lijsten en clubnieuws',()=>open({ls:{}},async p=>{
   eis(await p.$eval('#v_home',e=>e.innerText),['Speel je bij ons, of je kind?','Programma','Alles tonen']);await foto(p,'gast');
-  if(await p.$('#hm_mij [data-h2=ja]'))throw new Error('gast ziet iets van een team');
   const rijen=()=>p.locator('#v_home .h2-w').count();if(await rijen()!==4)throw new Error(await rijen()+' rijen');await p.click('#v_home .h2-alles');if(await rijen()!==6)throw new Error('Alles tonen: '+await rijen());
   await p.click('.h2-seg [data-t=u]');if(await rijen()!==3)throw new Error('uitslagen: '+await rijen());await p.selectOption('#hm_team','MA 1');if(await rijen()!==1)throw new Error('teamkeuze werkt niet');
   await p.click('.h2-seg [data-t=s]');await p.click('#v_home [data-klap=nieuws] summary');await p.waitForSelector('#v_home [data-klap=nieuws] .nw');await p.click('#v_home [data-klap=spel] summary');await p.waitForFunction(()=>document.querySelector('[data-klap=spel]').open);})),
  stap('nieuwe Home op de pc: lijsten naast elkaar, nieuws open, en smaller maken werkt',()=>open(Object.assign({pc:1},ouder),async p=>{
   const n=()=>p.evaluate(()=>[document.querySelectorAll('.h2-drie>section').length,!!document.querySelector('#v_home .nw'),!!document.querySelector('.h2-seg')].join());if(await n()!=='3,true,false')throw new Error(await n());await foto(p,'pc');
-  await p.setViewportSize({width:800,height:800});await p.waitForSelector('.h2-seg');if(await n()!=='0,false,true')throw new Error('smal: '+await n());})),
+  // het clublogo staat linksboven in de banner, naast de groet (keuze Yannick 31-12)
+  const logo=()=>p.evaluate(()=>{const l=document.querySelector('.nl-logo').getBoundingClientRect(),g=document.querySelector('.nl-groet').getBoundingClientRect();return l.width>60&&l.right<g.left&&l.top<g.top;});if(!await logo())throw new Error('logo mist in de banner');
+  await p.setViewportSize({width:800,height:800});await p.waitForSelector('.h2-seg');if(!await logo())throw new Error('logo mist op tablet');if(await n()!=='0,false,true')throw new Error('smal: '+await n());})),
  ...[[0],[1],[0,1]].map(([licht,pc])=>stap('nieuwe Home leesbaar ('+(licht?'licht':'donker')+(pc?', pc':'')+')',()=>open(Object.assign({licht,pc},ouder,{tr:1}),async p=>{await p.waitForSelector('#hm_mij .h2-kaart');if(licht)await foto(p,'licht');
   let axe='';try{axe=require('fs').readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');}catch(e){return;}await p.evaluate(axe);
   const r=await p.evaluate(async()=>(await axe.run('#v_home, header',{runOnly:['wcag2a','wcag2aa']})).violations.map(x=>x.id+' '+x.nodes.slice(0,3).map(n=>n.target.join(' ')+' '+((n.any[0]||{}).message||'').slice(0,140)).join(' ; ')));if(r.length)throw new Error(r.join(' | '));

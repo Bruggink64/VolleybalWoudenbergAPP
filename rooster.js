@@ -91,8 +91,8 @@ function aanwTeam(team){
 }
 const aDoc=d=>{const f=(d&&d.fields)||{};return {id:d.name.split('/').pop(),team:fv(f.team),ev:fv(f.ev),uid:fv(f.uid),naam:fv(f.naam),st:fv(f.st),reden:fv(f.reden),door:fv(f.door),tijd:fv(f.tijd)};};
 async function mijnUid(){try{const u=F()&&await F().user();return u?u.uid:'';}catch(e){return '';}}
-function aanwIk(max){
- if((!aanwMijn||Date.now()-aanwMijn.t>(max&&!aanwMijn.fout?max:60e3))&&!aanwBezig._ik&&F()&&F().vraag){aanwBezig._ik=1;
+function aanwIk(){
+ if((!aanwMijn||Date.now()-aanwMijn.t>60e3)&&!aanwBezig._ik&&F()&&F().vraag){aanwBezig._ik=1;
   mijnUid().then(uid=>uid?F().vraag('aanwezig','uid',uid,500).then(r=>{aanwMijn={l:r.map(aDoc),t:Date.now(),uid};}):null)
    .catch(e=>{aanwMijn={l:(aanwMijn&&aanwMijn.l)||[],t:Date.now(),fout:fout403(e)?'regels':'net'};}).finally(()=>{aanwBezig._ik=0;ververs();});}
  return aanwMijn;
@@ -103,7 +103,6 @@ async function zetAanw(team,ev,uid,naam,stat,reden){
  if(!stat){await f.wis('aanwezig',doc);}
  else await f.schrijf('aanwezig',doc,{team:st(id),ev:st(ev),uid:st(uid),naam:st(String(naam).slice(0,40)),st:st(stat),reden:st(stat==='nee'?reden||'':''),door:st(voornaam().slice(0,60)),tijd:nuTs()});
  const upd=L=>{if(!L)return;L.l=L.l.filter(a=>a.id!==doc);if(stat)L.l.push({id:doc,team:id,ev,uid,naam,st:stat,reden:stat==='nee'?reden||'':''});};
- if(evT[id+ev])evT[id+ev].t=0;if(uid===await mijnUid())zelf[id+ev]=stat||'-';
  upd(aanwT[id]);if(aanwMijn&&aanwMijn.uid===uid)upd(aanwMijn);ververs();
  if(window.vvwTeamgenoot)await vvwTeamgenoot.zet(id,ev,uid,naam,stat==='ja'); // voor teamgenoten: alleen wie komt, nooit wie niet komt of waarom
 }
@@ -366,8 +365,7 @@ setInterval(()=>{const e=document.querySelectorAll('.rs-k [data-wt]');if(!e.leng
 let ttOpen=false,ttFout='',focSel='';
 function trainerHtml(t,namen){
  if(!t||!online(t))return '';
- const team=t.team,P=spelersVan(t,namen);const N=get(NK,{});if(P.length&&N[teamId(team)]!==P.length){N[teamId(team)]=P.length;put(NK,N);}
- const EA=komend(team),E=EA.filter(x=>!x.weg),e=E[0],L=aanwTeam(team);
+ const team=t.team,P=spelersVan(t,namen),EA=komend(team),E=EA.filter(x=>!x.weg),e=E[0],L=aanwTeam(team);
  const S=SV();if(S&&!S.lijst(team)&&!trGehaald[team]){trGehaald[team]=1;S.laadLijst(team);}
  let h='<div class="rs">'+vervallenHtml(team,EA,true);
  // eerstvolgende actie
@@ -535,42 +533,15 @@ function toontWed(team,ouders){
 let infoGehaald={};
 
 // ---------- voor de nieuwe Home (home2.js): jouw volgende wedstrijd ----------
-// Geeft gewone gegevens terug die home2.js op dit toestel bewaart; oud = wat er de vorige keer stond. Zolang dat minder dan tien minuten oud is,
-// wordt er niets opgehaald (gratis tegoed van Firestore), en wat (nog) niet geladen kon worden, komt uit oud. Er staan geen namen van anderen in.
-const HVERS=10*60e3,NK='vvw.home.n'; // NK = aantal spelers per team, zoals de trainer het op Mijn ziet
-let evT={},evBezig={},zelf={};
-function evTel(id,ev,haal){
- const T=aanwT[id],tel=(l,t)=>({ja:l.filter(a=>a.st==='ja').length,t});if(T&&!T.fout)return tel(T.l.filter(a=>a.ev===ev),T.t);
- const k=id+ev,x=evT[k];
- if(haal&&(!x||Date.now()-x.t>(x.fout?60e3:HVERS))&&!evBezig[k]&&F()&&F().vraagEn){evBezig[k]=1;
-  F().vraagEn('aanwezig',{team:id,ev},100).then(r=>{evT[k]={l:r.map(aDoc),t:Date.now()};}).catch(()=>{evT[k]={t:Date.now(),fout:1};}).finally(()=>{evBezig[k]=0;ververs();});}
- return x&&!x.fout?tel(x.l,x.t):null;
-}
 // Altijd een wedstrijd, geen training (keuze Yannick 31-12): eerst die van jezelf als speler, anders van je kind, anders van een team dat je traint.
+// Haalt niets op bij Firestore. home2.js bewaart het antwoord op dit toestel; oud = wat er de vorige keer stond, voor zolang het programma nog laadt.
 function voorHome(oud){
  const S=SV(),D=HM()&&HM().D;if(!S||!S.mijnAanm||!D||!Array.isArray(D.p))return oud;
- const A=(S.mijnAanm()||[]).filter(a=>a.status==='ok'),R=[['sp',A.filter(a=>a.rol!=='ouder')],['ou',A.filter(a=>a.rol==='ouder')],['tr',trainerTeams()]];
- if(!R.some(r=>r[1].length))return null;
- const nu=Date.now(),mag=get('vvw.account',0)===1&&!!F();let rol='',w=null,kind='';
- for(const [k,L] of R){D.p.filter(x=>x.t>=nu-2*3600e3&&L.some(a=>a.team===x.team)).forEach(x=>{if(!w||x.t<w.t)w=x;});if(w){rol=k;kind=k==='ou'?(L.find(a=>a.team===w.team).kind||''):'';break;}}
- if(!w)return null;
- const team=w.team,id=teamId(team),ev=evKey('w',w.t),tr=trainerTeams().find(t=>t.team===team),sp=rol==='sp',zelfde=!!(oud&&oud.e&&oud.e.w&&oud.e.ev===ev&&oud.e.team===team),haal=mag&&!(zelfde&&nu-oud.t<HVERS),T=[],was=zelfde?oud:{};
- const M={rol,kind,tr:!!tr,sp,e:{ev,team,t:w.t,w}};
- if(tr||sp){let x=null;
-  if(tr)x=evTel(id,ev,haal);else{const G=window.vvwTeamgenoot,K=G&&haal?G.komt(id,ev,HVERS):null;if(K&&!K.fout)x={ja:K.l.length,t:K.t};}
-  if(tr&&haal&&!get(NK,{})[id]&&!S.lijst(team)&&!trGehaald[team]){trGehaald[team]=1;S.laadLijst(team);}
-  T.push(x?x.t:0);M.tel=x?{ja:x.ja,n:tr?get(NK,{})[id]||(S.lijst(team)?spelersVan(tr).length:0):0}:was.tel||null;}
- if(sp){const Q=haal?aanwIk(HVERS):aanwMijn,a=Q&&!Q.fout&&Q.l.find(x=>x.ev===ev&&x.team===id),z=zelf[id+ev];
-  T.push(Q&&!Q.fout?Q.t:0);M.stand=z?z.replace('-',''):Q&&!Q.fout?(a?a.st:''):was.stand||'';}
- M.t=T.length&&T.every(Boolean)?Math.min(...T):zelfde?oud.t||0:0;
- return M;
-}
-// Aanwezig of Afwezig op Home: aanmelden gaat meteen, bij afmelden eerst het venster met de reden
-async function meldAanw(team,ev,stat){
- if(stat==='nee')return opkOpen(teamId(team),ev,'nee');
- try{const uid=await mijnUid();if(!uid){melding('Log eerst in bij Mijn account');return;}
-  await zetAanw(team,ev,uid,SV().status(team).naam||voornaam()||'Speler','ja','');melding('Fijn, je bent aangemeld');}
- catch(e){melding(fout403(e)?'Dat kan nog niet':'Dat lukte niet, probeer het opnieuw');}
+ const A=(S.mijnAanm()||[]).filter(a=>a.status==='ok'),nu=Date.now();
+ for(const [rol,L] of [['sp',A.filter(a=>a.rol!=='ouder')],['ou',A.filter(a=>a.rol==='ouder')],['tr',trainerTeams()]]){
+  const w=D.p.filter(x=>x.t>=nu-2*3600e3&&L.some(a=>a.team===x.team)).sort((a,b)=>a.t-b.t)[0];
+  if(w)return {rol,kind:rol==='ou'?L.find(a=>a.team===w.team).kind||'':'',w};}
+ return null;
 }
 
 // ---------- meldingen: Rij- & wasbeurt en Teamberichten (push.js zetSoort) ----------
@@ -750,6 +721,6 @@ window.addEventListener('hashchange',hash);hash();
 
 // ---------- stijl ----------
 
-window.vvwRooster={voorHome,meldAanw,trainerHtml,spelerHtml,ouderHtml,toontWed,koppel,eerstvolgende,komend,geweest,tijden,zetTijden,trainingGegeven,mijnTeams,meldingen:MELD,hangIn};
+window.vvwRooster={voorHome,trainerHtml,spelerHtml,ouderHtml,toontWed,koppel,eerstvolgende,komend,geweest,tijden,zetTijden,trainingGegeven,mijnTeams,meldingen:MELD,hangIn};
 window.vvwTrainingGegeven=o=>trainingGegeven(o);
 })();

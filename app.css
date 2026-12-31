@@ -942,7 +942,7 @@ svg.scn rect[fill="#475569"]{fill:#64748b}
  .bw-mark{display:none!important}
 }
 @media (max-width:1099px),(pointer:coarse){/*! background tegen .dr>.body .swap; border-radius tegen !:where(.card,.dr) */
-header .tabs .bw-mark{background:rgba(255,209,0,.1)!important;box-shadow:inset 0 0 0 1px rgba(255,209,0,.38);border-radius:18px!important}}
+header .tabs .bw-mark{background:var(--acc)!important;box-shadow:inset 0 0 0 1px rgba(255,209,0,.38);border-radius:18px!important}}
 @keyframes nl-twinkel{0%,100%{opacity:.55}50%{opacity:1}}
 .nl-held2 .nl-groet>span:not(.bw-w),.nl-held2 .nl-groet>span:not(.bw-w) .bw-w{color:var(--wit)}
 @keyframes nl-fin{from{opacity:0;transform:skewX(var(--sk)) translate3d(40px,0,0)}to{opacity:1;transform:skewX(var(--sk))}}
