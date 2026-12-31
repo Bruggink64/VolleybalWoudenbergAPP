@@ -626,6 +626,10 @@ function ovHtml(){
  if(fn.length)ak.push(rij(fn.length+' nieuwe fout'+(fn.length===1?'':'en')+' in de app',esc(fn[0].fout.slice(0,80)),'<button type="button" class="sgo" data-ga="fouten">Bekijken</button>'));
  if(uitg.length)ak.push(rij(uitg.length+' uitnodiging'+(uitg.length===1?'':'en')+' niet afgerond','ingelogd met de link, maar nog geen toegang','<button type="button" data-ga="mensen">Bekijken</button>'));
  const zonder=alleTeams().filter(n=>!TR.some(t=>(t.officieel||t.id===hfUid)&&(t.teams||[]).some(y=>teamId(y)===teamId(n))));
+ // nieuwe stijl (v2.0): eerst wat op je wacht, daarna pas de tellers en de meldingen
+ if(document.documentElement.classList.contains('v2'))return '<h1 class="bhh1">Wacht op jou</h1><section class="bhvak bhw">'+(ak.length?ak.join(''):'<p class="sgsub">Alles is bijgewerkt.</p>')+'</section><div class="bhtels">'
+  +tel(nAcc,'Accounts',nTr+' trainer'+(nTr===1?'':'s'),'mensen')+tel(wacht.length,'Aanmeldingen','wachten','spelers')+tel(nw.length+vs.length,'Suggesties','open','sugg')+tel(cn.length,'Club-oefeningen','nieuw','club')+'</div>'
+  +(zonder.length?'<details class="bhvak"><summary>Teams zonder trainer <b>'+zonder.length+'</b></summary><div class="sgr">'+zonder.map(n=>'<button type="button" data-uv="'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div></details>':'')+pushBeheerHtml();
  return '<h1 class="bhh1">Overzicht</h1>'+pushBeheerHtml()+'<div class="bhtels">'
   +tel(nAcc,'Accounts',nTr+' trainer'+(nTr===1?'':'s')+' · '+(nAcc-nTr)+' andere','mensen')
   +tel(wacht.length,'Spelers wachten op akkoord',wacht.length?esc([...new Set(wacht.map(spTeam))].join(', ')):'niemand','spelers',1)

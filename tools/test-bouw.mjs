@@ -41,9 +41,14 @@ async function proef(naam,fn){
    await (await caches.open('vvw-meldingen')).put('__meldingen',new Response('[{"titel":"Proef"}]'));await (await caches.open('ksd-app-1')).put('x',new Response('keistad'));}),
   dataOk:async p=>{const r=await p.evaluate(async()=>[localStorage.getItem('vvw.trainingen'),localStorage.getItem('vvw.rol'),localStorage.getItem('vvw.mijnteam'),await (await (await caches.open('vvw-meldingen')).match('__meldingen')||new Response('weg')).text(),await (await (await caches.open('ksd-app-1')).match('x')||new Response('weg')).text()].join('|'));
    eis(/Dinsdag.*\|trainer\|.*Anna.*\|.*Proef.*\|keistad/.test(r),'gegevens kwijt: '+r);}};
- try{await fn(P);eis(!err.length,'fouten in de pagina: '+err.join('; '));console.log('✓ '+naam);}
- catch(e){mis++;console.log('✗ '+naam+': '+String(e.message).split('\n')[0]);}
- finally{await c.close();srv.closeAllConnections();srv.close();}
+ // een browser die blijft hangen moet rood worden met uitleg, niet tien minuten stil staan
+ let klok;const teLang=new Promise((_,nee)=>{klok=setTimeout(()=>nee(new Error('hangt al 75 seconden')),75000);});teLang.catch(()=>{});
+ try{await Promise.race([fn(P),teLang]);eis(!err.length,'fouten in de pagina: '+err.join('; '));console.log('✓ '+naam);}
+ catch(e){mis++;console.log('✗ '+naam+': '+String(e.message).split('\n')[0]);
+  // hoe staat elke pagina erbij: versie, gestart, knop, herstel, en de service workers
+  for(const p of c.pages())console.log('  pagina: '+await Promise.race([p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration(),w=x=>x?x.state:'-';return JSON.stringify([window.VVW_BOUW&&VVW_BOUW.v,!!window.__appKlaar,(document.querySelector('#vvwNieuw')||{}).textContent||'',sessionStorage.getItem('vvw.herstel'),r&&[w(r.installing),w(r.waiting),w(r.active)],Math.round(performance.now()),(await caches.keys()).join()]);}).catch(x=>x.message.split('\n')[0]),new Promise(r=>setTimeout(()=>r('antwoordt niet'),5000))]));
+  console.log('  fouten: '+err.join('; ')+' | laatste verzoeken: '+S.log.slice(-6).join(' '));}
+ finally{clearTimeout(klok);await Promise.race([c.close(),new Promise(r=>setTimeout(r,10000))]);srv.closeAllConnections();srv.close();}
 }
 const knop='#vvwNieuw';
 
@@ -135,5 +140,5 @@ const PROEVEN=[
 ];
 const rij=PROEVEN.slice(0,-1);await Promise.all([1,2,3].map(async()=>{for(let x;(x=rij.shift());)await proef(...x);}));
 await proef(...PROEVEN.at(-1)); // tijdmeting: zonder andere vensters ernaast
-await b.close();fs.rmSync(T,{recursive:true,force:true});
+await Promise.race([b.close(),new Promise(r=>setTimeout(r,10000))]);fs.rmSync(T,{recursive:true,force:true});
 console.log(mis?'\n'+mis+' mislukt':'\nBouwen en bijwerken in orde.');process.exit(mis?1:0);
