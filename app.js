@@ -319,7 +319,7 @@ function toonScherm(v){
 const rotNaam=k=>{const R=window.vvwRotNamen;return R&&R.n&&R.n[k]?String(R.n[k]).slice(0,10):'';};
 const rotNaamTxt=(x,y,k)=>{const n=rotNaam(k);return n?'<text x="'+x+'" y="'+(y+29)+'" fill="#fff" font-size="11" font-weight="800" text-anchor="middle" paint-order="stroke" stroke="#0b1220" stroke-width="3.5">'+esc(n)+'</text>':'';};
 function rotView(){
- $('rotBtns').innerHTML=[1,2,3,4,5,6].map(r=>'<button class="'+(r===rotN?'on':'')+'" onclick="rotN='+r+';rotF=0;rotView()" aria-label="Rotatie '+r+', spelverdeler op positie '+[1,6,5,4,3,2][r-1]+'"><small>Rotatie</small><b>'+r+'</b><span>Spelverdeler op '+[1,6,5,4,3,2][r-1]+'</span></button>').join('');
+ $('rotBtns').innerHTML=[1,2,3,4,5,6].map(r=>'<button class="'+(r===rotN?'on':'')+'" onclick="rotN='+r+';rotF=0;rotView()" aria-label="Rotatie '+r+', spelverdeler op positie '+[1,6,5,4,3,2][r-1]+'"><small>Rotatie</small><b>'+r+'</b><span>SV op '+[1,6,5,4,3,2][r-1]+'</span></button>').join('');
  const R=ROT[rotN];
  $('rotTitle').textContent=R.title;$('rotSummary').textContent=posTekst(R.summary)+' Na een gescoord punt (fase 4) draait het team door: '+rotSrv(rotN)+' staat dan op Pos 2, loopt naar Pos 1 en serveert. Scoort het team op eigen service, dan serveert dezelfde speler gewoon opnieuw.';
  const RN=window.vvwRotNamen;
