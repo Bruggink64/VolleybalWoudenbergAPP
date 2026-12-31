@@ -28,7 +28,7 @@ const ROL={tr:'Trainer',sp:'Speler',ou:'Ouder'};
 // L = [{n:team, r:rol, kind, wacht}], nu = {n,r}
 function teamKnop(L,nu,o){
  const rol=x=>x.wacht?'Wacht op akkoord':x.r==='ou'&&x.kind?'Ouder van '+esc(x.kind):ROL[x.r],ik=L.find(x=>x.n===nu.n&&x.r===nu.r)||nu;
- let h='<div class="m2-team"><button type="button" class="m2-tk" data-m2="team" aria-expanded="'+!!open.team+'"><i class="h2-wapen wij" aria-hidden="true">'+esc(letters(nu.n))+'</i><span><b>'+esc(teamNaam(nu.n))+'</b><small>'+rol(ik)+'</small></span>'+ico('neer','h2-pijl')+'</button>';
+ let h='<div class="m2-team"><button type="button" class="m2-tk" data-m2="team" aria-expanded="'+!!open.team+'"><i class="h2-wapen wij" aria-hidden="true">'+esc(letters(nu.n))+'</i><span><b>'+esc(teamNaam(nu.n))+'</b><small>'+rol(ik)+'</small></span><em class="m2-wis">Wissel'+ico('neer','h2-pijl')+'</em></button>';
  if(open.team){const rg=(attr,t,s,cur)=>'<button type="button" class="v-regel" '+attr+(cur?' aria-current="true"':'')+'><span><b>'+t+'</b>'+(s?'<small>'+s+'</small>':'')+'</span>'+(cur?ico('vink'):'')+'</button>';
   h+=kaart(L.map(x=>rg('data-m2t="'+esc(x.n)+'" data-m2r="'+x.r+'"',esc(teamNaam(x.n)),rol(x),x===ik)).join('')+(o.zelf?rg('data-a="modsp"','Ik speel zelf ook',''):'')+(o.extra?rg('data-a="'+o.extra+'"',o.extra==='extra'?'Nog een team trainen':'Ander team',''):'')
    +(o.rollen?rg('data-a="rollen"','Mijn rollen',''):'')+(o.uitleg?'<p class="v-bij m2-noot">Ben je trainer? Vraag de beheerder om een uitnodigingslink.</p>':''),'m2-kies');}
