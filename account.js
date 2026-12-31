@@ -183,8 +183,8 @@ async function trainerVerzoek(teams){
 // worden je team-gegevens op dit apparaat gewist en het signaal opgeruimd. Opnieuw inloggen kan: dan begin je zonder rol.
 // bij elk uitloggen: wat bij het account hoort (aanmeldingen met namen van kinderen, berichten van de trainer) van dit apparaat halen,
 // zodat iemand anders die op dit apparaat inlogt het niet ziet (ook het gekozen team en de rol speler/ouder: Mijn zoekt ze na inloggen opnieuw).
-const UITK=['vvw.spelerteam','vvw.spelerrol','vvw.spelerstatus','vvw.spelersinfo','vvw.mijnaanm','vvw.trainerverzoek',AANK];
-const WEGK=['vvw.spelerteam','vvw.spelerrol','vvw.spelerstatus','vvw.spelersinfo','vvw.mijnaanm','vvw.trainerverzoek',AANK];
+const UITK=['vvw.spelerteam','vvw.spelerrol','vvw.spelerstatus','vvw.spelersinfo','vvw.mijnaanm','vvw.trainerverzoek','vvw.home.mij','vvw.home.n',AANK];
+const WEGK=['vvw.spelerteam','vvw.spelerrol','vvw.spelerstatus','vvw.spelersinfo','vvw.mijnaanm','vvw.trainerverzoek','vvw.home.mij','vvw.home.n',AANK];
 async function verwijderdCheck(u){
  const F=window.vvwFire;if(!F||!u)return false;
  let d=null;try{d=await F.lees('verwijderd',u.uid);}catch(e){return false;}
@@ -378,8 +378,9 @@ function ui(){
  });
  ['hm_acc','saved_acc','s_saved_acc','dlg_acc'].forEach(id=>{
   const el=document.getElementById(id);if(!el)return;
-  if(id==='hm_acc')el.style.display='';
   el.innerHTML=html(id==='hm_acc');
+  // nieuwe Home (home2.js): inloggen staat al bovenin; de kaart alleen als je nog iets moet doen
+  if(id==='hm_acc')el.style.display=nieuweHome()&&(bezig||el.querySelector('.acc-r'))?'none':'';
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
    if(a==='open')dlgOpen();else if(a==='in')start(true);else if(a==='opnieuw')start(false);else if(a==='mail'){mailOpen=!mailOpen;mailMsg='';ui();}else if(a==='uit')uitloggen();else if(a==='rollen'){if(window.vvwWieBen)vvwWieBen.open();}else if(a==='info'){open=!open;ui();}else if(a==='wis')wissen(b);
    else if(a==='bevnog'){window.vvwFire.bevestig().then(()=>melding(mailWeer()),e=>melding(mailWeer(e||{})));}
@@ -396,11 +397,12 @@ const WAAROM=[['\u{1F3D0}','Meld je aan bij je team (speler of ouder): programma
  ['\u{1F393}','Trainer? Zie de trainingen en oefeningen zodra de beheerder je toegang geeft.']];
 function waarom(){return '<ul class="acc-waarom">'+WAAROM.map(r=>'<li><span aria-hidden="true">'+r[0]+'</span><span>'+r[1]+'</span></li>').join('')+'</ul>';}
 function uitnWeg(){try{const t=+localStorage.getItem(UITNK)||0;return Date.now()-t<7*864e5;}catch(e){return false;}}
+const nieuweHome=()=>!!(window.vvwHome2&&vvwHome2.aan());
 function uitn(){
  const el=document.getElementById('hm_uitn');if(!el)return;
- if(user||bezig||aan.get()||uitnWeg()){el.style.display='none';el.innerHTML='';return;}
+ if(user||bezig||aan.get()||(uitnWeg()&&!nieuweHome())){el.style.display='none';el.innerHTML='';return;}
  el.style.display='';
- el.innerHTML='<div class="acc-r"><p><b>Speel je bij ons, of je kind?</b>Maak gratis een account en zie meteen je eigen team.</p><div class="row"><button type="button" class="acc-g" data-u="m">Account maken</button><button type="button" data-u="n">Niet nu</button></div></div>';
+ el.innerHTML=nieuweHome()?'<div class="v-kaart"><button type="button" class="v-regel" data-u="m"><span><b>Speel je bij ons, of je kind?</b><small>Maak gratis een account</small></span><svg class="h2-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>':'<div class="acc-r"><p><b>Speel je bij ons, of je kind?</b>Maak gratis een account en zie meteen je eigen team.</p><div class="row"><button type="button" class="acc-g" data-u="m">Account maken</button><button type="button" data-u="n">Niet nu</button></div></div>';
  el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const u=b.dataset.u;
   if(u==='m'){mailOpen=true;dlgOpen();}
   else{try{localStorage.setItem(UITNK,String(Date.now()));}catch(e){}uitn();}});

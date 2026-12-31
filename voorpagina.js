@@ -126,5 +126,7 @@ function blok(D,S,LIVE){
 // tik op een team: programma en stand van dat team op Home
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nwt]');if(!b)return;
  H().kiesTeam(b.dataset.nwt);const d=document.querySelector('#v_home [data-blok="wedstrijden"]');if(d)d.scrollIntoView({block:'start'});});
-window.vvwNieuws={blok,verhalen,regels,teamNaam};
+// de ene regel op de nieuwe Home (home2.js)
+function kort(D,S,LIVE){if(!D||!H())return null;const v=verhalen(D,S,Date.now(),LIVE,mijnTeams())[0];return v?{groot:v.groot==null?'':v.groot,kop:v.kop}:null;}
+window.vvwNieuws={blok,kort,verhalen,regels,teamNaam};
 })();
