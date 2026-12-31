@@ -1,7 +1,0 @@
-hoofd
-De app heeft een nieuw ontwerp: rustiger, met grotere letters en veel minder tekst. Je gegevens, teams en trainingen zijn hetzelfde gebleven.
-Home: bovenaan staat altijd jouw volgende wedstrijd, of die van je kind.
-Mijn: je training, wie er komt en rijden en wassen op één scherm. Van team wisselen doe je met de knop Wissel.
-Trainen: je ziet eerst de hele training, en met een tik de uitleg van een oefening.
-Tactiek: het veld staat bovenaan. Tik op een speler voor zijn of haar taak.
-Meer: alles staat nu in korte lijsten.
