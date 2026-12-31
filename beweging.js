@@ -124,30 +124,22 @@ window.vvwWissel=function(fn,x,y){
 // Op telefoons (pointer:coarse) kost een volledige paginasnapshot van startViewTransition bij grote lijsten 80-150ms
 // vóórdat de knop oplicht. Daar schakelen we direct (0ms) en doen de kaarten zelf de vloeiende binnenkomst.
 const VOLG=['home','gen','sen','rot','def','aanval','gf','leerlijn','mijn','mijntr','mijnoef'];
-const nuView=()=>VOLG.find(k=>{const e=$('v_'+k);return e&&e.style.display!=='none';})||'home';
 let vtActief=null,navKlik=false;
 // Alleen animeren bij een tik op de tabbalk of de keuzebalken. Andere code roept setView aan en gaat er daarna van uit
 // dat het tabblad al open staat (bijv. een bewaarde training openen vanaf Home); met een View Transition gebeurt de
 // wissel pas een beeldje later, dus daar geen animatie.
 addEventListener('click',e=>{const t=e.target;if(t&&t.closest&&t.closest('header .tabs,.nl-sys')){navKlik=true;setTimeout(()=>{navKlik=false;},0);}},true);
-function koppelSetView(){
- if(typeof window.setView!=='function'||window.setView===window.__tijdelijkView||window.setView._bwVt)return false;
- const orig=window.setView;
- const fn=function(v){
-  const was=nuView();
-  if(v===was)return orig.apply(this,arguments);
-  if(navigator.vibrate)try{navigator.vibrate(5);}catch(e){}
-  if(!navKlik||!mag()||licht||!muis.matches||!document.startViewTransition||!VOLG.includes(v)||document.querySelector('dialog[open]'))return orig.apply(this,arguments);
-  if(vtActief){try{vtActief.skipTransition();}catch(e){}vtActief=null;}
-  const r=document.documentElement,dir=VOLG.indexOf(v)>=VOLG.indexOf(was)?1:-1;
-  r.style.setProperty('--bw-dir',String(dir));r.dataset.vt='tab';
-  try{
-   const vt=vtActief=document.startViewTransition(()=>{orig.apply(this,arguments);});
-   vt.finished.finally(()=>{if(vtActief===vt){vtActief=null;delete r.dataset.vt;}});
-  }catch(e){vtActief=null;delete r.dataset.vt;return orig.apply(this,arguments);}
- };
- fn._bwVt=true;window.setView=fn;return true;
-}
+VVW.scherm.overgang=(v,was,doe)=>{
+ if(navigator.vibrate)try{navigator.vibrate(5);}catch(e){}
+ if(!navKlik||!mag()||licht||!muis.matches||!document.startViewTransition||!VOLG.includes(v)||document.querySelector('dialog[open]'))return doe();
+ if(vtActief){try{vtActief.skipTransition();}catch(e){}vtActief=null;}
+ const r=document.documentElement,dir=VOLG.indexOf(v)>=VOLG.indexOf(was)?1:-1;
+ r.style.setProperty('--bw-dir',String(dir));r.dataset.vt='tab';
+ try{
+  const vt=vtActief=document.startViewTransition(doe);
+  vt.finished.finally(()=>{if(vtActief===vt){vtActief=null;delete r.dataset.vt;}});
+ }catch(e){vtActief=null;delete r.dataset.vt;doe();}
+};
 
 // ---------- pull-to-refresh op Home (mobiel/touch) ----------
 function pullToRefresh(){
@@ -199,23 +191,19 @@ function kijk(){
  marks();
 }
 function start(){
- const mo=new MutationObserver(kijk);
- document.querySelectorAll('body>[id^="v_"]').forEach(v=>mo.observe(v,{attributes:true,attributeFilter:['style']}));
+ VVW.bij('scherm',kijk);VVW.bij('geladen',kijk);
  // alleen de knoppen zelf volgen (de markering en de balk niet), anders volgt de markering zichzelf
  const t=document.querySelector('header .tabs');
  if(t){const tm=new MutationObserver(()=>marks());const volg=()=>t.querySelectorAll('button').forEach(b=>tm.observe(b,{attributes:true,attributeFilter:['class']}));volg();
   new MutationObserver(volg).observe(t,{childList:true});}
- new MutationObserver(ms=>{if(ms.some(m=>m.target.tagName==='BUTTON'&&m.target.parentElement&&m.target.parentElement.classList.contains('nl-sys')))marks();})
-  .observe(document.body,{attributes:true,subtree:true,attributeFilter:['aria-current']});
+ VVW.bij('keuze',marks); // nl.js: andere keuze in een keuzebalk
  addEventListener('resize',()=>{clearTimeout(start.r);start.r=setTimeout(marks,150);},{passive:true});
  rustig.addEventListener&&rustig.addEventListener('change',()=>{marks();zaalAltijd();document.querySelectorAll('.bw-rv').forEach(el=>el.classList.remove('bw-rv'));});
  kijk();pullToRefresh();
- // koppel View Transitions zodra app.js en terug.js geladen zijn
- const vtPoll=setInterval(()=>{if(window.__appKlaar){koppelSetView();clearInterval(vtPoll);}},150);
  // Home tekent opnieuw als de wedstrijden binnenkomen; de zaal blijft dan staan (home.js). Komt er toch een nieuwe
  // zaal (andere naam), dan die ene keer laten verschijnen. De kaarten niet opnieuw laten invliegen.
  const h=$('v_home');if(h)new MutationObserver(()=>{if(h.querySelector('.nl-held:not([data-bw])'))held(h);}).observe(h,{childList:true});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(start,30));else setTimeout(start,30);
-window.vvwBeweging={binnen,marks,koppelSetView};
+window.vvwBeweging={binnen,marks};
 })();

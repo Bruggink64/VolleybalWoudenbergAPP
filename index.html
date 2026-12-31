@@ -23,10 +23,15 @@
 // thema: Automatisch (volgt het apparaat), Licht of Donker; de keuze staat op dit apparaat (vvw.thema)
 // sinds december 2026 is donker de standaard; 'auto' volgt het apparaat
 (function(){var t='';try{t=localStorage.getItem('vvw.thema')||'';}catch(e){}
- if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');})();
+ if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');
+ // het nieuwe ontwerp (stijl2.css): alleen als een beheerder het bij Meer aanzette
+ try{var L=localStorage;if(L.getItem('vvw.stijl2')==='1'&&(L.getItem('sgAdmin')==='1'||L.getItem('vvw.rol')==='beheerder'))document.documentElement.classList.add('v2');}catch(e){}})();
 </script>
 <!-- alle stijlen van de app (1.57: de oude stijllagen en de grote <style> die hier stond, samengevoegd); print.css alleen bij afdrukken -->
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="onderdelen.css">
+<!-- het nieuwe ontwerp van v2.0, werkt alleen met html.v2 -->
+<link rel="stylesheet" href="stijl2.css">
 <link rel="preload" as="image" type="image/webp" href="img/club-smash.webp" media="(max-width:999px)" fetchpriority="high">
 <link rel="preload" as="image" type="image/webp" href="img/club-smash-pc.webp" media="(min-width:1000px)" fetchpriority="high">
 <link rel="stylesheet" href="print.css" media="print">
@@ -227,6 +232,8 @@ window.vvwLaadFout=function(){if(document.getElementById('laadfout'))return;var 
 <script src="foutmelder.js"></script>
 <script src="opslag.js"></script>
 <script src="util.js"></script>
+<script src="schermen.js"></script>
+<script src="teken-scherm.js"></script>
 <script src="indeling.js"></script>
 <script src="zuinig.js"></script>
 <script src="ontwerp.js"></script>
@@ -348,7 +355,7 @@ tv:clubtv.js
   if(!G[g]){OK[g]=1;return P[g]=Promise.resolve();}
   P[g]=Promise.all((DEP[g]||[]).map(groep)).then(function(){return KERN;})
    .then(function(){return Promise.all(G[g].map(zet));})
-   .then(function(){if(!heel(g))throw new Error('bundel '+g+' niet compleet');OK[g]=1;if(NA[g])try{NA[g]();}catch(e){if(window.console)console.warn('laden '+g,e);if(window.vvwFout)vvwFout(e);}});
+   .then(function(){if(!heel(g))throw new Error('bundel '+g+' niet compleet');OK[g]=1;if(NA[g])try{NA[g]();}catch(e){if(window.console)console.warn('laden '+g,e);if(window.vvwFout)vvwFout(e);}if(V.sein)V.sein('geladen');});
   return P[g];}
  // opnieuw starten met een nieuwe versie (pwa.js) en daarna hetzelfde tabblad weer openen
  var HK='vvw.naHerstart';
@@ -384,7 +391,7 @@ tv:clubtv.js
   // een bestand niet binnengekomen, of de app zelf (setView) niet geladen: niet doen alsof alles klaar is
   if(fout||window.setView===window.__tijdelijkView||!heel('start')||!heel('kern')||!Object.keys(START).every(heel)){kernNee(new Error('laden'));window.vvwHerstel();return;}
   try{sessionStorage.removeItem('vvw.herstel');}catch(e){}
-  Object.keys(START).forEach(function(g){OK[g]=1;P[g]=Promise.resolve();if(B&&NA[g]&&g!=='mini')NA[g]();});kernOk();
+  Object.keys(START).forEach(function(g){OK[g]=1;P[g]=Promise.resolve();if(B&&NA[g]&&g!=='mini')NA[g]();});kernOk();if(V.sein)V.sein('geladen');
   // trainers: daarna, als de telefoon rustig is, alles op de achtergrond laden, zodat Mini's en Jeugd & Senioren meteen openen.
   // Bezoekers, spelers en ouders krijgen alleen Tactiek (klein) op de achtergrond; trainingsdata laadt bij hen nooit vanzelf.
   var tr=false;try{tr=localStorage.getItem('vvw.rol')==='trainer'&&!(V.speler&&V.speler());}catch(e){}

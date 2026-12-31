@@ -162,6 +162,7 @@ function teken(){
  // kaart 1: weergave en meldingen
  h+='<section class="nl-mkaart" aria-labelledby="nlMeerW"><h2 id="nlMeerW">Weergave &amp; meldingen</h2>'
   +rij('Donker','Zaalvriendelijk. Uit is licht. Rechtsboven kun je ook Automatisch kiezen.',schakel('thema','Donker',isDonker()));
+ if(isBeheerder())h+=rij('Nieuwe stijl (proef)','Alleen voor beheerders, op dit toestel. In aanbouw.',schakel('stijl2','Nieuwe stijl',LS.get('vvw.stijl2')==='1'));
  let nAan=0,nKan=0,soorten='';
  lijst.forEach(m=>{let aan=false,kan=true;try{aan=!!m.aan();}catch(e){}try{if(m.kan)kan=m.kan()!==false;}catch(e){}
   if(aan)nAan++;if(kan)nKan++;
@@ -183,7 +184,7 @@ function teken(){
   +rij('Volleybalvereniging Woudenberg App','Versie '+(Vs&&Vs.versie?Vs.versie:'onbekend'),knop('nieuw','Wat is nieuw'))
   +rij(inl?'Account':'Inloggen',inl?'Ingelogd'+(acc.voornaam&&acc.voornaam()?' als '+acc.voornaam():'')+'. Hier log je ook uit.':'Log in of maak een account. Nodig voor je team en om trainingen te bewaren op al je apparaten.',knop('acc',inl?'Account':'Inloggen',!inl))
   +'</section></div>';
- v.innerHTML=h;
+ VVW.zet(v,h);
 }
 // klikken (één luisteraar op de pagina)
 function klik(e){
@@ -191,6 +192,7 @@ function klik(e){
  if(s){if(s.disabled)return;const id=s.dataset.sw,nu=s.getAttribute('aria-checked')!=='true';
   if(id==='thema'){const t=nu?'dark':'light',f=()=>{if(window.vvwMenu&&vvwMenu.zetThema)vvwMenu.zetThema(t);teken();};
    if(window.vvwWissel)vvwWissel(f,e.clientX,e.clientY);else f();return;}
+  if(id==='stijl2'){try{localStorage.setItem('vvw.stijl2',nu?'1':'0');}catch(e){}document.documentElement.classList.toggle('v2',nu);teken();return;}
   const m=M.meldingen.find(x=>x&&x.id===id);if(!m||typeof m.zet!=='function')return;
   bezig.add(id);s.setAttribute('aria-checked',String(nu));s.disabled=true;
   Promise.resolve().then(()=>m.zet(nu)).catch(err=>{melding(err&&err.melding||'Dat lukte niet. Probeer het opnieuw.');}).then(()=>{bezig.delete(id);ST=null;testT='';ververs();if(id!=='thema')haalStatus();});

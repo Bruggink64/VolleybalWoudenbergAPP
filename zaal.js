@@ -113,14 +113,14 @@ function open(tr){
  Object.assign(Z,{tr:t,i:0,gebruikt:0,t0:nu(),loopt:true,totaal:0,gemeld:false});
  toon();knopPauze();
  if(!document.body.classList.contains('zl-open'))Z.y=window.scrollY;
- el.style.display='block';document.body.style.overflow='hidden';document.body.classList.add('zl-open');
+ el.style.display='block';VVW.sein('venster');document.body.style.overflow='hidden';document.body.classList.add('zl-open');
  clearInterval(Z.tick);Z.tick=setInterval(()=>{if(!document.hidden)klok();},250);
  wakeAan();
  const s=el.querySelector('[data-zl="pauze"]');if(s)try{s.focus({preventScroll:true});}catch(e){}
  return true;}
 function sluit(){const el=$('hall');clearInterval(Z.tick);Z.tick=null;wakeUit();
  if(Z.tr)Z.totaal+=verstreken();Z.loopt=false;Z.tr=null;
- if(el){el.style.display='none';const b=$('zlBody');if(b)b.innerHTML='';}
+ if(el){el.style.display='none';VVW.sein('venster');const b=$('zlBody');if(b)b.innerHTML='';}
  const was=document.body.classList.contains('zl-open');document.body.style.overflow='';document.body.classList.remove('zl-open');if(was)window.scrollTo(0,Z.y);
  const f=Z.terug;Z.terug=null;if(f&&f.isConnected&&f.focus)try{f.focus({preventScroll:true});}catch(e){}}
 const isOpen=()=>!!Z.tr;

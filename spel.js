@@ -25,30 +25,6 @@ const wsc=a=>a.wk===week()?a.ws:0; // weekscore van een ranglijstregel
 let spelCv=null;
 window.vvwSpelBezig=()=>bezig&&!!spelCv&&spelCv.isConnected;
 
-function css(){
- if(document.getElementById('spel-css'))return;
- const s=document.createElement('style');s.id='spel-css';
- s.textContent='.sp-wrap{position:relative;margin:8px 0;max-width:440px;border-radius:14px;overflow:hidden;border:1px solid var(--line,#2a3340);background:#0b121b}'
- +'.sp-fsb{position:absolute;top:8px;left:8px;z-index:3;width:36px;height:36px;padding:0;border:0;border-radius:10px;background:rgba(6,10,16,.55);color:#fff;font:700 18px system-ui,sans-serif;line-height:36px;cursor:pointer}'
- +'.sp-pauzeb{position:absolute;top:8px;left:52px;z-index:3;height:36px;padding:0 12px;border:0;border-radius:10px;background:rgba(6,10,16,.55);color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}'
- +'.sp-muzb{position:absolute;top:44px;right:4px;z-index:3;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;opacity:.8;font:700 20px/44px system-ui,sans-serif;cursor:pointer}.sp-muzb[aria-pressed=false]{opacity:.45;text-decoration:line-through}'
- +'.sp-wrap.sp-fs .sp-pauzeb{top:max(8px,env(safe-area-inset-top));left:calc(max(8px,env(safe-area-inset-left)) + 44px)}'
- +'.sp-wrap.sp-fs{position:fixed;inset:0;z-index:100000;max-width:none;width:auto;height:100dvh;margin:0;border:0;border-radius:0;background:#06090e;display:flex;justify-content:center;align-items:center}.sp-wrap.sp-fs canvas{width:auto}.sp-wrap.sp-fs .sp-fsb{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}'
- +'.sp-wrap canvas{display:block;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}'
- +'.sp-ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(6,10,16,.72);text-align:center;padding:16px;color:#fff}'
- +'.sp-ov b{font:700 22px var(--disp,inherit)}.sp-ov p{margin:0;font-size:14px;opacity:.85}'
- +'.sp-ov button,.sp-kaart button{border:0;border-radius:10px;padding:11px 20px;font:700 16px var(--disp,inherit);background:var(--acc,#f5c518);color:#111;cursor:pointer}'
- +'.sp-top{contain:layout paint;display:flex;justify-content:space-between;align-items:baseline;max-width:440px;margin:4px 0}.sp-top b{font:700 28px var(--disp,inherit)}.sp-top span{color:var(--mut,#9aa4b2);font-size:14px}'
- +'.sp-rang{list-style:none;margin:6px 0;padding:0;max-width:440px}'
- +'.sp-rang li{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;border:1px solid var(--line,#2a3340);margin-bottom:6px;background:var(--card,#141b24)}'
- +'.sp-rang li.ik{border-color:var(--acc,#f5c518)}.sp-rang li i{font-style:normal;width:26px;text-align:center;color:var(--mut,#9aa4b2);font-weight:700}'
- +'.sp-rang li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sp-rang li b{font:700 18px var(--disp,inherit)}'
- +'.sp-rang li button{border:0;background:none;color:var(--mut,#9aa4b2);font-size:12px;text-decoration:underline;padding:4px}'
- +'.sp-modus{display:flex;gap:6px;margin:6px 0}.sp-modus button{border:1px solid var(--line,#2a3340);background:var(--card,#141b24);color:var(--mut,#9aa4b2);border-radius:999px;padding:8px 14px;font:600 14px var(--disp,inherit)}.sp-modus button[aria-selected=true]{background:var(--acc,#f5c518);color:#111;border-color:var(--acc,#f5c518)}'
- +'.sp-kaart{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--line,#2a3340);background:var(--card,#141b24)}'
- +'.sp-kaart p{margin:0}.sp-kaart small{display:block;font-size:14px;color:var(--mut,#9aa4b2)}';
- document.head.appendChild(s);
-}
 
 // mag deze gebruiker zijn score delen? speler met akkoord (geen ouder), of trainer van een gedeeld team
 function mag(team,trainer){
@@ -143,7 +119,7 @@ function meldHtml(team){
   +'<button type="button" data-spel="pm" data-team="'+esc(team)+'">'+(aan?'Zet uit':'Zet aan')+'</button></div><p class="note" id="sp-pmf"></p>';
 }
 function paneel(team,opt){
- css();opt=opt||{};
+ opt=opt||{};
  const id=tid(team),deel=mag(team,opt.trainer),col=kolVan(team,opt.trainer),k=sl(col,id);
  laad(team,{col});inhaal(team,col);(rv[k]||(rv[k]={l:[],t:0})).beh=!!opt.beheerder;
  if(col===OCOL&&!opt.trainer){laad(team,{col:COL});}
@@ -166,7 +142,7 @@ function paneel(team,opt){
 }
 
 function kaart(team){
- css();const id=tid(team),col=kolVan(team),k=sl(col,id);laad(team,{col});inhaal(team,col);
+ const id=tid(team),col=kolVan(team),k=sl(col,id);laad(team,{col});inhaal(team,col);
  const r=rv[k],b=Math.max(best(k),ikScore(k));
  let sub=col===OCOL?'Haal de hoogste score van de ouders':'Haal de hoogste score van je team';
  if(r&&r.l.length){const i=r.l.findIndex(a=>a.uid&&a.uid===r.ik);sub=(i>=0?'Plek '+(i+1)+' van '+r.l.length+' in je team':'Aan kop: '+esc(r.l[0].naam)+' met '+r.l[0].score);}
@@ -481,7 +457,7 @@ function naarSpel(){const p=plek();if(!p||!window.vvwMijnNaar)return;vvwMijnNaar
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-netduik]'))naarSpel();});
 // één potje voor een duel (duel.js): het spel over het hele scherm, één poging. klaar(score, speeltijd in ms) komt direct na de netfout.
 function potje(team,tekst,klaar){
- css();balPlaat();const id=tid(team),d=document.createElement('dialog');d.className='dp';d.setAttribute('aria-label','Net-duik-duel');
+ balPlaat();const id=tid(team),d=document.createElement('dialog');d.className='dp';d.setAttribute('aria-label','Net-duik-duel');
  d.innerHTML='<div class="sp-wrap sp-fs" data-team="'+esc(team)+'" data-spdeel="'+(mag(team)?1:0)+'" data-col="'+COL+'"><canvas width="400" height="500"></canvas><span class="sp-sch" hidden></span><button type="button" class="dp-x" data-spel="dicht" aria-label="Terug">&#10005;</button>'
   +'<div class="sp-ov" id="sp-ov"><b>Je hebt één poging</b><p>'+esc(tekst)+'</p><button type="button" data-spel="start">Speel</button></div></div>';
  const w=d.firstChild;w._klaar=(sc,dur)=>{const x=d.querySelector('.dp-x');if(x)x.hidden=true;klaar(sc,dur);};
@@ -490,11 +466,11 @@ function potje(team,tekst,klaar){
  document.body.appendChild(d);d.showModal();laad(team);
 }
 // live duel (live.js): wrap._live bepaalt zaad, klok en wat er van de ander binnenkomt
-const live=(wrap,L)=>{css();stop();wrap._live=L;wrap._klaar=()=>{};start(wrap);};
+const live=(wrap,L)=>{stop();wrap._live=L;wrap._klaar=()=>{};start(wrap);};
 const FYS={GRAV,FLAP,MAXV,STAP:LSTAP,HR:14.5,PH:508};
 // de spelers op de ranglijst van je team, voor het uitdagen
 const spelers=team=>{laad(team,{col:COL});const r=rv[sl(COL,tid(team))];return r?r.l:[];};
-window.vvwSpel={potje,live,css,stop,FYS,plaat:balPlaat,klank,spelers,plek,naar:naarSpel,paneel,kaart,laad,staat:()=>spel?{x:spel.b.x,y:spel.b.y,vy:spel.b.vy,score:spel.score,st:spel.st,stap:spel.stap,teller:spel.n,baan:(spel.nets[spel.nets.length-1]||{}).base,nets:spel.nets.length,n:(spel.nets.find(n=>n.x+n.w>spel.b.x-10)||null)&&(n=>({x:n.x,gy:n.gy,g:n.g}))(spel.nets.find(n=>n.x+n.w>spel.b.x-10))}:null};
+window.vvwSpel={potje,live,stop,FYS,plaat:balPlaat,klank,spelers,plek,naar:naarSpel,paneel,kaart,laad,staat:()=>spel?{x:spel.b.x,y:spel.b.y,vy:spel.b.vy,score:spel.score,st:spel.st,stap:spel.stap,teller:spel.n,baan:(spel.nets[spel.nets.length-1]||{}).base,nets:spel.nets.length,n:(spel.nets.find(n=>n.x+n.w>spel.b.x-10)||null)&&(n=>({x:n.x,gy:n.gy,g:n.g}))(spel.nets.find(n=>n.x+n.w>spel.b.x-10))}:null};
 // Home stond er misschien al: de knop erbij zetten
 if(plek()&&window.vvwHomeTeken)vvwHomeTeken();
 })();

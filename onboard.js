@@ -170,25 +170,6 @@ function klaarHtml(){
 }
 const HTML={welkom:welkomHtml,login:loginHtml,mail:mailHtml,naam:naamHtml,koppel:koppelHtml,meld:meldHtml,klaar:klaarHtml};
 
-function css(){
- if(document.getElementById('obCss'))return;const c=document.createElement('style');c.id='obCss';
- c.textContent='dialog.ob{border:0;padding:0;width:min(520px,100vw);max-width:100vw;max-height:100dvh;border-radius:18px;background:var(--card,#101a2c);color:var(--ink,#e8eefc)}'
- +'dialog.ob::backdrop{background:rgba(5,10,20,.8)}'
- +'@media (max-width:640px){dialog.ob{width:100vw;height:100dvh;border-radius:0!important}}'
- +'.ob .obin{padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;min-height:100%;box-sizing:border-box}'
- +'.ob .obbalk{display:flex;gap:6px;margin:0;padding:0;list-style:none}.ob .obbalk li{flex:1;height:5px;border-radius:3px;background:var(--line,#2a3650)}.ob .obbalk li.aan{background:#ffd100}'
- +'.ob .obnu{margin:-8px 0 0;font-size:14px;color:var(--mut,#94a3b8)}'
- +'.ob h2{margin:0;font-size:28px;line-height:1.15}.ob h2:focus{outline:none}.ob h3{margin:0;font-size:17px}.ob p{margin:0}.ob .obsub{font-size:16px;line-height:1.5;color:var(--mut,#94a3b8)}.ob .obsub b{color:var(--ink,#e8eefc);overflow-wrap:anywhere}'
- +'.ob .oblijst{list-style:none;margin:4px 0;padding:0;display:grid;gap:14px}.ob .oblijst li{display:flex;gap:14px;align-items:flex-start;font-size:16px;line-height:1.4}.ob .oblijst li>span:first-child{font-size:22px;line-height:1.1;flex:none}'
- +'.ob .obkies{display:grid;gap:10px}.ob .obk{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:16px;border-radius:14px;border:2px solid var(--line,#2a3650);background:transparent;color:inherit;font:inherit;cursor:pointer}.ob .obk>span:first-child{font-size:28px;line-height:1}.ob .obk b{display:block;font-size:18px}.ob .obk small{font-size:14px;color:var(--mut,#94a3b8)}'
- +'.ob button{min-height:48px}.ob .obgo,.ob .obgoogle{background:#ffd100;color:#111;border-color:#ffd100;font-weight:700}.ob .obgoogle{width:100%;background:#fff;border-color:#bbb}'
- +'.ob .obof{text-align:center;font-size:14px;color:var(--mut,#94a3b8)}'
- +'.ob .obform{display:flex;flex-direction:column;gap:12px;margin:0}.ob .obform label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--mut,#94a3b8)}.ob .obform input{font-size:16px;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line,#2a3650);background:rgba(127,127,127,.08);color:var(--ink,#e8eefc);min-height:48px}.ob .obform small{font-size:14px}.ob .obform input[name=nr]{width:110px}'
- +'.ob .obact{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:auto;padding-top:8px}.ob .obact .obgo{flex:1 1 100%}.ob .oblnk{background:none;border:0;box-shadow:none;color:var(--mut,#94a3b8);text-decoration:underline;padding:8px 4px}'
- +'.ob .obvak{border:1px solid var(--line,#2a3650);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.45}.ob .obvak>b{font-size:17px}.ob .obok{font-weight:700;color:#22c55e}'
- +'.ob .obfout{border-left:4px solid #f59e0b;padding:8px 10px;background:rgba(245,158,11,.1);border-radius:6px;font-size:15px}.ob .obnrs{margin:0;padding-left:22px;display:grid;gap:12px}.ob .obklein{font-size:14px;color:var(--mut,#94a3b8)}';
- document.head.appendChild(c);
-}
 function teken(){
  if(!dlg||!dlg.open||!o)return;
  const s=stap(),L=STAPPEN(),i=L.indexOf(PLEK[s]),anders=dlg.dataset.stap!==s;
@@ -286,7 +267,7 @@ function ingeschreven(status){
 // ---------- openen en sluiten ----------
 function open(){
  if(!o||(dlg&&dlg.open))return;
- if(!dlg){css();dlg=document.createElement('dialog');dlg.className='ob noprint';dlg.setAttribute('aria-label','Welkom bij je team');document.body.appendChild(dlg);
+ if(!dlg){dlg=document.createElement('dialog');dlg.className='ob noprint';dlg.setAttribute('aria-label','Welkom bij je team');document.body.appendChild(dlg);
   dlg.addEventListener('cancel',e=>{e.preventDefault();if(o)uitstel();else sluit();});
   // dicht met de terugknop van de telefoon (terug.js)
   dlg.addEventListener('close',()=>{if(o)uitstel();});}

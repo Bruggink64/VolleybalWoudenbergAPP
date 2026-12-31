@@ -308,7 +308,9 @@ function posTekst(t){const al={};let d=0;return String(t).replace(/[()]|\b(?:(?:
  const n=posNaam(m).replace(/ \d$/,'').toLowerCase();if(d||n===m.toLowerCase()||al[n])return m;al[n]=1;return m+' ('+n+')';});}
 const posUitleg=()=>'<details class="posu"><summary>Wat betekenen de letters?</summary><dl>'+Object.entries(POSU).map(([k,[n,u]])=>'<div><dt><span class="tag">'+k+'</span> '+n+'</dt><dd>'+u+'</dd></div>').join('')+'</dl><p>Een cijfer erachter, zoals PL1 en PL2, is de eerste of tweede speler op die plek. Pos 1 tot en met 6 zijn de plekken op het veld: 1 is rechtsachter (daar serveer je), daarna tegen de klok in.</p></details>';
 let rotN=1,rotF=0,rotPlay=true;
-function setView(v){const weg=window.VVW&&VVW.trainingWeg?VVW.trainingWeg(v):'';if(weg){v=weg;if(!/^#(mijn$|(opkomst|speler|team|ouders|uitnodiging)=)/.test(location.hash))toast('Trainingen en oefeningen zijn alleen voor trainers.');}
+function setView(v,direct){const weg=window.VVW&&VVW.trainingWeg?VVW.trainingWeg(v):'';if(weg){v=weg;if(!/^#(mijn$|(opkomst|speler|team|ouders|uitnodiging)=)/.test(location.hash))toast('Trainingen en oefeningen zijn alleen voor trainers.');}
+ VVW.scherm.wissel(v,()=>toonScherm(v),direct===true);} // schermen.js: vensters sluiten, animatie, seintjes
+function toonScherm(v){
  // (1.56) nog niet geladen wat dit tabblad nodig heeft (index.html VVW.laadVoor): tabblad al tonen met "Even laden...", daarna opnieuw
  S.view=v;const lz=window.VVW&&VVW.laadVoor?VVW.laadVoor(v):null;
  if(lz){const e=$('v_'+v);if(e&&!e.children.length)e.innerHTML='<p class="note" style="padding:32px 16px;text-align:center">Even laden...</p>';

@@ -4,7 +4,7 @@
 // - per oefening één hoofdknop "Andere oefening", vastzetten als icoon en de rest in een menu
 // - oefeningen ingeklapt (telefoon) of open (pc), met een klein veldje als voorbeeld
 // - tijdbalk met de opbouw van de training en een voortgangsbalk in de zaalmodus
-// De app tekent de training telkens opnieuw; een MutationObserver past het ontwerp daarna weer toe.
+// De app tekent de training telkens opnieuw; na een seintje (schermen.js) past dit bestand het ontwerp weer toe.
 (function(){
 const q=(s,r)=>(r||document).querySelector(s), qa=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const ic=d=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
@@ -60,9 +60,9 @@ function sheets(){
    qa('.go',aside).forEach(g=>g.addEventListener('click',()=>setTimeout(closeSheet,50)));}
  });
 }
-function openSheet(a){closeSheet();a.classList.add('sheet');const bk=document.createElement('div');bk.className='owback';bk.onclick=closeSheet;document.body.appendChild(bk);
+function openSheet(a){closeSheet();a.classList.add('sheet');VVW.sein('venster');const bk=document.createElement('div');bk.className='owback';bk.onclick=closeSheet;document.body.appendChild(bk);
  const f=q('.sheetx button',a);if(f)f.focus();}
-function closeSheet(){qa('aside.sheet').forEach(a=>a.classList.remove('sheet'));qa('.owback').forEach(b=>b.remove());}
+function closeSheet(){qa('aside.sheet').forEach(a=>a.classList.remove('sheet'));qa('.owback').forEach(b=>b.remove());VVW.sein('venster');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&q('aside.sheet'))closeSheet();});
 
 // ---------- oefeningen ----------
@@ -157,18 +157,13 @@ function detail(){
 const SELKEEP={};
 WIDEQ.addEventListener&&WIDEQ.addEventListener('change',()=>{document.body.classList.toggle('ow-wide',wide());qa('.dr').forEach(dr=>setOpen(dr,isOpen(dr)));apply();});
 
-// ---------- zaalmodus ----------
-function hall(){const top=document.getElementById('hallTop'),bar=q('#hall .hbar');if(!top||!bar)return;
- const m=/(\d+) van (\d+)/.exec(top.textContent);let p=q('.hprog',bar);
- if(!p){p=document.createElement('div');p.className='hprog';p.setAttribute('aria-hidden','true');bar.appendChild(p);}
- const h=m?Array.from({length:+m[2]},(_,i)=>'<i'+(i<+m[1]?' class="on"':'')+'></i>').join(''):'';if(p._h!==h){p._h=h;p.innerHTML=h;}}
-
 function apply(){if(busy)return;busy=true;
- try{document.body.classList.toggle('ow-wide',wide());tabs();sheets();qa('.dr').forEach(card);late();timebar('out');timebar('s_out');detail();hall();}
+ try{document.body.classList.toggle('ow-wide',wide());tabs();sheets();qa('.dr').forEach(card);late();timebar('out');timebar('s_out');detail();}
  finally{busy=false;}
 }
 apply();
-let t;new MutationObserver(ms=>{if(busy||VVW.alleenAnim(ms))return;clearTimeout(t);t=setTimeout(apply,0);}).observe(document.body,{childList:true,subtree:true,characterData:true});
+let t;const straks=()=>{clearTimeout(t);t=setTimeout(apply,0);};
+['training','scherm','geladen'].forEach(k=>VVW.bij(k,straks)); // schermen.js
 window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(apply,120);});
 document.addEventListener('input',()=>setTimeout(sheets,0));
 document.addEventListener('change',()=>setTimeout(sheets,0));

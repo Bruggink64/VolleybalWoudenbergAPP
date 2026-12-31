@@ -127,31 +127,4 @@ window.stapBanner=()=>{const el=$('s_stap');if(!el)return;
   +'</div></div>';
  // eerste keer Jeugd & Senioren openen: meteen stap voor stap (niet als er net een bewaarde training of oefening geopend wordt)
  setTimeout(()=>{if(!geladen&&!alGezien&&!window.vvwRondleidingBezig&&$('v_sen').style.display!=='none'){alGezien=true;try{localStorage.setItem('vvw.stapGezien','1');}catch(e){}open();}},60);};
-const CSS='.stban{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:var(--r,16px);box-shadow:var(--shadow);padding:12px 14px;margin:0 0 14px;border-left:5px solid var(--acc)}'
- +'.stban>div{flex:1 1 100%;min-width:0}.stban button{flex:1 1 140px}.stban b{display:block;font:800 16px var(--disp)}.stban span{display:block;font-size:14px;color:var(--mut)}.stban button{min-height:42px;border-radius:12px;font-weight:700;padding:8px 14px}'
- +'.stp1{background:var(--blue)!important;color:#fff!important;border-color:var(--blue)!important}'
- +'#stDlg{border:0;padding:0;width:min(760px,calc(100vw - 24px));max-height:92vh;border-radius:22px;background:var(--bg,#eef1f6);color:var(--ink);overflow:hidden}#stDlg::backdrop{background:rgba(0,0,0,.5)}'
- +'.stin{padding:0 18px 18px;max-height:92vh;overflow:auto;box-sizing:border-box}'
- +'.sthd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg,#eef1f6);padding:14px 0 8px;z-index:3}.sthd h2{flex:1;margin:0;font:800 21px/1.2 var(--disp)}.stt{flex:1}'
- +'.stx{flex:none;width:42px;height:42px;min-height:42px;padding:0;border-radius:12px;font-size:17px;background:var(--card)}'
- +'.stdots{display:flex;gap:5px;justify-content:center}.stdots i{flex:1;max-width:34px;height:6px;border-radius:9px;background:var(--line)}.stdots i.on{background:var(--ink)}.stdots i.nu{background:var(--acc)}'
- +'.stq{font:800 22px/1.2 var(--disp);margin:6px 0 2px}.stsub{color:var(--mut);margin:0 0 12px;font-size:14px}.stwarn{color:#c2410c}'
- +'.stmin{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;justify-content:space-between}.stdur{display:inline-flex;align-items:center;gap:6px}.stmin button{width:32px;min-height:32px;padding:0;border-radius:9px;font-size:16px}.stmin b{color:var(--ink)}'
- +'.stl{font-weight:700;font-size:14px;margin:16px 0 8px}.stl span{font-weight:400;color:var(--mut)}'
- +'.stchips{display:flex;flex-wrap:wrap;gap:6px}.stchips button{border-radius:999px;padding:7px 13px;font-size:14px;min-height:38px;background:var(--card)}.stchips button.on{background:#1d1d1b;color:var(--acc);border-color:#1d1d1b;font-weight:700}'
- +'.ststep{display:flex;align-items:center;gap:10px;margin-top:16px;font-weight:700}.ststep span{flex:1}.ststep button{width:46px;min-height:46px;padding:0;font-size:20px;border-radius:12px;background:var(--card)}.ststep b{min-width:2ch;text-align:center;font-size:21px}'
- +'.stbtm{display:flex;gap:8px;margin-top:18px;position:sticky;bottom:0;background:var(--bg,#eef1f6);padding:10px 0 4px}.stbtm button{flex:1;min-height:50px;border-radius:14px;font-weight:800;font-size:16px;background:var(--card)}'
- +'.stkaart{display:grid;gap:10px}.stc{background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;border:2px solid transparent}.stc.gek{border-color:var(--acc)}'
- +'.stcb{display:flex;gap:12px;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:0;align-items:flex-start;color:var(--ink)}.stcb:hover{background:var(--chip)}'
- +'.stthb{flex:none;width:120px;height:96px;border-radius:10px;overflow:hidden;background:#2a3446;display:block}.stthb svg{width:100%;height:100%;max-height:none;display:block}.stnt{display:grid;place-items:center;height:100%;color:#cbd5e1;font-size:12px;text-align:center;padding:4px}'
- +'.sttx{flex:1;min-width:0}.sttx b{display:block;font:700 16px/1.25 var(--disp);margin-bottom:3px}.sttx span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.35;color:var(--mut)}.sttx small{display:block;margin-top:4px;font-size:14px;color:var(--mut);font-weight:600}'
- +'.stvbk{display:block;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--link);font-weight:600;font-size:14px;padding:8px;min-height:0}'
- +'.steig{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.steig button{flex:1 1 200px;min-height:46px;border-radius:14px;font-weight:700;background:var(--card);border:2px dashed var(--line)}.stlk{border:0;background:none;color:var(--link);font-weight:600;padding:0 0 0 8px;min-height:0;font-size:14px}.stlinks{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;margin:14px 0 4px}.stlinks button{border:0;background:none;color:var(--link);font-weight:700;padding:6px 2px;min-height:0}'
- +'.stov{background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}.stol{display:flex;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:10px 12px;color:var(--ink);align-items:flex-start}.stol:last-child{border-bottom:0}.stol:hover{background:var(--chip)}'
- +'.stm{width:30px;flex:none;font:800 16px var(--disp);text-align:right}.stol small{display:block;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}.stol b{display:block;font:700 15px/1.3 var(--disp)}'
- +'.stbew{display:flex;gap:8px;margin-top:10px}.stbew input{flex:1;min-width:0;font-size:16px;padding:10px 12px;border-radius:12px}.stbew button{min-height:46px;border-radius:12px;font-weight:700;padding:0 16px}'
- +'.stvb .body{display:block}.stvb .meta{margin-bottom:8px}.stth button{flex:1 1 40%}'
- +'@media (min-width:760px){.stkaart{grid-template-columns:repeat(3,minmax(0,1fr))}.stcb{flex-direction:column}.stthb{width:100%;height:150px}}'
- +'@media (max-width:700px){#stDlg{width:100vw;max-width:100vw;height:100%;max-height:100%;margin:0;border-radius:0}.stin{max-height:100%;height:100%;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}.stthb{width:104px;height:88px}}';
-if(!document.getElementById('st_css')){const s=document.createElement('style');s.id='st_css';s.textContent=CSS;document.head.appendChild(s);}
 })();

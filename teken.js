@@ -161,59 +161,6 @@ function naarOefening(T,o){
 
 // ---------- het tekenbord ----------
 let B=null; // {o, T, mini, mode, sel, hist, play, meer, opt}
-const CSS=`
-#tkb{display:grid;gap:10px;padding:10px 12px 12px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:860px){#tkb{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:'v t';align-items:start;gap:18px;padding:14px 18px}#tkb .tktop{display:none}#tkb .tkv{grid-area:v}#tkb .tkt{grid-area:t}}
-#tkb .tkv{position:relative}
-#tkb .tkv svg{display:block;width:100%;max-width:min(100%,calc((100dvh - 470px) * 560 / 680));min-width:220px;height:auto;max-height:none!important;margin:0 auto;border-radius:12px;background:#2b303b;touch-action:none;user-select:none;-webkit-user-select:none}
-@media(min-width:860px){#tkb .tkv svg{max-width:min(100%,calc((96vh - 110px) * 560 / 680))}}
-#tkb .tkh{font-size:12.5px;color:var(--mut);margin:0;min-height:2.6em;line-height:1.35}
-#tkb .tkl{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin:8px 0 4px}
-#tkb .tkr{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
-@media(min-width:860px){#tkb .tkr{flex-wrap:wrap;overflow:visible}}
-#tkb .tkr button{flex:none;width:62px;min-height:60px;padding:4px 2px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:1.1;background:var(--chip);border:1px solid var(--line);color:var(--ink)}
-#tkb .tkr button svg{width:30px;height:28px;flex:none;pointer-events:none;background:none!important;border:0;border-radius:0;max-height:none}
-#tkb .tkr button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:859px){#tkb .tkr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}#tkb .tkr.t3{grid-template-columns:repeat(3,minmax(0,1fr))}#tkb .tkr button{width:auto;min-width:0;min-height:52px;font-size:11px;padding:3px 1px}#tkb .tkr button svg{width:26px;height:24px}}
-#tkb .tkr button.on{background:var(--acc);border-color:var(--acc);color:#1d1d1b;font-weight:800}
-#tkb .tkr button.on .ic-l{stroke:#1d1d1b}
-#tkb .tks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--chip);border-radius:12px;padding:8px 10px;margin-top:8px;font-size:13.5px}
-#tkb .tks b{margin-right:auto}
-#tkb .tks button{padding:6px 10px;font-size:13px;border-radius:9px}
-#tkb .tks button.on{background:var(--acc);color:#1d1d1b;border-color:var(--acc);font-weight:800}
-#tkb .tks .st{min-width:34px}
-#tkb .tks input{flex:1 1 140px;min-width:0;font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);color:var(--ink)}
-#tkb .tks .weg{color:#d14343}
-#tkb .tkp{display:flex;gap:8px;margin-top:10px}
-#tkb .tkp button{flex:1;padding:11px 6px;border-radius:12px;font-weight:800;font-size:14px}
-#tkb .tkp .y{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}
-#tkb.smal{display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));gap:6px}
-#tkb.smal .tktop .tkp{margin:0}#tkb.smal .tktop .tkp button{padding:8px 4px;font-size:13.5px}
-#tkb.smal .tkv{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
-#tkb.smal .tkv svg{width:100%;height:100%;max-width:none;min-width:0;max-height:100%!important;border-radius:10px}
-#tkb.smal .tkt{flex:none}
-#tkb .tkv svg.senv{max-height:none}#tkb.smal .tkv svg.senv{height:100%;max-height:100%!important}
-#tkb.smal .tkh{min-height:0;font-size:12px;margin:0 2px 4px}
-#tkb.smal .tkr.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
-#tkb.smal .tksheet{margin-bottom:6px;max-height:42dvh;overflow:auto}
-#tkb.smal .tks{margin:0 0 6px}
-#tkb .tkdoor button{padding:6px 9px}
-#tkb.smal .tktop .tkp button.on{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}
-#tkb .tkstap{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 2px}#tkb .tkstap span{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin-right:4px}
-#tkb .tkstap button{flex:1 0 34px;min-width:34px;max-width:52px;padding:7px 0;border-radius:10px;font-weight:800;font-size:15px;position:relative}
-#tkb .tkstap button.tkvlg{flex:0 0 auto;max-width:none;padding:7px 12px;font-size:13.5px;background:var(--acc);color:#1d1d1b;border-color:var(--acc)}
-#tkb .tkstap button.vol::after{content:'';position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}
-#tkb .tkstap button.on{background:var(--acc);color:#1d1d1b;border-color:var(--acc)}#tkb .tkstap button.on.vol::after{background:#1d1d1b}
-#tkb.smal .tkstap{margin:0 0 6px}
-#tkb .tkstapx{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:2px 0 6px;font-size:12px;color:var(--mut)}#tkb .tkstapx b{color:var(--ink);margin-right:2px}#tkb .tkstapx button{padding:6px 10px;border-radius:9px;font-size:12.5px;font-weight:700}#tkb .tkstapx button.weg{color:#f87171}
-#tkb .tkleg{font-size:12px;color:var(--mut);margin:6px 0 0;display:flex;gap:12px;flex-wrap:wrap}
-#tkb .tkleg i{display:inline-block;width:22px;height:0;border-top:3px dashed #ffcc00;vertical-align:middle;margin-right:4px}
-#tkb .tkleg i.b{border-top:3px solid var(--ink)}
-#tkb .tkst-in{width:100%;box-sizing:border-box;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;margin:2px 0 6px;background:var(--card);color:var(--ink)}
-#tkb .tkrol{display:inline-flex;gap:3px;align-items:center}
-#tkb .tkrol button{padding:4px 7px;font-size:12px;min-width:26px}
-`;
-function css(){if($('tk_css'))return;const s=document.createElement('style');s.id='tk_css';s.textContent=CSS;document.head.appendChild(s);}
 
 const IC={
  A:k=>'<svg viewBox="0 0 40 40">'+S2().tok(20,20,k==='SV'?'SV':k,MENS[k].k,13,{fs:k==='SV'?9:11})+'</svg>',
@@ -229,7 +176,7 @@ const IC={
 
 // B.opt: {mini, veld():svg-string, voorbeeld(o):svg-string, d3(o) (optioneel), klaar()}
 function open(host,o,opt){
- css();B={o,T:uitOefening(o),mini:!!opt.mini,mode:'zet',sel:null,hist:[],play:false,meer:false,opt};B.stap=Math.max(1,Math.min(MAXS,maxStap(B.T)||1));
+ B={o,T:uitOefening(o),mini:!!opt.mini,mode:'zet',sel:null,hist:[],play:false,meer:false,opt};B.stap=Math.max(1,Math.min(MAXS,maxStap(B.T)||1));
  host.innerHTML='<div id="tkb"><div class="tktop" id="tk_top"></div><div class="tkv" id="tk_v"></div><div class="tkt" id="tk_t"></div></div>';
  teken();
 }

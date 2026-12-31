@@ -14,80 +14,6 @@ const esc=VVW.esc;
 const DUUR={lijst:15,stand:17,poster:13};          // seconden per scherm
 const PER=8;                                        // wedstrijden per scherm
 const NAAM={dag:'Wedstrijden',uit:'Uitslagen',stand:'Standen',poster:'Posters'};
-const CSS=`
-#clubtv{--u:min(100vw/192,100vh/108);--grond:#0a0a0a;--inkt:#fff;--vlak:#ffd100;--opvlak:#0a0a0a;--stil:#b9b9b4;--lijn:rgba(255,255,255,.22);
- position:fixed;inset:0;z-index:9999;overflow:hidden;background:#0a0a0a;color:var(--inkt);font:600 calc(var(--u)*3) Inter,system-ui,sans-serif;outline:0}
-#clubtv.stilstaan{cursor:none}
-#clubtv .ct-s{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--grond);color:var(--inkt);padding:calc(var(--u)*5) calc(var(--u)*6) calc(var(--u)*10)}
-#clubtv .ct-geel{--grond:#ffd100;--inkt:#0a0a0a;--vlak:#0a0a0a;--opvlak:#ffd100;--stil:#3d3300;--lijn:rgba(0,0,0,.28)}
-#clubtv .ct-wit{--grond:#fff;--inkt:#0a0a0a;--vlak:#ffd100;--opvlak:#0a0a0a;--stil:#55554f;--lijn:rgba(0,0,0,.16)}
-#clubtv .ct-in{animation:ctveeg .7s cubic-bezier(.6,0,.2,1) both}
-@keyframes ctveeg{from{clip-path:polygon(0 0,0 0,-25% 100%,-25% 100%)}to{clip-path:polygon(0 0,125% 0,100% 100%,0 100%)}}
-#clubtv h2{margin:0;font:italic 900 calc(var(--u)*14)/.9 "Barlow Condensed",Poppins,sans-serif;letter-spacing:-.01em;color:inherit;text-transform:none}
-#clubtv .ct-k{flex:none;height:calc(var(--u)*17);padding-right:calc(var(--u)*60);margin-bottom:calc(var(--u)*3)}
-#clubtv .ct-k p{margin:calc(var(--u)*.8) 0 0;font-size:calc(var(--u)*3);color:var(--stil)}
-#clubtv .ct-hoek{position:absolute;top:0;right:0;z-index:3;height:calc(var(--u)*19);min-width:calc(var(--u)*58);padding:0 calc(var(--u)*6) 0 calc(var(--u)*12);display:flex;align-items:center;justify-content:flex-end;gap:calc(var(--u)*3);background:#0a0a0a;color:#ffd100;clip-path:polygon(calc(var(--u)*7) 0,100% 0,100% 100%,0 100%)}
-#clubtv .ct-hoek img{height:calc(var(--u)*12);width:auto}
-#clubtv .ct-hoek b{display:block;font:italic 900 calc(var(--u)*10)/.9 "Barlow Condensed",Poppins,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
-#clubtv .ct-hoek small{display:block;font-size:calc(var(--u)*2.3);color:#fff;text-align:right;white-space:nowrap}
-#clubtv .ct-l{list-style:none;margin:0;padding:0;flex:1;min-height:0;display:flex;flex-direction:column}
-#clubtv .ct-l li{flex:0 1 calc(var(--u)*10.5);min-height:0;display:grid;grid-template-columns:calc(var(--u)*22) minmax(0,1fr) auto calc(var(--u)*25);align-items:center;gap:calc(var(--u)*3);border-top:calc(var(--u)*.25) solid var(--lijn)}
-#clubtv .ct-l li:first-child{border-top:0}
-#clubtv .ct-t{font:800 calc(var(--u)*6)/1 "Barlow Condensed",Poppins,sans-serif;font-variant-numeric:tabular-nums}
-#clubtv .ct-t small{display:block;font:600 calc(var(--u)*2.5)/1.2 Inter,system-ui,sans-serif;color:var(--stil)}
-#clubtv .ct-td{font-size:calc(var(--u)*4.6)}#clubtv .ct-td small{font-size:calc(var(--u)*2.2)}
-#clubtv .ct-m{font:700 calc(var(--u)*5.4)/1.1 "Barlow Condensed",Poppins,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#clubtv .ct-m b{font-weight:800}
-#clubtv .ct-m span{color:var(--stil)}
-#clubtv .ct-m small{display:block;font:600 calc(var(--u)*2.4)/1.3 Inter,system-ui,sans-serif;color:var(--stil);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
-#clubtv .ct-w{font-size:calc(var(--u)*2.8);color:var(--stil);white-space:nowrap}
-#clubtv .ct-r{justify-self:end;font:800 calc(var(--u)*6)/1 "Barlow Condensed",Poppins,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
-#clubtv .ct-r span{display:inline-block;min-width:calc(var(--u)*15);text-align:center;padding:calc(var(--u)*.8) calc(var(--u)*1.6);box-shadow:inset 0 0 0 calc(var(--u)*.3) var(--lijn)}
-#clubtv .ct-r .win,#clubtv .ct-r .live{background:var(--vlak);color:var(--opvlak);box-shadow:none}
-#clubtv .ct-r small{font:700 calc(var(--u)*2.6) Inter,system-ui,sans-serif;margin-right:calc(var(--u)*1.4);color:inherit}
-#clubtv .ct-tw{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*8)}
-#clubtv .ct-tw.een{grid-template-columns:minmax(0,calc(var(--u)*120))}
-#clubtv .ct-st{min-width:0;min-height:0;display:flex;flex-direction:column}
-#clubtv .ct-st h3{flex:none;margin:0 0 calc(var(--u)*1.5);font:800 calc(var(--u)*5)/1.1 "Barlow Condensed",Poppins,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#clubtv .ct-rij{flex:0 1 calc(var(--u)*6.4);min-height:0;display:grid;grid-template-columns:calc(var(--u)*6) minmax(0,1fr) calc(var(--u)*7) calc(var(--u)*9) calc(var(--u)*11);align-items:center;padding:0 calc(var(--u)*1.5);font:700 calc(var(--u)*3.7)/1 "Barlow Condensed",Poppins,sans-serif;font-variant-numeric:tabular-nums;border-top:calc(var(--u)*.2) solid var(--lijn)}
-#clubtv .ct-rij>*{text-align:right;margin:0}#clubtv .ct-rij>:nth-child(-n+2){text-align:left}
-#clubtv .ct-rij>:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
-#clubtv .ct-rij.kop{flex-basis:calc(var(--u)*4.4);border:0;font:600 calc(var(--u)*2.2) Inter,system-ui,sans-serif;color:var(--stil)}
-#clubtv .ct-rij.ons{background:var(--vlak);color:var(--opvlak);font-weight:800}
-#clubtv .ct-rij i{font-style:normal;font-size:.8em}
-#clubtv .ct-leg{flex:none;margin:calc(var(--u)*1.2) 0 0;font-size:calc(var(--u)*2.1);color:var(--stil)}
-#clubtv .ct-p{padding:0;flex-direction:row;align-items:stretch}
-#clubtv .ct-p h2{position:absolute;left:calc(var(--u)*5);top:calc(var(--u)*24);width:calc(var(--u)*36);font-size:calc(var(--u)*13)}
-#clubtv .ct-pp{position:absolute;left:calc(var(--u)*46);top:calc(var(--u)*24);bottom:calc(var(--u)*9);right:calc(var(--u)*5);display:flex;gap:calc(var(--u)*4);justify-content:flex-end}
-#clubtv .ct-pp canvas{display:block;height:100%;width:auto;min-width:0}
-#clubtv .ct-leeg{margin:auto 0;font:800 calc(var(--u)*7)/1.15 "Barlow Condensed",Poppins,sans-serif;max-width:calc(var(--u)*130)}
-#clubtv .ct-v{position:absolute;left:0;right:0;bottom:0;z-index:3;height:calc(var(--u)*7);display:flex;align-items:center;gap:calc(var(--u)*5);padding:0 calc(var(--u)*6);background:#0a0a0a;color:#b9b9b4;font-size:calc(var(--u)*2.3)}
-#clubtv .ct-v ol{list-style:none;display:flex;gap:calc(var(--u)*5);margin:0;padding:0;height:100%}
-#clubtv .ct-v li{position:relative;display:flex;align-items:center}
-#clubtv .ct-v li.nu{color:#ffd100}
-#clubtv .ct-v li i{position:absolute;left:0;right:0;top:0;height:calc(var(--u)*.6);background:#ffd100;transform-origin:left;animation:ctloop linear both}
-#clubtv.pauze .ct-v li i{animation-play-state:paused}
-@keyframes ctloop{from{transform:scaleX(0)}}
-#clubtv .ct-v p{margin:0 0 0 auto}
-#clubtv .ct-b{position:absolute;left:50%;bottom:calc(var(--u)*9 + 8px);z-index:4;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:94vw;padding:10px;background:#0a0a0a;box-shadow:0 0 0 2px #ffd100;transition:opacity .2s}
-#clubtv.stilstaan .ct-b:not(:focus-within){opacity:0;pointer-events:none}
-#clubtv .ct-b button{min-height:44px;padding:8px 16px;border:0;border-radius:0;background:#2a2a28;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}
-#clubtv .ct-b button:hover{background:#44443f}
-#clubtv .ct-b button:focus-visible{outline:3px solid #ffd100;outline-offset:2px}
-#clubtv .ct-b [data-ct="dicht"]{background:#ffd100;color:#0a0a0a}
-@media (orientation:portrait){
- #clubtv{--u:min(100vw/108,100vh/170)}
- #clubtv .ct-k{padding:calc(var(--u)*18) 0 0;height:auto}#clubtv h2{font-size:calc(var(--u)*13)}
- #clubtv .ct-l li{flex-basis:calc(var(--u)*16);grid-template-columns:calc(var(--u)*17) minmax(0,1fr) auto}
- #clubtv .ct-l .ct-w{display:none}#clubtv .ct-m{white-space:normal;font-size:calc(var(--u)*5)}
- #clubtv .ct-tw,#clubtv .ct-tw.een{grid-template-columns:minmax(0,1fr)}
- #clubtv .ct-rij{grid-template-columns:calc(var(--u)*7) minmax(0,1fr) calc(var(--u)*7) calc(var(--u)*10) calc(var(--u)*14);flex-basis:calc(var(--u)*8.5);font-size:calc(var(--u)*4.4)}
- #clubtv .ct-p h2{width:auto}#clubtv .ct-pp{left:calc(var(--u)*6);right:calc(var(--u)*6);top:calc(var(--u)*40);justify-content:center;align-items:flex-start}
- #clubtv .ct-pp canvas{height:auto;max-height:100%;max-width:100%}
- #clubtv .ct-v p{display:none}
-}
-@media (prefers-reduced-motion:reduce){#clubtv .ct-in{animation:none}#clubtv .ct-v li i{animation:none}}
-`;
 
 let el=null,ronde=[],nr=-1,klok=null,tik=null,rust=null,slot=null,pauze=false,terugNaar='',standNr=0,posterNr=0,beurt=0,rondeId=0,gestart=0,laatstV=0;
 const $=s=>el.querySelector(s);
@@ -248,7 +174,6 @@ function toets(e){
 async function wakkerHouden(){try{if(el&&!document.hidden&&navigator.wakeLock){slot=await navigator.wakeLock.request('screen');if(!el)slot.release();}}catch(e){}}
 function open(volledig){
  if(el)return;
- if(!document.getElementById('ctCss')){const s=document.createElement('style');s.id='ctCss';s.textContent=CSS;document.head.appendChild(s);}
  const v=['meer','home'].find(k=>{const x=document.getElementById('v_'+k);return x&&x.style.display!=='none';});terugNaar=v||'home';
  setView('home'); // Home moet open staan: alleen dan ververst home.js de uitslagen en de live standen
  history.replaceState(history.state,'',location.pathname+location.search+'#clubscherm');

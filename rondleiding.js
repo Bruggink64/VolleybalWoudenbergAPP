@@ -23,18 +23,6 @@ function laad(){
 
 // eigen uiterlijk in de stijl van de app (donker of licht volgt het thema)
 // de app geeft svg's elders een eigen maat en kleur; het donkere vlak van driver.js moet het hele scherm bedekken
-const STIJL='svg.driver-overlay{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;background:none!important;margin:0!important}'
- +'svg.driver-overlay path{fill:#000!important;stroke:none!important}'
- +'.driver-popover.vvw-tour{background:var(--card,#16181d);color:var(--ink,#f3f3ef);border-radius:16px;padding:18px 18px 14px;max-width:320px;box-shadow:0 18px 50px #0008;font-family:inherit}'
- +'.vvw-tour .driver-popover-title{font:800 20px/1.15 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase;letter-spacing:.01em}'
- +'.vvw-tour .driver-popover-description{font-size:15px;line-height:1.5;color:inherit;opacity:.9;margin-top:6px}'
- +'.vvw-tour .driver-popover-progress-text{font-size:14px;color:inherit;opacity:.7}'
- +'.vvw-tour .driver-popover-footer button{min-height:40px;padding:0 14px;border-radius:10px;font:600 14px Inter,sans-serif;text-shadow:none;border:1px solid #8886;background:transparent;color:inherit}'
- +'.vvw-tour .driver-popover-footer .driver-popover-next-btn{background:#ffd100;border-color:#ffd100;color:#111}'
- +'.vvw-tour .driver-popover-close-btn{color:inherit;width:36px;height:36px;font-size:22px}'
- +'.vvw-tour .driver-popover-arrow{border-color:var(--card,#16181d)}'
- +'.vvw-tour .driver-popover-arrow-none{display:none}';
-function stijl(){if(document.getElementById('vvwTourCss'))return;const s=document.createElement('style');s.id='vvwTourCss';s.textContent=STIJL;document.head.appendChild(s);}
 
 // eerste zichtbare: telefoon en computer hebben soms elk een eigen balk (#nlMijn en #nlMijnSub)
 const zichtbaar=sel=>[...document.querySelectorAll(sel)].find(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden';})||null;
@@ -82,7 +70,6 @@ function start(n){
  if(window.vvwRondleidingBezig)return Promise.resolve();
  window.vvwRondleidingBezig=true; // stappen.js opent 'Training maken' dan niet vanzelf over de rondleiding heen
  return laad().then(()=>{
-  stijl();
   const done=LSJ.get();done[n]=1;LSJ.zet(done);
   const L=lijst(n);
   const steps=L.map((s,i)=>({element:s.el?kijk(s.el):undefined,popover:{title:s.t,description:s.x,

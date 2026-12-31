@@ -43,11 +43,14 @@ function zet(e,st){
 }
 function terug(e){const o=e._vk;if(!o)return;delete e._vk;e.innerHTML=o.html;e.style.minWidth=o.mw;e.removeAttribute('aria-live');e.classList.remove('vk','vk-bezig','vk-ok','vk-lokaal','vk-fout');if('disabled' in e)e.disabled=false;}
 const alle=()=>actief.forEach((a,sel)=>document.querySelectorAll(sel).forEach(e=>zet(e,a.st)));
+// alleen het scherm of venster waar de knop in staat, en alleen zolang er een stand loopt
+function volgKnop(sel){if(!kijk)kijk=new MutationObserver(alle);
+ document.querySelectorAll(sel).forEach(e=>{const w=e.closest('dialog,[id^="v_"]')||e.closest('body>*');if(w)kijk.observe(w,{childList:true,subtree:true});});}
 VVW.knopStand=(sel,st)=>{
  const a=actief.get(sel);if(a)clearTimeout(a.klok);
  const n={st,klok:0};actief.set(sel,n);
  if(DUUR[st])n.klok=setTimeout(()=>{actief.delete(sel);document.querySelectorAll(sel).forEach(terug);if(!actief.size&&kijk){kijk.disconnect();kijk=null;}},DUUR[st]);
- if(!kijk){kijk=new MutationObserver(alle);kijk.observe(document.documentElement,{childList:true,subtree:true});}
+ volgKnop(sel);
  alle();};
 VVW.opslaan=async(sel,werk)=>{
  VVW.knopStand(sel,'bezig');
@@ -73,10 +76,6 @@ const WEG={gen:'home',sen:'home',leerlijn:'home',mijntr:'mijn',mijnoef:'mijn'};
 // letten (ontwerp, suggestieknoppen, teamkeuze) hoeven dan niets te doen: dat scheelt tientallen keren per seconde werk.
 VVW.alleenAnim=ms=>{for(const m of ms){let t=m.target;if(t.nodeType!==1)t=t.parentElement;if(!t||!t.closest||!t.closest('svg,[data-anim]'))return false;}return true;};
 VVW.trainingWeg=v=>Object.prototype.hasOwnProperty.call(WEG,v)&&VVW.speler()?WEG[v]:'';
-const css='html.vvw-sp #t_gen,html.vvw-sp #t_sen,html.vvw-sp #nlMijnSub,html.vvw-sp #nlMijn,'
- +'html.vvw-sp .hm-snel [data-v="gen"],html.vvw-sp .hm-snel [data-v="sen"],html.vvw-sp .hm-snel [data-v="mijntr"],html.vvw-sp .hm-snel [data-v="mijnoef"],'
- +'html.vvw-sp [data-v="leerlijn"],html.vvw-sp .hm-llk{display:none!important}';
-try{const st=document.createElement('style');st.id='vvwSpCss';st.textContent=css;(document.head||document.documentElement).appendChild(st);}catch(e){}
 const open=()=>['gen','sen','leerlijn','mijntr','mijnoef'].find(k=>{const e=document.getElementById('v_'+k);return e&&e.style.display!=='none';});
 function check(){const sp=VVW.speler(),r=document.documentElement;if(!r||!r.classList)return;
  if(r.classList.contains('vvw-sp')!==sp){r.classList.toggle('vvw-sp',sp);const h=document.getElementById('v_home');if(h&&h.style.display!=='none'&&window.vvwHomeTeken)try{window.vvwHomeTeken();}catch(e){}}
@@ -85,5 +84,5 @@ function check(){const sp=VVW.speler(),r=document.documentElement;if(!r||!r.clas
 VVW.rolCheck=check;check();
 if(typeof addEventListener==='function'){addEventListener('storage',check);addEventListener('hashchange',check);addEventListener('focus',check);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});}
-if(typeof setInterval==='function')setInterval(check,1500); // rol of team verandert na inloggen, 'Wie ben je?' of afmelden: een paar losse localStorage-lezingen
+// verandert de rol of het team tijdens het gebruik, dan roept schermen.js VVW.rolCheck aan
 })();
