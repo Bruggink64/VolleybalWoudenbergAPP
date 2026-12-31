@@ -775,7 +775,7 @@ function spAanm(){const S=SV();if(!S||!S.mijnAanm)return [];if(ingelogdNu()&&mij
 function spChips(naam,perRol){
  // perRol (1.54): met de rolwisselaar erboven alleen de teams van de gekozen rol (speler of ouder)
  const A=spAanm().filter(a=>!perRol||!rolSeg([])||(a.rol==='ouder')===isOuder(naam));if(!A.length||(A.length===1&&A[0].team===naam))return '';
- return '<div class="mj-chips" role="group" aria-label="Kies het team">'+A.map(a=>'<button type="button" data-spk="'+esc(a.team)+'" aria-pressed="'+(a.team===naam)+'">'+(a.rol==='ouder'?'&#128106; ':'&#127952; ')+esc(a.team)+(a.rol==='ouder'&&a.kind?' <small>('+esc(a.kind)+')</small>':'')+(a.status==='nieuw'?' <small>&#9203;</small>':'')+'</button>').join('')
+ return '<div class="mj-chips" role="group" aria-label="Kies het team">'+A.map(a=>'<button type="button" data-spk="'+esc(a.team)+'" aria-pressed="'+(a.team===naam)+'">'+'<i class="mj-ic" aria-hidden="true">'+(a.rol==='ouder'?'&#128106;':'&#127952;')+'</i> '+esc(a.team)+(a.rol==='ouder'&&a.kind?' <small>('+esc(a.kind)+')</small>':'')+(a.status==='nieuw'?' <small>&#9203;</small>':'')+'</button>').join('')
   +'<button type="button" data-a="spwissel">+ Team</button></div>';
 }
 function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als speler)
@@ -852,15 +852,15 @@ function teamRollen(T){
  const o=['tr','sp','ou'];Object.keys(m).forEach(k=>m[k].sort((a,b)=>o.indexOf(a)-o.indexOf(b)));
  return m;
 }
-// rolwisselaar (1.54, prototype 1.0): segmenten "Trainer · MB 2 | Speler · H 1 | Ouder · Gezin (2)" bovenaan Mijn,
+// rolwisselaar (1.54, prototype 1.0): segmenten "Trainer | Speler | Ouder" bovenaan Mijn,
 // alleen als je meer dan één rol hebt. Daaronder de teams van de gekozen rol (als dat er meer zijn).
 const rolNu=T=>!spModus&&alsTrainer()&&(T||[]).length?'tr':isOuder(spTeam())?'ou':'sp';
 function rolPer(T){const M=teamRollen(T),per={tr:[],sp:[],ou:[]};Object.keys(M).forEach(n=>M[n].forEach(r=>per[r].push(n)));return per;}
 function rolSeg(T){
  const per=rolPer(T),R=['tr','sp','ou'].filter(r=>per[r].length);if(R.length<2)return '';
- const nu=rolNu(T),kids=spAanm().filter(a=>a.rol==='ouder').length,cur=(T[keuze]||T[0]||{}).team;
- const lab={tr:'Trainer · '+(cur||per.tr[0]),sp:'Speler · '+(nu==='sp'&&spTeam()?spTeam():per.sp[0]),ou:kids>1?'Ouder · Gezin ('+kids+')':'Ouder · '+(nu==='ou'&&spTeam()?spTeam():per.ou[0])};
- return '<div class="rs-seg" role="group" aria-label="Kies je rol">'+R.map(r=>'<button type="button" data-rseg="'+r+'" aria-pressed="'+(nu===r)+'">'+esc(lab[r])+'</button>').join('')+'</div>';
+ // alleen de rol: het team staat er vlak onder. Met het team erbij paste de tekst niet op een telefoon.
+ const nu=rolNu(T),lab={tr:'Trainer',sp:'Speler',ou:'Ouder'};
+ return '<div class="rs-seg" role="group" aria-label="Kies je rol">'+R.map(r=>'<button type="button" data-rseg="'+r+'" aria-pressed="'+(nu===r)+'">'+lab[r]+'</button>').join('')+'</div>';
 }
 function teamBalk(T){
  T=T||[];const M=teamRollen(T),seg=rolSeg(T),nu=!spModus?'tr':isOuder(spTeam())?'ou':'sp';
@@ -871,7 +871,7 @@ function teamBalk(T){
  const icoon=n=>{const r=M[n],x=T.find(y=>y.team===n);return (r.includes('tr')?(x&&x.gid?'&#128101;':'&#9733;'):r.includes('sp')?'&#127952;':'&#128106;');};
  let h=seg;
  if(namen.length>1||(!spModus&&zelf&&T.length<MAXT)||spModus){
-  h+='<div class="mj-chips mj-teams" role="group" aria-label="Kies het team">'+namen.map(n=>'<button type="button" data-tn="'+esc(n)+'" aria-pressed="'+(n===cur)+'" title="'+M[n].map(r=>ROLN[r]).join(', ')+'">'+icoon(n)+' '+esc(n)+'</button>').join('')
+  h+='<div class="mj-chips mj-teams" role="group" aria-label="Kies het team">'+namen.map(n=>'<button type="button" data-tn="'+esc(n)+'" aria-pressed="'+(n===cur)+'" title="'+M[n].map(r=>ROLN[r]).join(', ')+'"><i class="mj-ic" aria-hidden="true">'+icoon(n)+'</i> '+esc(n)+'</button>').join('')
    +(!spModus&&zelf&&T.length<MAXT?'<button type="button" data-a="extra">+ Team</button>':'')+(spModus?'<button type="button" data-a="spwissel">+ Team</button>':'')+'</div>';
  }
  const R=cur&&M[cur]?M[cur]:[];

@@ -3,7 +3,7 @@
    Afspraken: zes lettergroottes (12 14 16 20 28 44), witruimte in stappen van 4 en 8, drie rondingen (8 14 rond),
    geel alleen voor de belangrijkste actie, je eigen team en waar je bent. Kleuren alleen hier als token, niet los in een regel. */
 html.v2{
- --k-bg:#0a0b0d;--k-kaart:#15171b;--k-vlak:#23262c;--k-ink:#f3f4f6;--k-grijs:#a7adb8;--k-lijn:#2b2f36;
+ --k-bg:#0a0b0d;--k-kaart:#15171b;--k-vlak:#23262c;--k-kies:#3d424c;--k-ink:#f3f4f6;--k-grijs:#a7adb8;--k-lijn:#2b2f36;
  --k-held:#17345f;--k-heldink:#fff;--k-heldvlak:rgba(255,255,255,.12);--k-heldgrijs:#c6d3e8;--k-goed:#4ade80;--k-let:#fbbf24;--k-mis:#ff8a8a;--k-geel:#ffd100;--k-opgeel:#14171c;--k-sluier:rgba(0,0,0,.6);
  --t-12:600 12px/16px var(--f-tekst);--t-14:400 14px/20px var(--f-tekst);--t-16:400 16px/24px var(--f-tekst);
  --t-20:700 20px/24px var(--nl-d);--t-28:700 28px/32px var(--nl-d);--t-44:700 44px/48px var(--nl-d);
@@ -11,10 +11,10 @@ html.v2{
  /* de namen van app.css wijzen naar de nieuwe waarden */
  --r-s:var(--rond);--r-m:var(--rond);--r:var(--rond);--nl-r:var(--rond);--shadow:none;--strak-schaduw:none;--strak-op:none;--disp:var(--f-tekst)}
 html.v2[data-theme="light"]{
- --k-bg:#f2f3f5;--k-kaart:#fff;--k-vlak:#e7e9ed;--k-ink:#0d0e10;--k-grijs:#545a66;--k-lijn:#d9dce1;
+ --k-bg:#f2f3f5;--k-kaart:#fff;--k-vlak:#e7e9ed;--k-kies:#fff;--k-ink:#0d0e10;--k-grijs:#545a66;--k-lijn:#d9dce1;
  --k-held:#12294b;--k-goed:#11713a;--k-let:#8a5a00;--k-mis:#b42318;--k-sluier:rgba(10,16,27,.5)}
 @media (prefers-color-scheme:light){html.v2:not([data-theme]){
- --k-bg:#f2f3f5;--k-kaart:#fff;--k-vlak:#e7e9ed;--k-ink:#0d0e10;--k-grijs:#545a66;--k-lijn:#d9dce1;
+ --k-bg:#f2f3f5;--k-kaart:#fff;--k-vlak:#e7e9ed;--k-kies:#fff;--k-ink:#0d0e10;--k-grijs:#545a66;--k-lijn:#d9dce1;
  --k-held:#12294b;--k-goed:#11713a;--k-let:#8a5a00;--k-mis:#b42318;--k-sluier:rgba(10,16,27,.5)}}
 html.v2,html.v2[data-theme]{--bg:var(--k-bg);--card:var(--k-kaart);--ink:var(--k-ink);--mut:var(--k-grijs);--line:var(--k-lijn);--chip:var(--k-vlak);--nl-s2:var(--k-vlak);--nl-glass:var(--k-kaart)}
 html.v2 body,html.v2[data-theme] body{background:var(--k-bg)!important}
@@ -43,6 +43,16 @@ html.v2 .nl-sys{border:0;border-radius:var(--rond);background:var(--k-vlak)}
 html.v2 .nl-sys button{min-height:44px;border-radius:var(--rond-s);font:600 14px/20px var(--f-tekst)!important;color:var(--k-ink)}
 html.v2 .nl-sys button:is([aria-current="page"],.nl-tik){background:var(--k-ink)!important;color:var(--k-bg)!important}
 html.v2 .nl-sys>.bw-mark{background:var(--k-ink)!important;border-radius:var(--rond-s)}
+
+/* Mijn: rol en team kiezen. Een stap rustiger dan de keuzebalk erboven; teams zonder plaatje, de keuze is het lichte vlak */
+html.v2 .mj .rs-seg{border:0;border-radius:var(--rond);background:var(--k-vlak);margin-bottom:var(--a-3)}
+html.v2 .mj .rs-seg button{min-height:44px;padding:0 var(--a-2);border-radius:var(--rond-s);font:600 14px/20px var(--f-tekst);color:var(--k-grijs)}
+html.v2 .mj .rs-seg button[aria-pressed=true]{background:var(--k-kies);color:var(--k-ink)}
+html.v2 .mj .mj-chips{gap:var(--a-2)}
+html.v2 .mj .mj-chips button{min-height:44px;padding:0 var(--a-4);border:0;border-radius:var(--rond-vol);background:var(--k-vlak);color:var(--k-ink);font:600 14px/20px var(--f-tekst)}
+html.v2 .mj .mj-chips button[aria-pressed=true]{background:var(--k-ink);color:var(--k-bg)}
+html.v2 .mj .mj-chips button:is([data-a="extra"],[data-a="spwissel"]){background:transparent;color:var(--k-grijs)}
+html.v2 .mj-ic{display:none}
 
 /* ==================== Kop en onderbalk ==================== */
 html.v2 header h1::after{display:none!important}
