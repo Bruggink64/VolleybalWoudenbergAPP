@@ -163,6 +163,9 @@ function teken(){
  h+='<section class="nl-mkaart" aria-labelledby="nlMeerW"><h2 id="nlMeerW">Weergave &amp; meldingen</h2>'
   +rij('Donker','Zaalvriendelijk. Uit is licht. Rechtsboven kun je ook Automatisch kiezen.',schakel('thema','Donker',isDonker()));
  if(isBeheerder())h+=rij('Nieuwe stijl (proef)','Alleen voor beheerders, op dit toestel. In aanbouw.',schakel('stijl2','Nieuwe stijl',LS.get('vvw.stijl2')==='1'));
+ // stond eerst op Home; de nieuwe Home (home2.js) is daar te vol voor
+ if(window.vvwHome2&&vvwHome2.aan()){const I=window.vvwInstall;h+=rij('Home indelen','Zet onderdelen uit of op een andere plek.',knop('indelen','Open'));
+  if(I&&!I.los())h+='<details class="nl-mr nl-hulp"><summary><span class="nl-mt"><b>Zet de app op je beginscherm</b><small>Dan werkt hij ook zonder internet.</small></span></summary><p>'+I.uitleg()+'</p>'+(I.kan()?'<p>'+knop('installeer','Installeer',true)+'</p>':'')+'</details>';}
  let nAan=0,nKan=0,soorten='';
  lijst.forEach(m=>{let aan=false,kan=true;try{aan=!!m.aan();}catch(e){}try{if(m.kan)kan=m.kan()!==false;}catch(e){}
   if(aan)nAan++;if(kan)nKan++;
@@ -192,13 +195,15 @@ function klik(e){
  if(s){if(s.disabled)return;const id=s.dataset.sw,nu=s.getAttribute('aria-checked')!=='true';
   if(id==='thema'){const t=nu?'dark':'light',f=()=>{if(window.vvwMenu&&vvwMenu.zetThema)vvwMenu.zetThema(t);teken();};
    if(window.vvwWissel)vvwWissel(f,e.clientX,e.clientY);else f();return;}
-  if(id==='stijl2'){try{localStorage.setItem('vvw.stijl2',nu?'1':'0');}catch(e){}document.documentElement.classList.toggle('v2',nu);teken();return;}
+  if(id==='stijl2'){try{localStorage.setItem('vvw.stijl2',nu?'1':'0');}catch(e){}document.documentElement.classList.toggle('v2',nu);if(window.vvwHomeTeken)vvwHomeTeken();teken();return;}
   const m=M.meldingen.find(x=>x&&x.id===id);if(!m||typeof m.zet!=='function')return;
   bezig.add(id);s.setAttribute('aria-checked',String(nu));s.disabled=true;
   Promise.resolve().then(()=>m.zet(nu)).catch(err=>{melding(err&&err.melding||'Dat lukte niet. Probeer het opnieuw.');}).then(()=>{bezig.delete(id);ST=null;testT='';ververs();if(id!=='thema')haalStatus();});
   return;}
  const al=e.target.closest('[data-al^="a:"]'),a=e.target.closest('[data-a]')||al;if(!a)return;const w=al?al.dataset.al.slice(2):a.dataset.a;
  if(w==='idee'){const g=[...document.querySelectorAll('header .sugg')].find(b=>/idee/i.test(b.textContent));if(g)g.click();else melding('Even geduld, de app is nog aan het laden');}
+ else if(w==='indelen'){if(VVW.indeling)VVW.indeling.open('home');}
+ else if(w==='installeer'){if(window.vvwInstall)vvwInstall.vraag();}
  else if(w==='beheer'){if(window.vvwBeheer)vvwBeheer();}
  else if(w==='team'){if(window.vvwTeamBeheer)vvwTeamBeheer();}
  else if(w==='tour'){if(window.vvwRondleiding)vvwRondleiding();}

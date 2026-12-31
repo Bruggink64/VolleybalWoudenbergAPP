@@ -121,9 +121,12 @@ function blok(){
  return h;
 }
 const versieRegel=()=>'<p class="note vvw-versie">Versie '+esc(V?V.versie:'1.0')+' · <button type="button" data-p="nieuw" class="linkbtn">Wat is nieuw</button></p>';
+// nieuwe Home (home2.js): deze twee staan daar op Meer
+const nieuw=()=>!!(window.vvwHome2&&vvwHome2.aan());
 function home(){
  const v=$('v_home');if(!v)return;
  let el=$('vvwPwa'),ins=$('vvwInst');
+ if(nieuw()){[el,ins].forEach(x=>{if(x)x.remove();});return;}
  if(!el){el=document.createElement('div');el.id='vvwPwa';el.className='noprint';}
  if(!ins){ins=document.createElement('div');ins.id='vvwInst';ins.className='noprint';}
  el.innerHTML=versieRegel();
@@ -149,6 +152,6 @@ function watNieuw(){
  try{d.showModal();}catch(e){d.setAttribute('open','');}
 }
 const v=$('v_home');
-if(v)new MutationObserver(()=>{const el=$('vvwPwa'),ins=$('vvwInst'),top=v.querySelector(':scope>.nl-top');if(!el||el.parentNode!==v||v.lastElementChild!==el||(blok()&&(!ins||ins.parentNode!==v||(top&&ins.previousSibling!==top))))home();}).observe(v,{childList:true});
+if(v)new MutationObserver(()=>{const el=$('vvwPwa'),ins=$('vvwInst'),top=v.querySelector(':scope>.nl-top');if(nieuw()){if(el||ins)home();return;}if(!el||el.parentNode!==v||v.lastElementChild!==el||(blok()&&(!ins||ins.parentNode!==v||(top&&ins.previousSibling!==top))))home();}).observe(v,{childList:true});
 home();
 })();

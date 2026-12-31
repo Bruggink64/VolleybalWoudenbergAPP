@@ -754,12 +754,12 @@ document.addEventListener('click',async e=>{
 });
 // ook voor het tabblad Spel (spel.js); nieuw() na een eigen betere score
 window.vvwClubTop={html:()=>{ctLaad(ct.open);return '<h3 data-ctkop>'+ctKop()+'</h3><div class="ct">'+ctHtml()+'</div>';},nieuw:()=>ctLaad(ct.open,true)};
-function topBlok(){
- ctLaad(ct.open);
- const toto=B('toto','Club-Toto',window.vvwToto?vvwToto.homeKaart():''); // Club-Toto (1.59, club.js): blok met link naar de Toto
+function topBlok(vak){
+ ctLaad(ct.open);const B2=typeof vak==='function'?vak:B;
+ const toto=B2('toto','Club-Toto',window.vvwToto?vvwToto.homeKaart():''); // Club-Toto (1.59, club.js): blok met link naar de Toto
  const lijst=!!(ct.l&&ct.l.length),speel=!!(window.vvwSpel&&vvwSpel.plek()); // de knop (spel.js) staat er ook als er nog geen scores zijn
  if(!lijst&&!speel)return toto;
- return toto+B('top3','Top 3 van de club','<section class="card hm-top noprint"><div class="hm-top-k">'+(lijst?'<h4 data-ctkop>'+ctKop()+'</h4>':'<h4>Net-duik</h4>')+(speel?'<button type="button" class="hm-speel" data-netduik>Speel Net-duik</button>':'')+'</div>'+(lijst?'<div class="ct">'+ctHtml()+'</div>':'<p class="note">Vlieg met de bal door de netten en haal de hoogste score van de club.</p>')+'</section>');
+ return toto+B2('top3','Top 3 van de club','<section class="card hm-top noprint"><div class="hm-top-k">'+(lijst?'<h4 data-ctkop>'+ctKop()+'</h4>':'<h4>Net-duik</h4>')+(speel?'<button type="button" class="hm-speel" data-netduik>Speel Net-duik</button>':'')+'</div>'+(lijst?'<div class="ct">'+ctHtml()+'</div>':'<p class="note">Vlieg met de bal door de netten en haal de hoogste score van de club.</p>')+'</section>');
 }
 function mijnBlok(llOk){
  const L=mijnLijst(),T=mijnTeams(),nE=(()=>{const a=get('vvw.eigen',[]);return Array.isArray(a)?a.filter(x=>x&&x.id).length:0;})();
@@ -785,6 +785,7 @@ function maakBlok(){
  if(window.VVW&&VVW.speler&&VVW.speler())return '';
  return '<div class="hm-maak noprint"><button type="button" class="hm-maak-1" data-maak="1">Training maken</button><button type="button" data-maak="0">Mijn trainingen</button></div>';
 }
+window.vvwHomeWed=k=>{const w=D&&D.p.find(x=>liveKey(x)===k);if(w&&window.VVW_WED)window.VVW_WED.open(w);else if(w)window.open(w.url,'_blank','noopener');};
 function maakTik(b){
  if(b.dataset.maak!=='1'){setView('mijntr');window.scrollTo(0,0);return;}
  let T=[];try{T=JSON.parse(localStorage.getItem('vvw.teams.toegewezen')||'[]');}catch(e){}
@@ -808,12 +809,16 @@ function heldBlok(naam){
   +(K?K.tel():'')+'<p class="nl-held-p">'+esc(kortTekst())+'</p>'+trLog()+'</div></div></section>';
 }
 const letters=s=>{const w=String(s).replace(/\s+[A-Z]{1,3}\s*\d+(\s+\d+)?$/,'').replace(/[^\p{L}\s]/gu,' ').trim().split(/\s+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,2)).toUpperCase();};
-function spotBlok(team){
- if(!D)return '';
+// de eerstvolgende wedstrijd van het gekozen team, anders van je favorieten, anders van de club
+function spotKeuze(team){
+ if(!D)return null;
  const fav=get(FAVK,[]).filter(t=>typeof t==='string');
  const kand=team?[team]:fav.length?fav:null;
  const nu=Date.now()-2*3600e3;
- const v=D.p.filter(w=>w.t>=nu&&(kand?kand.includes(w.team):(!extraTeam(w.team)&&!mini(w.team)))).sort((a,b)=>a.t-b.t)[0];
+ return D.p.filter(w=>w.t>=nu&&(kand?kand.includes(w.team):(!extraTeam(w.team)&&!mini(w.team)))).sort((a,b)=>a.t-b.t)[0]||null;
+}
+function spotBlok(team){
+ const v=spotKeuze(team);
  if(!v)return '';
  const ons=isW(v.a)?v.a:v.b,opp=isW(v.a)?v.b:v.a,tm=v.team,d=new Date(v.t),thuis=isThuis(v),p=plek(tm,opp),pw=plek(tm,ons);
  const ymd=x=>x.toLocaleDateString('en-CA',TZ),vd=ymd(new Date()),dd=ymd(d),n=Math.round((Date.parse(dd)-Date.parse(vd))/864e5);
@@ -840,7 +845,10 @@ function teken(){
  // Leerlijn alleen voor officiële trainers en de beheerder (rol uit account.js)
  let llOk=false;try{llOk=!!localStorage.getItem('vvw.rol');}catch(e){}
  const hb=heldBlok(naam),oudH=el.querySelector(':scope>.nl-top>.nl-held');
- const html='<div class="nl-top">'+hb+spotBlok(team)+maakBlok()+'</div><div id="hm_acties" class="noprint"></div><div id="hm_meld" class="noprint"></div>'+(window.VVW&&VVW.indeling?VVW.indeling.knop('home'):'')+nieuwsBlok()+'<section class="card hm-uitn noprint" id="hm_uitn" style="display:none"></section>'+clubBlok()+topBlok()+B('welkom','Welkom en snelknoppen','<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
+ // de nieuwe Home (home2.js), alleen met de nieuwe stijl; de knoppen hieronder werken voor allebei
+ const v2=window.vvwHome2&&vvwHome2.aan();if(!v2&&tab==='s')tab='p';
+ const o2=v2&&{team,fav,teams:ts,f,D,S,LIVE,tab,meerP,meerU,fout,hb,B,spot:spotKeuze(team),maak:llOk&&!!maakBlok(),live:()=>liveBlok(f(D.p)),club:clubBlok,top:()=>topBlok((id,n,h)=>h),teken,zetTab:t=>{tab=t;teken();}};
+ const html=v2?vvwHome2.html(o2):'<div class="nl-top">'+hb+spotBlok(team)+maakBlok()+'</div><div id="hm_acties" class="noprint"></div><div id="hm_meld" class="noprint"></div>'+(window.VVW&&VVW.indeling?VVW.indeling.knop('home'):'')+nieuwsBlok()+'<section class="card hm-uitn noprint" id="hm_uitn" style="display:none"></section>'+clubBlok()+topBlok()+B('welkom','Welkom en snelknoppen','<section class="hm-welkom">'+BAL+'<h2>'+esc(WELKOM_TITEL)+(naam?', <span class="hm-naam">'+esc(naam)+'</span>':'')+'!</h2><p class="hm-lang">'+esc(WELKOM_TEKST)+'</p><p class="hm-kort">'+esc(kortTekst())+'</p>'
   +'<div class="hm-snel"><button type="button" data-v="gen">Training mini’s</button><button type="button" data-v="sen">Training jeugd &amp; senioren</button>'+(window.VVW&&VVW.speler&&VVW.speler()?'<button type="button" data-v="mijn">Mijn team</button>':'<button type="button" data-v="mijntr">Mijn trainingen</button><button type="button" data-v="mijnoef">Mijn oefeningen</button>')
   +'<button type="button" data-v="rot">5-1 rotaties</button><button type="button" data-v="def">Verdediging</button><button type="button" data-v="aanval">Aanval</button>'+(llOk?'<button type="button" data-v="leerlijn">Leerlijn</button>':'')+'</div>'+(llOk?'<button type="button" class="hm-llk" data-v="leerlijn">Leerlijn per niveau &#8250;</button>':'')+'</section>')
   +B('wedstrijden','Team, programma en uitslagen','<div class="hm-kop"><label for="hm_team">Team</label><select id="hm_team" aria-label="Team">'+opt+'</select><button type="button" id="hm_ver" class="hm-ver" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span>Vernieuwen</span></button>'
@@ -883,7 +891,8 @@ function teken(){
  el.querySelectorAll('[data-hist]').forEach(b=>b.onclick=()=>{window.vvwHistTeam=b.dataset.hist||null;if(typeof setView==='function')setView('historie');scrollTo(0,0);});
  el.querySelectorAll('.hm-meerstat').forEach(b=>b.onclick=()=>{meerStat=!meerStat;teken();});
  el.querySelectorAll('.hm-stab button').forEach(b=>b.onclick=()=>{statTab=b.dataset.s;teken();});
- el.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>{const w=D&&D.p.find(x=>liveKey(x)===b.dataset.spot);if(w&&window.VVW_WED)window.VVW_WED.open(w);else if(w)window.open(w.url,'_blank','noopener');});
+ el.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>vvwHomeWed(b.dataset.spot));
+ if(v2)vvwHome2.koppel(el,o2);
  el.querySelectorAll('[data-spst]').forEach(b=>b.onclick=()=>{const w=D&&D.p.find(x=>liveKey(x)===b.dataset.spst);if(!w)return;if(!window.vvwPoster){try{toast('Even laden...');}catch(e){}return;}
   const pa=plek(w.team,w.a),pb=plek(w.team,w.b);vvwPoster.wedstrijd(w,{plekA:pa?'#'+pa[0]+' van '+pa[1]:'',plekB:pb?'#'+pb[0]+' van '+pb[1]:''});});
  el.querySelectorAll('[data-upst]').forEach(b=>b.onclick=()=>{const w=D&&D.u.find(x=>liveKey(x)===b.dataset.upst);if(!w)return;if(!window.vvwPoster){try{toast('Even laden...');}catch(e){}return;}
@@ -908,8 +917,10 @@ function vulActies(){
  const el=$('hm_acties');if(!el)return;
  const A=window.vvwActies||{},L=[].concat((A.beheer||[]).map(x=>({...x,w:'b'})),(A.beheer||[]).some(x=>x.ga==='spelers')?[]:(A.trainer||[]).map(x=>({...x,w:'t'})));
  if(!L.length){el.innerHTML='';return;}
- el.innerHTML='<section class="card hm-act" aria-label="Wacht op jou"><div class="hm-act-k"><h3>&#128276; Wacht op jou <span>'+L.reduce((n,x)=>n+(x.n||1),0)+'</span></h3></div><ul>'
+ const v2=window.vvwHome2&&vvwHome2.aan();
+ el.innerHTML=v2?vvwHome2.wacht(L):'<section class="card hm-act" aria-label="Wacht op jou"><div class="hm-act-k"><h3>&#128276; Wacht op jou <span>'+L.reduce((n,x)=>n+(x.n||1),0)+'</span></h3></div><ul>'
   +L.map((x,i)=>'<li><button type="button" data-ac="'+i+'"><span><b>'+esc(x.t)+'</b><small>'+esc(x.s||'')+'</small></span><i aria-hidden="true">&#8250;</i></button></li>').join('')+'</ul></section>';
+ if(v2)vvwHome2.klapKoppel(el,vulActies);
  el.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.ac];
   try{if(x.w==='b'&&window.vvwBeheer)vvwBeheer(x.ga,x.sf);else if(x.w==='t'&&window.vvwTeamBeheer)vvwTeamBeheer(x.ga);}catch(e){}});
 }
@@ -939,4 +950,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){verborgen=
 // zonder gedeelde training in de link start de app op de homepagina
 if(!location.hash.slice(1)&&typeof setView==='function')setView('home');
 window.vvwHomeTeken=()=>{try{teken();}catch(e){}};
+window.vvwHomeMaak=maakTik;
 })();

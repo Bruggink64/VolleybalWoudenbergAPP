@@ -24,9 +24,9 @@ const zin=z=>(ZINNEN.find(x=>x[0]===z)||['','Goed gedaan'])[1];
 
 // ---------- 1. wie komt er ----------
 const KOM={},bezig={};
-function komt(id,ev){
+function komt(id,ev,max){
  const k=id+'_'+ev,x=KOM[k];
- if((!x||Date.now()-x.t>60e3)&&!bezig[k]&&F()&&F().vraagEn){bezig[k]=1;
+ if((!x||Date.now()-x.t>(max&&!x.fout?max:60e3))&&!bezig[k]&&F()&&F().vraagEn){bezig[k]=1;
   F().vraagEn('komt',{team:id,ev},100).then(r=>{KOM[k]={l:r.map(docVan),t:Date.now()};}).catch(e=>{KOM[k]={l:(x&&x.l)||[],t:Date.now(),fout:fout(e)};}).finally(()=>{bezig[k]=0;ververs();});}
  return x||null;
 }
@@ -123,5 +123,5 @@ document.addEventListener('click',e=>{
  else if(d.tg==='weg')weg(d.id);
 });
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('tg-oud'))kies.oud=e.target.open;},true);
-window.vvwTeamgenoot={zet,komtHtml,kortTekst,nieuwHtml,eerderHtml,geefHtml,ZINNEN};
+window.vvwTeamgenoot={komt,zet,komtHtml,kortTekst,nieuwHtml,eerderHtml,geefHtml,ZINNEN};
 })();

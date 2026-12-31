@@ -22,6 +22,8 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>{
   const p=await c.newPage();const F=[];p.on('pageerror',e=>F.push(e.message));
   const nu=v=>p.waitForFunction(v=>VVW.scherm.nu()===v,v,{timeout:8000}).catch(()=>{throw new Error('verwacht scherm '+v);});
   const venster=n=>p.waitForFunction(n=>document.querySelectorAll('dialog[open]').length===n,n,{timeout:8000}).catch(()=>{throw new Error('verwacht '+n+' open vensters');});
+  // terug.js rondt een stap in de geschiedenis later af dan het venster zelf: daarop wachten, niet op een vaste tijd
+  const ov=n=>p.waitForFunction(n=>history.state&&(history.state.ov||0)===n,n,{timeout:8000}).catch(()=>{throw new Error('verwacht '+n+' vensters in de geschiedenis');});
   await p.goto(url);await p.waitForFunction(()=>window.__appKlaar);
   await p.evaluate(()=>{sessionStorage.setItem('vvw.spl','1');document.querySelectorAll('dialog[open]').forEach(d=>d.close());
    window.__log=[];VVW.scherm.na.push((v,w)=>__log.push(w+'>'+v));VVW.bij('scherm',()=>__log.push('sein'));setView('meer');});
@@ -30,14 +32,14 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>{
   await p.evaluate(()=>setView('rot'));await nu('rot');
   // een venster telt als een stap: terug sluit eerst het venster, dan het scherm
   await p.evaluate(()=>{const d=document.createElement('dialog');d.id='proefD';d.textContent='proef';document.body.appendChild(d);d.showModal();});
-  await venster(1);await p.waitForTimeout(50);
+  await venster(1);await ov(1);
   await p.goBack();await venster(0);await nu('rot');await p.waitForTimeout(50);
   await p.goBack();await nu('meer');await p.waitForTimeout(50);await p.goBack();await nu('home');await p.waitForTimeout(50);
   // zelf gesloten met Esc: de stap is weer weg, dus terug gaat meteen naar het vorige scherm
-  await p.evaluate(()=>setView('def'));await nu('def');await p.evaluate(()=>document.getElementById('proefD').showModal());await venster(1);await p.waitForTimeout(50);
-  await p.keyboard.press('Escape');await venster(0);await p.waitForTimeout(300);await p.goBack();await nu('home');
+  await p.evaluate(()=>setView('def'));await nu('def');await p.evaluate(()=>document.getElementById('proefD').showModal());await venster(1);await ov(1);
+  await p.keyboard.press('Escape');await venster(0);await ov(0);await p.goBack();await nu('home');
   // op een ander scherm tikken sluit open vensters
-  await p.evaluate(()=>{document.getElementById('proefD').showModal();});await p.waitForTimeout(50);await p.evaluate(()=>setView('meer'));await nu('meer');await venster(0);
+  await p.evaluate(()=>{document.getElementById('proefD').showModal();});await ov(1);await p.evaluate(()=>setView('meer'));await nu('meer');await venster(0);
   // training: knoppen en teamkeuze komen erbij zonder waarnemer op de hele pagina
   await p.evaluate(()=>setView('gen'));await p.waitForFunction(()=>document.querySelectorAll('#v_gen .dr').length>2&&[...document.querySelectorAll('#v_gen .dr')].every(d=>d.querySelector('.sug')),null,{timeout:30000}).catch(()=>{throw new Error('knop Opmerking ontbreekt bij Mini\'s');});
   // uitgelogd zonder eigen trainingen: meteen geen trainingen meer in beeld
