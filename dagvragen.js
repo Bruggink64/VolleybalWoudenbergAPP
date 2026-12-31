@@ -27,9 +27,9 @@ const erbij=(d,n)=>new Date(utc(d)+n*DAG).toISOString().slice(0,10).replace(/-/g
 function ronde(ms){const u=+new Date(ms).toLocaleTimeString('en-GB',{...TZ,hour:'2-digit',hour12:false}).slice(0,2);const d=dag(ms);return u%24>=16?d:erbij(d,-1);}
 const voor=d=>L[Math.floor(utc(d)/DAG)%L.length];
 const tekst=q=>(L.find(x=>x[0]===q)||['',''])[1];
-// mini's nooit; senioren tenzij een trainer het uitzet; jeugd pas als een trainer het aanzet. aan = true, false of null (niets ingesteld)
+// mini's nooit; senioren en jeugd tenzij een trainer het uitzet. aan = true, false of null (niets ingesteld)
 const mini=id=>/^(l|n|cmv)\d/.test(id);
-const magTeam=(id,aan)=>!mini(id)&&(aan==null?/^(ds|hs|xr)\d/.test(id):aan===true);
+const magTeam=(id,aan)=>!mini(id)&&(aan==null||aan===true);
 const MIN=5; // zoveel spelers in de app zijn er nodig
 const rij=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' en '+a[a.length-1];
 // telt de stemmen van één team; namen = voornamen van de spelers (de rest telt niet mee). null = te weinig stemmen om iets te laten zien.
