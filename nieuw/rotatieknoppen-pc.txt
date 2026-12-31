@@ -1,2 +1,0 @@
-klein
-Tactiek: de rotatieknoppen passen weer in beeld, en Springmoment is weg bij Goed/fout.
