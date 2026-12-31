@@ -58,6 +58,11 @@ async function vraagAI(vraag,mini,kand){
 
 // ---- schermdeel ----
 function html(mini){
+ if(!document.documentElement.classList.contains('v2'))return html1(mini);
+ // nieuwe stijl (v2.0): dichtgeklapt, tot je hem gebruikt
+ return '<details class="hulp2" id="hp_box"'+(open2||idee||bezig||melding||treffers&&treffers.length?' open':'')+' ontoggle="vvwHulp.klap(this.open)"><summary>'+(magAI()?'Hulp van AI':'Hulp bij maken')+'</summary>'+html1(mini).replace(' id="hp_box"','')+'</details>';}
+let open2=false;
+function html1(mini){
  const ai=magAI();
  let h='<div class="hulp" id="hp_box"><label class="t" for="hp_v" style="margin-top:0">&#10024; Hulp bij maken</label>'
   +'<p class="note hp_u">'+(ai?'Beschrijf je idee, dan vult de AI hieronder een voorstel in.':'Beschrijf je idee, dan zoek ik vergelijkbare oefeningen.')+'</p>'
@@ -107,8 +112,8 @@ function gebruik(i){const d=treffers&&treffers[i];if(!d)return;
  treffers=null;melding='Overgenomen van "'+d.t+'". Pas aan wat je wilt, of tik op Ongedaan maken.';
  window.eigen.hulpZet({t:d.t+' (eigen versie)',stappen:d.stappen,min:[5,10,15,20].includes(d.min)?d.min:undefined,van:d.mini?undefined:d.id});
 }
-window.vvwHulp={html,typ:v=>{idee=v;},ai:doeAI,zoek:doeZoek,gebruik,
+window.vvwHulp={html,klap:o=>{open2=o;},typ:v=>{idee=v;},ai:doeAI,zoek:doeZoek,gebruik,
  terug(){if(window.eigen&&window.eigen.hulpTerug){melding='';window.eigen.hulpTerug();}},
  // eigen.js roept dit aan bij het openen van een oefening: vorige idee/treffers weg
- reset(){idee='';melding='';treffers=null;bezig=false;}};
+ reset(){open2=false;idee='';melding='';treffers=null;bezig=false;}};
 })();

@@ -181,7 +181,15 @@ function open(host,o,opt){
  teken();
 }
 function sluit(){B=null;}
+// nieuwe stijl (v2.0): dezelfde knoppen, korte uitleg; stap herhalen of weghalen zit achter de puntjes
+const v2=()=>document.documentElement.classList.contains('v2');
+function hint2(){const T=B.T,np=T.pl.some(p=>!isMat([p.n]));if(B.dk)return 'Tik wie blijft staan of doordraait.';if(B.vk)return 'Tik de spelers aan op volgorde.';if(B.play)return 'Hetzelfde nummer gebeurt tegelijk.';
+ if(!T.pl.length)return 'Zet eerst spelers neer.';
+ if(B.mode==='loop')return !np?'Zet eerst een speler neer.':B.lw&&T.pl.some(p=>p.n===B.lw)?'Trek waar '+B.lw+' heen loopt.':'Tik een speler aan en trek waar hij heen loopt.';
+ if(B.mode==='bal'){const o=bObj(T,B.bi||0);return !o||(!o.b0&&!o.b0w)?'Tik waar de bal begint.':'Tik waar de bal heen gaat.';}
+ return 'Tik een speler of bal aan en trek aan het pijltje.';}
 function hint(){
+ if(v2())return hint2();
  if(B.dk)return 'Tik op de spelers die moeten doordraaien of moeten blijven staan. Klaar? Tik op Klaar met kiezen.';
  if(B.vk)return 'Tik de spelers aan in de volgorde van doordraaien. Nummer 1 gaat naar de plek van 2, 2 naar 3, en de laatste naar de plek van 1. Klaar? Tik op Klaar.';
  if(B.play)return 'Zo speelt de animatie in de training. De nummers zijn de stappen; wat hetzelfde nummer heeft, gebeurt tegelijk.';
@@ -273,20 +281,21 @@ function doorBalk(){if(!B.opt.door||!B.doorOpen||B.play)return '';const T=B.T,N=
   if(B.dk)h+='<span class="note" style="flex-basis:100%;font-size:12px"><b>Tik op een speler</b> om hem te laten doordraaien of te laten staan. Wie blijft staan is lichter en heeft geen nummer.</span>';}
  if(k)h+='<span class="note" style="flex-basis:100%;font-size:12px">De trainer blijft altijd staan. Moet een speler ook blijven staan? Tik op die speler en kies Blijft staan.</span>';
  return h+'</div>';}
-function speelKnoppen(){return '<div class="tkp"><button type="button" onclick="vvwTeken.terug()"'+(B.hist.length&&!B.play?'':' disabled')+'>&#8630; Terug</button>'
-  +'<button type="button" class="y" onclick="vvwTeken.speel()">'+(B.play?'&#9632; Stop':'&#9654; Bekijk')+'</button>'
+function speelKnoppen(){return '<div class="tkp"><button type="button" onclick="vvwTeken.terug()"'+(B.hist.length&&!B.play?'':' disabled')+'>'+(v2()?'':'&#8630; ')+'Terug</button>'
+  +'<button type="button" class="y" onclick="vvwTeken.speel()">'+(v2()?B.play?'Stop':'Bekijk':B.play?'&#9632; Stop':'&#9654; Bekijk')+'</button>'
   +(B.play?'<button type="button" onclick="vvwTeken.pauze()">'+(B.pauze?'&#9654; Verder':'&#10074;&#10074; Pauze')+'</button>':'')
   +(B.opt.d3?'<button type="button" onclick="vvwTeken.d3()">3D</button>':'')
-  +(!B.play&&B.T.pl.length?'<button type="button" onclick="vvwTeken.spiegel()" title="Spiegel het hele veld links en rechts">&#8644; Spiegel</button>':'')
-  +(B.opt.door&&!B.play?'<button type="button" class="'+(B.doorOpen?'on':'')+'" onclick="vvwTeken.doorOpen()" title="Doordraaien: na welke stap, of niet tonen">&#8635; Doordraaien</button>':'')+'</div>';}
+  +(!B.play&&B.T.pl.length?'<button type="button" onclick="vvwTeken.spiegel()" title="Spiegel het hele veld links en rechts">'+(v2()?'':'&#8644; ')+'Spiegel</button>':'')
+  +(B.opt.door&&!B.play?'<button type="button" class="'+(B.doorOpen?'on':'')+'" onclick="vvwTeken.doorOpen()" title="Doordraaien: na welke stap, of niet tonen">'+(v2()?'':'&#8635; ')+'Doordraaien</button>':'')+'</div>';}
 // stappenbalk: kies in welke stap je tekent; wat je tekent krijgt dat nummer (alles met hetzelfde nummer gebeurt tegelijk)
 const stapNu=()=>Math.max(1,Math.min(MAXS,B.stap||1));
 function stapBalk(){const T=B.T,N=stapNu();let h='<div class="tkstap" role="group" aria-label="In welke stap teken je?"><span>Stap</span>';
  const M=Math.min(MAXS,Math.max(5,maxStap(T)+1,N));for(let i=1;i<=M;i++){const heeft=T.arr.some(a=>a.n===i);h+='<button type="button" class="'+(i===N?'on':'')+(heeft?' vol':'')+'" aria-pressed="'+(i===N)+'" onclick="vvwTeken.kiesStap('+i+')" title="'+(heeft?'Stap '+i+' (er gebeurt iets)':'Stap '+i+' (nog leeg)')+'">'+i+'</button>';}
- h+='<button type="button" class="tkvlg" onclick="vvwTeken.kiesStap('+(N+1)+')"'+(N>=MAXS?' disabled':'')+' title="Naar stap '+(N+1)+'">Volgende stap &#8250;</button></div>';
+ h+='<button type="button" class="tkvlg" onclick="vvwTeken.kiesStap('+(N+1)+')"'+(N>=MAXS?' disabled':'')+' title="Naar stap '+(N+1)+'">'+(v2()?'Volgende':'Volgende stap &#8250;')+'</button>'
+  +(v2()&&T.arr.some(a=>a.n===N)?'<button type="button" class="tkmr" aria-expanded="'+!!B.sx+'" aria-label="Stap '+N+' herhalen of verwijderen" onclick="vvwTeken.stapMeer()">&#8943;</button>':'')+'</div>';
  if(B.opt.stapTekst)h+='<input type="text" class="tkst-in" maxlength="200" placeholder="Uitleg bij stap '+N+' (optioneel)" value="'+esc(B.opt.stapTekst(N))+'" aria-label="Uitleg bij stap '+N+'" oninput="vvwTeken.stapTekst(this.value)">';
  // gekozen stap kopiëren naar het eind, alle stappen herhalen of de stap weghalen
- const M0=maxStap(T);if(T.arr.some(a=>a.n===N))h+='<div class="tkstapx" role="group" aria-label="Stap '+N+'"><b>Stap '+N+'</b>'
+ const M0=maxStap(T);if(T.arr.some(a=>a.n===N)&&(!v2()||B.sx))h+='<div class="tkstapx" role="group" aria-label="Stap '+N+'"><b>Stap '+N+'</b>'
   +(M0<MAXS?'<button type="button" onclick="vvwTeken.kopieerStap()" title="Zet hetzelfde nog een keer achteraan, als stap '+(M0+1)+'">Herhaal als stap '+(M0+1)+'</button>':'')
   +(M0>1&&2*M0<=MAXS?'<button type="button" onclick="vvwTeken.herhaalAlles()" title="Stap 1 t/m '+M0+' nog een keer, als stap '+(M0+1)+' t/m '+(2*M0)+'">Herhaal stap 1-'+M0+'</button>':'')
   +'<button type="button" class="weg" onclick="vvwTeken.wisStap()" title="Haal alles in deze stap weg; de stappen erna schuiven op">Verwijder stap</button></div>';
@@ -353,6 +362,7 @@ const api={open,sluit,matSvg,txSvg,isMat,soortMat,route,vloeiend,gladVia,
   const v=plekVrij(k);T.pl.push({n,k:MENS[k]?MENS[k].k:'#fb923c',s:v});B.sel={t:'o',i:T.pl.length-1};B.mode='zet';
   // telefoon: lijst met materiaal weer dicht en het veld in beeld, zodat je ziet waar het staat
   if(smal()){B.meer=false;B.sheet=false;}klaarMet();teken();if(window.innerWidth<860){const v2=$('tk_v');if(v2)v2.scrollIntoView({block:'nearest',behavior:'smooth'});}},
+ stapMeer(){if(!B)return;B.sx=!B.sx;tekenTools();},
  meer(){if(!B)return;B.meer=!B.meer;tekenTools();},
  zetNeer(){if(!B)return;B.sheet=!B.sheet;B.sel=null;B.doorOpen=false;teken();},
  doorOpen(){if(!B)return;B.doorOpen=!B.doorOpen;B.vk=null;B.dk=false;B.sheet=false;B.sel=null;teken();},
