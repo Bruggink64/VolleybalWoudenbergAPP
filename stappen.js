@@ -126,5 +126,5 @@ window.stapBanner=()=>{const el=$('s_stap');if(!el)return;
   +'<button type="button" class="stbk" onclick="senZelf()"><span class="stbi">&#9998;</span><span><b>Zelf samenstellen</b><small>Kies per deel een thema en oefening</small></span></button>'
   +'</div></div>';
  // eerste keer Jeugd & Senioren openen: meteen stap voor stap (niet als er net een bewaarde training of oefening geopend wordt)
- setTimeout(()=>{if(!geladen&&!alGezien&&!window.vvwRondleidingBezig&&$('v_sen').style.display!=='none'){alGezien=true;try{localStorage.setItem('vvw.stapGezien','1');}catch(e){}open();}},60);};
+ setTimeout(()=>{if(!geladen&&!alGezien&&!document.documentElement.classList.contains('v2')&&!window.vvwRondleidingBezig&&$('v_sen').style.display!=='none'){alGezien=true;try{localStorage.setItem('vvw.stapGezien','1');}catch(e){}open();}},60);};
 })();

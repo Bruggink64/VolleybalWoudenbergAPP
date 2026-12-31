@@ -306,6 +306,8 @@ function render(){
 // van welk oud blok is een nieuw thema het meest? (voor eigen oefeningen: wie draait er tegelijk, enz.)
 const bOf=th=>({wu:0,blessure:0,cool:0,insp:1,inspspel:1,wed:4}[th]!=null?{wu:0,blessure:0,cool:0,insp:1,inspspel:1,wed:4}[th]:2);
 // eigen oefeningen (eigen.js): registreren, in de training zetten, bijwerken en weghalen
+// nieuwe stijl (trainen2.js): er is een training geopend of gemaakt
+const geopend=()=>{if(window.vvwTrain2)vvwTrain2.les();};
 window.senReg=d=>{thOf(d);byId.set(d.id,d);};
 window.senEigen={
  plaats(b,i,d){if(!T.built)return;thOf(d);if(i==null||i<0||!T.items[i])T.items.push({th:thOf(d)[0]||'tech',min:rond(d.min),d,pin:false});else{T.items[i].d=d;T.items[i].pin=false;}render();},
@@ -345,7 +347,7 @@ window.senPickList=()=>{const q=$('s_pq').value.trim(),groep=$('s_pg').checked,i
 window.senTake=id=>{const d=byId.get(id);if(!d||!PK)return;const it=T.items[PK.i];
  if(!it){const th=[...PKTH].find(k=>thOf(d).includes(k))||thOf(d)[0]||'tech';T.items.push({th,min:rond(d.min),d,pin:false});const n=T.items.length;if(n>1&&T.items[n-2].th==='cool'){const x=T.items.pop();T.items.splice(n-2,0,x);}}
  else{it.d=d;it.pin=false;if(!thOf(d).includes(it.th))it.th=[...PKTH].find(k=>thOf(d).includes(k))||thOf(d)[0]||it.th;}
- $('s_pick').close();render();};
+ $('s_pick').close();render();geopend();};
 function asText(){let t='Training jeugd/senioren ('+totaal()+' min, '+T.n+' spelers'+(T.pm?': '+ROLV.filter(k=>T.R[k]).map(k=>T.R[k]+' '+ROL[k].toLowerCase()).join(', '):'')+')\n',t0=0;
  T.items.forEach((it,i)=>{t+='\n'+t0+' min – '+(i+1)+'. '+TN[it.th]+' ('+it.min+' min)\n'+(it.d?'• '+it.d.t+'\n':'');t0+=it.min;});
  return t+'\nVolleybalvereniging Woudenberg trainingsapp';}
@@ -380,7 +382,7 @@ function vanOud(s){const sl=s.slots.slice(),th=Array.isArray(s.th)?s.th.slice():
 window.senLoad=i=>{const s=LS.get(KEY,[])[i];if(!s)return;
  T.items=Array.isArray(s.items)?s.items.map(x=>({th:TN[x.th]?x.th:'tech',d:byId.get(x.id)||null,min:rond(x.min),pin:false})):vanOud(s);
  T.n=Math.max(NMIN,Math.min(NMAX,s.n||12));T.pm=!!s.pm&&!!s.R;if(T.pm){T.R={};ROLV.forEach(k=>{T.R[k]=Math.max(0,Math.min(ROLMAX[k],(s.R&&+s.R[k])|0));});T.n=Math.max(NMIN,Math.min(NMAX,rsum(T.R)));}
- BRON={t:s.t,name:s.name};$('s_name').value=s.name||'';bronUI();controls();render();toast('Training geopend: '+s.name);};
+ BRON={t:s.t,name:s.name};$('s_name').value=s.name||'';bronUI();controls();render();geopend();toast('Training geopend: '+s.name);};
 window.senForget=i=>{const L=LS.get(KEY,[]);L.splice(i,1);LS.set(KEY,L);savedUI();if(window.vvwAcc)vvwAcc.bewaard();};
 // ---------- opbouw als sjabloon (alleen thema's en minuten), op dit apparaat en ingelogd ook in het account (account.js) ----------
 const SKEY='vvw.senioren.opbouw';
@@ -450,7 +452,7 @@ function fit(){const u=used(),goed=d=>d.need<=T.n&&okR(d)&&okF(d);
   const p=pool(it.th).filter(x=>!u.has(x.id)&&goed(x));if(p.length){const x=rnd(p);u.delete(d.id);u.add(x.id);it.d=x;}});}
 window.senGen=gen;window.senAnim=anim;
 // Mijn team (mijn.js): training op het aantal aanwezigen, en de tekst om te delen
-window.senAantal=n=>{if(!T.built)build();T.pm=false;T.n=Math.max(NMIN,Math.min(NMAX,n|0));if($('s_n')){$('s_n').value=T.n;$('s_nv').textContent=T.n;}controls();fit();render();};
+window.senAantal=n=>{if(!T.built)build();T.pm=false;T.n=Math.max(NMIN,Math.min(NMAX,n|0));if($('s_n')){$('s_n').value=T.n;$('s_nv').textContent=T.n;}controls();fit();render();geopend();};
 // deel-link: de hele training (thema's, oefeningen, minuten en aantal spelers) in een link, bijv. voor WhatsApp.
 // Formaat #jstr=<n>~<thema>.<id>.<min>~... Eigen oefeningen gaan als thema zonder oefening mee (die staan alleen bij de maker).
 function senLink(){const it=T.items.map(x=>x.th+'.'+(x.d&&!x.d.eigen?x.d.id:'')+'.'+x.min).join('~');
@@ -468,7 +470,7 @@ function zetKlaar(lijst,n){const items=lijst.map(([th,id,min])=>TN[th]?{th,d:id&
  if(!items.length)return false;
  try{if($('v_sen').style.display==='none')setView('sen');}catch(e){}if(!T.built)build();
  T.items=items;T.pm=false;T.n=Math.max(NMIN,Math.min(NMAX,n||12));if($('s_n')){$('s_n').value=T.n;$('s_nv').textContent=T.n;}controls();
- items.forEach(it=>{if(!it.d){const d=kies(it.th,used());if(d)it.d=d;}});render();scrollTo(0,0);return true;}
+ items.forEach(it=>{if(!it.d){const d=kies(it.th,used());if(d)it.d=d;}});render();geopend();scrollTo(0,0);return true;}
 // kant-en-klare trainingen (senioren-klaar.js): rij kaarten bovenaan
 let klaarNu=-1;
 function klaarHtml(){const L=window.SENKLAAR||[];if(!L.length)return '';
@@ -555,5 +557,6 @@ window.senZaalItems=s=>{const n0=T.n,pm0=T.pm,R0=T.R;let L=T.items;
  finally{T.n=n0;T.pm=pm0;T.R=R0;}};
 // voor stap voor stap maken (stappen.js)
 window.senAPI={T,TN,TK,OPB,TOT,NMIN,NMAX,pool,used,thOf,anim,plan,detail,chips,badge,stpWrap,byId,okR,okF,render,controls,fit,LEGS,LEGP,
- sjablonen:()=>LS.get('vvw.senioren.opbouw',[]),zet(items,n){T.items=items.map(x=>({th:x.th,min:x.min,d:x.d||null,pin:false}));if(n){T.pm=false;T.n=n;}if(T.built){controls();render();}}};
+ sjablonen:()=>LS.get('vvw.senioren.opbouw',[]),zet(items,n){T.items=items.map(x=>({th:x.th,min:x.min,d:x.d||null,pin:false}));if(n){T.pm=false;T.n=n;}if(T.built){controls();render();geopend();}},
+ zoek(q,th){const L=SEN.filter(d=>!th||thOf(d).includes(th));const r=q&&window.Zoek?Zoek.run(q,L,senVelden):null;return r?r.map(x=>x.d):L.slice().sort((a,b)=>(thOf(b)[0]===th?1:0)-(thOf(a)[0]===th?1:0));}};
 })();
