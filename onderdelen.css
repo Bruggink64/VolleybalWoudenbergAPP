@@ -952,7 +952,8 @@ body.ll-print .ll-kaartprint{display:block!important;color:#000;background:#fff}
 .rs-sw2 input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
 .rs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .mj .rs-seg{display:flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:var(--chip);border:1px solid var(--line);min-width:0}
-.mj .rs-seg button{flex:1 1 auto;min-width:0;border:0;border-radius:10px;background:none;color:var(--mut);font:700 14px var(--disp);padding:10px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.mj-ic{font-style:normal}
+.mj .rs-seg button{flex:1 1 0;min-width:0;border:0;border-radius:10px;background:none;color:var(--mut);font:700 14px var(--disp);padding:10px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .mj .rs-seg button[aria-pressed=true]{background:var(--acc);color:#1d1d1b}
 @media(max-width:440px){.mj .rs-seg button{font-size:14px;padding:9px 4px}}
 
