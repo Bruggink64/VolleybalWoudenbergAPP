@@ -19,5 +19,5 @@ try{
  assert.deepEqual(fs.readdirSync(path.join(d,'nieuw')),['LEESMIJ.md']);klaar('twee tegelijk: op volgorde van samenvoegen, nieuwste bovenaan, bestanden weg');
  zet('nieuw/fout.txt','Zomaar tekst\n');assert.throws(()=>lees(d),/groot of klein/);
  zet('nieuw/fout.txt','groot\n');assert.throws(()=>lees(d),/minstens één regel/);klaar('verkeerde opzet wordt tegengehouden');
- assert.equal(hoger('1.9.9','klein'),'1.9.10');assert.equal(hoger('1.9.9','groot'),'1.10.0');assert.throws(()=>hoger('1.9','klein'));klaar('versienummer ophogen');
+ assert.equal(hoger('1.9.9','klein'),'1.9.10');assert.equal(hoger('1.9.9','groot'),'1.10.0');assert.equal(hoger('1.9.9','hoofd'),'2.0.0');assert.throws(()=>hoger('1.9','klein'));klaar('versienummer ophogen');
 }finally{fs.rmSync(d,{recursive:true,force:true});}

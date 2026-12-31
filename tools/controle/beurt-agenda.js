@@ -1,4 +1,4 @@
-// Rijden & wassen: je eigen beurt als agendabestand, alleen bij je eigen inschrijving, vanuit het schema en vanuit Jouw beurten.
+// Rijden & wassen: je eigen beurt als agendabestand, alleen bij je eigen inschrijving, vanuit het schema en bij de volgende wedstrijd.
 const fs=require('fs');
 module.exports=async({b,url,blok,stap})=>stap('Rijden & wassen: eigen beurt in de agenda',async()=>{
  const F=process.env.FOTO,c=await b.newContext({viewport:{width:360,height:900},deviceScaleFactor:F?2:1,timezoneId:'Europe/Amsterdam',locale:'nl-NL',serviceWorkers:'block',acceptDownloads:true});
@@ -18,13 +18,13 @@ module.exports=async({b,url,blok,stap})=>stap('Rijden & wassen: eigen beurt in d
    setView('mijn');});
   const haal=async sel=>{const [d]=await Promise.all([p.waitForEvent('download',{timeout:8000}),p.click(sel)]);return d.suggestedFilename()+'\n'+fs.readFileSync(await d.path(),'utf8');};
   const eis=(t,L,wat)=>L.forEach(x=>{if(!t.includes(x))throw new Error(wat+': '+x+' ontbreekt in '+t);});
-  // Jouw beurten op Mijn
-  await p.waitForSelector('#v_mijn [data-r=rwag][data-id=a]');
-  if(F)await p.waitForTimeout(5000),await p.locator('#v_mijn .rs-k:has(.rs-tk)').screenshot({path:F+'/agenda-beurten.png'});
-  const n1=await p.locator('#v_mijn [data-r=rwag]').count();if(n1!==3)throw new Error('Jouw beurten: '+n1+' knoppen in plaats van 3');
+  // je beurt bij de volgende wedstrijd op Mijn
+  await p.click('#v_mijn .m2-beurt[data-m2k=ba]>summary');await p.waitForSelector('#v_mijn [data-r=rwag][data-id=a]');
+  if(F)await p.waitForTimeout(5000),await p.locator('#v_mijn .m2-hoofd').screenshot({path:F+'/agenda-beurten.png'});
+  const n1=await p.locator('#v_mijn [data-r=rwag]').count();if(n1!==1)throw new Error('bij de wedstrijd: '+n1+' knoppen in plaats van 1');
   // toernooidag: vertrek 11:55 (trainer), aanwezig 12:40, laatste wedstrijd 14:00, dus thuis om 16:45
   eis(await haal('#v_mijn [data-r=rwag][data-id=a]'),['rijden-','DTSTART:20270116T105500Z','DTEND:20270116T154500Z','SUMMARY:Rijden volleybal L5 2','13:00 uit tegen Tegen','LOCATION:Hal\\; Noord\\, Dorp','11:55','Aanwezig 12:40','UID:rw-a@'],'rijden');
-  await p.click('#v_mijn .rs-act [data-r=rwtab]');await p.waitForSelector('#v_mijn .mj-rwd');
+  await p.click('#v_mijn .m2-tg[data-tab=rw]');await p.waitForSelector('#v_mijn .mj-rwd');
   const n2=await p.$$eval('#v_mijn [data-rwag]',l=>l.map(x=>x.dataset.rwag).join());if(n2!=='a,c,e')throw new Error('schema: knop bij '+n2+' in plaats van a,c,e');
   eis(await haal('#v_mijn [data-rwag=c]'),['wassen-','DTSTART;VALUE=DATE:20270123','DTEND;VALUE=DATE:20270124','SUMMARY:Shirts wassen L5 2'],'wassen');
   // reistijd onbekend: begint bij aanwezig zijn, zonder vertrektijd

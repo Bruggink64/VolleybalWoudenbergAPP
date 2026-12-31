@@ -184,7 +184,7 @@ html.v2 .h2-dag+.h2-w{border-top:0}
 html.v2 .h2-leeg{margin:0;padding:var(--a-4);border-top:1px solid var(--k-lijn);font:var(--t-14);color:var(--k-grijs)}
 html.v2 .h2-alles{display:block;width:100%;min-height:48px;margin:0!important;border:0!important;border-top:1px solid var(--k-lijn)!important;border-radius:0!important;background:transparent!important;color:var(--k-ink)!important;font:600 14px/20px var(--f-tekst)!important}
 html.v2 .h2-lijst .hm-stand{padding:0 var(--a-3) var(--a-3);border-top:1px solid var(--k-lijn);border-radius:0}
-@media (max-width:1099px),(max-height:619px),(pointer:coarse){
+@media (max-width:1099px),(max-height:619px) and (pointer:coarse){
  /* het lampje staat bovenin naast je account, niet zwevend over de lijst */
  html.v2 header:is(.kop-home,.kop-mijn,.kop-trn) #ideeKnop{position:static;order:18;flex:none;width:44px;height:44px;min-width:44px;margin-left:auto;padding:0;align-self:center;border:0;border-radius:var(--rond-vol);background:var(--k-foto);color:var(--k-fotoink);box-shadow:none}
  html.v2 header:is(.kop-home,.kop-mijn,.kop-trn) #ideeKnop span{display:none}
@@ -239,6 +239,7 @@ html.v2 .m2-kol,html.v2 .m2-kol>div,html.v2 .m2-kol .vv-blok{display:flex;flex-d
 html.v2 .m2-kol>div:empty,html.v2 .m2-kol .vv-blok.vv-weg{display:none}
 html.v2 .m2-kol :is(.rs,.cl,.kn){margin:0}
 html.v2 .m2-in{padding:var(--a-4)}
+html.v2 .m2-in>h2:has(+.mj-chips){margin-bottom:var(--a-3)}html.v2 .m2-in>.mj-spa{padding:0;border:0;background:transparent}
 html.v2 .m2-in>:first-child{margin-top:0}html.v2 .m2-in>:last-child{margin-bottom:0}
 html.v2 .m2-hoofd{display:flex;flex-direction:column;gap:var(--a-4);padding:var(--a-4);border-radius:20px;background:var(--k-kaart);color:var(--k-ink);box-shadow:inset 0 0 0 1px var(--k-geel)}
 html.v2 .m2-kop>span{display:flex;justify-content:space-between;gap:var(--a-3);font:var(--t-14);color:var(--k-grijs)}
@@ -589,3 +590,4 @@ html.v2 .sgvol details.bhvak>summary{min-height:44px;display:flex;align-items:ce
 html.v2 .sgvol details.bhvak .sgr{flex-wrap:wrap;margin-top:var(--a-2)}
 html.v2 .sgvol .bhnav{background:var(--k-bg)}
 html.v2 .sgvol .bhrol{color:var(--k-ink)!important;border-color:var(--k-grijs)!important}
+html.v2 .hm-kpi>div:first-child b{color:var(--k-ink)}html.v2 .pst-tip{color:var(--k-grijs)}

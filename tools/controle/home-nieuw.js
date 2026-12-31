@@ -27,7 +27,7 @@ module.exports=async({b,url,blok,stap})=>{
  const foto=async(p,n)=>{if(F){await p.waitForTimeout(600);await p.screenshot({path:F+'/home-'+n+'.png',fullPage:true});}};
  const ouder={naam:'Linda Jansen',aanm:[{id:'ma1',team:'MA 1',status:'ok',rol:'ouder',naam:'Linda',kind:'Noor'}],hulp:[{id:'a',w:'2027-01-09',soort:'rij',naam:'Linda',plek:3,uid:'ik'}]};
  await Promise.all([
- stap('nieuwe Home: zonder de nieuwe stijl blijft de oude staan',async()=>{await open({ls:{'vvw.rol':'trainer'}},async p=>{if(await p.$('#v_home .h2'))throw new Error('een trainer ziet de nieuwe Home');if(!await p.$('#v_home .nl-spot'))throw new Error('de oude Home mist');});
+ stap('nieuwe Home: zonder de nieuwe stijl blijft de oude staan',async()=>{await open({ls:{'vvw.rol':'beheerder','vvw.stijl2':'0'}},async p=>{if(await p.$('#v_home .h2'))throw new Error('de nieuwe Home staat er toch');if(!await p.$('#v_home .nl-spot'))throw new Error('de oude Home mist');});
   // schakelen op Meer werkt meteen, heen en terug
   await open({},async p=>{const ziet=()=>p.evaluate(()=>[!!document.querySelector('#v_home .h2'),!!document.querySelector('#v_home .nl-spot'),!!document.getElementById('vvwPwa')].join());if(await ziet()!=='true,false,false')throw new Error('nieuw: '+await ziet());
    await p.evaluate(()=>setView('meer'));if(!await p.$('#v_meer [data-a=indelen]'))throw new Error('Indelen mist op Meer');await p.click('[data-sw=stijl2]');await p.waitForTimeout(100);if(await ziet()!=='false,true,true')throw new Error('oud: '+await ziet());});}),

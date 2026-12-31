@@ -487,5 +487,5 @@ function defLoop(ts){
 }
 requestAnimationFrame(defLoop);
 // zonder link start de app op de homepagina: de mini-training wordt pas gemaakt als het tabblad Mini's opengaat (sneller starten)
-controls();savedUI();flagsUI();if(!decode(location.hash.slice(1))){if(location.hash.slice(1)&&miniOk())gen();else S.later=true;}
+controls();savedUI();flagsUI();if(!decode(location.hash.slice(1))){if(location.hash.slice(1)&&miniOk()&&!/^#(speler|team|ouders|uitnodiging)=/.test(location.hash))gen();else S.later=true;}
 if(window.VVW&&VVW.rolCheck)VVW.rolCheck(); // alleen speler/ouder: geopend met een link naar een training -> naar Home

@@ -1,4 +1,4 @@
-// mijn2.js – het overzicht van de nieuwe Mijn van v2.0 (fase 4). Alleen met html.v2 (Meer > Nieuwe stijl, voorlopig alleen beheerders); mijn.js tekent anders het oude.
+// mijn2.js – het overzicht van de nieuwe Mijn van v2.0 (fase 4). Alleen met html.v2 (Meer > Nieuwe stijl; uitzetten kan een beheerder bij Meer); mijn.js tekent anders het oude.
 // mijn.js houdt het team, de rol, de tabbladen en alle knoppen; rooster.js de trainingen, opkomst, rijden en het prikbord. Dit bestand maakt alleen de inhoud.
 // Keuzes van Yannick (31-12): de eigen wedstrijd staat op Home, aan- of afmelden is alleen voor trainingen, en een rij- of wasbeurt is één gewone regel.
 (function(){

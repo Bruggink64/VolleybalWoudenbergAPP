@@ -1,4 +1,4 @@
-// home2.js – de nieuwe Home van v2.0 (fase 4). Alleen met html.v2 (Meer > Nieuwe stijl, voorlopig alleen beheerders); home.js tekent anders de oude.
+// home2.js – de nieuwe Home van v2.0 (fase 4). Alleen met html.v2 (Meer > Nieuwe stijl; uitzetten kan een beheerder bij Meer); home.js tekent anders de oude.
 // home.js houdt de gegevens, de banner en de meeste knoppen (data-cw, data-spot, data-maak, hm_team, hm_ver, hm_fav); dit bestand maakt de inhoud.
 // Bovenaan staat altijd jóuw volgende wedstrijd (rooster.js voorHome). Rijden en wassen staat op Mijn.
 // Dat antwoord staat ook op dit toestel (vvw.home.mij), zodat het er zonder internet en bij een koude start meteen staat. Uitloggen wist het (account.js).

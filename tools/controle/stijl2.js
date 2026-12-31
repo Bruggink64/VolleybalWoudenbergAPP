@@ -1,4 +1,4 @@
-// Het nieuwe ontwerp (stijl2.css): alleen te zien voor een beheerder die het aanzette, en leesbaar (WCAG AA) in donker en licht.
+// Het nieuwe ontwerp (stijl2.css): voor iedereen aan, en leesbaar (WCAG AA) in donker en licht.
 const fs=require('fs');
 module.exports=async({b,url,blok,stap})=>{
  let axe='';try{axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');}catch(e){}
@@ -7,10 +7,10 @@ module.exports=async({b,url,blok,stap})=>{
   const p=await c.newPage();await p.goto(url);await p.waitForFunction(()=>window.__appKlaar&&window.meerView,null,{timeout:30000});await f(p);}finally{await c.close();}};
  const v2=p=>p.evaluate(()=>document.documentElement.classList.contains('v2'));
  await Promise.all([
- stap('nieuwe stijl: alleen voor een beheerder die hem aanzet',async()=>{
-  await open({'vvw.rol':'trainer','vvw.stijl2':'1'},async p=>{if(await v2(p))throw new Error('trainer ziet de nieuwe stijl');await p.evaluate(()=>setView('meer'));if(await p.$('[data-sw="stijl2"]'))throw new Error('trainer ziet de schakelaar');});
-  await open({'vvw.rol':'beheerder'},async p=>{if(await v2(p))throw new Error('staat vanzelf aan');await p.evaluate(()=>setView('meer'));await p.click('[data-sw="stijl2"]');if(!await v2(p))throw new Error('gaat niet aan');
-   await p.reload();await p.waitForFunction(()=>window.__appKlaar);if(!await v2(p))throw new Error('niet onthouden');await p.evaluate(()=>setView('meer'));await p.click('[data-sw="stijl2"]');if(await v2(p))throw new Error('gaat niet uit');});}),
+ stap('nieuwe stijl: staat bij iedereen aan, een beheerder kan hem uitzetten',async()=>{
+  await open({'vvw.rol':'trainer'},async p=>{if(!await v2(p))throw new Error('trainer ziet de oude stijl');await p.evaluate(()=>setView('meer'));if(await p.$('[data-sw="stijl2"]'))throw new Error('trainer ziet de schakelaar');});
+  await open({'vvw.rol':'beheerder'},async p=>{if(!await v2(p))throw new Error('staat niet vanzelf aan');await p.evaluate(()=>setView('meer'));await p.click('[data-sw="stijl2"]');if(await v2(p))throw new Error('gaat niet uit');
+   await p.reload();await p.waitForFunction(()=>window.__appKlaar);if(await v2(p))throw new Error('niet onthouden');await p.evaluate(()=>setView('meer'));await p.click('[data-sw="stijl2"]');if(!await v2(p))throw new Error('gaat niet aan');});}),
  // met animaties tekent een schuivend vlak (beweging.js) de gekozen knop; dat vlak zit achter de tekst en ziet axe niet
  ...['dark','light'].map(th=>stap('nieuwe stijl: gekozen knop leesbaar met animaties ('+(th==='dark'?'donker':'licht')+')',()=>open({'vvw.rol':'beheerder','vvw.stijl2':'1','vvw.thema':th},async p=>{
   for(const v of ['gen','rot','mijntr']){await p.evaluate(v=>setView(v),v);

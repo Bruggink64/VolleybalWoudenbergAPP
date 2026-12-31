@@ -24,8 +24,8 @@
 // sinds december 2026 is donker de standaard; 'auto' volgt het apparaat
 (function(){var t='';try{t=localStorage.getItem('vvw.thema')||'';}catch(e){}
  if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');
- // het nieuwe ontwerp (stijl2.css): alleen als een beheerder het bij Meer aanzette
- try{var L=localStorage;if(L.getItem('vvw.stijl2')==='1'&&(L.getItem('sgAdmin')==='1'||L.getItem('vvw.rol')==='beheerder'))document.documentElement.classList.add('v2');}catch(e){}})();
+// het nieuwe ontwerp (stijl2.css): voor iedereen aan; een beheerder kan het op zijn toestel uitzetten bij Meer
+try{if(localStorage.getItem('vvw.stijl2')!=='0')document.documentElement.classList.add('v2');}catch(e){document.documentElement.classList.add('v2');}})();
 </script>
 <!-- alle stijlen van de app (1.57: de oude stijllagen en de grote <style> die hier stond, samengevoegd); print.css alleen bij afdrukken -->
 <link rel="stylesheet" href="app.css">
@@ -326,6 +326,7 @@ sen:senioren.js senioren-klaar.js senioren-app.js stappen.js|
 teken:teken.js|
 tactiek:3d.js aanval.js vergelijk.js|
 hist:historie-data.js historie.js|
+poster:poster.js poster-ontwerpen.js|
 tv:clubtv.js
 ">
 (function(){var me=document.currentScript,F=me.getAttribute('data-later').trim().split(/\s+/),T=window.LAAD_TXT,last=null,fout=false;

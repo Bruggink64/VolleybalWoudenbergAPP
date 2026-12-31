@@ -5,7 +5,7 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>stap('grote letters en knopp
  const c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  try{
   await c.route(blok,r=>r.abort());await c.addInitScript(alsTrainer);await c.addInitScript(()=>{localStorage.setItem('vvw.teams.toegewezen','["MB 1"]');localStorage.setItem('vvw.mijnteam','[{"team":"MB 1"}]');});
-  const p=await c.newPage();await p.goto(url);await p.waitForFunction(()=>window.__appKlaar&&window.vvwAlles&&window.vvwMijnNaar,null,{timeout:30000});
+  const p=await c.newPage();await p.goto(url);await p.waitForFunction(()=>window.__appKlaar&&window.vvwAlles&&window.vvwTrain2&&window.vvwMijnNaar,null,{timeout:30000});
   for(const v of ['home','mijn','meer','rot','def','sen']){
    await p.evaluate(x=>setView(x),v);await p.waitForFunction(x=>{const e=document.getElementById('v_'+x);return e&&e.style.display!=='none'&&e.innerText.length>60;},v);
    const L=await p.evaluate(x=>{const uit=[],z=e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1&&!e.closest('svg,[aria-hidden=true]');},r=document.getElementById('v_'+x);
@@ -14,9 +14,9 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>stap('grote letters en knopp
     return uit;},v);
    if(L.length)throw new Error(v+': '+L.slice(0,5).join(' | '));
   }
-  await p.evaluate(()=>setView('meer'));
-  const D=(await p.$$eval('#v_meer [data-al]',l=>l.map(x=>x.dataset.al))).filter(d=>!d.startsWith('a:')&&(!d.startsWith('mijn:')||d.startsWith('mijn:over')));if(D.length<10)throw new Error('te weinig onderdelen: '+D);
-  for(const d of D){await p.evaluate(x=>{setView('meer');document.querySelector('#v_meer [data-al="'+x+'"]').click();},d);
+  const lijst=()=>p.evaluate(()=>{setView('meer');document.querySelector('#v_meer [data-a=allesapp]').click();});await lijst();await p.waitForSelector('#t2Dlg [data-al]',{state:'attached'});
+  const D=(await p.$$eval('#t2Dlg [data-al]',l=>l.map(x=>x.dataset.al))).filter(d=>!d.startsWith('a:')&&(!d.startsWith('mijn:')||d.startsWith('mijn:over')));if(D.length<10)throw new Error('te weinig onderdelen: '+D);
+  for(const d of D){await lijst();await p.evaluate(x=>document.querySelector('#t2Dlg [data-al="'+x+'"]').click(),d);
    const [v,t]=d.split(':');await p.waitForFunction(([v,t])=>{const e=document.getElementById('v_'+v);if(!e||e.style.display==='none')return false;if(!t)return true;
     const k=document.querySelector('#v_mijn .mj-sub [aria-pressed=true],#v_mijn .mj-tabs [aria-selected=true]');return !!k&&k.dataset.tab===t;},[v,t],{timeout:8000}).catch(()=>{throw new Error(d+' opent niet');});}
  }finally{await c.close();}

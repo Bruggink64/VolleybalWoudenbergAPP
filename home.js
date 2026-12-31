@@ -786,6 +786,8 @@ function maakBlok(){
  return '<div class="hm-maak noprint"><button type="button" class="hm-maak-1" data-maak="1">Training maken</button><button type="button" data-maak="0">Mijn trainingen</button></div>';
 }
 window.vvwHomeWed=k=>{const w=D&&D.p.find(x=>liveKey(x)===k);if(w&&window.VVW_WED)window.VVW_WED.open(w);else if(w)window.open(w.url,'_blank','noopener');};
+// posters laden pas als iemand er een opent (index.html data-lazy); poster.js zet daarna de echte neer
+if(!window.vvwPoster)window.vvwPoster=Object.fromEntries(['wedstrijd','opstelling','maakWedstrijdCanvas','maakOpstellingCanvas'].map(n=>[n,(...a)=>VVW.laad('poster').then(()=>window.vvwPoster[n](...a))]));
 window.vvwHomePoster=k=>{const w=D&&D.p.find(x=>liveKey(x)===k);if(!w)return;if(!window.vvwPoster){try{toast('Even laden...');}catch(e){}return;}
  const pa=plek(w.team,w.a),pb=plek(w.team,w.b);vvwPoster.wedstrijd(w,{plekA:pa?'#'+pa[0]+' van '+pa[1]:'',plekB:pb?'#'+pb[0]+' van '+pb[1]:''});};
 function maakTik(b){
@@ -949,7 +951,7 @@ async function stil(){
 setInterval(stil,60000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){verborgen=Date.now();return;}if(verborgen&&Date.now()-verborgen>120e3)verborgenSinds=Date.now();checkLive();stil();});
 // zonder gedeelde training in de link start de app op de homepagina
-if(!location.hash.slice(1)&&typeof setView==='function')setView('home');
+if((!location.hash.slice(1)||/^#(speler|team|ouders|uitnodiging)=/.test(location.hash))&&typeof setView==='function')setView('home');
 window.vvwHomeTeken=()=>{try{teken();}catch(e){}};
 window.vvwHomeMaak=maakTik;
 })();

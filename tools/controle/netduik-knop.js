@@ -12,8 +12,8 @@ module.exports=async({b,url,blok,stap})=>stap('Speel Net-duik op Home opent het 
   await c.route(blok,r=>r.abort());await c.addInitScript(ls=>{Object.entries(ls).forEach(([k,v])=>localStorage.setItem(k,v));},gevallen[0].ls);
   const p=await c.newPage();await p.goto(url);await p.waitForFunction(()=>window.__appKlaar&&window.vvwTeamKeuze&&window.vvwMijnNaar&&window.vvwLeerlijn&&vvwLeerlijn.mag(),null,{timeout:30000});
   const t=await p.evaluate(()=>{const L=[{team:'HS 1'},{team:'MB 1',gid:'mb1'}],N=[L[1],L[0]];localStorage.setItem('vvw.mijnteam',JSON.stringify(L));vvwMijnNaar('over','tr','MB 1');vvwTeamKeuze(N);localStorage.setItem('vvw.mijnteam',JSON.stringify(N));mijnVerversen();
-   return [localStorage.getItem('vvw.mijnteam.keuze'),document.querySelector('#v_mijn h2').textContent.trim()];});
-  if(t[0]!=='0'||!/^MB\s*1/.test(t[1]))throw new Error('Mijn springt naar een ander team: '+t);
+   return [localStorage.getItem('vvw.mijnteam.keuze'),document.querySelector('#v_mijn .m2-tk b').textContent.trim()];});
+  if(t[0]!=='0'||!/^(MB|Meiden B)\s*1/.test(t[1]))throw new Error('Mijn springt naar een ander team: '+t);
  }finally{await c.close();}}
  for(const g of gevallen){
   const c=await b.newContext({viewport:{width:360,height:740}});
@@ -25,6 +25,7 @@ module.exports=async({b,url,blok,stap})=>stap('Speel Net-duik op Home opent het 
     vvwAcc.aan=()=>!g.uit;Object.assign(vvwSpelers,{mijnAanm:()=>A,laadMijn:async()=>A,status:t=>A.find(a=>a.team===t||vvwSpelers.teamId(a.team)===t)||{}});
     Object.assign(vvwFire,{user:async()=>g.uit?null:{uid:'u',bevestigd:true},lees:async()=>null,schrijf:async()=>null,vraag:async()=>[],lijst:async()=>({documents:g.score?[doc('Lynn',42),doc('Sam',30),doc('Kim',12)]:[]})});
     vvwClubTop.nieuw();setView('home');vvwHomeTeken();},g);
+   await p.click('#v_home [data-klap=spel]>summary');
    if(g.score)await p.waitForSelector('#v_home .hm-top .ct-l');
    const knop=p.locator('#v_home [data-netduik]');
    if(!g.team){if(await knop.count())throw new Error(g.n+': knop staat er toch');continue;}
@@ -36,8 +37,8 @@ module.exports=async({b,url,blok,stap})=>stap('Speel Net-duik op Home opent het 
    const r=await p.evaluate(()=>({team:document.querySelector('.sp-wrap').dataset.team,lijst:document.querySelector('#sp-rang,#sp-rang-o').id}));
    if(r.team!==g.team||r.lijst!==g.lijst)throw new Error(g.n+': '+JSON.stringify(r));
    await p.waitForFunction(()=>{const r=document.querySelector('.sp-wrap [data-spel=start]').getBoundingClientRect();return r.top>60&&r.bottom<innerHeight-90;},null,{timeout:4000}).catch(()=>{throw new Error(g.n+': startknop van het spel niet in beeld');});
-   await p.evaluate(()=>setView('meer'));
-   if(await p.locator('#v_meer [data-al=spel]').count()!==1)throw new Error(g.n+': Net-duik ontbreekt bij Alles in de app');
+   await p.evaluate(()=>{setView('meer');document.querySelector('#v_meer [data-a=allesapp]').click();});
+   if(await p.locator('#t2Dlg [data-al=spel]').count()!==1)throw new Error(g.n+': Net-duik ontbreekt bij Alles in de app');
    if(process.env.FOTO){await p.evaluate(()=>vvwSpel.naar());await p.waitForTimeout(500);await p.screenshot({path:process.env.FOTO+'/'+gevallen.indexOf(g)+'-spel.png'});}
   }finally{await c.close();}
  }
