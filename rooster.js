@@ -473,7 +473,7 @@ function spelerHtml(team){
 
 // ---------- rij- en wasbeurten (taken & diensten, rooster met Bied aan en Overnemen) ----------
 let hulpGehaald={};
-function hulpVan(team,max){const S=SV(),L=S.hulp(team);if((!L||Date.now()-L.t>(max&&!L.fout?max:60e3))&&!hulpGehaald[team]){hulpGehaald[team]=1;S.laadHulp(team).then(()=>{hulpGehaald[team]=0;});}return L;}
+function hulpVan(team){const S=SV(),L=S.hulp(team);if((!L||Date.now()-L.t>60e3)&&!hulpGehaald[team]){hulpGehaald[team]=1;S.laadHulp(team).then(()=>{hulpGehaald[team]=0;});}return L;}
 const dagW=w=>{const d=new Date(w+'T12:00:00');return isNaN(d)?w:hoofd(d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}));};
 function takenHtml(A,titel,nu){ // nu: het team waar je in zit; daar gaat de knop onderaan heen. Een tik op een kaart opent het team van die kaart
  const S=SV();if(!S)return '';const J=A.filter(a=>S.jeugd(a.team));if(!J.length)return '';
@@ -534,7 +534,7 @@ function toontWed(team,ouders){
 }
 let infoGehaald={};
 
-// ---------- voor de nieuwe Home (home2.js): wat er voor jou aankomt ----------
+// ---------- voor de nieuwe Home (home2.js): jouw volgende wedstrijd ----------
 // Geeft gewone gegevens terug die home2.js op dit toestel bewaart; oud = wat er de vorige keer stond. Zolang dat minder dan tien minuten oud is,
 // wordt er niets opgehaald (gratis tegoed van Firestore), en wat (nog) niet geladen kon worden, komt uit oud. Er staan geen namen van anderen in.
 const HVERS=10*60e3,NK='vvw.home.n'; // NK = aantal spelers per team, zoals de trainer het op Mijn ziet
@@ -546,33 +546,22 @@ function evTel(id,ev,haal){
   F().vraagEn('aanwezig',{team:id,ev},100).then(r=>{evT[k]={l:r.map(aDoc),t:Date.now()};}).catch(()=>{evT[k]={t:Date.now(),fout:1};}).finally(()=>{evBezig[k]=0;ververs();});}
  return x&&!x.fout?tel(x.l,x.t):null;
 }
+// Altijd een wedstrijd, geen training (keuze Yannick 31-12): eerst die van jezelf als speler, anders van je kind, anders van een team dat je traint.
 function voorHome(oud){
- const S=SV();if(!S||!S.mijnAanm)return oud;
- const R=trainerTeams().map(t=>({rol:'tr',team:t.team,t})).concat((S.mijnAanm()||[]).filter(a=>a.status==='ok').map(a=>({rol:a.rol==='ouder'?'ou':'sp',team:a.team,kind:a.kind||''})));
- if(!R.length)return null;
- const nu=Date.now(),mag=get('vvw.account',0)===1&&!!F();let b=null,weg=null;
- R.forEach(r=>{if(mag&&!S.info(r.team)&&!infoGehaald[r.team]){infoGehaald[r.team]=1;S.leesInfo(r.team).then(ververs).catch(()=>{});}
-  const E=komend(r.team),e=E.find(x=>!x.weg),g=E.find(x=>x.weg&&x.wanneer>nu);
-  if(e&&(!b||e.wanneer<b.e.wanneer))b={r,e};if(g&&(!e||g.wanneer<e.wanneer)&&(!weg||g.wanneer<weg.t))weg={t:g.wanneer.getTime(),team:r.team};});
- const e=b&&b.e,team=b?b.r.team:'',id=teamId(team),zelfde=!!(oud&&(e?oud.e&&oud.e.ev===e.ev&&oud.e.team===team:!oud.e)),haal=mag&&!(zelfde&&nu-oud.t<HVERS),T=[];
- const was=zelfde?oud:{},M={rol:b?b.r.rol:R[0].rol,kind:b?b.r.kind||'':'',weg,e:null};
- if(e){
-  const tr=R.find(r=>r.rol==='tr'&&r.team===team);M.tr=!!tr;M.sp=R.some(r=>r.rol==='sp'&&r.team===team);
-  M.e={ev:e.ev,soort:e.soort,team,t:e.wanneer.getTime(),duur:e.duur||0,zaal:e.zaal||'',veld:e.veld||'',w:e.w||null};
-  if(tr||M.sp){let x=null;
-   if(tr)x=evTel(id,e.ev,haal);else{const G=window.vvwTeamgenoot,K=G&&haal?G.komt(id,e.ev,HVERS):null;if(K&&!K.fout)x={ja:K.l.length,t:K.t};}
-   if(tr&&haal&&!get(NK,{})[id]&&!S.lijst(team)&&!trGehaald[team]){trGehaald[team]=1;S.laadLijst(team);}
-   T.push(x?x.t:0);M.tel=x?{ja:x.ja,n:tr?get(NK,{})[id]||(S.lijst(team)?spelersVan(tr.t).length:0):0}:was.tel||null;}
-  if(M.sp){const A=haal?aanwIk(HVERS):aanwMijn,a=A&&!A.fout&&A.l.find(x=>x.ev===e.ev&&x.team===id),z=zelf[id+e.ev];
-   T.push(A&&!A.fout?A.t:0);M.stand=z?z.replace('-',''):A&&!A.fout?(a?a.st:''):was.stand||'';}
- }
- // je eigen rij- of wasbeurt, van al je teams de eerste; rijden en wassen op dezelfde dag is één regel
- const J=R.filter((r,i)=>S.jeugd(r.team)&&R.findIndex(x=>x.team===r.team)===i),v=ymd(nu),B=[];let heel=true;
- J.forEach(r=>{const L=haal?hulpVan(r.team,HVERS):S.hulp(r.team),ok=L&&!L.fout;T.push(ok?L.t:0);if(!ok){heel=false;return;}
-  L.l.filter(x=>x.w>=v&&(x.voor||x.uid)===L.uid).forEach(x=>B.push({w:x.w,soort:x.soort,plek:x.plek||0,ruil:!!x.ruil,team:r.team,rol:(R.find(y=>y.team===r.team&&y.rol!=='tr')||r).rol}));});
- B.sort((x,y)=>x.w.localeCompare(y.w)||x.soort.localeCompare(y.soort));const x=B[0],twee=x&&B.find(y=>y!==x&&y.w===x.w&&y.team===x.team&&y.soort!==x.soort);
- M.beurt=x?Object.assign({},x,twee?{soort:'beide'}:{}):heel?null:oud&&oud.beurt||null;
- M.auto=e&&e.w&&S.jeugd(team)&&window.vvwRwAuto?vvwRwAuto(team,e.w)||(S.hulp(team)?null:was.auto||null):null;
+ const S=SV(),D=HM()&&HM().D;if(!S||!S.mijnAanm||!D||!Array.isArray(D.p))return oud;
+ const A=(S.mijnAanm()||[]).filter(a=>a.status==='ok'),R=[['sp',A.filter(a=>a.rol!=='ouder')],['ou',A.filter(a=>a.rol==='ouder')],['tr',trainerTeams()]];
+ if(!R.some(r=>r[1].length))return null;
+ const nu=Date.now(),mag=get('vvw.account',0)===1&&!!F();let rol='',w=null,kind='';
+ for(const [k,L] of R){D.p.filter(x=>x.t>=nu-2*3600e3&&L.some(a=>a.team===x.team)).forEach(x=>{if(!w||x.t<w.t)w=x;});if(w){rol=k;kind=k==='ou'?(L.find(a=>a.team===w.team).kind||''):'';break;}}
+ if(!w)return null;
+ const team=w.team,id=teamId(team),ev=evKey('w',w.t),tr=trainerTeams().find(t=>t.team===team),sp=rol==='sp',zelfde=!!(oud&&oud.e&&oud.e.w&&oud.e.ev===ev&&oud.e.team===team),haal=mag&&!(zelfde&&nu-oud.t<HVERS),T=[],was=zelfde?oud:{};
+ const M={rol,kind,tr:!!tr,sp,e:{ev,team,t:w.t,w}};
+ if(tr||sp){let x=null;
+  if(tr)x=evTel(id,ev,haal);else{const G=window.vvwTeamgenoot,K=G&&haal?G.komt(id,ev,HVERS):null;if(K&&!K.fout)x={ja:K.l.length,t:K.t};}
+  if(tr&&haal&&!get(NK,{})[id]&&!S.lijst(team)&&!trGehaald[team]){trGehaald[team]=1;S.laadLijst(team);}
+  T.push(x?x.t:0);M.tel=x?{ja:x.ja,n:tr?get(NK,{})[id]||(S.lijst(team)?spelersVan(tr).length:0):0}:was.tel||null;}
+ if(sp){const Q=haal?aanwIk(HVERS):aanwMijn,a=Q&&!Q.fout&&Q.l.find(x=>x.ev===ev&&x.team===id),z=zelf[id+ev];
+  T.push(Q&&!Q.fout?Q.t:0);M.stand=z?z.replace('-',''):Q&&!Q.fout?(a?a.st:''):was.stand||'';}
  M.t=T.length&&T.every(Boolean)?Math.min(...T):zelfde?oud.t||0:0;
  return M;
 }
