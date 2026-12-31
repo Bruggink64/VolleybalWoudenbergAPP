@@ -111,6 +111,8 @@ const st=document.createElement('style');st.id='onCss';
 st.textContent=`
 .on-held,.on-naar,.on-tel,.on-wens,.on-hoed{display:none}
 .oudnieuw .on-held{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,rgba(5,8,20,.88),rgba(5,8,20,.8) 35%,rgba(5,8,20,.35) 80%,rgba(5,8,20,.2))}
+.v2.oudnieuw .on-held{background:linear-gradient(180deg,rgba(5,8,20,.45),rgba(5,8,20,.4) 45%,rgba(5,8,20,.1) 80%)}
+@media (max-width:700px){.v2.oudnieuw .on-held{background:linear-gradient(180deg,rgba(5,8,20,.12),rgba(5,8,20,.12) 105px,rgba(5,8,20,.66) 165px,rgba(5,8,20,.5))}}
 .on-held canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .oudnieuw:not(.on-nieuw) .on-tel{display:flex;align-items:baseline;flex-wrap:nowrap;margin-top:12px;white-space:nowrap;color:#fff}
 .oudnieuw:not(.on-nieuw) .on-naar{display:inline}
