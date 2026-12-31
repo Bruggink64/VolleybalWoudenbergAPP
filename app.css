@@ -1185,7 +1185,7 @@ header .acc-kop.ingelogd{width:38px;padding:0;border-radius:50%;background:var(-
 header .sugg{background:var(--wit);color:var(--antraciet);border:0;border-radius:var(--r-s)}
 .owdetail{display:none}
 @media (min-width:1280px){
- .wrap{max-width:1560px;grid-template-columns:290px minmax(400px,1fr) minmax(440px,1.15fr);gap:20px;padding-left:20px;padding-right:20px}
+ .wrap{max-width:1560px;grid-template-columns:minmax(230px,290px) minmax(320px,1fr) minmax(384px,1.15fr);gap:20px;padding-left:20px;padding-right:20px}
  .owdetail{display:block;position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto;padding:20px 22px;container-type:inline-size}
  .owd-blk{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
  .owd-head h2{font:700 24px/1.2 var(--disp);margin:2px 0 4px}
