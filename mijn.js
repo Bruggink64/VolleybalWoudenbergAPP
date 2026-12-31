@@ -507,8 +507,6 @@ function rwNodig(team,i){
   Promise.all([S.leesInfo(team).catch(()=>{}),S.laadNamen(team).then(l=>{r.n=new Set(l.map(a=>String(a.n).trim().toLowerCase())).size;}).catch(()=>{r.fout=1;r.t=Date.now();})]).then(()=>{if(window.mijnVerversen)mijnVerversen();});}
  return p||Math.max(rwMini(team)?4:6,(rwNamen[team]||{}).n||0);
 }
-// voor de nieuwe Home: plekken in auto's en hoeveel er nodig zijn op de dag van deze wedstrijd (rooster.js voorHome); null = niet nodig of nog niet geladen
-window.vvwRwAuto=(team,w)=>{const S=SV(),L=S&&S.hulp(team),k=S&&S.wKey(w);if(!L||L.fout||!k||!window.HM||HM.isThuis(w))return null;return {pl:rwStand(team,k,[w],L,0).pl,nodig:rwNodig(team,S.info(team)||{})};};
 const RWAUTO=4; // plekken naast de bestuurder in een gewone auto
 const rwNog=n=>{const a=Math.ceil(n/RWAUTO);return 'nog '+n+(n===1?' plek':' plekken')+' nodig ('+a+(a===1?" auto)":" auto's)");};
 function rwHtml(team,tr){

@@ -786,6 +786,8 @@ function maakBlok(){
  return '<div class="hm-maak noprint"><button type="button" class="hm-maak-1" data-maak="1">Training maken</button><button type="button" data-maak="0">Mijn trainingen</button></div>';
 }
 window.vvwHomeWed=k=>{const w=D&&D.p.find(x=>liveKey(x)===k);if(w&&window.VVW_WED)window.VVW_WED.open(w);else if(w)window.open(w.url,'_blank','noopener');};
+window.vvwHomePoster=k=>{const w=D&&D.p.find(x=>liveKey(x)===k);if(!w)return;if(!window.vvwPoster){try{toast('Even laden...');}catch(e){}return;}
+ const pa=plek(w.team,w.a),pb=plek(w.team,w.b);vvwPoster.wedstrijd(w,{plekA:pa?'#'+pa[0]+' van '+pa[1]:'',plekB:pb?'#'+pb[0]+' van '+pb[1]:''});};
 function maakTik(b){
  if(b.dataset.maak!=='1'){setView('mijntr');window.scrollTo(0,0);return;}
  let T=[];try{T=JSON.parse(localStorage.getItem('vvw.teams.toegewezen')||'[]');}catch(e){}
@@ -893,13 +895,12 @@ function teken(){
  el.querySelectorAll('.hm-stab button').forEach(b=>b.onclick=()=>{statTab=b.dataset.s;teken();});
  el.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>vvwHomeWed(b.dataset.spot));
  if(v2)vvwHome2.koppel(el,o2);
- el.querySelectorAll('[data-spst]').forEach(b=>b.onclick=()=>{const w=D&&D.p.find(x=>liveKey(x)===b.dataset.spst);if(!w)return;if(!window.vvwPoster){try{toast('Even laden...');}catch(e){}return;}
-  const pa=plek(w.team,w.a),pb=plek(w.team,w.b);vvwPoster.wedstrijd(w,{plekA:pa?'#'+pa[0]+' van '+pa[1]:'',plekB:pb?'#'+pb[0]+' van '+pb[1]:''});});
+ el.querySelectorAll('[data-spst]').forEach(b=>b.onclick=()=>vvwHomePoster(b.dataset.spst));
  el.querySelectorAll('[data-upst]').forEach(b=>b.onclick=()=>{const w=D&&D.u.find(x=>liveKey(x)===b.dataset.upst);if(!w)return;if(!window.vvwPoster){try{toast('Even laden...');}catch(e){}return;}
   const pa=plek(w.team,w.a),pb=plek(w.team,w.b);vvwPoster.wedstrijd(w,{soort:'uitslag',plekA:pa?'#'+pa[0]+' van '+pa[1]:'',plekB:pb?'#'+pb[0]+' van '+pb[1]:''});});
  koppelVerloop(el);
  el.querySelectorAll('.hm-seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;teken();});
- el.querySelectorAll('.hm-meer').forEach(b=>b.onclick=()=>{if(b.dataset.m==='p')meerP=!meerP;else meerU=!meerU;teken();});
+ el.querySelectorAll('.hm-meer[data-m]').forEach(b=>b.onclick=()=>{if(b.dataset.m==='p')meerP=!meerP;else meerU=!meerU;teken();});
  // (1.59) Clubnieuws en Vandaag in De Camp: tik opent de wedstrijdpagina (programma of uitslag)
  el.querySelectorAll('[data-cw]').forEach(b=>b.onclick=()=>{const k=b.dataset.cw,w=D&&(D.u.find(x=>liveKey(x)===k)||D.p.find(x=>liveKey(x)===k));if(!w)return;
   const p=D.p.find(x=>liveKey(x)===k),v=p&&w!==p?{...p,...w}:w;

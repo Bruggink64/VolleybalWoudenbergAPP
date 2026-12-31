@@ -106,8 +106,11 @@ html.v2{--t-36:700 36px/40px var(--nl-d);--k-foto:rgba(10,11,13,.72);--k-fotoink
 html.v2 .nl-held2{min-height:300px!important;padding:0 var(--a-4) 40px!important;display:flex!important;align-items:flex-end!important;background:var(--k-fotobg)!important}
 html.v2 .nl-held2 .nl-collage{top:0;bottom:auto;height:278px;-webkit-mask:none;mask:none}
 html.v2 .nl-held2 .nl-collage::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,var(--k-foto),transparent 88px,transparent 110px,var(--k-fotobg) 262px)}
-html.v2 .nl-held2 :is(.nl-held-p,.nl-trlog,.nl-logo,.nl-groet br),html.v2 .nl-held-t>.on-hoed{display:none!important}
+html.v2 .nl-held2 :is(.nl-held-p,.nl-trlog){display:none!important}
+@media (max-width:700px){html.v2 .nl-held2 :is(.nl-logo,.nl-groet br),html.v2 .nl-held-t>.on-hoed{display:none!important}}
 html.v2 .nl-held2 .nl-held-t{display:block;width:100%}
+/* tablet en pc: clublogo met de groet linksboven, de foto's eronder en ernaast (zoals op de gewone Home) */
+@media (min-width:701px){html.v2 .nl-held2{align-items:flex-start!important;padding:40px!important;border-radius:20px}html.v2 .nl-held2 .nl-held-t{display:flex}html.v2 .nl-held2 .nl-collage{height:100%}html.v2 .nl-held2 .nl-collage::after{display:none}}
 html.v2 .nl-held2 .nl-datum{display:block;margin:0;font:var(--t-14);letter-spacing:0;text-transform:none;color:var(--k-fotoink)}
 html.v2 .nl-held2 .nl-groet{margin:0!important;font:var(--t-36)!important;letter-spacing:0!important;text-transform:none!important;color:var(--k-fotoink)!important}
 html.v2 .nl-held2 .nl-groet span:not(.bw-w),html.v2 .nl-held2 .nl-groet span .bw-w{color:var(--k-geel)!important}
@@ -123,32 +126,22 @@ html.v2 #hm_mij:empty{margin-top:0}
 html.v2 .h2-kaart{display:flex;flex-direction:column;gap:var(--a-4);padding:var(--a-4);border-radius:20px;background:var(--k-kaart);color:var(--k-ink);box-shadow:inset 0 0 0 1px var(--k-geel)}
 html.v2 .h2-op{appearance:none;border:0;padding:0;background:transparent;color:inherit;display:grid;gap:var(--a-3);width:100%;text-align:left;cursor:pointer}
 html.v2 .h2-wan{display:flex;justify-content:space-between;gap:var(--a-3);font:var(--t-14);color:var(--k-grijs)}
-html.v2 .h2-wan span+span{text-align:right}
 html.v2 .h2-wan .hm-puls{margin-right:6px}
+html.v2 .h2-wan b{font:700 16px/20px var(--f-tekst);color:var(--k-ink)}
+html.v2 .h2-dat{margin-top:-8px;font:var(--t-14);color:var(--k-grijs)}
+html.v2 .h2-team small{margin-top:-8px;font:var(--t-14);color:var(--k-grijs)}
+html.v2 .h2-rij.h2-kn>*{flex:1 1 auto;font:700 14px/20px var(--f-tekst)!important;text-decoration:none}
+html.v2 .h2-maak{margin-top:var(--a-2)}
 html.v2 .h2-vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:var(--a-3);align-items:start}
-html.v2 .h2-tr{display:flex;align-items:center;justify-content:space-between;gap:var(--a-3)}
 html.v2 .h2-tijd{font:var(--t-44);font-variant-numeric:tabular-nums}
 html.v2 .h2-team{display:grid;gap:var(--a-2);justify-items:center;text-align:center;min-width:0}
-html.v2 .h2-tr .h2-team{display:flex;align-items:center;gap:var(--a-3)}
 html.v2 .h2-team b{font:600 14px/20px var(--f-tekst);max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-html.v2 .h2-tr .h2-team b{font:var(--t-20)}
 html.v2 .h2-wapen{min-width:48px;height:48px;box-sizing:border-box;padding:0 6px;border-radius:var(--rond);background:var(--k-vlak);color:var(--k-ink);display:grid;place-items:center;font:var(--t-20);white-space:nowrap}
 html.v2 .h2-wapen.wij{background:var(--k-geel);color:var(--k-opgeel)}
 html.v2 .h2-rij{display:flex;gap:var(--a-2)}
 html.v2 .h2-rij>*{flex:1 1 0;min-width:0}
 html.v2 .h2-rij .v-knop{padding:0 var(--a-2)}
-html.v2 .h2-ja[aria-pressed="true"]{background:var(--k-geel);color:var(--k-opgeel)}
-html.v2 .h2-nee[aria-pressed="true"]{background:var(--k-ink);color:var(--k-bg)}
-html.v2 .h2-feit{display:flex;align-items:center;gap:var(--a-2);padding:var(--a-3);border-radius:var(--rond);background:var(--k-vlak)}
-html.v2 .h2-feit b{display:block;font:700 16px/20px var(--f-tekst)}
-html.v2 .h2-feit small{display:block;font:var(--t-12);color:var(--k-grijs)}
-html.v2 .h2-weg{margin:0;font:600 14px/20px var(--f-tekst);color:var(--k-mis)}
-html.v2 .h2-beurt{appearance:none;border:0;cursor:pointer;display:flex;align-items:center;gap:var(--a-3);width:100%;min-height:64px;padding:var(--a-2) var(--a-4);border-radius:var(--rond);background:var(--k-geel);color:var(--k-opgeel);text-align:left}
-html.v2 .h2-beurt span{flex:1;min-width:0}
-html.v2 .h2-beurt b{display:block;font:var(--t-28)}
-html.v2 .h2-beurt small{display:block;font:600 14px/20px var(--f-tekst)}
 html.v2 .h2-i{flex:none;width:20px;height:20px;fill:none!important;background:none!important;border-radius:0!important;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-html.v2 .h2-beurt>.h2-i:first-child{width:28px;height:28px}
 
 /* de rest: één rustige kolom */
 html.v2 .h2,html.v2 .h2 .vv-blok{display:flex;flex-direction:column;gap:var(--a-4)}
@@ -195,7 +188,23 @@ html.v2 .h2-lijst .hm-stand{padding:0 var(--a-3) var(--a-3);border-top:1px solid
  html.v2 header.kop-home #ideeKnop{position:static;order:18;flex:none;width:44px;height:44px;min-width:44px;margin-left:auto;padding:0;align-self:center;border:0;border-radius:var(--rond-vol);background:var(--k-foto);color:var(--k-fotoink);box-shadow:none}
  html.v2 header.kop-home #ideeKnop span{display:none}
 }
-@media (min-width:701px){html.v2 #hm_mij,html.v2 #v_home .h2{width:100%;max-width:680px;margin-left:auto;margin-right:auto}html.v2 .nl-held2 .nl-held-t{max-width:680px;margin:0 auto}}
+@media (min-width:701px) and (max-width:999px){html.v2 #hm_mij,html.v2 #v_home .h2{width:100%;max-width:680px;margin-left:auto;margin-right:auto}html.v2 #hm_mij{margin-top:var(--a-3)}}
+@media (min-width:1000px){
+ /* de wedstrijd rechts op de foto; daaronder clubnieuws naast het spel en de drie lijsten naast elkaar */
+ html.v2 .nl-top{display:grid;grid-template-columns:minmax(0,1fr) 440px}
+ html.v2 .nl-top>.nl-held2{grid-area:1/1/2/3;min-height:480px!important;padding-right:488px!important}
+ html.v2 #hm_mij{grid-area:1/2/2/3;align-self:center;margin:24px 24px 24px 0}
+ html.v2 #v_home .h2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:dense;align-items:start}
+ html.v2 #v_home .h2>*{grid-column:1/-1}
+ html.v2 #v_home .h2>[data-blok="nieuws"]:has(~[data-blok="top3"]:not(.vv-weg)){grid-column:span 2}
+ html.v2 #v_home .h2>[data-blok="top3"]{grid-column:span 1}
+ html.v2 #v_home .nw-gr b{font-size:clamp(120px,13vw,200px)}html.v2 #v_home .nw-gr .nw-l{font-size:clamp(96px,10vw,158px)}
+ html.v2 .h2-drie{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--a-4);align-items:start}
+ html.v2 .h2-drie .v-kop{padding:var(--a-4)}
+ html.v2 .h2-drie .hm-stand>h3{display:none}
+ html.v2 .h2-drie .hm-stand :is(th,td):nth-child(6){display:none}
+ html.v2 .h2-spel{display:grid;gap:var(--a-4)}
+}
 @media (prefers-reduced-motion:reduce){html.v2 .h2-ik.laadt .h2-i{animation:none}html.v2 .h2-klap .h2-pijl{transition:none}}
-@media (max-width:350px){html.v2 .h2-tijd{font:var(--t-28);line-height:48px}html.v2 .h2-vs{gap:var(--a-1)}html.v2 .h2-rij .v-knop{font:700 14px/20px var(--f-tekst);padding:0 var(--a-1)}html.v2 .h2-w{grid-template-columns:44px minmax(0,1fr) auto}}
+@media (max-width:350px){html.v2 .h2-tijd{font:var(--t-28);line-height:48px}html.v2 .h2-vs{gap:var(--a-1)}html.v2 .h2-rij .v-knop{font:700 14px/20px var(--f-tekst);padding:0 var(--a-1)}html.v2 .h2-rij.h2-kn{flex-wrap:wrap}html.v2 .h2-rij.h2-kn>:first-child{flex-basis:100%}html.v2 .h2-w{grid-template-columns:44px minmax(0,1fr) auto}}
 @media (max-width:430px){html.v2 .h2-lijst .hm-stand :is(th,td):nth-child(6){display:none}}
