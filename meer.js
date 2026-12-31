@@ -164,7 +164,7 @@ function teken(){
   +rij('Donker','Zaalvriendelijk. Uit is licht. Rechtsboven kun je ook Automatisch kiezen.',schakel('thema','Donker',isDonker()));
  if(isBeheerder())h+=rij('Nieuwe stijl (proef)','Alleen voor beheerders, op dit toestel. In aanbouw.',schakel('stijl2','Nieuwe stijl',LS.get('vvw.stijl2')==='1'));
  // stond eerst op Home; de nieuwe Home (home2.js) is daar te vol voor
- if(window.vvwHome2&&vvwHome2.aan()){const I=window.vvwInstall;h+=rij('Home indelen','Zet onderdelen uit of op een andere plek.',knop('indelen','Open'));
+ if(window.vvwHome2&&vvwHome2.aan()){const I=window.vvwInstall;h+=rij('Home indelen','Zet onderdelen uit of op een andere plek.',knop('indelen','Open'))+rij('Mijn indelen','Hetzelfde, voor de rol die daar open staat.',knop('indelenm','Open'));
   if(I&&!I.los())h+='<details class="nl-mr nl-hulp"><summary><span class="nl-mt"><b>Zet de app op je beginscherm</b><small>Dan werkt hij ook zonder internet.</small></span></summary><p>'+I.uitleg()+'</p>'+(I.kan()?'<p>'+knop('installeer','Installeer',true)+'</p>':'')+'</details>';}
  let nAan=0,nKan=0,soorten='';
  lijst.forEach(m=>{let aan=false,kan=true;try{aan=!!m.aan();}catch(e){}try{if(m.kan)kan=m.kan()!==false;}catch(e){}
@@ -203,6 +203,7 @@ function klik(e){
  const al=e.target.closest('[data-al^="a:"]'),a=e.target.closest('[data-a]')||al;if(!a)return;const w=al?al.dataset.al.slice(2):a.dataset.a;
  if(w==='idee'){const g=[...document.querySelectorAll('header .sugg')].find(b=>/idee/i.test(b.textContent));if(g)g.click();else melding('Even geduld, de app is nog aan het laden');}
  else if(w==='indelen'){if(VVW.indeling)VVW.indeling.open('home');}
+ else if(w==='indelenm'){if(window.vvwMijnIndelen)vvwMijnIndelen();}
  else if(w==='installeer'){if(window.vvwInstall)vvwInstall.vraag();}
  else if(w==='beheer'){if(window.vvwBeheer)vvwBeheer();}
  else if(w==='team'){if(window.vvwTeamBeheer)vvwTeamBeheer();}

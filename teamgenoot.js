@@ -46,6 +46,12 @@ function gelijk(id,ev,K,mijn,naam,stand){
 }
 const mini=team=>/^(L|N|CMV)\s?\d/i.test(team);
 // o = {team, id, ev, soort t|w, stand '' ja nee, mijn (eigen antwoorden, rooster.js aanwIk), naam}
+// zelfde gegevens zonder opmaak (mijn2.js): {n, namen}; de namen alleen na een eigen antwoord
+function wie(o){
+ const K=komt(o.id,o.ev);gelijk(o.id,o.ev,K,o.mijn,o.naam,o.stand);if(!K||(K.fout&&!K.l.length))return null;
+ const A=K.l.filter(a=>a.uid!==(o.mijn&&o.mijn.uid)).map(a=>a.naam).sort((a,b)=>String(a).localeCompare(String(b),'nl'));
+ return {n:A.length+(o.stand==='ja'?1:0),namen:o.stand?(o.stand==='ja'?['Jij']:[]).concat(A):[]};
+}
 function komtHtml(o){
  const K=komt(o.id,o.ev);gelijk(o.id,o.ev,K,o.mijn,o.naam,o.stand);
  if(!K||(K.fout&&!K.l.length))return '';
@@ -123,5 +129,5 @@ document.addEventListener('click',e=>{
  else if(d.tg==='weg')weg(d.id);
 });
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('tg-oud'))kies.oud=e.target.open;},true);
-window.vvwTeamgenoot={zet,komtHtml,kortTekst,nieuwHtml,eerderHtml,geefHtml,ZINNEN};
+window.vvwTeamgenoot={wie,zet,komtHtml,kortTekst,nieuwHtml,eerderHtml,geefHtml,ZINNEN};
 })();

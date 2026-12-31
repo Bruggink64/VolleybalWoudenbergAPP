@@ -200,18 +200,19 @@ function weekHtml(team){
 const weekZet=(team,x)=>prikZet(team,L=>{const w=weekVan(team),o=L.find(y=>y.w===w);
  if(o)return L.map(y=>y===o?Object.assign({},y,{x,p:1}):y);
  return [{i:Date.now().toString(36)+Math.random().toString(36).slice(2,5),x,d:voornaam().slice(0,40)||'Trainer',t:Date.now(),p:1,m:1,w}].concat(L.map(y=>y.w?Object.assign({},y,{p:0}):y));});
-function prikHtml(team,trainer){
+function prikHtml(team,trainer,lijst){ // lijst: alleen de berichten met Vastpinnen en Weghalen (mijn2.js heeft het typveld zelf)
  const L=prikL(team),kop='<div class="rs-kop"><h3>Prikbord '+esc(team)+'</h3>'+(L.some(x=>x.p)?'<span class="rs-bad">Vastgepind</span>':'')+'</div>';
  const it=x=>'<div class="rs-pin'+(x.p?' vast':'')+'"><p>'+esc(x.x)+'</p><small>'+esc(x.d||'Trainer')+' · '+esc(geleden(x.t||0))+'</small>'
   +(trainer?'<span class="rs-pinb"><button type="button" class="rs-kl" data-r="prikpin" data-i="'+esc(x.i)+'" aria-pressed="'+!!x.p+'">'+(x.p?'Losmaken':'Vastpinnen')+'</button><button type="button" class="rs-kl" data-r="prikweg" data-i="'+esc(x.i)+'">'+(zeker==='p'+x.i?'Zeker?':'Weghalen')+'</button></span>':'')+'</div>';
  if(!trainer)return L.length?'<div class="rs-k">'+kop+L.slice(0,4).map(it).join('')+'</div>':'';
  let h='<div class="rs-k">'+kop+(L.length?L.slice(0,6).map(it).join(''):'<p class="rs-mut">Nog geen berichten. Wat je hier plaatst, zien je spelers'+(jeugd(team)?' en hun ouders':'')+' bij Mijn.</p>');
+ if(lijst)return h+'</div>';
  h+='<form class="rs-prikf" data-r="prikf" novalidate><input name="x" maxlength="280" placeholder="Kort bericht voor spelers'+(jeugd(team)?' en ouders':'')+'" aria-label="Bericht voor het prikbord" autocomplete="off"><button type="submit">Plaats</button>'
   +'<label class="rs-sw"><input type="checkbox" name="m" checked><span aria-hidden="true"></span> Pushmelding sturen</label></form>';
  if(prikFout)h+='<p class="rs-mut rs-rood">'+esc(prikFout)+'</p>';
  return h+'</div>';
 }
-let prikFout='',zeker=null;
+let prikFout='',zeker=null;const prikTyp={}; // prikTyp: wat de trainer aan het typen is (mijn2.js), per team
 const jeugd=team=>!!(SV()&&SV().jeugd(team));
 
 // ---------- training gaat niet door (december 2026) ----------
@@ -363,6 +364,16 @@ setInterval(()=>{const e=document.querySelectorAll('.rs-k [data-wt]');if(!e.leng
 
 // ---------- trainer: kaarten ----------
 let ttOpen=false,ttFout='',focSel='';
+// focuspunt per speler (alleen spelers met de app: alleen die speler ziet het)
+function focusHtml(team,P){
+ let h='';const FL=focusTeam(team),AP=P.filter(p=>p.uid);
+  if(AP.length&&!(FL&&FL.fout==='regels')){
+   if(!AP.some(p=>p.uid===focSel))focSel=AP[0].uid;const cur=FL&&FL.l.find(x=>x.uid===focSel);
+   h+='<details class="rs-det"'+(focOpen?' open':'')+' data-r="focdet"><summary>Focuspunt per speler</summary><form class="rs-focf" data-r="focf" novalidate><label>Speler<select name="u">'+AP.map(p=>'<option value="'+esc(p.uid)+'"'+(p.uid===focSel?' selected':'')+'>'+esc(p.naam)+(FL&&FL.l.some(x=>x.uid===p.uid)?' ✓':'')+'</option>').join('')+'</select></label>'
+    +'<label>Focuspunt<textarea name="x" rows="2" maxlength="300" placeholder="Bijv. hoog blijven met de buitenhand bij het blok">'+esc(cur?cur.x:'')+'</textarea></label><div class="rs-act" style="margin:0"><button type="submit">Bewaar</button></div></form>'
+    +'<p class="rs-mut">Alleen deze speler en de trainers zien het focuspunt.</p></details>';}
+ return h;
+}
 function trainerHtml(t,namen){
  if(!t||!online(t))return '';
  const team=t.team,P=spelersVan(t,namen),EA=komend(team),E=EA.filter(x=>!x.weg),e=E[0],L=aanwTeam(team);
@@ -387,13 +398,7 @@ function trainerHtml(t,namen){
   else h+='<div class="rs-chips">'+P.map((p,i)=>{const a=statusVan(L,e.ev,p),c=a?(a.st==='ja'?'g':'r'):'o';
    return '<button type="button" class="rs-chip" data-r="aanw" data-i="'+i+'" data-ev="'+esc(e.ev)+'" title="'+(a?(a.st==='ja'?'Aanwezig':'Afwezig'+(a.reden?' ('+esc(a.reden)+')':'')):'Onbekend')+'"><i class="'+c+'"></i>'+esc(p.naam)+(a&&a.reden?' <small>'+esc(a.reden)+'</small>':'')+'</button>';}).join('')+'</div>';
   if(L&&L.fout==='net')h+='<p class="rs-mut">Laden lukte niet (geen internet?).</p>';
-  // focuspunt per speler (alleen spelers met de app: alleen die speler ziet het)
-  const FL=focusTeam(team),AP=P.filter(p=>p.uid);
-  if(AP.length&&!(FL&&FL.fout==='regels')){
-   if(!AP.some(p=>p.uid===focSel))focSel=AP[0].uid;const cur=FL&&FL.l.find(x=>x.uid===focSel);
-   h+='<details class="rs-det"'+(focOpen?' open':'')+' data-r="focdet"><summary>Focuspunt per speler</summary><form class="rs-focf" data-r="focf" novalidate><label>Speler<select name="u">'+AP.map(p=>'<option value="'+esc(p.uid)+'"'+(p.uid===focSel?' selected':'')+'>'+esc(p.naam)+(FL&&FL.l.some(x=>x.uid===p.uid)?' ✓':'')+'</option>').join('')+'</select></label>'
-    +'<label>Focuspunt<textarea name="x" rows="2" maxlength="300" placeholder="Bijv. hoog blijven met de buitenhand bij het blok">'+esc(cur?cur.x:'')+'</textarea></label><div class="rs-act" style="margin:0"><button type="submit">Bewaar</button></div></form>'
-    +'<p class="rs-mut">Alleen deze speler en de trainers zien het focuspunt.</p></details>';}
+  h+=focusHtml(team,P);
   h+='</div>';
  }
  h+=wisselHtml(t,P);
@@ -473,19 +478,21 @@ function spelerHtml(team){
 let hulpGehaald={};
 function hulpVan(team){const S=SV(),L=S.hulp(team);if((!L||Date.now()-L.t>60e3)&&!hulpGehaald[team]){hulpGehaald[team]=1;S.laadHulp(team).then(()=>{hulpGehaald[team]=0;});}return L;}
 const dagW=w=>{const d=new Date(w+'T12:00:00');return isNaN(d)?w:hoofd(d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}));};
-function takenHtml(A,titel,nu){ // nu: het team waar je in zit; daar gaat de knop onderaan heen. Een tik op een kaart opent het team van die kaart
+function takenHtml(A,titel,nu,kort){ // kort (mijn2.js): staat onder het schema zelf, dus zonder uitleg, stand en knop. nu: het team waar je in zit; daar gaat de knop onderaan heen. Een tik op een kaart opent het team van die kaart
  const S=SV();if(!S)return '';const J=A.filter(a=>S.jeugd(a.team));if(!J.length)return '';
  const v=ymd(Date.now());let mijn=[],aanbod=[],fout='';
  J.forEach(a=>{const L=hulpVan(a.team);if(!L)return;if(L.fout==='regels')fout='regels';
   L.l.filter(x=>x.w>=v).forEach(x=>{const o=Object.assign({team:a.team,a},x);if((x.voor||x.uid)===L.uid)mijn.push(o);else if(x.ruil)aanbod.push(o);});});
  const uniek=(l)=>l.filter((x,i)=>l.findIndex(y=>y.id===x.id)===i).sort((p,q)=>p.w.localeCompare(q.w));mijn=uniek(mijn);aanbod=uniek(aanbod);
  const wat=x=>x.soort==='rij'?'&#128663; Rijden'+(x.plek?' ('+x.plek+' pl.)':''):'&#128085; Wassen';
- let h='<div class="rs-k"><div class="rs-kop"><div><h3>'+titel+'</h3><p class="rs-mut">Kun je niet? Bied je beurt aan; een andere ouder of speler van het team kan hem overnemen.</p></div>'+(mijn.length?'<span class="rs-bad">'+mijn.length+' gepland</span>':'')+'</div>';
- if(window.vvwRwStand)h+=J.map(a=>a.team).filter((n,i,l)=>l.indexOf(n)===i).map(n=>{const x=vvwRwStand(n);const k=J.filter(a=>a.team===n&&a.rol==='ouder'&&a.kind).map(a=>a.kind).join(' en ');return x?'<button type="button" class="mj-rwkort" data-r="rwtab" data-t="'+esc(n)+'">'+(k||J.length>1?'<small>'+esc(n+(k?' · '+k:''))+'</small>':'')+x+'</button>':'';}).join('');
+ if(kort&&!mijn.length&&!aanbod.length)return '';
+ let h='<div class="rs-k"><div class="rs-kop"><div><h3>'+titel+'</h3>'+(kort?'':'<p class="rs-mut">Kun je niet? Bied je beurt aan; een andere ouder of speler van het team kan hem overnemen.</p>')+'</div>'+(mijn.length?'<span class="rs-bad">'+mijn.length+' gepland</span>':'')+'</div>';
+ if(window.vvwRwStand&&!kort)h+=J.map(a=>a.team).filter((n,i,l)=>l.indexOf(n)===i).map(n=>{const x=vvwRwStand(n);const k=J.filter(a=>a.team===n&&a.rol==='ouder'&&a.kind).map(a=>a.kind).join(' en ');return x?'<button type="button" class="mj-rwkort" data-r="rwtab" data-t="'+esc(n)+'">'+(k||J.length>1?'<small>'+esc(n+(k?' · '+k:''))+'</small>':'')+x+'</button>':'';}).join('');
  h+=mijn.length?'<div class="rs-eb" style="margin:14px 0 6px">Jouw beurten</div><ul class="rs-tk">'+mijn.map(x=>'<li><span><b>'+wat(x)+'</b><small>'+esc(dagW(x.w))+' · '+esc(x.team)+(x.ruil?' · <em>aangeboden</em>':'')+'</small></span><span class="rs-tkk"><button type="button" class="rs-kl" data-r="rwag" data-t="'+esc(x.team)+'" data-id="'+esc(x.id)+'">Zet in agenda</button><button type="button" class="rs-kl'+(x.ruil?'':' rs-1')+'" data-r="ruil" data-t="'+esc(x.team)+'" data-id="'+esc(x.id)+'" data-v="'+(x.ruil?0:1)+'">'+(x.ruil?'Aanbod intrekken':'Bied aan')+'</button></span></li>').join('')+'</ul>'
-  :'<p class="rs-mut">Je staat nergens ingeschreven. Schrijf je in bij Rijden &amp; wassen.</p>';
+  :kort?'':'<p class="rs-mut">Je staat nergens ingeschreven. Schrijf je in bij Rijden &amp; wassen.</p>';
  if(aanbod.length)h+='<div class="rs-eb" style="margin-top:10px">Aangeboden door anderen</div><ul class="rs-tk">'+aanbod.map(x=>'<li><span><b>'+wat(x)+'</b><small>'+esc(dagW(x.w))+' · '+esc(x.team)+' · van '+esc(x.naam)+'</small></span><button type="button" class="rs-kl rs-1" data-r="over" data-t="'+esc(x.team)+'" data-id="'+esc(x.id)+'">Overnemen</button></li>').join('')+'</ul>';
  if(fout==='regels')h+='<p class="rs-mut">Ruilen is nog niet beschikbaar.</p>';
+ if(kort)return h+'</div>';
  const doel=(J.find(a=>a.team===nu)||J[0]).team;
  return h+'<div class="rs-act"><button type="button" class="rs-2" data-r="rwtab" data-t="'+esc(doel)+'">Naar Rijden &amp; wassen'+(J.some(a=>a.team!==doel)?' van '+esc(doel):'')+' &#8250;</button></div></div>';
 }
@@ -503,6 +510,17 @@ function pasTekst(a,p){
  return 'Wedstrijd '+a.team+(a.kind?' ('+a.kind+')':'')+'\n'+dagTekst(p.w.t)+' '+hhmm(p.w.t)+': '+(p.thuis?'thuis tegen ':'uit bij ')+tegenstander(p.w)
   +'\n'+(p.vertrek?'Vertrek De Camp '+p.vertrek+'\n':'')+'Aanwezig '+hhmm(p.aanw)+(p.zaal?'\n'+p.zaal+'\nRoute: '+routeUrl(p.zaal):'');
 }
+// gezinsagenda: komende 7 dagen, alle kinderen samen; PAS = wedstrijden die al bovenaan staan
+function agendaHtml(A,PAS){
+ let h='';
+ const G=[];A.forEach(a=>komend(a.team,7).forEach(e=>{if(!PAS.some(x=>x.a===a&&x.p.e.ev===e.ev))G.push(Object.assign({a},e));}));G.sort((x,y)=>x.wanneer-y.wanneer);
+ const kids=A.map(a=>esc(a.kind||a.naam||'')+' · '+esc(a.team));
+ h+='<div class="rs-k"><div class="rs-kop"><div><h3>Gezinsagenda</h3><p class="rs-mut">'+(PAS.length?'Wat er verder is in de komende 7 dagen':'De komende 7 dagen')+(A.length>1?', voor al je kinderen':'')+'.</p></div></div><div class="rs-kids">'+kids.map(k=>'<span class="rs-bad">'+k+'</span>').join('')+'</div>';
+ h+=G.length?'<ul class="rs-ag">'+G.map(e=>'<li><b>'+esc(dagTekst(e.wanneer))+'<small>'+esc(hhmm(e.wanneer))+'</small></b><span>'+esc(e.a.kind||'')+' <small>('+esc(e.team)+')</small><br>'+(e.weg?'<s>'+esc(evTitel(e))+'</s> <span class="rs-bad rs-ro">Gaat niet door</span>':esc(evTitel(e))+(e.zaal?' <small>· '+esc(e.zaal)+'</small>':''))+'</span></li>').join('')+'</ul>'
+  :'<p class="rs-mut">'+(PAS.length?'Verder geen':'Geen')+' trainingen of wedstrijden.</p>';
+ h+='</div>';
+ return h;
+}
 function ouderHtml(A,nu){
  const S=SV();if(!S)return '';A=(A||[]).filter(a=>a.rol==='ouder'&&a.status==='ok');if(!A.length)return '';
  A.forEach(a=>{if(!S.info(a.team)&&!infoGehaald[a.team]){infoGehaald[a.team]=1;S.leesInfo(a.team).then(ververs).catch(()=>{});}if(S.jeugd(a.team))hulpVan(a.team);});
@@ -514,13 +532,7 @@ function ouderHtml(A,nu){
    +'<div><span>Sporthal</span><b>'+esc(p.zaal||'Nog niet bekend')+'</b></div><div><span>Rijden</span><b>'+(p.thuis?'Niet nodig':p.rijders.length?esc(p.rijders.join(', ')):'Nog niemand')+'</b></div></div>'
    +'<div class="rs-jn">'+(p.zaal?'<a class="rs-2b" href="'+esc(routeUrl(p.zaal))+'" target="_blank" rel="noopener">Route openen</a>':'<span></span>')+'<button type="button" class="rs-vol" data-r="pas" data-i="'+i+'">Deel pas</button></div>'
    +'<div class="rs-act"><button type="button" class="rs-2" data-r="wed" data-t="'+esc(a.team)+'" data-ev="'+esc(p.e.ev)+'">Wedstrijd en live stand</button></div></div>';});
- // gezinsagenda: komende 7 dagen, alle kinderen samen
- const G=[];A.forEach(a=>komend(a.team,7).forEach(e=>{if(!PAS.some(x=>x.a===a&&x.p.e.ev===e.ev))G.push(Object.assign({a},e));}));G.sort((x,y)=>x.wanneer-y.wanneer);
- const kids=A.map(a=>esc(a.kind||a.naam||'')+' · '+esc(a.team));
- h+='<div class="rs-k"><div class="rs-kop"><div><h3>Gezinsagenda</h3><p class="rs-mut">'+(PAS.length?'Wat er verder is in de komende 7 dagen':'De komende 7 dagen')+(A.length>1?', voor al je kinderen':'')+'.</p></div></div><div class="rs-kids">'+kids.map(k=>'<span class="rs-bad">'+k+'</span>').join('')+'</div>';
- h+=G.length?'<ul class="rs-ag">'+G.map(e=>'<li><b>'+esc(dagTekst(e.wanneer))+'<small>'+esc(hhmm(e.wanneer))+'</small></b><span>'+esc(e.a.kind||'')+' <small>('+esc(e.team)+')</small><br>'+(e.weg?'<s>'+esc(evTitel(e))+'</s> <span class="rs-bad rs-ro">Gaat niet door</span>':esc(evTitel(e))+(e.zaal?' <small>· '+esc(e.zaal)+'</small>':''))+'</span></li>').join('')+'</ul>'
-  :'<p class="rs-mut">'+(PAS.length?'Verder geen':'Geen')+' trainingen of wedstrijden.</p>';
- h+='</div>';
+ h+=agendaHtml(A,PAS);
  A.map(a=>a.team).filter((n,i,l)=>l.indexOf(n)===i).forEach(n=>{h+=prikHtml(n,false);});
  h+=takenHtml(A,'Rij- &amp; wasrooster',nu);
  return h+'</div>';
@@ -597,7 +609,7 @@ function koppel(v,ctx){
  on('wnul',()=>{if(zeker!=='wnul'){zeker='wnul';ververs();return;}zeker=null;const A=get(WK,{});delete A[teamId(t.team)];put(WK,A);wisSel=null;ververs();});
  // prikbord
  v.querySelectorAll('form[data-r="prikf"]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const x=f.x.value.trim();if(!x||!t){f.x.focus();return;}const btn=f.querySelector('button');btn.disabled=true;prikFout='';
-  try{await prikNieuw(t.team,x,f.m.checked);melding(f.m.checked?'Geplaatst; abonnees krijgen binnen een paar minuten een melding':'Geplaatst op het prikbord');}
+  try{const m=f.m.checked;await prikNieuw(t.team,x,m);prikTyp[t.team]='';melding(m?'Geplaatst; abonnees krijgen binnen een paar minuten een melding':'Geplaatst op het prikbord');}
   catch(er){prikFout=fout403(er)?'Het prikbord is nog niet beschikbaar (de nieuwe regels staan nog niet aan).':'Plaatsen lukte niet, probeer het opnieuw.';}ververs();});
  on('wkopen',()=>{const it=weekItem(t.team);if(it)weekS[t.team]={open:1,eigen:weekKaal(it.x)[0],b:weekKaal(it.x)[1]};ververs();});
  on('wkdicht',()=>{weekS[t.team]={};ververs();});
@@ -721,6 +733,10 @@ window.addEventListener('hashchange',hash);hash();
 
 // ---------- stijl ----------
 
-window.vvwRooster={voorHome,trainerHtml,spelerHtml,ouderHtml,toontWed,koppel,eerstvolgende,komend,geweest,tijden,zetTijden,trainingGegeven,mijnTeams,meldingen:MELD,hangIn};
+// alles wat mijn2.js (de nieuwe Mijn van v2.0) nodig heeft; ophalen, bewaren en de knoppen (koppel) blijven hier
+const deel={teamId,komend,geweest,online,aanwTeam,aanwIk,spelersVan,statusVan,vervallenHtml,vervalForm,weekHtml,prikHtml,prikLijst:team=>prikHtml(team,true,true),prikL,prikTyp,geleden,themaHtml,opkHtml,ttHtml,wisselHtml,takenHtml,agendaHtml,focusHtml,focusIk,rolVanMij,hulpVan,pasVan,
+ dagTekst,hhmm,lang,tegenstander,isThuis,routeUrl,seizoenStart,ymd,voornaam,tijden,vvOpen:()=>vvOpen,prikFout:()=>prikFout,
+ laadLijst(team){const S=SV();if(S&&!S.lijst(team)&&!trGehaald[team]){trGehaald[team]=1;S.laadLijst(team);}},laadInfo(team){const S=SV();if(S&&!S.info(team)&&!infoGehaald[team]){infoGehaald[team]=1;S.leesInfo(team).then(ververs).catch(()=>{});}}};
+window.vvwRooster={deel,voorHome,trainerHtml,spelerHtml,ouderHtml,toontWed,koppel,eerstvolgende,komend,geweest,tijden,zetTijden,trainingGegeven,mijnTeams,meldingen:MELD,hangIn};
 window.vvwTrainingGegeven=o=>trainingGegeven(o);
 })();
