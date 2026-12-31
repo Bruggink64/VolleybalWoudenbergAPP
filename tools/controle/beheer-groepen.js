@@ -29,7 +29,7 @@ const proef=({b,url,blok,stap,alsTrainer},v2)=>stap('Beheer: vier groepen, allee
    if(!await p.evaluate(()=>document.documentElement.classList.contains('v2')))throw new Error('nieuwe stijl staat niet aan');if(axe)await p.evaluate(axe);await kijk('overzicht');}
   await p.click('.bhg4 [data-gr=mensen]');
   const y=await p.$eval('[data-trz]',e=>e.getBoundingClientRect().bottom);if(y>520)throw new Error('zoekveld bij Mensen staat te laag: '+Math.round(y)+' px');
-  await kijk('mensen');await p.click('.bhsub.nu [data-f=spelers]');
+  await p.waitForSelector('.bhrol',{state:'attached',timeout:15000}).catch(()=>{});await kijk('mensen');await p.click('.bhsub.nu [data-f=spelers]');
   const L=await p.$$eval('.bhmain [data-sp]',l=>l.filter(x=>x.checkVisibility()&&!x.closest('details:not([open])')).map(x=>x.dataset.sp));if(L.join()!=='ds3_u1')throw new Error('Aanmeldingen toont: '+L);
   await p.click('[data-smt]');await p.waitForSelector('details.sgtr[open] [data-ta]');
   if(await p.evaluate(()=>document.querySelector('.sgvol').scrollWidth>innerWidth+1))throw new Error('schuift zijwaarts');

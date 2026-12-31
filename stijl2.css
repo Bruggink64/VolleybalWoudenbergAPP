@@ -588,3 +588,4 @@ html.v2 .sgvol :is(.bhmain,.bhkop) button:not(.bhtel){min-height:44px;border-rad
 html.v2 .sgvol details.bhvak>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 16px/22px var(--f-tekst)}html.v2 .sgvol details.bhvak>summary b{margin-left:auto}
 html.v2 .sgvol details.bhvak .sgr{flex-wrap:wrap;margin-top:var(--a-2)}
 html.v2 .sgvol .bhnav{background:var(--k-bg)}
+html.v2 .sgvol .bhrol{color:var(--k-ink)!important;border-color:var(--k-grijs)!important}
