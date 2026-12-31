@@ -5,7 +5,8 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>stap('alle posterontwerpen t
  try{
   await c.route(blok,r=>r.abort());await c.addInitScript(alsTrainer);
   const p=await c.newPage(),fouten=[];p.on('pageerror',e=>fouten.push(e.message));
-  await p.goto(url);await p.waitForFunction(()=>window.__appKlaar&&window.vvwPoster&&window.vvwPosterOntwerpen,null,{timeout:30000});
+  await p.goto(url);await p.waitForFunction(()=>window.__appKlaar&&window.vvwPoster,null,{timeout:30000});
+  if(await p.evaluate(()=>!!window.vvwPosterOntwerpen))throw new Error('posters laden al bij het starten'); // de eerste poster hieronder laadt ze
   const mis=await p.evaluate(async()=>{
    const uit=[],W='Woudenberg HS 2',t=Date.now()+864e5,gelijk=async(w,soort,n)=>{
     const gezien=new Set();

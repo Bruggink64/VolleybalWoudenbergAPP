@@ -13,4 +13,4 @@ console.log('| Onderdeel | Cijfer |\n|---|---|');
  .forEach(([n,k])=>console.log('| '+n+' | '+c(s[k])+kl(s[k])+' |'));
 const link=Object.values(l)[0];
 if(link)console.log('\n[Volledig rapport bekijken]('+link+') (7 dagen beschikbaar)');
-console.log('\nAlleen ter informatie: een laag cijfer houdt de wijziging niet tegen.');
+console.log('\nToegankelijkheid onder 95 en goede gewoontes of vindbaarheid onder 90 houden de wijziging tegen. Snelheid is ter informatie: dat cijfer schommelt per meting; de grens daarvoor is het gewicht van de app (tools/test-bouw.mjs).');

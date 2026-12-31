@@ -1,7 +1,7 @@
 // tools/test-bouw.mjs – speelt in een echte browser na wat er bij een nieuwe versie gebeurt (v2.0, fase 1). Nodig: npm ci en Playwright.
 // Van 1.109 naar de gebundelde app, van versie naar versie, een afgebroken download, een versie die niet start, een kapotte opslag, twee tabbladen,
 // zonder internet openen, gedeelde links en het omzetten van lokale gegevens.
-import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import http from 'node:http';import vm from 'node:vm';import {execFileSync} from 'node:child_process';import {createRequire} from 'node:module';import {fileURLToPath} from 'node:url';
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import http from 'node:http';import vm from 'node:vm';import zlib from 'node:zlib';import {execFileSync} from 'node:child_process';import {createRequire} from 'node:module';import {fileURLToPath} from 'node:url';
 const R=path.join(path.dirname(fileURLToPath(import.meta.url)),'..'),{chromium}=createRequire(import.meta.url)('playwright');
 const T=fs.mkdtempSync(path.join(os.tmpdir(),'vvw-bouw-')),OUD='dd976c0d28fc66e45ee1f5952fbe149de33eae9c'; // 1.109.0, de laatste versie zonder bundels
 let mis=0;const alleen=process.argv[2];
@@ -16,6 +16,11 @@ const bouw=(naam,wijzig,...extra)=>{const b=path.join(T,'bron-'+naam),u=path.joi
  execFileSync(process.execPath,[path.join(R,'tools/bouw.mjs'),'--bron',b,'--uit',u,...extra],{stdio:['ignore','ignore','inherit']});return u;};
 const id=u=>JSON.parse(fs.readFileSync(path.join(u,'bouw.json'))).id;
 const V1=bouw('9.1.0'),V2=bouw('9.2.0',{'app.js':t=>t+'\nwindow.__nieuwer=2;\n'}),V3=bouw('9.3.0'),STUK=bouw('9.2.5',{'app.js':t=>'nietBestaand();\n'+t}),MET=bouw('9.4.0',{'app.js':t=>t+'\n;window.__vier=4;'},'--vorige',V1);
+
+// ---- gewicht: wat elke telefoon bij het starten ophaalt, ingepakt (v2.0) ----
+{const kb=re=>fs.readdirSync(V1).filter(f=>re.test(f)).reduce((n,f)=>n+zlib.gzipSync(fs.readFileSync(path.join(V1,f))).length,0)/1024,app=kb(/^(start|kern)\.[0-9a-f]{10}\.js$/),stijl=kb(/^stijl\.[0-9a-f]{10}\.css$/);
+ if(app>100&&app<350&&stijl>10&&stijl<75)console.log('✓ gewicht: '+Math.round(app)+' KB scripts en '+Math.round(stijl)+' KB stijl bij het starten');
+ else{mis++;console.log('✗ te zwaar bij het starten: '+Math.round(app)+' KB scripts (grens 350) en '+Math.round(stijl)+' KB stijl (grens 75). Zet iets dat niet elke keer nodig is in data-lazy (index.html).');}}
 
 // ---- server per proef, met storingen ----
 const TYPE={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
