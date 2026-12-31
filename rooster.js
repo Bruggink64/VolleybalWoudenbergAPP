@@ -482,7 +482,7 @@ function takenHtml(A,titel,nu){ // nu: het team waar je in zit; daar gaat de kno
  const wat=x=>x.soort==='rij'?'&#128663; Rijden'+(x.plek?' ('+x.plek+' pl.)':''):'&#128085; Wassen';
  let h='<div class="rs-k"><div class="rs-kop"><div><h3>'+titel+'</h3><p class="rs-mut">Kun je niet? Bied je beurt aan; een andere ouder of speler van het team kan hem overnemen.</p></div>'+(mijn.length?'<span class="rs-bad">'+mijn.length+' gepland</span>':'')+'</div>';
  if(window.vvwRwStand)h+=J.map(a=>a.team).filter((n,i,l)=>l.indexOf(n)===i).map(n=>{const x=vvwRwStand(n);const k=J.filter(a=>a.team===n&&a.rol==='ouder'&&a.kind).map(a=>a.kind).join(' en ');return x?'<button type="button" class="mj-rwkort" data-r="rwtab" data-t="'+esc(n)+'">'+(k||J.length>1?'<small>'+esc(n+(k?' · '+k:''))+'</small>':'')+x+'</button>':'';}).join('');
- h+=mijn.length?'<div class="rs-eb" style="margin:14px 0 6px">Jouw beurten</div><ul class="rs-tk">'+mijn.map(x=>'<li><span><b>'+wat(x)+'</b><small>'+esc(dagW(x.w))+' · '+esc(x.team)+(x.ruil?' · <em>aangeboden</em>':'')+'</small></span><button type="button" class="rs-kl'+(x.ruil?'':' rs-1')+'" data-r="ruil" data-t="'+esc(x.team)+'" data-id="'+esc(x.id)+'" data-v="'+(x.ruil?0:1)+'">'+(x.ruil?'Aanbod intrekken':'Bied aan')+'</button></li>').join('')+'</ul>'
+ h+=mijn.length?'<div class="rs-eb" style="margin:14px 0 6px">Jouw beurten</div><ul class="rs-tk">'+mijn.map(x=>'<li><span><b>'+wat(x)+'</b><small>'+esc(dagW(x.w))+' · '+esc(x.team)+(x.ruil?' · <em>aangeboden</em>':'')+'</small></span><span class="rs-tkk"><button type="button" class="rs-kl" data-r="rwag" data-t="'+esc(x.team)+'" data-id="'+esc(x.id)+'">Zet in agenda</button><button type="button" class="rs-kl'+(x.ruil?'':' rs-1')+'" data-r="ruil" data-t="'+esc(x.team)+'" data-id="'+esc(x.id)+'" data-v="'+(x.ruil?0:1)+'">'+(x.ruil?'Aanbod intrekken':'Bied aan')+'</button></span></li>').join('')+'</ul>'
   :'<p class="rs-mut">Je staat nergens ingeschreven. Schrijf je in bij Rijden &amp; wassen.</p>';
  if(aanbod.length)h+='<div class="rs-eb" style="margin-top:10px">Aangeboden door anderen</div><ul class="rs-tk">'+aanbod.map(x=>'<li><span><b>'+wat(x)+'</b><small>'+esc(dagW(x.w))+' · '+esc(x.team)+' · van '+esc(x.naam)+'</small></span><button type="button" class="rs-kl rs-1" data-r="over" data-t="'+esc(x.team)+'" data-id="'+esc(x.id)+'">Overnemen</button></li>').join('')+'</ul>';
  if(fout==='regels')h+='<p class="rs-mut">Ruilen is nog niet beschikbaar.</p>';
@@ -628,6 +628,7 @@ function koppel(v,ctx){
  on('rot',()=>{const team=ctx.team,S=SV(),r=team&&rolVanMij(team,(S.status(team).naam||voornaam()));if(r)window.vvwRotNamen={team:team+' · set 1',n:Object.assign({},r.opst)};if(typeof setView==='function')setView('rot');scrollTo(0,0);});
  // taken, ruilen
  on('ruil',b=>doe(()=>SV().hulpRuil(b.dataset.t,b.dataset.id,b.dataset.v==='1'),b.dataset.v==='1'?'Aangeboden aan het team':'Aanbod ingetrokken'));
+ on('rwag',b=>{if(window.vvwRwAgenda)vvwRwAgenda(b.dataset.t,b.dataset.id);});
  on('over',b=>{const team=b.dataset.t,S=SV(),s2=S.status(team),naam=S.toonNaam({rol:s2.rol,naam:s2.naam||voornaam(),kind:s2.kind})||voornaam()||'Ouder';
   doe(()=>S.hulpOver(team,b.dataset.id,naam,3),'Overgenomen, dank je wel!');});
  on('rwtab',b=>{if(ctx.naarRw)ctx.naarRw(b.dataset.t);});
