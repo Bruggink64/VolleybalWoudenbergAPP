@@ -53,7 +53,7 @@ function html(team,groot){
  if(s.uit&&s.uit.s&&!s.nieuwUit)h+='<p class="kn-u kn-gis">Gisteren: '+esc(D().tekst(s.uit.q))+' '+esc(uitZin(s.uit))+'.</p>';
  return h+fout+'</section>';
 }
-// trainer: aan of uit voor het team (jeugd staat standaard uit)
+// trainer: aan of uit voor het team (staat standaard aan)
 function trainerHtml(team){
  if(!D()||!F()||D().mini(teamId(team)))return '';const id=teamId(team);let o=T[id];if(!o||(!o.bezig&&Date.now()-o.t>300e3))laad(team);o=T[id];if(!o||o.fout||!o.d)return '';
  const aan=D().magTeam(id,o.aan),n=(o.namen||[]).filter(a=>!a.k).length;
