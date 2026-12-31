@@ -403,7 +403,9 @@ function koppel(v){
 }
 // tabblad Toto (app.js setView('toto') roept totoView aan); link: #toto
 window.totoView=on=>{if(on)totoTeken();};
-window.vvwToto={open:openToto,homeKaart,kantine:kantineOpen};
+// hoeveel wedstrijden je deze week nog kunt voorspellen (mijn2.js)
+function totoNog(){if(!ingelogd())return 0;zorgToto();if(TO.fout==='regels')return 0;const E=TO.eigen||{};return totoWeek(wkVan(Date.now())).filter(w=>w.t>Date.now()&&!E[totoKey(w)]).length;}
+window.vvwToto={nog:totoNog,open:openToto,homeKaart,kantine:kantineOpen};
 window.vvwClub={spelerHtml,mvpBoven,trainerHtml,koppel,mvpHtml,challengeHtml,uitdaging,wkVan,punten,_MV:MV,_TO:TO};
 function vanLink(){if(location.hash==='#toto')openToto();}
 window.addEventListener('hashchange',vanLink);vanLink();

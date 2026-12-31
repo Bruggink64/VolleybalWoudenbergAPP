@@ -62,7 +62,10 @@ function mijnKnop(){const m=$('t_mijn');if(!m||m.dataset.nlm)return;m.dataset.nl
   const sp=!!(window.VVW&&VVW.speler&&VVW.speler());m.title=sp?'Mijn team':'Mijn: team, trainingen en oefeningen';
   document.querySelectorAll('.nl-mijn button,#nlMijnSub button').forEach(x=>{x.hidden=sp;}); // speler: alleen Mijn team, dus geen keuzebalk
   if(v){if(m.className!=='on')m.className='on';LS.set('vvw.nl.mijn',v[0]);}
-  const nb=$('nlMijn');if(nb)nb.hidden=!v||sp;
+  // nieuwe Mijn (mijn2.js): geen tweede keuzebalk; Trainingen en Oefeningen staan onder het tabblad Trainingen
+  const m2=!!v&&v[0]==='mijn'&&document.documentElement.classList.contains('v2')&&!!document.querySelector('#v_mijn .m2'),kh=document.querySelector('header');
+  if(kh){kh.classList.toggle('kop-mijn',m2);const h1=kh.querySelector('h1');if(m2&&h1&&h1.textContent!=='Mijn')h1.textContent='Mijn';}
+  const nb=$('nlMijn');if(nb)nb.hidden=!v||sp||m2;
   document.querySelectorAll('.nl-mijn button,#nlMijnSub button').forEach(x=>{x.toggleAttribute('aria-current',false);if(v&&x.dataset.v===v[0])x.setAttribute('aria-current','page');});VVW.sein('keuze');};
  const mo=new MutationObserver(sync);MIJN.forEach(([x])=>{const e=$('v_'+x);if(e)mo.observe(e,{attributes:true,attributeFilter:['style']});});mo.observe(m,{attributes:true,attributeFilter:['class']});window.vvwMijnBalk=sync;sync();}
 function mijnBalk(){if($('nlMijn'))return;const v=$('v_mijn');if(!v)return;

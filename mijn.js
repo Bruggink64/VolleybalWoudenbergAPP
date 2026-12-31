@@ -786,6 +786,7 @@ function spelerPagina(pre){ // pre: wat onder de tabbalk komt (Als trainer / Als
  let TB=ou?[['over','Overzicht'],['prog','Programma'],['stand','Stand']]:SPTABS;
  if(st.status==='ok')TB=TB.concat(jeugdT(naam)?[['rw','Rijden &amp; wassen']]:[]).concat(window.vvwSpel?[['spel','Spel']]:[]).concat([['trn','Van de trainer']]);
  if(!TB.some(([k])=>k===tab))tab='over';
+ if(M2())return nieuwSp(naam,st,ou,TB);
  let h=tabBalk(TB,GRP_SP);
  h=(pre||(rolSeg([])+spChips(naam,true)))+h+heldHtml(t,[],true);
  if(tab==='teg')return h+tegHtml(t,true);
@@ -889,6 +890,58 @@ function kiesTeamRol(T,n,r){
 }
 const IB=(sc,id,n,h)=>window.VVW&&VVW.indeling?VVW.indeling.blok(sc,id,n,h):h; // Indelen (1.61, indeling.js)
 const IK=sc=>window.VVW&&VVW.indeling?VVW.indeling.knop(sc):'';
+// ---------- de nieuwe Mijn van v2.0 (mijn2.js), alleen met de nieuwe stijl ----------
+// Overzicht komt uit mijn2.js; de andere tabbladen houden hun inhoud, met erbij wat van het oude overzicht af ging.
+const M2=()=>window.vvwMijn2&&vvwMijn2.aan()?vvwMijn2:null;
+const GRP_TR2=GRP_TR.map(g=>g[0]==='wed'?['wed','Wedstrijd',['opst','teg','rw','wis','prog']]:g);
+const tabsVan2=t=>tabsVan(t).concat(t.gid?[]:[['trg','Trainingen']],TM()&&(t.gid||isBeheerder())?[['wis','Wisselhelper']]:[],[['prog','Programma']]);
+// alle teams en rollen op een rij voor de teamknop
+function teamRijen(T){
+ const M=teamRollen(T),o={tr:0,sp:1,ou:2};
+ return Object.keys(M).flatMap(n=>M[n].map(r=>{const a=r==='tr'?null:spAanm().find(x=>x.team===n&&(x.rol==='ouder')===(r==='ou'));return {n,r,kind:a&&a.kind||'',wacht:!!a&&a.status==='nieuw'};})).sort((a,b)=>o[a.r]-o[b.r]);
+}
+const hulp2=()=>({spKomend,tegVan,kortNaam,jeugd:jeugdT,rwLaad,rwDagen,rwNodig,rwStand,auto:RWAUTO,doelen:spDoelen,positie:()=>{const p=POS.find(x=>x[0]===get(SPPK,'')&&x[0]!=='?');return p?p[1]:'';},kinderen:spAanm(),
+ opstelling:t=>Math.min(6,opAantal(opVan(t,1)))});
+const vak2=h=>h?'<div class="v-kaart m2-in">'+h+'</div>':'';
+const vormHtml=t=>{const c=cijfersHtml(t,[]);return c?'<div class="mj-held">'+c+'</div>':'';};
+const knop2=(T,n,r)=>M2().teamKnop(teamRijen(T),{n,r},{zelf:r==='tr'&&!spTeam()&&!spAanm().length,extra:r!=='tr'?'spwissel':isBeheerder()&&T.length<MAXT?'extra':'',rollen:ingelogdNu()&&window.vvwWieBen,uitleg:!alsTrainer()});
+function nieuwSp(naam,st,ou,TB){
+ const R=window.vvwRooster.deel,t={team:naam},ok=st.status==='ok',SC=ou?'mijn2-ou':'mijn2-sp',B=(id,n,h)=>IB(SC,id,n,h);
+ const kop=knop2(alsTrainer()?teamsL():[],naam,ou?'ou':'sp')+tabBalk(TB,GRP_SP),probeer=f=>{try{return f()||'';}catch(e){if(window.console)console.warn('mijn2',e);return '';}};
+ if(tab==='over'){const X=Object.assign(hulp2(),{aanmeld:vak2(aanmeldHtml(naam,st)),melding:ou?meldingHtml(naam):''});return kop+(ou?M2().ouder:M2().speler)(naam,st,X,B);}
+ if(tab==='teg')return kop+vak2(tegHtml(t,true));
+ if(tab==='prog')return kop+(ou&&ok?probeer(()=>R.agendaHtml(spAanm().filter(a=>a.rol==='ouder'&&a.status==='ok'),[])):'')+vak2(vormHtml(t))+vak2(progHtml(t));
+ if(tab==='stand')return kop+probeer(()=>vvwKans.html(naam,ou?'ouder':'speler'))+vak2(standHtml(t));
+ if(tab==='oefen')return kop+vak2(doelenHtml())+vak2(oefenHtml());
+ if(tab==='rw')return kop+vak2(rwHtml(naam,false))+probeer(()=>R.takenHtml([ou?spAanm().find(a=>a.team===naam)||{team:naam,rol:'ouder'}:{team:naam,rol:'speler',naam:st.naam,kind:''}],'Ruilen',naam,true));
+ if(tab==='spel')return kop+(ou?'':probeer(()=>vvwDuel.html(naam,true)))+vak2(vvwSpel.paneel(naam,{}))+probeer(()=>vvwClub.spelerHtml(naam,{ouder:ou,kind:st.kind||''}));
+ // Van de trainer: prikbord, focuspunt, je rol, je opkomst en eerdere complimenten
+ return kop+probeer(()=>R.prikHtml(naam,false))+(ou?'':probeer(()=>vanTrainer(R,naam,st)))+vak2(trnHtml(naam));
+}
+function vanTrainer(R,naam,st){
+ const F=R.focusIk(naam),rol=R.rolVanMij(naam,st.naam||R.voornaam()),M=R.aanwIk(),id=R.teamId(naam);let h='';
+ if(F&&F.f&&F.f.x)h+='<h3>Focuspunt van je trainer</h3><p>'+esc(F.f.x)+'</p>';
+ if(rol)h+='<h3>Je basisrol: '+esc(rol.naam)+'</h3><div class="mj-act"><button type="button" class="mj-2" data-r="rot">Bekijk in de animatie</button></div>';
+ if(M&&!M.fout){const g=+R.seizoenStart().replace(/-/g,''),nu=+R.ymd(Date.now()).replace(/-/g,''),L=M.l.filter(x=>x.team===id&&x.ev[0]==='t'&&+x.ev.slice(1,9)>=g&&+x.ev.slice(1,9)<=nu),ja=L.filter(x=>x.st==='ja').length;
+  if(L.length)h+='<h3>Jouw opkomst dit seizoen</h3><p>'+ja+' van '+L.length+' trainingen</p>';}
+ return vak2(h)+(window.vvwTeamgenoot?vvwTeamgenoot.eerderHtml(id):'');
+}
+function nieuwTr(T,t,P,nNieuw){
+ const R=window.vvwRooster.deel,on=R.online(t),namen=P.map(p=>p.naam),kop=knop2(T,t.team,'tr')+tabBalk(tabsVan2(t),GRP_TR2,{spl:nNieuw}),probeer=f=>{try{return f()||'';}catch(e){if(window.console)console.warn('mijn2',e);return '';}};
+ if(tab==='doel')return kop+(on?probeer(()=>vak2(R.focusHtml(t.team,R.spelersVan(t,namen)))):'')+vak2(doelHtml(t,P));
+ if(tab==='opst')return kop+vak2(opstHtml(t,P,opSet,opZeker));
+ if(tab==='kaar')return kop+vak2(kaartenHtml(t,P)+'<div class="mj-act"><button type="button" class="mj-2" data-a="leerlijn">Leerlijn'+(t.niv?' '+esc(nivNaam(t.niv)):'')+'</button></div>');
+ if(tab==='trg')return kop+M2().eigen()+(t.gid?vak2(trgHtml(t)):'')+(on?probeer(()=>R.themaHtml(t.team)):'');
+ if(tab==='teg')return kop+vak2(tegHtml(t));
+ if(tab==='spl')return kop+vak2(splHtml(t));
+ if(tab==='rw')return kop+vak2(rwHtml(t.team,true));
+ if(tab==='wis')return kop+(probeer(()=>R.wisselHtml(t,R.spelersVan(t,namen)))||vak2('<p class="mj-geen">Zet eerst je spelers erin.</p>'));
+ if(tab==='prog')return kop+vak2(vormHtml(t))+vak2(progHtml(t).replace(/<button[^>]*data-tab="stand"[^>]*>Stand<\/button>/,''))+vak2(standHtml(t));
+ if(tab==='spel')return kop+vak2(vvwSpel.paneel(t.team,{trainer:true,beheerder:isBeheerder()}))+probeer(()=>vvwClub.trainerHtml(t,namen));
+ const X=Object.assign(hulp2(),{instel:h=>h+(t.gid&&window.vvwDagvraag?probeer(()=>vvwDagvraag.trainerHtml(t.team)):'')+(t.gid?gedeeldHtml(t):'<p class="note mj-ged">Persoonlijk team: alleen jij ziet wat je hier invult.</p>')
+   +'<div class="mj-act"><button type="button" class="mj-2" data-a="wijzig">Team wijzigen</button>'+(t.gid?'':'<button type="button" class="mj-2" data-a="ontkoppel">'+(form===false?'Zeker weten?':'Ontkoppelen')+'</button>')+'</div>'});
+ return kop+M2().trainer(t,namen,X,(id,n,h)=>IB('mijn2-tr',id,n,h));
+}
 function teamHtml(){
  const l=LL();
  if(!l||!l.mag())return spelerPagina(); // rolwisselaar zit in spelerPagina (rolSeg)
@@ -904,9 +957,10 @@ function teamHtml(){
  if(keuze>=T.length)keuze=0;
  const t=T[keuze],P=spelers(t),HM=window.HM,club=HM&&HM.teams&&HM.teams().includes(t.team);
  let h='';
- if(!tabsVan(t).some(([k])=>k===tab))tab='over';
+ if(!(M2()?tabsVan2(t):tabsVan(t)).some(([k])=>k===tab))tab='over';
  const nNieuw=t.gid&&SV()&&SV().lijst(t.team)?SV().lijst(t.team).l.filter(a=>a.status==='nieuw').length:0;
  if(t.gid&&SV()&&!SV().lijst(t.team)&&!splGehaald[t.team]){splGehaald[t.team]=1;SV().laadLijst(t.team);}
+ if(M2())return nieuwTr(T,t,P,nNieuw);
  // tabbalk helemaal bovenaan (Yannick, 13-12): daaronder de rol-/teamknoppen en de teamkop
  h=tabBalk(tabsVan(t),GRP_TR,{spl:nNieuw});
  h=teamBalk(T)+h+heldHtml(t,P);
@@ -975,15 +1029,17 @@ function teken(){
  const ae=document.activeElement,sf=ae&&v.contains(ae)&&ae.closest&&ae.closest('#mjScout')&&ae.name==='x'?[ae.selectionStart,ae.selectionEnd]:null;
  const nf=ae&&ae.closest&&ae.closest('#mjNaam')&&ae.name==='n'?[ae.selectionStart,ae.selectionEnd]:null;
  const otb=v.querySelector('.mj-tabs'),sx=otb?otb.scrollLeft:0;
- v.innerHTML='<div class="mj"><section class="card mj-team">'+(window.vvwOnboarding?vvwOnboarding.kaart():'')+naamVraag()+teamHtml()+(ingelogdNu()&&window.vvwWieBen?'<div class="mj-act mj-rollen"><button type="button" class="mj-2" data-a="rollen">Mijn rollen</button></div>':'')+'</section></div>'; // trainingen staan onder het tabblad Trainingen (nl.js)
+ const m2=M2(),wie=m2&&m2.waar(v),inh=teamHtml(),nw=!!m2&&inh.startsWith('<div class="m2-team">');
+ v.innerHTML='<div class="mj'+(nw?' m2':'')+'"><section class="'+(nw?'':'card ')+'mj-team">'+(window.vvwOnboarding?vvwOnboarding.kaart():'')+naamVraag()+inh+(!nw&&ingelogdNu()&&window.vvwWieBen?'<div class="mj-act mj-rollen"><button type="button" class="mj-2" data-a="rollen">Mijn rollen</button></div>':'')+'</section></div>'; // trainingen staan onder het tabblad Trainingen (nl.js)
  try{if(window.VVW&&VVW.indeling)VVW.indeling.toepas(v);}catch(e){}
- koppel(v);if(f&&$('mjAdd'))$('mjAdd').n.focus();
+ koppel(v);if(m2)try{vvwMijnBalk();}catch(e){}if(nw){m2.koppel(v,teken);m2.terug(v,wie);}if(f&&$('mjAdd'))$('mjAdd').n.focus();
  if(nf&&$('mjNaam')){const i=$('mjNaam').n;i.focus();try{i.setSelectionRange(nf[0],nf[1]);}catch(e){}}
  // telefoon: tabbalk schuift zijwaarts; positie houden en het gekozen tabblad helemaal in beeld
  const ntb=v.querySelector('.mj-tabs');if(ntb&&ntb.scrollWidth>ntb.clientWidth){ntb.scrollLeft=sx;const a=ntb.querySelector('[aria-selected=true]');
   if(a){const r=a.getBoundingClientRect(),q=ntb.getBoundingClientRect();if(r.left<q.left+10||r.right>q.right-24)ntb.scrollLeft+=r.left-q.left-(q.width-r.width)/2;}}
  if(sf&&$('mjScout')){const x=$('mjScout').x;x.focus();try{x.setSelectionRange(sf[0],sf[1]);}catch(e){}}
 }
+window.vvwMijnIndelen=()=>{tab='over';form=null;setView('mijn');teken();VVW.indeling.open(!spModus&&alsTrainer()?'mijn2-tr':isOuder(spTeam())?'mijn2-ou':'mijn2-sp');}; // meer.js, nieuwe stijl
 window.vvwMijnTeken=()=>{try{teken();}catch(e){}}; // voor Indelen (indeling.js): standaardvolgorde terugzetten
 function koppel(v){
  const T=teamsL(),t=T[keuze],l=LL(),P=t?spelers(t):[];
@@ -995,6 +1051,7 @@ function koppel(v){
   try{melding(await vvwAcc.naamOveral(n)?'Je naam is opgeslagen':'Je naam is opgeslagen, maar nog niet bij elk team. Probeer het later opnieuw bij Mijn rollen');}catch(x){melding('Opslaan lukte niet, probeer het opnieuw');}teken();};
  // trainer die ook speelt
  on('[data-a="modtr"]',()=>{spModus=false;spForm=false;tab='over';teken();});
+ on('[data-m2t]',b=>{M2().dicht('team');kiesTeamRol(alsTrainer()?teamsL():[],b.dataset.m2t,b.dataset.m2r);});
  on('[data-tn]',b=>kiesTeamRol(teamsL(),b.dataset.tn));
  // rolwisselaar (1.54): naar de trainer-, speler- of ouderweergave, met het team dat bij die rol hoort
  on('[data-rseg]',b=>{const r=b.dataset.rseg,TT=teamsL(),per=rolPer(TT);
@@ -1013,7 +1070,8 @@ function koppel(v){
  on('[data-a="modou"]',()=>naarRol('ouder'));
  on('[data-a="rollen"]',()=>{if(window.vvwWieBen)vvwWieBen.open();});
  // spelers: agenda, positie, doelen, uitleg
- on('[data-a="agenda"]',()=>{const n=spTeam();if(n)agendaAlles({team:n});});
+ const hier=()=>!spModus&&alsTrainer()&&t?t.team:spTeam();
+ on('[data-a="agenda"]',()=>{const n=hier();if(n)agendaAlles({team:n});});
  on('[data-a="meldingen"]',()=>vvwMeer.toonMeldingen());
  on('[data-pos]',b=>{const k=b.dataset.pos;put(SPPK,get(SPPK,'')===k?'':k);teken();});
  v.querySelectorAll('[data-dk]').forEach(c=>c.onchange=()=>{const a=spDoelen(),d=a[+c.dataset.dk];if(!d)return;d.k=c.checked;put(SPDK,a);if(c.checked)melding('Doel gehaald, goed bezig!');teken();});
@@ -1069,7 +1127,7 @@ function koppel(v){
  on('[data-uitw]',b=>{const L=SV().uitnodigingen(t.team),u=L&&L.l.find(x=>x.code===b.dataset.uitw);if(u)vvwWhatsApp(SV().uitTekst(t.team,u));});
  on('[data-uitx]',b=>{const c=b.dataset.uitx;if(splZeker!=='u'+c){splZeker='u'+c;teken();return;}splZeker=null;splDo(()=>SV().trekIn(t.team,c),'Uitnodiging ingetrokken');});
  const spd=$('mjSpDeel');if(spd&&t)spd.onsubmit=e=>{e.preventDefault();splDo(()=>SV().deel(t.team,{bericht:spd.b.value.trim(),opst:spd.o.checked?opstVoorSpelers(t):null}),'Gedeeld met de spelers van '+t.team);};
- on('[data-wp]',b=>{const w=spKomend({team:spTeam()})[+b.dataset.wp];if(w&&window.VVW_WED)VVW_WED.open(w);});
+ on('[data-wp]',b=>{const w=spKomend({team:hier()})[+b.dataset.wp];if(w&&window.VVW_WED)VVW_WED.open(w);});
  on('[data-tk]',b=>{keuze=+b.dataset.tk;try{localStorage.setItem(KK,String(keuze));}catch(e){}form=null;teken();});
  on('[data-a="extra"]',()=>{form={nieuw:true};teken();});
  on('[data-a="wijzig"]',()=>{form={wijzig:keuze};teken();});
@@ -1147,6 +1205,7 @@ function koppel(v){
  on('[data-weg]',b=>{const s=b.dataset.weg;if(trZeker!==s){trZeker=s;teken();return;}trZeker=null;verwijderTr(s[0],+s.slice(1));teken();});
  on('[data-a="nieuwm"]',()=>{setView('gen');scrollTo(0,0);});
  on('[data-a="nieuws"]',()=>{setView('sen');scrollTo(0,0);});
+ on('[data-a="alleoef"]',()=>{setView('mijnoef');scrollTo(0,0);});
  on('[data-a="alletr"]',()=>{setView('mijntr');scrollTo(0,0);});
 }
 

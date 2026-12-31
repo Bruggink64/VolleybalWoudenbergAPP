@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 const SL='vvw.indeling',esc=VVW.esc;
-const NAMEN={home:'Home','mijn-tr':'Mijn (trainer)','mijn-sp':'Mijn (speler)','mijn-ou':'Mijn (ouder)'};
+const NAMEN={home:'Home','mijn-tr':'Mijn (trainer)','mijn-sp':'Mijn (speler)','mijn-ou':'Mijn (ouder)','mijn2-tr':'Mijn (trainer)','mijn2-sp':'Mijn (speler)','mijn2-ou':'Mijn (ouder)'};
 const lijstVan=a=>Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,40):[];
 const alles=()=>{const o=VVW.get(SL,{});return o&&typeof o==='object'&&!Array.isArray(o)?o:{};};
 // Standaardindeling voor wie nog niets zelf heeft ingedeeld: het clubnieuws (voorpagina.js, 25-12), Club-Toto en Welkom bovenaan (keuze Yannick, 22-12), daarna
