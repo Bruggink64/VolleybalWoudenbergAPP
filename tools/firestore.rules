@@ -744,11 +744,10 @@ service cloud.firestore {
     }
     // Wie van ons? (december 2026, dagvraag.js): elke dag één positieve vraag over teamgenoten, voor spelers met akkoord. De ronde van dag d
     // loopt van 16:00 tot 16:00 de volgende dag (Nederlandse tijd; de regels kennen de zomertijd niet, dus een uur speling).
-    // Standaard aan bij de senioren. Bij de jeugd pas als een trainer het aanzet (wvoteam/<team>), bij mini's nooit.
+    // Standaard aan bij senioren en jeugd, tot een trainer het uitzet (wvoteam/<team>). Bij mini's nooit.
     function vraagAan(team) {
       return !team.matches('^(l|n|cmv)[0-9].*$')
-        && (exists(/databases/$(database)/documents/wvoteam/$(team)) ? get(/databases/$(database)/documents/wvoteam/$(team)).data.aan == true
-          : team.matches('^(ds|hs|xr)[0-9].*$'));
+        && (exists(/databases/$(database)/documents/wvoteam/$(team)) ? get(/databases/$(database)/documents/wvoteam/$(team)).data.aan == true : true);
     }
     match /wvoteam/{team} {
       allow get: if request.auth != null && team.matches('^[a-z0-9]{1,30}$') && (pushTaak() || spelerLid(team) || teamlid(team));
