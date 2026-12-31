@@ -13,13 +13,14 @@ const VIEWS=VVW.scherm.lijst,view=VVW.scherm.nu; // schermen.js
 // welke vensters zijn open, in de volgorde waarin ze opengingen
 let order=[];
 function openNow(){
- const l=qa('dialog[open]').concat(qa('aside.sheet'));
+ const l=qa('dialog[open]').concat(qa('aside.sheet,.t2-open')); // t2-open: geopende oefening (trainen2.js)
  const h=document.getElementById('hall');if(h&&h.style.display&&h.style.display!=='none')l.push(h);
  return l;
 }
 function shut(el){
  if(el.tagName==='DIALOG'){el.close();return;}
  if(el.id==='hall'){if(typeof hallClose==='function')hallClose();return;}
+ if(el.classList.contains('t2-open')){vvwTrain2.dicht();return;}
  const bk=document.querySelector('.owback');if(bk)bk.click();else el.classList.remove('sheet');
 }
 

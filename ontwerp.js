@@ -28,8 +28,10 @@ const I={
 const phone=()=>window.matchMedia('(max-width:700px)').matches;
 // brede schermen (pc, laptop, tablet liggend): drie kolommen, instellingen | lijst | gekozen oefening
 const WIDEQ=window.matchMedia('(min-width:1280px)');
-const wide=()=>WIDEQ.matches;
-let busy=false;
+// in de nieuwe stijl regelt trainen2.js welke oefening je ziet: dan geen derde kolom en is elke kaart open
+const v2=()=>document.documentElement.classList.contains('v2');
+const wide=()=>WIDEQ.matches&&!v2();
+let busy=false,was=null;
 
 // ---------- tabbladen ----------
 function tabs(){
@@ -64,12 +66,13 @@ function openSheet(a){closeSheet();a.classList.add('sheet');VVW.sein('venster');
  const f=q('.sheetx button',a);if(f)f.focus();}
 function closeSheet(){qa('aside.sheet').forEach(a=>a.classList.remove('sheet'));qa('.owback').forEach(b=>b.remove());VVW.sein('venster');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&q('aside.sheet'))closeSheet();});
+window.vvwBlad={open(a,titel){openSheet(a);const b=q('.sheetx b',a);if(b)b.textContent=titel;},dicht:closeSheet}; // trainen2.js
 
 // ---------- oefeningen ----------
 const OPEN=new Map(); // per oefening (naam) ingeklapt of open, zolang de pagina open is
 let allOpen=null;     // null = standaard: telefoon dicht, pc open
 function keyOf(dr){const h=q('h3',dr);return h?h.textContent.trim():'';}
-function isOpen(dr){if(wide())return false;const k=keyOf(dr);if(OPEN.has(k))return OPEN.get(k);return allOpen!==null?allOpen:!phone();}
+function isOpen(dr){if(v2())return true;if(wide())return false;const k=keyOf(dr);if(OPEN.has(k))return OPEN.get(k);return allOpen!==null?allOpen:!phone();}
 function setOpen(dr,o){dr.classList.toggle('open',o);dr.classList.toggle('closed',!o);const b=q('.owexp',dr);
  if(b){if(wide()){b.removeAttribute('aria-expanded');q('span',b).textContent='Bekijk uitleg';}else{b.setAttribute('aria-expanded',o);q('span',b).textContent=o?'Minder tonen':'Uitleg en animatie';}}}
 function card(dr){
@@ -158,7 +161,7 @@ const SELKEEP={};
 WIDEQ.addEventListener&&WIDEQ.addEventListener('change',()=>{document.body.classList.toggle('ow-wide',wide());qa('.dr').forEach(dr=>setOpen(dr,isOpen(dr)));apply();});
 
 function apply(){if(busy)return;busy=true;
- try{document.body.classList.toggle('ow-wide',wide());tabs();sheets();qa('.dr').forEach(card);late();timebar('out');timebar('s_out');detail();}
+ try{document.body.classList.toggle('ow-wide',wide());tabs();sheets();qa('.dr').forEach(card);if(was!==v2()){if(was!==null)qa('.dr').forEach(d=>setOpen(d,isOpen(d)));was=v2();}late();timebar('out');timebar('s_out');detail();}
  finally{busy=false;}
 }
 apply();
