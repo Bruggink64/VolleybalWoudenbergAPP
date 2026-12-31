@@ -20,7 +20,7 @@ jobs:
       - name: Playwright installeren
         run: |
           npm ci
-          npm install --no-save --no-package-lock playwright@1.48.2 axe-core@4
+          npm install --no-save --no-package-lock playwright@1.63.0 axe-core@4
           npx playwright install chromium   # de systeembibliotheken staan al op ubuntu-latest
       - name: Controleren
         run: |
@@ -48,7 +48,7 @@ jobs:
       - name: Playwright installeren
         run: |
           npm ci
-          npm install --no-save --no-package-lock playwright@1.48.2
+          npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install chromium
       - name: Bijwerken naspelen
         run: node tools/test-bouw.mjs
