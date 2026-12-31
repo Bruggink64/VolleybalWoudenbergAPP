@@ -28,15 +28,15 @@ export default async function({t,sign,H,FS,ROOT,AU,EIG,str,iv,now,tr2}){
  t('wvo: lijst voor trainer',await q(tr2,'wvo','team','ds3'),403);
  t('wvo: meldingen-taak leest alles',await q(pb,'wvo','team','ds3'),200);
  t('wvo: speler wist zijn stem',await wis(a,'wvo/ds3_'+D+'_'+a.localId),403);
- t('wvo: jeugd staat standaard uit',await stem(a,'mb1',D,'Bo'),403);
+ t('wvo: jeugd staat standaard aan',await stem(a,'mb1',D,'Bo'),200);t('wvo: minis standaard niet',await stem(a,'l41',D,'Bo'),403);
  t('wvo: speler zet het aan',await zet(a,'wvoteam/ds3',{aan:{booleanValue:true},tijd:now()}),403);
  t('wvo: trainer zet het uit',await zet(tr2,'wvoteam/ds3',{aan:{booleanValue:false},tijd:now()}),200);
  t('wvo: dan kan stemmen niet',await stem(b,'ds3',D,'Ada'),403);
  t('wvo: speler leest of het aan staat',await lees(b,'wvoteam/ds3'),200);
  t('wvo: trainer zet het weer aan',await zet(tr2,'wvoteam/ds3',{aan:{booleanValue:true},tijd:now()}),200);
  t('wvo: en stemmen kan weer',await stem(b,'ds3',D,'Ada'),200);
- await eig('wvoteam/mb1',{aan:{booleanValue:true},tijd:now()});await eig('wvoteam/l41',{aan:{booleanValue:true},tijd:now()});
- t('wvo: jeugd na aanzetten',await stem(a,'mb1',D,'Bo'),200);
+ await eig('wvoteam/mb1',{aan:{booleanValue:false},tijd:now()});await eig('wvoteam/l41',{aan:{booleanValue:true},tijd:now()});
+ t('wvo: jeugd die het uitzette blijft uit',await stem(b,'mb1',D,'Ada'),403);
  t('wvo: minis nooit',await stem(a,'l41',D,'Bo'),403);
  const uits=u=>zet(u,'wvouitslag/ds3_'+D,{team:str('ds3'),d:str(D),q:str('v1'),s:str('Bo'),n:iv(4),tijd:now()});
  t('wvouitslag: speler schrijft',await uits(a),403);t('wvouitslag: trainer schrijft',await uits(tr2),403);t('wvouitslag: meldingen-taak schrijft',await uits(pb),200);
