@@ -153,9 +153,39 @@ const HULP=[
  ['Ik zie geen trainingen','Trainingen zijn alleen voor trainers. Log in en vraag de beheerder of je trainer van een team bent.'],
  ['Werkt de app zonder internet?','Ja, nadat je hem één keer hebt geopend. Zet hem op je beginscherm, dan opent hij als een gewone app.'],
  ['Iets werkt niet of je hebt een idee?','Stuur het in via Suggestie insturen hierboven. We kijken er altijd naar.']];
+// ---------- nieuwe stijl (html.v2, v2.0 fase 5): groepen met korte regels, zonder uitleg onder elke knop ----------
+const v2=()=>document.documentElement.classList.contains('v2');
+const PAD={vink:'M5 12.5l4.5 4.5L19 7.5',groep:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19a6 6 0 0 1 12 0M16 5.500a3 3 0 0 1 0 5M18 14a6 6 0 0 1 3 5',bel:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',maan:'M20 14.500A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.500z',kwast:'M4 20c3 0 5-1 5-4a2.5 2.5 0 0 0-5 0c0 2-1 3 0 4zM9 14L19 4l1 1-9 11',
+ wiel:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',tel:'M7 3h10v18H7zM11 18h2',boek:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',tv:'M3 5h18v12H3zM8 21h8',lamp:'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.500c.7.7 1 1.5 1 2.500h6c0-1 .3-1.8 1-2.500A6 6 0 0 0 12 3z',ster:'M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.500L4 9.7 9.6 9z',
+ alles:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01',vlag:'M6 21V4h12l-3 4 3 4H6',slot:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',krant:'M4 5h16v14H4zM8 9h8M8 13h5',rechts:'M9 5l7 7-7 7'};
+const ico=n=>'<svg class="h2-i" viewBox="0 0 24 24" aria-hidden="true"><path d="'+PAD[n]+'"/></svg>';
+const R2=(a,i,t,rechts)=>'<button type="button" class="v-regel" data-a="'+a+'">'+ico(i)+'<span><b>'+t+'</b></span>'+(rechts||'')+ico('rechts')+'</button>';
+const Z2=(id,i,t,aan)=>'<div class="v-regel m3-z">'+ico(i)+'<span><b>'+t+'</b></span>'+schakel(id,t,aan)+'</div>';
+const D2=(kl,i,t,rechts,h,op)=>'<details class="m3-d '+kl+'"'+(op?' open':'')+'><summary class="v-regel">'+ico(i)+'<span><b>'+t+'</b></span>'+(rechts?'<em>'+rechts+'</em>':'')+ico('rechts')+'</summary><div class="m3-in">'+h+'</div></details>';
+const G2=(t,...r)=>{r=r.filter(Boolean);return r.length?'<section class="m3-g"><h2>'+t+'</h2><div class="v-kaart">'+r.join('')+'</div></section>':'';};
+function wieBen(){
+ const acc=window.vvwAcc,inl=!!(acc&&acc.aan&&acc.aan());
+ if(!inl)return '<button type="button" class="m3-wie geel" data-a="acc"><i aria-hidden="true">'+ico('groep')+'</i><span><b>Inloggen</b><small>Voor je team en je trainingen</small></span>'+ico('rechts')+'</button>';
+ const n=acc.voornaam&&acc.voornaam()||'Account';let T=[];try{T=JSON.parse(LS.get('vvw.teams.toegewezen')||'[]')||[];}catch(e){}
+ const rol=isBeheerder()?'Beheerder':isTrainer()?'Trainer van '+T.slice(0,2).join(' en ')+(T.length>2?' en meer':''):mijnTeam();
+ return '<button type="button" class="m3-wie" data-a="acc" aria-label="Account van '+esc(n)+'"><i aria-hidden="true">'+esc(n[0].toUpperCase())+'</i><span><b>'+esc(n)+'</b>'+(rol?'<small>'+esc(rol)+'</small>':'')+'</span>'+ico('rechts')+'</button>';}
+function nieuw(lijst){
+ const n=window.vvwBeheerOpen,A=window.vvwAlles,I=window.vvwInstall,H2=window.vvwHome2&&vvwHome2.aan(),Vs=window.vvwAppVersie&&vvwAppVersie(),inl=!!(window.vvwAcc&&vvwAcc.aan&&vvwAcc.aan());
+ let nAan=0,nKan=0,soorten='';
+ lijst.forEach(m=>{let aan=false,kan=true;try{aan=!!m.aan();}catch(e){}try{if(m.kan)kan=m.kan()!==false;}catch(e){}if(aan)nAan++;if(kan)nKan++;
+  soorten+=rij(tekst(m.titel),tekst(m.uitleg),schakel(m.id,tekst(m.titel),aan,!kan||bezig.has(m.id)));});
+ return '<div class="nl-meer m3">'+wieBen()+(A?A.plakKaart()+A.kaart(true):'')+inboxHtml()
+  +G2('Beheer',isBeheerder()&&R2('beheer','vink','Clubbeheer',n>0?'<em class="m3-n">'+n+' open</em>':''),isTrainer()&&R2('team','groep','Teambeheer'))
+  +G2('Meldingen en weergave',lijst.length&&D2('nl-msoort','bel','Meldingen',!nKan?'Kan hier niet':nAan===lijst.length?'Aan':nAan?nAan+' van '+lijst.length+' aan':'Uit',statusHtml()+soorten,soortenOpen),
+   Z2('thema','maan','Donker',isDonker()),isBeheerder()&&Z2('stijl2','kwast','Nieuwe stijl (proef)',true),H2&&R2('indelen','wiel','Home indelen'),H2&&R2('indelenm','wiel','Mijn indelen'),
+   I&&!I.los()&&D2('','tel','Zet de app op je beginscherm','','<p>'+I.uitleg()+'</p>'+(I.kan()?'<p>'+knop('installeer','Installeer',true)+'</p>':'')))
+  +G2('Club',R2('historie','boek','Clubhistorie'),inl&&R2('toto','ster','Club-Toto'),R2('clubtv','tv','Clubscherm voor de tv'),R2('idee','lamp','Idee doorgeven'))
+  +G2('Over de app',A&&window.vvwTrain2&&R2('allesapp','alles','Alles in de app'),R2('tour','vlag','Rondleiding'),D2('','info','Hulp','',HULP.map(([q,a])=>'<p><b>'+esc(q)+'</b><br>'+esc(a.replace('Suggestie insturen hierboven','Idee doorgeven'))+'</p>').join('')),
+   R2('privacy','slot','Privacy'),R2('nieuw','krant','Wat is nieuw','<em>'+esc(Vs&&Vs.versie||'')+'</em>'))+'</div>';}
 function teken(){
  const v=$('v_meer');if(!v)return;
  const lijst=M.meldingen.filter(m=>{if(!m||!m.id)return false;if(!m.zichtbaar)return true;try{return m.zichtbaar()!==false;}catch(e){return false;}});
+ if(v2()){VVW.zet(v,nieuw(lijst));return;}
  let h='<div class="nl-meer">'+inboxHtml();
  // eerst: meldingen in één tik, een gekopieerde uitnodiging en alles wat de app kan (alles.js)
  if(window.vvwAlles)h+=vvwAlles.plakKaart()+vvwAlles.kaart(true)+vvwAlles.html();
@@ -209,6 +239,7 @@ function klik(e){
  else if(w==='team'){if(window.vvwTeamBeheer)vvwTeamBeheer();}
  else if(w==='tour'){if(window.vvwRondleiding)vvwRondleiding();}
  else if(w==='privacy')naar('privacy');
+ else if(w==='allesapp')vvwTrain2.venster('Alles in de app',vvwAlles.html());
  else if(w==='toto')naar('toto');
  else if(w==='historie')naar('historie');
  else if(w==='clubtv')clubTv(true);
@@ -221,6 +252,8 @@ function klik(e){
  else if(w==='idee2'){const g=[...document.querySelectorAll('header .sugg')].find(b=>/idee/i.test(b.textContent));if(g)g.click();}
 }
 ['v_meer','v_privacy'].forEach(id=>{const v=$(id);if(v)v.addEventListener('click',klik);});
+// het overzicht Alles in de app staat in de nieuwe stijl in een venster (#t2Dlg): eerst dicht, dan de knop zelf
+document.addEventListener('click',e=>{const a=e.target.closest('#t2Dlg [data-al^="a:"]');if(!a)return;a.closest('dialog').close();klik({target:{closest:s=>s==='[data-sw]'?null:a}});});
 // toggle borrelt niet omhoog, dus meeluisteren op de heenweg
 $('v_meer')&&$('v_meer').addEventListener('toggle',e=>{if(e.target.isConnected&&e.target.matches('.nl-msoort')){soortenOpen=e.target.open;if(soortenOpen&&!ST)haalStatus();}},true);
 window.meerView=on=>{if(on){lijstGezien();teken();}else{vers.clear();alles=false;soortenOpen=false;ST=null;testT='';}};
