@@ -28,7 +28,7 @@ async function laad(){
 const fout=x=>x&&x.fout?'<p class="err">'+(x.fout==='regels'?'Dit mag (nog) niet met dit account. Ben je trainer van dit team?':'Laden lukte niet. Geen internet?')+'</p>':'';
 
 // ---------- pushmelding voor trainers (december 2026) ----------
-// Dit apparaat meldt zich aan in pushtrainer/<uid>. De GitHub-taak tools/push-beheer.mjs stuurt een melding als een speler of
+// Dit apparaat meldt zich via push.js aan bij de verzender (tools/bezorger). Die stuurt een melding als een speler of
 // ouder zich aanmeldt bij een van jouw teams en jouw akkoord nodig heeft. Je krijgt alleen meldingen van de teams waar je trainer van bent.
 function pushHtml(){
  const P=window.vvwPush;if(!P)return '';const k=P.kan();if(k==='uit')return '';

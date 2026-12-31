@@ -1,0 +1,6 @@
+{ "name": "meldingen-bezorger", "main": "worker.mjs", "compatibility_date": "2025-06-01", "compatibility_flags": ["nodejs_compat"], "workers_dev": true,
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": { "AAN": "0" }, // 1 = echt versturen; bezorger.yml vult dit in uit tools/verzender.json
+  "durable_objects": { "bindings": [{ "name": "POST_DO", "class_name": "Post" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Post"] }] }
