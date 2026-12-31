@@ -475,6 +475,25 @@ function rwTijdHtml(team,k,W,hulp,tr){
  if(tr&&r.uit)s+='<form class="mj-rwv" data-rwv="'+k+'" novalidate><label>Vertrektijd De Camp <input type="time" name="v" value="'+esc((hulp&&hulp.v&&hulp.v[k])||'')+'"></label><button type="submit" class="mj-klein">Bewaar</button></form>';
  return s;
 }
+// Je eigen beurt in je agenda. Rijden: van vertrek tot de geschatte thuiskomst (laatste wedstrijd + 2 uur + de reis). Wassen heeft geen
+// vaste tijd: een afspraak voor de hele dag, die je agenda niet bezet houdt. Ook voor Jouw beurten (rooster.js).
+async function rwAgenda(team,id){
+ const S=SV(),H=window.HM,a=((S.hulp(team)||{}).l||[]).find(x=>x.id===id),D=a&&rwDagen(team,60).find(([k])=>k===a.w);
+ if(!D){melding('Deze speeldag staat niet meer in het programma');return;}
+ const [k,W]=D,eerste=W[0],laatste=W[W.length-1],rij=a.soort==='rij';
+ if(rij&&!S.info(team))await S.leesInfo(team).catch(()=>{});
+ const hulp=(S.info(team)||{}).hulp;
+ // de reistijd kan nog onderweg zijn: kort op wachten, anders begint de afspraak bij aanwezig zijn
+ if(rij&&!(hulp&&hulp.v&&hulp.v[k])&&window.VVW_WED&&VVW_WED.zaal){const z=await Promise.race([VVW_WED.zaal(eerste).catch(()=>null),new Promise(r=>setTimeout(r,2500))]);if(z)rwReis[eerste.t+'|'+eerste.team]=z;}
+ const tt=rwTijden(team,k,W,hulp),m=x=>{const [u,n]=x.split(':').map(Number);return u*60+n;},reis=tt.vertrek?Math.max(0,m(tt.aanw)-m(tt.vertrek)):0,klaar=laatste.t+120*60e3;
+ const tekst=W.map(w=>H.tijd(new Date(w.t))+' '+(H.isThuis(w)?'thuis':'uit')+' tegen '+kortNaam(tegVan(w))).join('\n');
+ const o={id:'rw-'+a.id,plek:[eerste.zaal,eerste.plaats].filter(Boolean).join(', ')};
+ agendaBestand([Object.assign(o,rij
+  ?{van:eerste.t-((rwMini(team)?20:50)+reis)*60e3,tot:klaar+reis*60e3,titel:'Rijden volleybal '+team,tekst:(tt.vertrek?'Vertrek De Camp '+(tt.ca?'ca. ':'')+tt.vertrek+'\n':'')+'Aanwezig '+tt.aanw+(a.plek?'\nJij neemt '+a.plek+(a.plek===1?' speler':' spelers')+' mee':'')+'\n'+tekst}
+  :{dag:k,titel:'Shirts wassen '+team,tekst:'Neem na de wedstrijd de shirts mee.\n'+tekst})],(rij?'rijden-':'wassen-')+norm(team)+'-'+k);
+ melding('Klaar voor je agenda');
+}
+window.vvwRwAgenda=rwAgenda;
 function rwDagen(team,n){const S=SV(),m=new Map();spKomend({team}).forEach(w=>{const k=S.wKey(w);if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(w);});return Array.from(m.entries()).slice(0,n||12);}
 function rwStand(team,k,W,L,nodig){const H=window.HM,uit=W.some(w=>!H.isThuis(w)),E=(L?L.l:[]).filter(a=>a.w===k),R=E.filter(a=>a.soort==='rij'),Wa=E.filter(a=>a.soort==='was'),pl=R.reduce((s,a)=>s+(a.plek||0),0);
  return {uit,R,Wa,pl,rijOk:!uit||pl>=nodig,wasOk:Wa.length>0};}
@@ -503,13 +522,15 @@ function rwHtml(team,tr){
  h+='<div class="mj-rw">'+D.map(([k,W])=>{
   const d=new Date(W[0].t),x=rwStand(team,k,W,L,nodig);
   const mijn=a=>a.uid===ik||(a.voor&&a.voor===ik);
+  // wie de trainer zonder app erbij zet, staat op naam van de trainer: dat is niet zijn eigen beurt
+  const ag=l=>{const a=l.find(a=>(a.voor||a.uid)===ik&&(!tr||a.voor||/trainer\)?$/i.test(a.naam)));return a?'<span class="mj-rwi"><button type="button" class="mj-klein" data-rwag="'+esc(a.id)+'">Zet in agenda</button></span>':'';};
   const nm=a=>'<span class="mj-rwn'+(mijn(a)?' ik':'')+'">'+esc(a.naam)+(a.soort==='rij'&&a.plek?' <small>'+a.plek+' pl.</small>':'')+((mijn(a)||tr)?'<button type="button" data-rwx="'+esc(a.id)+'" aria-label="'+(a.voor&&a.voor===ik?'Kan niet: haal '+esc(a.naam)+' weg':'Haal '+esc(a.naam)+' weg')+'">'+(rwZeker===a.id?'Zeker?':a.voor&&a.voor===ik?'Kan niet':'&times;')+'</button>':'')+'</span>';
   let c='<div class="mj-rwd"><div class="mj-rwk"><b>'+esc(H.dag(d))+'</b><small>'+W.map(w=>(H.isThuis(w)?'Thuis':'Uit')+' tegen '+esc(kortNaam(tegVan(w)))+' · '+esc(H.tijd(new Date(w.t)))).join('<br>')
    +([W[0].zaal,W[0].plaats].filter(Boolean).length?'<br>'+esc([W[0].zaal,W[0].plaats].filter(Boolean).join(', ')):'')+'</small>'+rwTijdHtml(team,k,W,i.hulp,tr)+'</div>';
   if(x.uit)c+='<div class="mj-rwr'+(x.rijOk?'':' open')+'"><span class="mj-rwl">&#128663; Rijden<small>'+x.pl+' van '+nodig+' plekken'+(x.rijOk?' · genoeg':'')+'</small></span><div class="mj-rwe">'+(x.R.length?x.R.map(nm).join(''):'<i>Nog niemand</i>')+(x.rijOk?'':'<b class="mj-rwnog">'+rwNog(nodig-x.pl)+'</b>')+'</div>'
-   +(x.R.some(mijn)?'':'<span class="mj-rwi"><select data-rwp="'+k+'" aria-label="Aantal plekken naast de bestuurder">'+[1,2,3,4,5,6,7,8].map(n=>'<option value="'+n+'"'+(n===3?' selected':'')+'>'+n+' pl.</option>').join('')+'</select><button type="button" class="mj-klein mj-ok" data-rwrij="'+k+'">Ik rijd</button></span>')+'</div>';
+   +ag(x.R)+(x.R.some(mijn)?'':'<span class="mj-rwi"><select data-rwp="'+k+'" aria-label="Aantal plekken naast de bestuurder">'+[1,2,3,4,5,6,7,8].map(n=>'<option value="'+n+'"'+(n===3?' selected':'')+'>'+n+' pl.</option>').join('')+'</select><button type="button" class="mj-klein mj-ok" data-rwrij="'+k+'">Ik rijd</button></span>')+'</div>';
   c+='<div class="mj-rwr'+(x.wasOk?'':' open')+'"><span class="mj-rwl">&#128085; Wassen<small>'+(x.wasOk?'geregeld':'1 persoon nodig')+'</small></span><div class="mj-rwe">'+(x.Wa.length?x.Wa.map(nm).join(''):'<i>Nog niemand</i>')+'</div>'
-   +(x.wasOk?'':'<span class="mj-rwi"><button type="button" class="mj-klein mj-ok" data-rwwas="'+k+'">Ik was</button></span>')+'</div>';
+   +ag(x.Wa)+(x.wasOk?'':'<span class="mj-rwi"><button type="button" class="mj-klein mj-ok" data-rwwas="'+k+'">Ik was</button></span>')+'</div>';
   return c+'</div>';}).join('')+'</div>';
  h+='<div class="mj-act"><button type="button" class="mj-2" data-a="rwdeel">Deel schema via WhatsApp</button></div>';
  if(tr)h+=rwPlanHtml(team)+'<h3>Iemand zonder app erbij zetten</h3><form class="mj-form" id="mjRwPlus" novalidate><label>Speeldag<select name="d">'+D.map(([k,W])=>'<option value="'+k+'">'+esc(H.dag(new Date(W[0].t)))+'</option>').join('')+'</select></label>'
@@ -674,14 +695,20 @@ function aftel(t){ // in woorden, voor in de kop van het wedstrijdblok
 // alle komende wedstrijden van het team als één agendabestand (.ics): werkt op iPhone, Android en pc
 function agendaAlles(t){
  const P=spKomend(t);if(!P.length){melding('Geen komende wedstrijden');return;}
- const f=x=>new Date(x).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),ie=s=>String(s).replace(/[\;,]/g,x=>'\\'+x).replace(/\n/g,'\\n'),H=window.HM;
- const r=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//VV Woudenberg//App//NL','X-WR-CALNAME:'+ie('Volleybal '+t.team)];
- P.forEach(w=>r.push('BEGIN:VEVENT','UID:'+w.t+'-'+(H.sleutel?H.sleutel(w.team):norm(w.team))+'@vvwoudenberg-app','DTSTAMP:'+f(Date.now()),'DTSTART:'+f(w.t),'DTEND:'+f(w.t+120*60e3),
-  'SUMMARY:'+ie('Volleybal: '+kortNaam(w.a)+' – '+kortNaam(w.b)),'LOCATION:'+ie([w.zaal,w.plaats].filter(Boolean).join(', ')),'DESCRIPTION:'+ie((H.isThuis(w)?'Thuiswedstrijd':'Uitwedstrijd')+(w.url?'\nWedstrijd: '+w.url:'')),'END:VEVENT'));
+ const H=window.HM;
+ agendaBestand(P.map(w=>({id:w.t+'-'+(H.sleutel?H.sleutel(w.team):norm(w.team)),van:w.t,tot:w.t+120*60e3,titel:'Volleybal: '+kortNaam(w.a)+' – '+kortNaam(w.b),plek:[w.zaal,w.plaats].filter(Boolean).join(', '),
+  tekst:(H.isThuis(w)?'Thuiswedstrijd':'Uitwedstrijd')+(w.url?'\nWedstrijd: '+w.url:'')})),'wedstrijden-'+norm(t.team),'Volleybal '+t.team);
+ melding(P.length+' wedstrijden klaar voor je agenda');
+}
+// afspraken als .ics: {id,van,tot,titel,plek,tekst}; met dag (jjjj-mm-dd) in plaats van van/tot duurt de afspraak de hele dag
+function agendaBestand(A,naam,kalender){
+ const f=x=>new Date(x).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),ie=x=>String(x).replace(/[\\;,]/g,c=>'\\'+c).replace(/\n/g,'\\n'),dg=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10).replace(/-/g,'');
+ const r=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//VV Woudenberg//App//NL'].concat(kalender?['X-WR-CALNAME:'+ie(kalender)]:[]);
+ A.forEach(a=>r.push('BEGIN:VEVENT','UID:'+a.id+'@vvwoudenberg-app','DTSTAMP:'+f(Date.now()),...(a.dag?['DTSTART;VALUE=DATE:'+dg(a.dag,0),'DTEND;VALUE=DATE:'+dg(a.dag,1),'TRANSP:TRANSPARENT']:['DTSTART:'+f(a.van),'DTEND:'+f(a.tot)]),
+  'SUMMARY:'+ie(a.titel),'LOCATION:'+ie(a.plek||''),'DESCRIPTION:'+ie(a.tekst||''),'END:VEVENT'));
  r.push('END:VCALENDAR');
  const u=URL.createObjectURL(new Blob([r.join('\r\n')],{type:'text/calendar'})),l=document.createElement('a');
- l.href=u;l.download='wedstrijden-'+norm(t.team)+'.ics';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
- melding(P.length+' wedstrijden klaar voor je agenda');
+ l.href=u;l.download=naam+'.ics';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
 }
 function standHtml(t){
  const H=window.HM;let s='';try{s=H&&H.stand?H.stand(t.team):'';}catch(e){}
@@ -1004,6 +1031,7 @@ function koppel(v){
  on('[data-rwrij]',b=>{if(!rwNu)return;const k=b.dataset.rwrij,sel=v.querySelector('[data-rwp="'+k+'"]');rwDo(()=>SV().schrijfIn(rwNu.team,k,'rij',rwMijnNaam(rwNu.team,rwNu.tr),sel?+sel.value:3),'Top, je rijdt! Dank je wel');});
  on('[data-rwwas]',b=>{if(!rwNu)return;rwDo(()=>SV().schrijfIn(rwNu.team,b.dataset.rwwas,'was',rwMijnNaam(rwNu.team,rwNu.tr),0),'Top, jij wast de shirts! Dank je wel');});
  on('[data-rwx]',b=>{if(!rwNu)return;const id=b.dataset.rwx;if(rwZeker!==id){rwZeker=id;teken();return;}rwZeker=null;rwDo(()=>SV().hulpWeg(rwNu.team,id),'Weggehaald');});
+ on('[data-rwag]',b=>{if(rwNu)rwAgenda(rwNu.team,b.dataset.rwag);});
  on('[data-a="rwplan"]',()=>{if(!rwNu)return;rwP={team:rwNu.team,rijders:Math.min(8,Math.ceil(rwNodig(rwNu.team,SV().info(rwNu.team)||{})/RWAUTO))};teken();});
  on('[data-a="rwplanx"]',()=>{rwP=null;teken();});
  on('[data-a="rwplanok"]',()=>{if(rwNu)rwPlanZet(rwNu.team);});
