@@ -29,7 +29,8 @@ module.exports=async({b,url,blok,stap})=>stap('Speel Net-duik op Home opent het 
    if(g.score)await p.waitForSelector('#v_home .hm-top .ct-l');
    const knop=p.locator('#v_home [data-netduik]');
    if(!g.team){if(await knop.count())throw new Error(g.n+': knop staat er toch');continue;}
-   if(!await knop.isVisible())throw new Error(g.n+': knop ontbreekt');
+   // het blok vult zich pas ná het openklappen (toggle komt later dan de klik)
+   await knop.waitFor({timeout:5000}).catch(()=>{throw new Error(g.n+': knop ontbreekt');});
    if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw new Error(g.n+': Home schuift opzij');
    if(process.env.FOTO)await p.waitForFunction(()=>!document.getElementById('spl')),await p.locator('#v_home .hm-top').screenshot({path:process.env.FOTO+'/'+gevallen.indexOf(g)+'.png'});
    await knop.click();

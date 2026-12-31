@@ -82,7 +82,7 @@ jobs:
       - name: De gebouwde app openen
         if: ${{ !steps.versie.outputs.stop && !inputs.terug }}
         run: |
-          npm install --no-save --no-package-lock playwright@1.48.2
+          npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install chromium
           APP_MAP=dist node tools/controle-pr.js --kort
       # pas nu de versie-commit; is er intussen iets nieuwers samengevoegd, dan neemt die publicatie het over
