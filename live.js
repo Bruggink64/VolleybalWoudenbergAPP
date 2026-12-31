@@ -147,7 +147,8 @@ function duel(rol,o){ // o = {uid (uitdager),naam (de ander)}, bij de uitdager o
   else if(a==='app'&&window.vvwWhatsApp)vvwWhatsApp('Kom je nu live Net-duik tegen me spelen? Open de app, dan zie je mijn uitnodiging.\nhttps://bruggink64.github.io/VolleybalWoudenbergAPP/#mijn');});
  const kijkT=setInterval(()=>{if(!ronde&&!einde&&Date.now()-startT>GELDIG)stop('Niemand meer','De uitnodiging is verlopen.');else if(klaar&&!einde&&gezien)bij();},3000);
  // nodigden jullie elkaar tegelijk uit, dan gaat een van de twee naar het duel van de ander (altijd dezelfde, anders wisselen ze allebei)
- const omT=rol==='a'?setInterval(async()=>{if(ronde||einde||((D||{}).in||{}).b||document.hidden||uid<o.tegen)return;try{const x=(await voorMij(uid)).find(x=>x.a===o.tegen);if(x&&nu&&!ronde&&!einde){d.close();setTimeout(()=>{pak(x);duel('b',{uid:x.a,naam});},60);}}catch(e){}},6000):0;
+ // zelf opruimen en niet wachten op 'close' van het venster: dat komt op een trage telefoon te laat, en dan begon het duel niet
+ const omT=rol==='a'?setInterval(async()=>{if(ronde||einde||((D||{}).in||{}).b||document.hidden||uid<o.tegen)return;try{const x=(await voorMij(uid)).find(x=>x.a===o.tegen);if(x&&nu&&!ronde&&!einde){weg();pak(x);duel('b',{uid:x.a,naam});}}catch(e){}},6000):0;
  nu={weg,dicht:()=>d.close()};document.body.appendChild(d);d.showModal();document.body.style.overflow='hidden';vvwSpel.plaat();vvwSpel.klank.wek();
  toon('Even verbinden','');
  (async()=>{try{

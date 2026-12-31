@@ -68,6 +68,8 @@ module.exports=async({b,url,blok,stap})=>stap('Live duel: twee spelers op dezelf
   for(const p of [A,B])await p.waitForFunction(()=>!document.querySelector('dialog.lv'),null,{timeout:3000}).catch(()=>fout('venster blijft staan'));
   await A.waitForTimeout(400);if(Object.keys(FB).some(k=>k.startsWith('liveduel/'))||(s.data().live||{}).ua)fout('niet opgeruimd');
   // elkaar tegelijk uitnodigen: een van de twee gaat naar de ander
+  // op een trage telefoon komt het bericht dat het venster dicht is pas later; dat mag het overstappen niet tegenhouden
+  await B.evaluate(()=>{const c=HTMLDialogElement.prototype.close;HTMLDialogElement.prototype.close=function(){const d=this;setTimeout(()=>c.call(d),150);};});
   await Promise.all([A,B].map(p=>p.evaluate(()=>{__hulp=true;})));// (klik van binnenuit: de strook met de uitnodiging van de ander mag hier al over de knop staan)
   await Promise.all([[A,'ub'],[B,'ua']].map(async([p,u])=>{await p.evaluate(()=>document.querySelector('#proef [data-lvk]').click());await p.waitForSelector('#proef [data-lvd='+u+']',{timeout:9000}).catch(()=>fout('lijst voor '+u));await p.evaluate(u=>document.querySelector('#proef [data-lvd='+u+']').click(),u);}));
   await A.waitForFunction(()=>(vvwSpel.staat()||{}).st==='bezig'&&document.querySelector('.lv-tel'),null,{timeout:16000}).catch(()=>fout('elkaar tegelijk uitnodigen'));await sets('in een nieuw duel');if(await A.evaluate(()=>JSON.parse(localStorage.getItem('vvw.livesets'))['ua uc'].join())!=='7,7')fout('setstand tegen een ander veranderd');
