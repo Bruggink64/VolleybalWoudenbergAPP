@@ -76,7 +76,7 @@ function deelPaneel(k){const a=q('aside.card',$(DEEL[k].v));if(!a||a._t2)return 
 function paneel(k,deel){const a=deelPaneel(k);a.classList.toggle('t2-p1',deel===1);a.classList.toggle('t2-p2',deel===2);window.vvwBlad.open(a,deel===1?'Training instellen':'Bewaren en delen');}
 
 // ---------- venster met een lijst of een oefening ----------
-function venster(titel,h,na){let d=$('t2Dlg');if(!d){d=document.createElement('dialog');d.id='t2Dlg';d.className='noprint';d.addEventListener('click',e=>{if(e.target===d)d.close();else tik(e);});document.body.appendChild(d);d.addEventListener('close',()=>{d.innerHTML='';});}
+function venster(titel,h,na){let d=$('t2Dlg');if(!d){d=document.createElement('dialog');d.id='t2Dlg';d.className='noprint';d.addEventListener('click',e=>{if(e.target===d)d.close();else tik(e);});document.body.appendChild(d);d.addEventListener('close',()=>{if(!d.open)d.innerHTML='';});}
  d.setAttribute('aria-label',titel);d.innerHTML='<div class="t2-dk"><h2>'+esc(titel)+'</h2><button type="button" class="t2-ik" data-t2="sluit" aria-label="Sluiten">'+ico('kruis')+'</button></div><div class="t2-di">'+h+'</div>';
  if(!d.open)d.showModal();q('.t2-di',d).scrollTop=0;if(na)na(d);}
 const regel=(attr,t,s)=>'<button type="button" class="v-regel" '+attr+'><span><b>'+t+'</b>'+(s?'<small>'+s+'</small>':'')+'</span>'+ico('rechts')+'</button>';
@@ -110,7 +110,7 @@ function naarLes(){bezig=true;begin=false;kies.sen={n:'',i:0};if(aan())VVW.sein(
 function naarBegin(){dicht();begin=true;teken();scrollTo(0,0);}
 
 // ---------- tekenen ----------
-function kop(){const h=q('header'),v=VVW.scherm.nu(),tr=aan()&&['gen','sen','rot','def','aanval','gf'].includes(v);h.classList.toggle('kop-trn',tr||(aan()&&['meer','privacy','mijntr','mijnoef'].includes(v)));if(tr){const t=q('h1',h),n=VVW.speler&&VVW.speler()?'Tactiek':'Trainen';if(t.textContent!==n)t.textContent=n;}else if(aan()&&/^mijn(tr|oef)$/.test(v)){const t=q('h1',h);if(t.textContent!=='Mijn')t.textContent='Mijn';}}
+function kop(){const h=q('header'),v=VVW.scherm.nu(),tr=aan()&&['gen','sen','rot','def','aanval','gf'].includes(v);h.classList.toggle('kop-trn',tr||(aan()&&['meer','privacy','historie','leerlijn','mijntr','mijnoef'].includes(v)));if(tr){const t=q('h1',h),n=VVW.speler&&VVW.speler()?'Tactiek':'Trainen';if(t.textContent!==n)t.textContent=n;}else if(aan()&&/^mijn(tr|oef)$/.test(v)){const t=q('h1',h);if(t.textContent!=='Mijn')t.textContent='Mijn';}}
 // nieuwe stijl uitgezet zonder te herladen: alles weer zoals het was
 function ruim(){if(open)dicht();qa('.t2-kop,.t2-les,.t2-start,#t2Bron,#t2Bar').forEach(e=>e.remove());qa('#v_gen>aside,#v_sen>aside').forEach(a=>a.classList.remove('t2-p1','t2-p2'));}
 function teken(){kop();if(!aan()){ruim();return;}const k=nu();if(!k){if(open)dicht();return;}

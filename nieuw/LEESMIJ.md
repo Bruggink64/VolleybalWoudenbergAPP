@@ -8,7 +8,7 @@ groot
 Clubscherm voor de tv in de kantine: Meer > Clubscherm voor de tv.
 ```
 
-- Eerste regel: `groot` (iets nieuws, 1.86.0 wordt 1.87.0) of `klein` (reparatie, 1.86.0 wordt 1.86.1).
+- Eerste regel: `groot` (iets nieuws, 1.86.0 wordt 1.87.0) of `klein` (reparatie, 1.86.0 wordt 1.86.1). `hoofd` is alleen voor een heel nieuwe versie (1.86.0 wordt 2.0.0), met akkoord van Yannick.
 - Daarna: elke regel is één punt in "Wat is nieuw", in gewone taal voor trainers, spelers en ouders. Bij `klein` mag dit leeg blijven.
 - Alleen iets in `tools/` of `.github/` veranderd? Dan is geen bestand nodig.
 

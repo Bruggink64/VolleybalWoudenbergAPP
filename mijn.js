@@ -357,7 +357,7 @@ function splHtml(t){
  const S=SV();if(!S)return '<p class="mj-geen">Even laden&hellip;</p>';
  const L=S.lijst(t.team),i=S.info(t.team)||{};
  if(L&&Date.now()-L.t>60e3&&!splGehaald['v'+t.team]){splGehaald['v'+t.team]=1;S.laadLijst(t.team).then(()=>{splGehaald['v'+t.team]=0;});}
- let h='<h3 style="margin-top:4px">Spelers van '+esc(t.team)+'</h3><p class="note">Spelers loggen in op Home (Mijn account), kiezen bij Mijn team hun team en melden zich aan. Na jouw akkoord zien ze hieronder wat je met ze deelt.</p>';
+ let h='<h3 style="margin-top:4px">Spelers van '+esc(t.team)+'</h3><p class="note">Spelers loggen in, kiezen bij Mijn team hun team en melden zich aan. Na jouw akkoord zien ze hieronder wat je met ze deelt.</p>';
  if(!L)return h+'<p class="mj-geen">Aanmeldingen laden&hellip;</p>';
  if(L.fout)h+='<p class="note" style="color:#c0392b">'+(L.fout==='regels'?'Aanmelden van spelers staat nog niet aan.':'Laden lukte niet (geen internet?).')+'</p>';
  const N=L.l.filter(a=>a.status==='nieuw'),OK=L.l.filter(a=>a.status==='ok'),NEE=L.l.filter(a=>a.status==='nee');
@@ -412,6 +412,7 @@ function spStatus(naam){
  return S.status(naam);
 }
 const isOuder=naam=>{const S=SV();if(!S||!S.jeugd(naam))return false;const r=(S.status(naam)||{}).rol;return r?r==='ouder':S.rolIk()==='ouder';};
+const INLOG='<div class="mj-act" style="margin:0"><button type="button" data-a="login">Inloggen</button></div>';
 function aanmeldHtml(naam,st){
  let kop='<div class="mj-spa"><b>Van je trainer</b>';
  // jeugd en mini's: eerst vragen wie zich aanmeldt. Anders staat een ouder die niets kiest als speler in het team, zonder naam van het kind
@@ -423,7 +424,7 @@ function aanmeldHtml(naam,st){
  }
  if(ou)return ouderAanHtml(naam,st,kop);
  if(st.status==='geen-js')return '';
- if(st.status==='uit')return kop+'<p>Log in op Home bij <b>Mijn account</b> en meld je hier aan bij '+esc(naam)+'. Na akkoord van je trainer zie je ook de opstelling en berichten van je trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="home">Naar Home</button></div></div>';
+ if(st.status==='uit')return kop+'<p>Log in en meld je aan bij '+esc(naam)+'. Dan zie je ook de trainingen en berichten van je trainer.</p>'+INLOG+'</div>';
  if(st.fout==='regels'&&st.status!=='ok'&&st.status!=='nieuw')return kop+'<p class="mj-geen">Aanmelden bij je team is nog niet beschikbaar.</p></div>';
  if(st.status==='onbekend')return kop+'<p class="mj-geen">Even kijken of je al bent aangemeld&hellip;</p></div>';
  if(st.status==='nieuw')return kop+'<p>&#9203; Je aanmelding bij '+esc(naam)+(st.naam?' (als '+esc(st.naam)+')':'')+' wacht op akkoord van je trainer.</p>'+(window.vvwAkkoord?vvwAkkoord.html():'')+'<div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="spaf">Aanmelding intrekken</button></div></div>';
@@ -438,7 +439,7 @@ function aanmeldHtml(naam,st){
 }
 function ouderAanHtml(naam,st,kop){
  if(st.status==='geen-js')return '';
- if(st.status==='uit')return kop+'<p>Log in op Home bij <b>Mijn account</b> en meld je hier aan als ouder bij '+esc(naam)+'. Na akkoord van de trainer zie je het rij- en wasschema en berichten van de trainer.</p><div class="mj-act" style="margin:0"><button type="button" class="mj-2" data-a="home">Naar Home</button></div></div>';
+ if(st.status==='uit')return kop+'<p>Log in en meld je aan als ouder bij '+esc(naam)+'. Dan zie je ook rijden en wassen en berichten van de trainer.</p>'+INLOG+'</div>';
  if(st.fout==='regels'&&st.status!=='ok'&&st.status!=='nieuw')return kop+'<p class="mj-geen">Aanmelden als ouder is nog niet beschikbaar.</p></div>';
  if(st.status==='onbekend')return kop+'<p class="mj-geen">Even kijken of je al bent aangemeld&hellip;</p></div>';
  const wie=st.naam?' (als '+esc(st.naam)+(st.kind?', ouder van '+esc(st.kind):'')+')':'';
@@ -646,7 +647,8 @@ const spClub=()=>{const H=window.HM;return H&&H.teams?H.teams().filter(t=>!(H.ex
 // trainers krijgen toegang via een uitnodigingslink van de beheerder (account.js). Wie alleen inlogt, is speler.
 function spTrainer(){
  const A=window.vvwAcc;let ingelogd=false,uit=false;try{ingelogd=!!(A&&A.aan());uit=!!(A&&A.uitnodiging&&A.uitnodiging());}catch(e){}
- if(uit)return '<p class="note mj-sptr">'+(ingelogd?'&#9203; Je uitnodiging als trainer is ontvangen. Zodra de beheerder je toegang geeft, zie je hier ook je spelers, spelervolgkaarten en de Leerlijn.':'Je bent uitgenodigd als trainer. Log in op Home bij <b>Mijn account</b> om de uitnodiging aan te nemen.')+'</p>';
+ if(uit)return '<p class="note mj-sptr">'+(ingelogd?'&#9203; Je uitnodiging als trainer is ontvangen. Zodra de beheerder je toegang geeft, zie je hier ook je spelers, spelervolgkaarten en de Leerlijn.':'Je bent uitgenodigd als trainer. Log in om de uitnodiging aan te nemen.')+'</p>'+(ingelogd?'':INLOG);
+ if(M2())return '<p class="note mj-sptr">Ben je trainer? Vraag de beheerder om een uitnodigingslink.</p>';
  return '<p class="note mj-sptr">Ben je trainer? Vraag de beheerder om een uitnodigingslink. Daarmee krijg je hier ook je spelers, spelervolgkaarten en de Leerlijn.</p>';
 }
 function spKiesHtml(naam){
@@ -655,13 +657,14 @@ function spKiesHtml(naam){
  let fav=[];try{fav=JSON.parse(localStorage.getItem('vvw.favteams')||'[]');}catch(e){}
  const S=SV(),CJ=S?C.filter(S.jeugd):[],ou=!!(S&&S.rolIk()==='ouder'&&CJ.length),L=ou?CJ:C;
  const voor=(naam&&L.includes(naam)?naam:'')||(Array.isArray(fav)?fav:[]).find(x=>L.includes(x))||'';
- return '<h2>Mijn team</h2>'
+ const kort=!!M2();
+ return '<h2>'+(kort?'Kies je team':'Mijn team')+'</h2>'
   +(CJ.length?'<div class="mj-chips" role="group" aria-label="Wie ben je">'+[['speler','Ik ben speler'],['ouder','Ik ben ouder van een speler']].map(([r,n])=>'<button type="button" data-sprol="'+r+'" aria-pressed="'+((r==='ouder')===ou)+'">'+n+'</button>').join('')+'</div>':'')
-  +(ou?'<p>Kies het team van je kind (alleen jeugd en mini’s). Na aanmelden en akkoord van de trainer geef je hier op wanneer je kunt rijden of de shirts kunt wassen.</p>'
+  +(kort?'':ou?'<p>Kies het team van je kind (alleen jeugd en mini’s). Na aanmelden en akkoord van de trainer geef je hier op wanneer je kunt rijden of de shirts kunt wassen.</p>'
    :'<p>Kies je team. Dan zie je hier je volgende wedstrijd, de stand, je uitslagen met het puntenverloop en alles over de tegenstander.</p>')
   +'<form class="mj-form" id="mjSpForm" novalidate><label>'+(ou?'Team van je kind':'Jouw team')+'<select name="t"><option value="">Kies het team</option>'+L.map(t=>'<option'+(t===voor?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'
   +'<div class="mj-act" style="margin:0"><button type="submit">Dit is mijn team</button>'+(naam?'<button type="button" class="mj-2" data-a="spannuleer">Annuleren</button>':'')+'</div></form>'
-  +'<p class="note">Je team staat alleen op dit apparaat. Er wordt niets over jou bewaard.</p>'+(alsTrainer()?'':spTrainer());
+  +(kort?'':'<p class="note">Je team staat alleen op dit apparaat. Er wordt niets over jou bewaard.</p>')+(alsTrainer()?'':spTrainer());
 }
 function wedRegel(w,i){
  const H=window.HM,d=new Date(w.t),thuis=H.isThuis(w),opp=tegVan(w);
@@ -950,6 +953,7 @@ function teamHtml(){
  // alleen de beheerder koppelt zelf teams; trainers krijgen hun team van de beheerder (#beheer > Trainers)
  const zelf=(()=>{try{return localStorage.getItem('vvw.rol')==='beheerder';}catch(e){return false;}})();
  if(!zelf&&form&&form.nieuw)form=null;
+ if(!T.length&&!zelf&&M2())return '<h2>Nog geen team</h2><p>De beheerder koppelt je aan je team. Daarna staat het hier vanzelf.</p>';
  if(!T.length&&!zelf)return teamBalk([])+'<h2>Mijn team</h2><p>Je bent nog niet aan een team gekoppeld.</p><p class="note">De beheerder koppelt je aan het team dat je traint. Daarna verschijnt het hier vanzelf, met dezelfde spelers, kaarten en trainingen als de andere trainers van dat team.</p>';
  if(!T.length&&!form)form={nieuw:true};
  if(form)return '<h2>'+(form.wijzig!=null?'Team wijzigen':T.length?'Nog een team koppelen':'Mijn team koppelen')+'</h2>'
@@ -1029,7 +1033,9 @@ function teken(){
  const ae=document.activeElement,sf=ae&&v.contains(ae)&&ae.closest&&ae.closest('#mjScout')&&ae.name==='x'?[ae.selectionStart,ae.selectionEnd]:null;
  const nf=ae&&ae.closest&&ae.closest('#mjNaam')&&ae.name==='n'?[ae.selectionStart,ae.selectionEnd]:null;
  const otb=v.querySelector('.mj-tabs'),sx=otb?otb.scrollLeft:0;
- const m2=M2(),wie=m2&&m2.waar(v),inh=teamHtml(),nw=!!m2&&inh.startsWith('<div class="m2-team">');
+ const m2=M2(),wie=m2&&m2.waar(v),nw=!!m2;let inh=teamHtml();
+ // nog geen team, of een team kiezen: één kaart, met voor trainers hun bewaarde trainingen en oefeningen eronder
+ if(nw&&!inh.startsWith('<div class="m2-team">'))inh=vak2(inh)+(alsTrainer()||isBeheerder()?m2.eigen():'');
  v.innerHTML='<div class="mj'+(nw?' m2':'')+'"><section class="'+(nw?'':'card ')+'mj-team">'+(window.vvwOnboarding?vvwOnboarding.kaart():'')+naamVraag()+inh+(!nw&&ingelogdNu()&&window.vvwWieBen?'<div class="mj-act mj-rollen"><button type="button" class="mj-2" data-a="rollen">Mijn rollen</button></div>':'')+'</section></div>'; // trainingen staan onder het tabblad Trainingen (nl.js)
  try{if(window.VVW&&VVW.indeling)VVW.indeling.toepas(v);}catch(e){}
  koppel(v);if(m2)try{vvwMijnBalk();}catch(e){}if(nw){m2.koppel(v,teken);m2.terug(v,wie);}if(f&&$('mjAdd'))$('mjAdd').n.focus();
@@ -1046,6 +1052,7 @@ function koppel(v){
  try{if(t&&t.gid&&!spModus&&window.vvwSpelers)autoSpelers(t);}catch(e){}
  const on=(sel,fn)=>v.querySelectorAll(sel).forEach(b=>b.onclick=e=>{e.preventDefault();fn(b);});
  on('[data-a="home"]',()=>{setView('home');scrollTo(0,0);});
+ on('[data-a="login"]',()=>{if(window.vvwAcc&&vvwAcc.dlg)vvwAcc.dlg();});
  const nmf=$('mjNaam');if(nmf)nmf.n.oninput=()=>{nmTyp=nmf.n.value;};
  if(nmf)nmf.onsubmit=async e=>{e.preventDefault();const n=nmf.n.value.trim();if(!n){nmf.n.focus();return;}nmf.querySelector('button').disabled=true;
   try{melding(await vvwAcc.naamOveral(n)?'Je naam is opgeslagen':'Je naam is opgeslagen, maar nog niet bij elk team. Probeer het later opnieuw bij Mijn rollen');}catch(x){melding('Opslaan lukte niet, probeer het opnieuw');}teken();};
@@ -1277,7 +1284,7 @@ function trPagina(){
     +'<button type="button" class="mj-del" data-weg="'+id+'" aria-label="Verwijder '+nm+'">'+(trWeg===id?'Zeker weten?':'Verwijder')+'</button>'
     +'</div></li>';}).join('')+'</ul><p class="mj-geen" id="mjtNiets" hidden>Geen training gevonden met deze naam.</p>';
  }else h+='<p class="mj-geen">Nog geen bewaarde trainingen. Maak een training bij Mini’s of Jeugd &amp; Senioren en kies <b>Bewaar</b>; dan staat hij hier, met de nieuwste bovenaan.</p>';
- h+='<p class="note">'+(ingelogd?'&#9729; Je trainingen staan ook in je account, op al je apparaten.':'Deze trainingen staan op dit apparaat. Log in op Home bij Mijn account om ze ook op je andere apparaten te hebben.')+'</p>';
+ h+='<p class="note">'+(ingelogd?'&#9729; Je trainingen staan ook in je account, op al je apparaten.':'Deze trainingen staan op dit apparaat. Log in om ze ook op je andere apparaten te hebben.')+'</p>';
  return h;
 }
 function trTeamsHtml(){
@@ -1399,7 +1406,7 @@ function oePagina(){
     +'<button type="button" class="mj-del" data-oweg="'+id+'" aria-label="Verwijder '+nm+'">'+(oeWeg===o.id?'Zeker weten?':'Verwijder')+'</button>'
     +'</div></li>';}).join('')+'</ul><p class="mj-geen" id="mjoNiets" hidden>Geen oefening gevonden.</p>';
  }else h+='<p class="mj-geen">Nog geen eigen oefeningen. Maak er een met de knoppen hierboven, of kies bij een oefening in een training <b>Eigen versie</b>.</p>';
- h+='<p class="note">'+(ingelogd?'&#9729; Je oefeningen staan ook in je account, op al je apparaten.':'Deze oefeningen staan op dit apparaat. Log in op Home bij Mijn account om ze ook op je andere apparaten te hebben.')+'</p>';
+ h+='<p class="note">'+(ingelogd?'&#9729; Je oefeningen staan ook in je account, op al je apparaten.':'Deze oefeningen staan op dit apparaat. Log in om ze ook op je andere apparaten te hebben.')+'</p>';
  return h;
 }
 function oePagina2(){

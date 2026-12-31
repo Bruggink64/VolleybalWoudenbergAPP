@@ -21,6 +21,7 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>{
     if(!V('2026-12-30T10:00').some(x=>/Nog tien dagen/.test(x.kop)))f.push('aftellen ontbreekt');
     is('leeg seizoen',vvwNieuws.verhalen({p:[],u:[]},null,Date.now(),{},[]).length,0);return f;});
    if(f.length)throw new Error(f.join('; '));
+   await p.click('#v_home [data-klap=nieuws]>summary');await p.waitForSelector('.nw h4');
    const h=await p.evaluate(()=>({kop:document.querySelector('.nw h4').textContent,rij:[...document.querySelectorAll('.nw li')].map(x=>(x.querySelector('.nw-n')?'* ':'')+x.querySelector('b').textContent.replace('Nieuw: ','')),eerst:document.querySelector('#v_home .vv-blok').dataset.blok,breed:document.documentElement.scrollWidth>innerWidth}));
    if(h.kop!=='Sinds je vorige bezoek'||h.rij[0]!=='* Meiden B 1 staat op plek 2'.replace('staat op','stijgt naar')||h.rij[1]!=='* Meiden B 1 verliest van Club Z MB 1'||h.eerst!=='nieuws'||h.breed)throw new Error(JSON.stringify(h));
    await p.click('.nw-b');await p.waitForFunction(()=>window.VVW_WED&&document.querySelector('dialog[open],#v_wed,.wd'),null,{timeout:4000}).catch(()=>{throw new Error('wedstrijd opent niet');});

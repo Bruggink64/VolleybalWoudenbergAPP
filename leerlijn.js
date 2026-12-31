@@ -146,7 +146,7 @@ function vgHtml(){
 }
 function volgHtml(n){
  return '<h3>Spelervolgkaart</h3><p class="note">Vul de kaart per speler in op je telefoon of computer, of print een lege kaart. Bewaard wordt alleen de voornaam, het team, de datum, de trainer en de beoordelingen. '
-  +(uid?'&#9729; Je bent ingelogd: je kaarten staan ook in je eigen account en alleen jij kunt ze zien, op elk apparaat waar je inlogt.':'Je bent niet ingelogd: de kaarten blijven alleen op dit apparaat. Log in op Home bij "Mijn account" (Google of e-mail) om ze op al je apparaten te hebben.')+'</p>'
+  +(uid?'&#9729; Je bent ingelogd: je kaarten staan ook in je eigen account en alleen jij kunt ze zien, op elk apparaat waar je inlogt.':'Je bent niet ingelogd: de kaarten blijven alleen op dit apparaat. Log in om ze op al je apparaten te hebben.')+'</p>'
   +(status?'<p class="note" style="color:#b45309">'+esc(status)+'</p>':'')
   +(vulOpen?formHtml(n):'<div class="ll-knop noprint"><button type="button" data-a="vul">Nieuwe kaart invullen ('+esc(n.kort)+')</button><button type="button" data-a="kaart" class="ll-2">Lege kaart printen</button></div>')
   +'<h3>Bewaarde kaarten</h3>'+vgHtml()+lijstHtml()
@@ -259,7 +259,7 @@ function dicht(){
  let ingelogd=false;try{ingelogd=!!(window.vvwAcc&&vvwAcc.aan());}catch(e){}
  v.innerHTML='<div class="ll"><h2>Leerlijn</h2><div class="card ll-dicht"><p><b>Alleen voor officiële trainers van Volleybalvereniging Woudenberg.</b></p>'
   +(ingelogd?'<p>Je bent ingelogd, maar nog niet aangewezen als trainer. De beheerder ziet je nu in de trainerslijst en kan je toegang geven. Daarna verschijnt de Leerlijn vanzelf.</p>'
-   :'<p>Log in op Home bij <b>Mijn account</b> (met Google of e-mail) en vraag de beheerder om je als trainer aan te wijzen.</p>')
+   :'<p>Log in en vraag de beheerder om je als trainer aan te wijzen.</p>')
   +'<div class="row"><button type="button" data-a="home">Naar Home</button></div></div></div>';
  v.querySelector('[data-a="home"]').onclick=()=>{setView('home');scrollTo(0,0);};
 }

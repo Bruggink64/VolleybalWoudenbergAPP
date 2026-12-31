@@ -20,13 +20,11 @@ module.exports=async({b,url,blok,stap})=>stap("Rijden & wassen telt plekken en a
   await eis('L5 2','4 van 4 plekken\\) .*Wassen: Joke','mini met 4 plekken is genoeg');
   if(/nog \d/.test(await stand('L5 2')))throw new Error('L5 2 heeft al genoeg');
   await p.evaluate(()=>{__p['MB 1']=13;});await eis('MB 1','4 van 13 plekken\\) · nog 9 plekken nodig \\(3 auto','aantal van de trainer');
-  await p.evaluate(()=>{__p['MB 1']=0;mijnVerversen();});await p.waitForSelector('#v_mijn .rs .mj-rwkort');
-  const rooster=await p.innerText('#v_mijn');if(!/L5 2 · Mila/.test(rooster)||!/jouw beurten/i.test(rooster))throw new Error('kind of kop Jouw beurten ontbreekt: '+rooster);
-  if(process.env.FOTO){await p.waitForTimeout(5000);await p.locator('#v_mijn .rs-k:has(.mj-rwkort)').screenshot({path:process.env.FOTO+'/rooster.png'});}
-  // de knop onderaan opent het team waar je in zit, ook als een ander team eerst in de lijst staat; een tik op een kaart het team van die kaart
-  const waar=()=>p.evaluate(()=>localStorage.getItem('vvw.spelerteam')),terug=async()=>{await p.evaluate(()=>vvwMijnNaar('over','ouder','MB 1',true));await p.waitForSelector('#v_mijn .rs .mj-rwkort');};
-  await p.click('#v_mijn button.mj-rwkort[data-t="L5 2"]');await p.waitForSelector('#v_mijn .mj-rwd');if(await waar()!=='L5 2'||!/23 januari/i.test(await p.innerText('#v_mijn .mj-rw')))throw new Error('kaart L5 2 opent '+await waar());
-  await terug();await p.click('#v_mijn .rs-act [data-r=rwtab]');await p.waitForSelector('#v_mijn .mj-rwd');if(await waar()!=='MB 1')throw new Error('knop opent '+await waar()+' in plaats van MB 1');
+  await p.evaluate(()=>{__p['MB 1']=0;mijnVerversen();});await p.waitForSelector('#v_mijn .m2-beurt');
+  const pas=await p.innerText('#v_mijn');if(!/Mila speelt/.test(pas)||!/Jij rijdt, 4 plekken/.test(pas)||!/Aangeboden aan het team/.test(pas))throw new Error('beurt bij de wedstrijd van het kind ontbreekt: '+pas);
+  if(!/1 van 2/.test(await p.innerText('#v_mijn .m2-tg[data-tab=rw]')))throw new Error("tegel auto's: "+await p.innerText('#v_mijn .m2-tg[data-tab=rw]'));
+  // de tegel opent het team dat je bekijkt, ook als een ander team eerst in de lijst staat
+  await p.click('#v_mijn .m2-tg[data-tab=rw]');await p.waitForSelector('#v_mijn .mj-rwd');{const t=await p.evaluate(()=>localStorage.getItem('vvw.spelerteam'));if(t!=='MB 1')throw new Error('tegel opent '+t+' in plaats van MB 1');}
   const s=await p.innerText('#v_mijn .mj-rw');if(!/4 van 6 plekken/.test(s)||!/nog 2 plekken nodig \(1 auto\)/i.test(s)||!/1 persoon nodig/.test(s)||!await p.locator('#v_mijn [data-rwwas]').count())throw new Error('schema: '+s);
   if(!/schatting: 6/.test(await p.innerText('#v_mijn')))throw new Error('uitleg bij de schatting ontbreekt');
   if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw new Error('schuift opzij');

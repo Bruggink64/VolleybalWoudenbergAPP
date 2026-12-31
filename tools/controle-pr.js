@@ -189,13 +189,13 @@ async function handelingen(b,url){
   if((await js()).includes('senioren.js'))throw new Error('senioren.js toch geladen');});
  await ctx.addInitScript(alsTrainer);
  await p.goto(url);await klaar();
- await stap('venster "Training maken" opent de eerste keer en sluit bij een ander tabblad',async()=>{
+ await stap('Jeugd & Senioren laadt pas bij openen, en vensters sluiten bij een ander tabblad',async()=>{
   // 1.56: Jeugd & Senioren is nog niet geladen; openen toont eerst "Even laden..." en daarna het tabblad
   if((await js()).includes('senioren.js')||await p.evaluate(()=>!!window.SEN))throw new Error('senioren.js al geladen bij het starten');
   await p.evaluate(()=>setView('sen'));
   const tussen=await p.evaluate(()=>({v:document.getElementById('v_sen').style.display!=='none',t:document.getElementById('v_sen').innerText+' '+document.getElementById('toast').innerText}));
   if(!tussen.v||!/Even laden/.test(tussen.t))throw new Error('geen "Even laden..." tijdens het laden: '+JSON.stringify(tussen));
-  await p.waitForFunction(()=>!!document.querySelector('#stDlg[open]'),null,{timeout:15000}).catch(()=>{throw new Error('venster ging niet open');});
+  await p.waitForFunction(()=>window.SEN&&!!document.querySelector('#v_sen :is(.t2-kop,.t2-start,.t2-les)'),null,{timeout:15000}).catch(()=>{throw new Error('Jeugd & Senioren opent niet');});
   if(!await p.evaluate(()=>window.SEN&&SEN.length>100&&!!document.getElementById('s_out')))throw new Error('Jeugd & Senioren niet geladen');
   await p.evaluate(()=>setView('rot'));await p.waitForTimeout(200);
   if(await p.evaluate(()=>document.querySelectorAll('dialog[open]').length))throw new Error('venster bleef open');});
@@ -241,7 +241,7 @@ async function handelingen(b,url){
   await p.click('#nlTrn [data-v="sen"]');await p.waitForTimeout(400);await dicht();if(!await zicht('sen'))throw new Error('Jeugd & Sen opent niet');
   if(await p.evaluate(()=>document.getElementById('t_trainen').className)!=='on')throw new Error('Trainen niet actief');
   await p.click('#t_meer');await p.waitForTimeout(400);
-  if(!await zicht('meer')||!await p.evaluate(()=>/Privacyverklaring/.test(document.getElementById('v_meer').innerText)))throw new Error('Meer leeg');
+  if(!await zicht('meer')||!await p.evaluate(()=>!!document.querySelector('#v_meer [data-a="privacy"]')))throw new Error('Meer leeg');
   await p.click('#v_meer [data-a="privacy"]');await p.waitForTimeout(300);
   if(!await zicht('privacy')||await p.evaluate(()=>document.getElementById('t_meer').className)!=='on')throw new Error('Privacyverklaring opent niet');
   await p.click('#t_trainen');await p.waitForTimeout(400);await dicht();if(!await zicht('sen'))throw new Error('laatste keuze (Jeugd & Sen) niet onthouden');
@@ -311,6 +311,7 @@ async function handelingen(b,url){
     return r.abort();});
    const q=await c.newPage();const fo=[];q.on('pageerror',e=>fo.push(e.message));await q.clock.install({time:nu});
    await q.goto(url);await q.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});
+   await q.waitForSelector('#v_home [data-klap=nieuws]>summary,#v_home .nw-z',{timeout:15000}).catch(()=>{});if(await q.$('#v_home [data-klap=nieuws]>summary'))await q.click('#v_home [data-klap=nieuws]>summary');
    await q.waitForFunction(()=>document.querySelector('#v_home .nw-z'),null,{timeout:15000}).catch(()=>{});
    const r=await q.evaluate(()=>({camp:[...document.querySelectorAll('#v_home .hm-tl-i')].map(x=>x.className.replace('hm-tl-i tl-','')+' '+x.querySelector('.hm-tl-t').textContent),
     tip:(document.querySelector('.hm-camp-tip')||{}).textContent||'',kop:(document.querySelector('.nw h3')||{}).textContent||'',nieuws:(document.querySelector('.nw')||{}).textContent||'',kpi:(document.querySelector('.nw-z')||{}).textContent||'',

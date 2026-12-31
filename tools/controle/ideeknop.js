@@ -1,4 +1,4 @@
-// Knop Idee? (ideeknop.js): op elk scherm in beeld en aan te tikken, ook na scrollen, en het formulier verstuurt met het juiste scherm.
+// Knop Idee? (ideeknop.js): op elk scherm in beeld en aan te tikken (telefoon: in de kop, pc: in de zijbalk), en het formulier verstuurt met het juiste scherm.
 module.exports=async({b,url,blok,stap,alsTrainer})=>stap('knop Idee? op elk scherm',async()=>{
  for(const o of [{viewport:{width:390,height:844},isMobile:true,hasTouch:true},{viewport:{width:1366,height:640}},{viewport:{width:1700,height:520}}]){
   const c=await b.newContext(o),w=o.viewport.width+' x '+o.viewport.height+' px: ';
@@ -8,7 +8,7 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>stap('knop Idee? op elk sche
    // Training maken (Jeugd & Senioren) opent soms pas na het laden: daarom vensters telkens sluiten tijdens het wachten
    for(const v of ['home','mijn','gen','sen','rot','meer']){
     await p.evaluate(x=>{setView(x);},v);await p.waitForFunction(x=>document.getElementById('v_'+x).style.display!=='none',v);
-    for(const onder of [false,true]){
+    for(const onder of w.startsWith('390')?[false]:[false,true]){ // telefoon: de knop staat in de kop, dus bovenaan
      await p.evaluate(x=>{scrollTo(0,x?document.body.scrollHeight:0);},onder);
      await p.waitForFunction(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());const r=document.getElementById('ideeKnop').getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.height>=44&&r.width>=44&&r.bottom<=innerHeight&&r.right<=innerWidth&&!!e&&!!e.closest('#ideeKnop');},null,{timeout:8000})
       .catch(()=>{throw new Error(w+'niet te tikken op '+v+(onder?' onderaan':''));});

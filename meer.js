@@ -152,7 +152,7 @@ const HULP=[
  ['Waar staan de rotaties en de aanval?','Bij Trainen onder Tactiek: 5-1 rotaties, Verdediging, Aanval en Goed/fout (twee animaties naast elkaar).'],
  ['Ik zie geen trainingen','Trainingen zijn alleen voor trainers. Log in en vraag de beheerder of je trainer van een team bent.'],
  ['Werkt de app zonder internet?','Ja, nadat je hem één keer hebt geopend. Zet hem op je beginscherm, dan opent hij als een gewone app.'],
- ['Iets werkt niet of je hebt een idee?','Stuur het in via Suggestie insturen hierboven. We kijken er altijd naar.']];
+ ['Iets werkt niet of je hebt een idee?','Stuur het in met de knop Idee. We kijken er altijd naar.']];
 // ---------- nieuwe stijl (html.v2, v2.0 fase 5): groepen met korte regels, zonder uitleg onder elke knop ----------
 const v2=()=>document.documentElement.classList.contains('v2');
 const PAD={vink:'M5 12.5l4.5 4.5L19 7.5',groep:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19a6 6 0 0 1 12 0M16 5.500a3 3 0 0 1 0 5M18 14a6 6 0 0 1 3 5',bel:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',maan:'M20 14.500A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.500z',kwast:'M4 20c3 0 5-1 5-4a2.5 2.5 0 0 0-5 0c0 2-1 3 0 4zM9 14L19 4l1 1-9 11',
@@ -177,10 +177,10 @@ function nieuw(lijst){
  return '<div class="nl-meer m3">'+wieBen()+(A?A.plakKaart()+A.kaart(true):'')+inboxHtml()
   +G2('Beheer',isBeheerder()&&R2('beheer','vink','Clubbeheer',n>0?'<em class="m3-n">'+n+' open</em>':''),isTrainer()&&R2('team','groep','Teambeheer'))
   +G2('Meldingen en weergave',lijst.length&&D2('nl-msoort','bel','Meldingen',!nKan?'Kan hier niet':nAan===lijst.length?'Aan':nAan?nAan+' van '+lijst.length+' aan':'Uit',statusHtml()+soorten,soortenOpen),
-   Z2('thema','maan','Donker',isDonker()),isBeheerder()&&Z2('stijl2','kwast','Nieuwe stijl (proef)',true),H2&&R2('indelen','wiel','Home indelen'),H2&&R2('indelenm','wiel','Mijn indelen'),
+   Z2('thema','maan','Donker',isDonker()),isBeheerder()&&Z2('stijl2','kwast','Nieuwe stijl',true),H2&&R2('indelen','wiel','Home indelen'),H2&&R2('indelenm','wiel','Mijn indelen'),
    I&&!I.los()&&D2('','tel','Zet de app op je beginscherm','','<p>'+I.uitleg()+'</p>'+(I.kan()?'<p>'+knop('installeer','Installeer',true)+'</p>':'')))
   +G2('Club',R2('historie','boek','Clubhistorie'),inl&&R2('toto','ster','Club-Toto'),R2('clubtv','tv','Clubscherm voor de tv'),R2('idee','lamp','Idee doorgeven'))
-  +G2('Over de app',A&&window.vvwTrain2&&R2('allesapp','alles','Alles in de app'),R2('tour','vlag','Rondleiding'),D2('','info','Hulp','',HULP.map(([q,a])=>'<p><b>'+esc(q)+'</b><br>'+esc(a.replace('Suggestie insturen hierboven','Idee doorgeven'))+'</p>').join('')),
+  +G2('Over de app',A&&window.vvwTrain2&&R2('allesapp','alles','Alles in de app'),R2('tour','vlag','Rondleiding'),D2('','info','Hulp','',HULP.map(([q,a])=>'<p><b>'+esc(q)+'</b><br>'+esc(a)+'</p>').join('')),
    R2('privacy','slot','Privacy'),R2('nieuw','krant','Wat is nieuw','<em>'+esc(Vs&&Vs.versie||'')+'</em>'))+'</div>';}
 function teken(){
  const v=$('v_meer');if(!v)return;
@@ -192,7 +192,7 @@ function teken(){
  // kaart 1: weergave en meldingen
  h+='<section class="nl-mkaart" aria-labelledby="nlMeerW"><h2 id="nlMeerW">Weergave &amp; meldingen</h2>'
   +rij('Donker','Zaalvriendelijk. Uit is licht. Rechtsboven kun je ook Automatisch kiezen.',schakel('thema','Donker',isDonker()));
- if(isBeheerder())h+=rij('Nieuwe stijl (proef)','Alleen voor beheerders, op dit toestel. In aanbouw.',schakel('stijl2','Nieuwe stijl',LS.get('vvw.stijl2')==='1'));
+ if(isBeheerder())h+=rij('Nieuwe stijl','Alleen voor beheerders, op dit toestel.',schakel('stijl2','Nieuwe stijl',v2()));
  // stond eerst op Home; de nieuwe Home (home2.js) is daar te vol voor
  if(window.vvwHome2&&vvwHome2.aan()){const I=window.vvwInstall;h+=rij('Home indelen','Zet onderdelen uit of op een andere plek.',knop('indelen','Open'))+rij('Mijn indelen','Hetzelfde, voor de rol die daar open staat.',knop('indelenm','Open'));
   if(I&&!I.los())h+='<details class="nl-mr nl-hulp"><summary><span class="nl-mt"><b>Zet de app op je beginscherm</b><small>Dan werkt hij ook zonder internet.</small></span></summary><p>'+I.uitleg()+'</p>'+(I.kan()?'<p>'+knop('installeer','Installeer',true)+'</p>':'')+'</details>';}

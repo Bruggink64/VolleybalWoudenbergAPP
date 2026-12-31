@@ -12,8 +12,8 @@ function lees(root=ROOT){
  const map=path.join(root,'nieuw');if(!fs.existsSync(map))return [];
  const L=fs.readdirSync(map).filter(f=>f.endsWith('.txt')).sort().map(naam=>{
   const r=fs.readFileSync(path.join(map,naam),'utf8').replace(/^\uFEFF/,'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),soort=r.shift();
-  if(soort!=='groot'&&soort!=='klein')throw new Error('nieuw/'+naam+': de eerste regel moet groot of klein zijn');
-  if(soort==='groot'&&!r.length)throw new Error('nieuw/'+naam+': schrijf onder groot minstens één regel voor "Wat is nieuw"');
+  if(!['hoofd','groot','klein'].includes(soort))throw new Error('nieuw/'+naam+': de eerste regel moet groot of klein zijn');
+  if(soort!=='klein'&&!r.length)throw new Error('nieuw/'+naam+': schrijf onder groot minstens één regel voor "Wat is nieuw"');
   return {naam,soort,regels:r,tijd:sinds(root,naam)};});
  return L.sort((a,b)=>a.tijd-b.tijd||(a.naam<b.naam?-1:1));
 }
@@ -22,7 +22,7 @@ function sinds(root,naam){
 }
 function hoger(v,soort){
  const m=/^(\d+)\.(\d+)\.(\d+)$/.exec(v);if(!m)throw new Error('versie.json: "'+v+'" is geen versienummer zoals 1.86.0');
- return soort==='groot'?m[1]+'.'+(+m[2]+1)+'.0':m[1]+'.'+m[2]+'.'+(+m[3]+1);
+ return soort==='hoofd'?(+m[1]+1)+'.0.0':soort==='groot'?m[1]+'.'+(+m[2]+1)+'.0':m[1]+'.'+m[2]+'.'+(+m[3]+1);
 }
 function verwerk(root=ROOT,nu=new Date()){
  const L=lees(root);if(!L.length)return null;

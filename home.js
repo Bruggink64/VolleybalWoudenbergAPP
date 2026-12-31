@@ -951,7 +951,7 @@ async function stil(){
 setInterval(stil,60000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){verborgen=Date.now();return;}if(verborgen&&Date.now()-verborgen>120e3)verborgenSinds=Date.now();checkLive();stil();});
 // zonder gedeelde training in de link start de app op de homepagina
-if(!location.hash.slice(1)&&typeof setView==='function')setView('home');
+if((!location.hash.slice(1)||/^#(speler|team|ouders|uitnodiging)=/.test(location.hash))&&typeof setView==='function')setView('home');
 window.vvwHomeTeken=()=>{try{teken();}catch(e){}};
 window.vvwHomeMaak=maakTik;
 })();

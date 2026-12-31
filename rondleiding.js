@@ -42,23 +42,21 @@ function niveau(){
 function lijst(n){
  const tr=n==='trainer'||n==='beheerder'||(n==='gast'&&!isSp());
  const S=[
-  {v:'home',t:'Welkom bij VV Woudenberg',x:'Even laten zien wat deze app allemaal kan. Duurt een paar minuten en je kunt altijd stoppen met het kruisje.'},
-  {v:'home',el:'#t_home',t:'Home',x:'Het programma en de uitslagen van jouw team (Nevobo), de stand, wie er vandaag in De Camp speelt en Club-Toto. Tik op een wedstrijd voor de route, een prognose en de live stand. Met de knop Indelen zet je blokken aan of uit.'}];
+  {v:'home',t:'Welkom bij VV Woudenberg',x:'We laten kort zien waar alles staat. Stoppen kan altijd met het kruisje.'},
+  {v:'home',el:'#t_home',t:'Home',x:'Bovenaan staat je volgende wedstrijd. Daaronder het programma, de uitslagen en de stand. Tik op een wedstrijd voor de route en de live stand.'}];
  if(tr){S.push(
-  {v:'gen',el:'#nlTrn',t:'Trainen: Mini’s',x:'Trainingen voor de mini’s, level 1 tot en met 5, met animaties van elke oefening. Kies een level en je krijgt een training van een uur; wissel oefeningen of kies ze zelf.'},
-  {v:'sen',el:'#nlTrn',t:'Trainen: Jeugd & Senioren',x:'Een training van 90 minuten op één veld, van 2e klasse tot en met 2e divisie. Je ziet elke oefening animatie voor animatie in 2D of 3D. Zelf een oefening tekenen en delen kan ook.'},
-  {v:'rot',el:'#nlTrn',t:'Trainen: Tactiek',x:'De 5-1 rotaties, verdediging en aanval van de club in 3D. Draai het veld met je vinger en kies het standpunt dat jij wilt. Tik op een speler en je kijkt door zijn of haar ogen mee.'},
-  {v:'mijn',el:'#t_mijn',t:'Mijn team',x:'Jouw team, in vier groepen: Overzicht (eerstvolgende training, aanwezigheid, prikbord), Spelers (ook kaarten en leerdoelen), Wedstrijd (opstelling, tegenstander) en Trainingen. Spelers en ouders melden zich aan en jij geeft akkoord, of je deelt een uitnodigingslink: dan horen ze er meteen bij.'},
-  {v:'mijntr',el:'#nlMijn,#nlMijnSub',t:'Mijn trainingen',x:'Hier staan je bewaarde trainingen. Online bewaren kan met je account, dan heb je ze op elk apparaat.'},
-  {v:'mijnoef',el:'#nlMijn,#nlMijnSub',t:'Mijn oefeningen',x:'Je eigen oefeningen. Maak er een met het tekenbord en deel hem met een link of met de club.'});}
+  {v:'gen',el:'#nlTrn',t:'Trainen: Mini’s',x:'Kies een level van 1 tot en met 5 en je hebt een training van een uur, met animaties.'},
+  {v:'sen',el:'#nlTrn',t:'Trainen: Jeugd & Senioren',x:'Een training van 90 minuten op één veld. Je ziet elke oefening in 2D of 3D.'},
+  {v:'rot',el:'#nlTrn',t:'Trainen: Tactiek',x:'De 5-1 rotaties, verdediging en aanval in 3D. Draai het veld met je vinger, of tik op een speler.'},
+  {v:'mijn',el:'#t_mijn',t:'Mijn',x:'Je team: wie er komt, een bericht aan het team, spelers, opstelling en je bewaarde trainingen en oefeningen.'});}
  else S.push(
-  {v:'rot',el:'#t_trainen',t:'Tactiek',x:'De 5-1 rotaties, verdediging en aanval van de club in 3D. Draai het veld met je vinger, of tik op een speler en kijk door zijn of haar ogen mee.'},
-  {v:'mijn',el:'#t_mijn',t:'Mijn team',x:'Bovenaan staat je eerstvolgende training of wedstrijd: geef meteen aan of je er bent. Ouders zien daar de wedstrijdpas. Programma, stand en tegenstander staan bij Wedstrijden, en Rijden & wassen bij Team.'});
- S.push({v:'meer',el:'#t_meer',t:'Meer',x:'Alles wat de app kan op een rij. Verder licht of donker, meldingen aan (bijvoorbeeld om je opkomst in te vullen), een idee insturen, de privacyverklaring en wat er nieuw is.'});
- if(n==='beheerder')S.push({v:'meer',el:'#v_meer',t:'Clubbeheer',x:'Als beheerder zie je hier Clubbeheer: suggesties goedkeuren, mensen en teams beheren en oefeningen van de club goedkeuren.'});
- else if(n==='trainer')S.push({v:'meer',el:'#v_meer',t:'Teambeheer',x:'Bij Teambeheer geef je spelers en ouders akkoord en nodig je andere trainers van je team uit.'});
- if(n==='gast')S.push({v:'meer',el:'.acc-kop',t:'Inloggen',x:'Log in met Google of e-mail om je bewaarde trainingen en favoriete teams op al je apparaten te hebben, of om je aan te melden bij je team.'});
- S.push({v:'home',t:'Klaar',x:'Veel plezier! Wil je dit nog eens zien? Dat kan altijd bij Meer > Rondleiding. Een idee of iets dat niet goed werkt? Laat het weten via Meer > Suggestie insturen.'});
+  {v:'rot',el:'#t_trainen',t:'Tactiek',x:'De 5-1 rotaties, verdediging en aanval in 3D. Draai het veld met je vinger, of tik op een speler.'},
+  {v:'mijn',el:'#t_mijn',t:'Mijn',x:'Je team: geef aan of je op de training komt. Ouders zien hier de vertrektijd, rijden en wassen.'});
+ S.push({v:'meer',el:'#t_meer',t:'Meer',x:'Zet meldingen aan, kies licht of donker en zoek op wat de app nog meer kan.'});
+ if(n==='beheerder')S.push({v:'meer',el:'#v_meer',t:'Clubbeheer',x:'Hier keur je suggesties en oefeningen goed en beheer je mensen en teams.'});
+ else if(n==='trainer')S.push({v:'meer',el:'#v_meer',t:'Teambeheer',x:'Hier geef je spelers en ouders akkoord en nodig je andere trainers uit.'});
+ if(n==='gast')S.push({v:'meer',el:'.acc-kop',t:'Inloggen',x:'Log in om je aan te melden bij je team en alles op al je apparaten te hebben.'});
+ S.push({v:'home',t:'Klaar',x:'Veel plezier! Nog eens zien kan bij Meer, Rondleiding. Een idee? Tik op het lampje bovenaan.'});
  return S;
 }
 
