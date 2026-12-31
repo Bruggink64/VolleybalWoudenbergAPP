@@ -344,7 +344,7 @@ function kiesCode(code){
  document.querySelectorAll('#v_aanval [data-snel]').forEach(b=>{const on=b.dataset.snel===code[1];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
  const rol=rolVan(code);
  $('avCode').textContent=code;$('avTekst').textContent=tekst(code)+'. Meestal voor de '+ROL[rol].naam.toLowerCase()+'.';
- const P=plan([{rol,code}],0);P.sig=code;zet(uitleg,P);
+ const P=plan([{rol,code}],0);P.sig=code;zet(uitleg,P);VVW.sein('tactiek');
 }
 function codeOpties(sel){
  const grp=(lab,ps)=>'<optgroup label="'+lab+'">'+ps.flatMap(p=>['1','2','3'].map(s=>{const c=p+s;return '<option value="'+c+'"'+(c===sel?' selected':'')+' title="'+esc(tekst(c))+'">'+c+' · '+SNEL[s].naam+', '+esc(PLEK[p].kort)+'</option>';})).join('')+'</optgroup>';

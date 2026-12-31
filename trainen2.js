@@ -110,7 +110,7 @@ function naarLes(){bezig=true;begin=false;kies.sen={n:'',i:0};if(aan())VVW.sein(
 function naarBegin(){dicht();begin=true;teken();scrollTo(0,0);}
 
 // ---------- tekenen ----------
-function kop(){const h=q('header'),v=VVW.scherm.nu(),tr=aan()&&['gen','sen'].includes(v);h.classList.toggle('kop-trn',tr);if(tr){const t=q('h1',h);if(t.textContent!=='Trainen')t.textContent='Trainen';}}
+function kop(){const h=q('header'),v=VVW.scherm.nu(),tr=aan()&&['gen','sen','rot','def','aanval','gf'].includes(v);h.classList.toggle('kop-trn',tr);if(tr){const t=q('h1',h),n=VVW.speler&&VVW.speler()?'Tactiek':'Trainen';if(t.textContent!==n)t.textContent=n;}}
 // nieuwe stijl uitgezet zonder te herladen: alles weer zoals het was
 function ruim(){if(open)dicht();qa('.t2-kop,.t2-les,.t2-start,#t2Bron,#t2Bar').forEach(e=>e.remove());qa('#v_gen>aside,#v_sen>aside').forEach(a=>a.classList.remove('t2-p1','t2-p2'));}
 function teken(){kop();if(!aan()){ruim();return;}const k=nu();if(!k){if(open)dicht();return;}
@@ -124,11 +124,10 @@ function teken(){kop();if(!aan()){ruim();return;}const k=nu();if(!k){if(open)dic
  if(k==='gen'&&!$('t2Bron'))$('lib').insertAdjacentHTML('afterend','<p class="note noprint" id="t2Bron">Oefeningen en leerlijnen komen van VolleyWijzer (Nevobo).</p>');
  balk(k);}
 
-function tik(e){const b=e.target.closest('[data-t2]');if(!b)return;const k=nu(),a=b.dataset.t2,i=+b.dataset.i;if(!k)return;
+function tik(e){const b=e.target.closest('[data-t2]');if(!b)return;const k=nu(),a=b.dataset.t2,i=+b.dataset.i;if(a==='sluit'){sluitV();return;}if(!k)return;
  const dr=()=>lees(k).filter(r=>r.d)[i];
  if(a==='open')opent(k,i);
  else if(a==='dicht')dicht();
- else if(a==='sluit')sluitV();
  else if(a==='ander'){const r=dr();kies[k]={n:'',i};if(r){const s=q('.owsw',r.d)||qa('.tools button',r.d).find(x=>/swap\(/i.test(x.getAttribute('onclick')||''));if(s)s.click();}}
  else if(a==='level'){kies.gen={n:'',i:0};q('#lv button:nth-child('+b.dataset.k+')').click();}
  else if(a==='wijzig')paneel(k,1);
@@ -160,6 +159,6 @@ let t;const straks=()=>{clearTimeout(t);t=setTimeout(teken,0);};
 if(BR.addEventListener)BR.addEventListener('change',straks);
 // ander aantal spelers of velden: de lijst zelf verandert niet altijd, de kop wel
 document.addEventListener('change',e=>{if(e.target.closest('#v_gen aside,#v_sen aside'))straks();});
-window.vvwTrain2={les:naarLes,dicht,teken};
+window.vvwTrain2={les:naarLes,dicht,teken,venster};
 straks();
 })();

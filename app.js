@@ -324,7 +324,7 @@ function rotView(){
  $('rotTitle').textContent=R.title;$('rotSummary').textContent=posTekst(R.summary)+' Na een gescoord punt (fase 4) draait het team door: '+rotSrv(rotN)+' staat dan op Pos 2, loopt naar Pos 1 en serveert. Scoort het team op eigen service, dan serveert dezelfde speler gewoon opnieuw.';
  const RN=window.vvwRotNamen;
  $('rotRoles').innerHTML=(RN&&RN.n?'<div class="plan rotnm">Met de namen van <b>'+esc(RN.team||'je team')+'</b> <button type="button" onclick="window.vvwRotNamen=null;rotView()">Zonder namen</button></div>':'')+Object.entries(R.players).map(([k,o])=>'<div class="rl"><span class="tag" style="background:'+o.c+'">'+k+'</span><span>'+(rotNaam(k)?'<b>'+esc(rotNaam(k))+'</b> &middot; ':'')+'<b>'+esc(posNaam(k))+'</b><br>'+esc(o.role)+'</span></div>').join('');
- rotDraw();
+ rotDraw();VVW.sein('tactiek');
 }
 // staat de 3D-weergave over de 2D-tekening heen, dan hoeft de (verborgen) 2D-tekening niet elk beeldje opnieuw: dat maakt 3D vloeiender
 function skip2d(id){const e=$(id),w=e&&e.parentNode;return !!(w&&w.classList&&w.classList.contains('a3on')&&e.firstChild);}
@@ -362,10 +362,11 @@ function rotDraw(){
 }
 // fasetekst met label ("Fase 2") en de actieve stapknop; alleen schrijven als er iets verandert
 function faseZet(id,st,t,seg){const e=$(id);if(!e||e._t===t)return;e._t=t;const m=/^Fase (\d+):\s*(.*)$/.exec(t);
- e.innerHTML='<i>'+(m?'Fase '+m[1]:'Na het punt')+'</i>'+esc(m?m[2]:t);const b=$(st);if(b)[...b.children].forEach((x,k)=>x.classList.toggle('on',k===seg));}
-function scrubRot(v){rotPlay=false;rotF=parseFloat(v);$('rotPlay').textContent='Afspelen';rotDraw();}
-function toggleRot(){rotPlay=!rotPlay;$('rotPlay').textContent=rotPlay?'Pauzeer':'Afspelen';}
-function restartRot(){rotF=0;rotPlay=true;$('rotPlay').textContent='Pauzeer';rotDraw();}
+ e.innerHTML='<i>'+(m?'Fase '+m[1]:'Na het punt')+'</i>'+esc(m?m[2].charAt(0).toUpperCase()+m[2].slice(1):t);const b=$(st);if(b)[...b.children].forEach((x,k)=>x.classList.toggle('on',k===seg));}
+function speelKnop(id,aan){const b=$(id);b.textContent=aan?'Pauzeer':'Afspelen';b.classList.toggle('af',!aan);}
+function scrubRot(v){rotPlay=false;rotF=parseFloat(v);speelKnop('rotPlay',false);rotDraw();}
+function toggleRot(){rotPlay=!rotPlay;speelKnop('rotPlay',rotPlay);}
+function restartRot(){rotF=0;rotPlay=true;speelKnop('rotPlay',true);rotDraw();}
 $('rotSlider').oninput=e=>scrubRot(e.target.value);
 let rotLast=0;
 function rotLoop(ts){
@@ -419,7 +420,7 @@ function defView(){
  const o=sc.players[dInsp]||sc.players.LIB;
  $('dCard').innerHTML='<b>'+esc(posNaam(dInsp))+' ('+esc(dInsp)+'): taak en verdedigingsvak</b><br>'+esc(o.role);
  $('dAll').innerHTML=DROLES.map(r=>'<div class="rl" style="cursor:pointer" onclick="inspDef(\''+r+'\')"><span class="tag" style="background:'+sc.players[r].c+'">'+r+'</span><span><b>'+esc(posNaam(r))+'</b><br>'+esc(sc.players[r].role)+'</span></div>').join('');
- defDraw();
+ defDraw();VVW.sein('tactiek');
 }
 function defDraw(){
  const {key,sc}=getDef(),seg=Math.min(2,Math.floor(dF)),lt=dF-seg,st=ease(lt),fd=dMode==='field_defense';
@@ -468,9 +469,9 @@ function setDefMode(m){dMode=m;dF=0;dSc=m==='field_defense'?'left_attack':'cov_p
 function pickDef(k){dSc=k;if(k==='all_three_cycle')dCyc='left_attack';dF=0;defView();}
 function inspDef(r){dInsp=r;defView();}
 function toggleZones(){dAll=!dAll;$('dZones').textContent=dAll?'Alle vakken aan':'Alleen gekozen vak';$('dZones').className=dAll?'on':'';defDraw();}
-function scrubDef(v){dPlay=false;dF=parseFloat(v);$('dPlayBtn').textContent='Afspelen';defDraw();}
-function toggleDef(){dPlay=!dPlay;$('dPlayBtn').textContent=dPlay?'Pauzeer':'Afspelen';}
-function restartDef(){dF=0;dPlay=true;$('dPlayBtn').textContent='Pauzeer';defView();}
+function scrubDef(v){dPlay=false;dF=parseFloat(v);speelKnop('dPlayBtn',false);defDraw();}
+function toggleDef(){dPlay=!dPlay;speelKnop('dPlayBtn',dPlay);}
+function restartDef(){dF=0;dPlay=true;speelKnop('dPlayBtn',true);defView();}
 $('dSlider').oninput=e=>scrubDef(e.target.value);
 $('dSvg').addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('[data-role]');if(g){dInsp=g.dataset.role;defView();}});
 let dLast=0;
