@@ -8,6 +8,7 @@
 //
 //   VVW.bij('scherm',f)         na elke schermwissel            VVW.bij('venster',f)   venster of zijpaneel open of dicht
 //   VVW.bij('geladen',f)        nieuw deel van de app geladen   VVW.bij('keuze',f)     andere keuze in een keuzebalk
+//   VVW.bij('tactiek',f)        andere rotatie, verdediging of aanvalscode gekozen (app.js, aanval.js)
 //   VVW.bij('training',f)       de training (Mini's, Jeugd & Senioren) is opnieuw getekend
 //   VVW.sein(naam)              zelf een seintje geven; tien tegelijk worden er één (aan het eind van deze taak)
 (function(){
