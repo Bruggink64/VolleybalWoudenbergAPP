@@ -28,7 +28,7 @@ export async function verzoek(pad, j, { haal, auth, fs } = {}) { // -> [status, 
   if (j.sub && !goedSub(j.sub)) return [400, 'abonnement klopt niet'];
   let acc = ''; if (j.account) { acc = await wie(j.account, haal, auth); if (!acc) return [401, 'inlogbewijs ongeldig']; }
   const B = acc && Array.isArray(j.soorten) && j.soorten.includes('beheer') ? await beheerder(acc, j.account, haal, fs) : {};
-  return { id, acc, ...B, sub: j.sub || null, soorten: j.soorten, teams: j.teams, uit: j.uit, akk: j.akk, sug: j.sug, spel: j.spel };
+  return { id, acc, ...B, sub: j.sub || null, soorten: j.soorten, teams: j.teams, uit: j.uit, uitslag: j.uitslag, akk: j.akk, sug: j.sug, spel: j.spel };
 }
 const naar = async (env, pad, o) => env.POST_DO.get(env.POST_DO.idFromName('club')).fetch('https://do/', { method: 'POST', body: JSON.stringify({ pad, o }) });
 export default {

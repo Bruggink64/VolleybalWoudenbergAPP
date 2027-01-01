@@ -71,7 +71,8 @@ fs.readdirSync(path.join(ROOT,'bieb')).filter(f=>f.endsWith('.woff2')).forEach(f
 const EXTRA=[...fs.readdirSync(path.join(ROOT,'bieb')).filter(f=>/\.(js|css)$/.test(f)).map(f=>'bieb/'+f),...fs.readdirSync(path.join(ROOT,'img')).map(f=>'img/'+f)];
 EXTRA.forEach(kopie);
 fs.readdirSync(path.join(ROOT,'bieb')).filter(f=>f.endsWith('.txt')).forEach(f=>kopie('bieb/'+f));
-['netduik.mp3','aanpassingen.json','supporter.html'].forEach(kopie);
+// push.js en anoniem.js gebruikt supporter.html ook los, voor "Zet meldingen aan"
+['netduik.mp3','aanpassingen.json','supporter.html','supporter.webmanifest','push.js','anoniem.js'].forEach(kopie);
 if(LOS)fs.readdirSync(ROOT).filter(f=>/\.(js|css)$/.test(f)&&f!=='sw.js').forEach(kopie);
 // ---- versie in de pagina en de service worker ----
 const id=V.versie+'-'+sha(h+JSON.stringify(NODIG)+lees('sw.js')).slice(0,8);
