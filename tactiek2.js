@@ -24,8 +24,11 @@ function taak(P,k,nm){const o=P[k]||P[Object.keys(P)[0]],m=/^([^:()]{2,40}(?:\([
  return '<section class="v-kaart tk-sp" aria-label="Taak per speler"><div class="tk-spk" role="group" aria-label="Kies een speler">'
   +Object.keys(P).map(x=>'<button type="button" data-tk="speler" data-k="'+x+'" aria-pressed="'+(x===k)+'" aria-label="'+esc(posNaam(x))+'" style="--sp:'+P[x].c+'">'+x+'</button>').join('')
   +'</div><div class="tk-tk" aria-live="polite"><h2>'+(n?esc(n)+', '+esc(posNaam(k).toLowerCase()):esc(posNaam(k)))+'</h2>'+(m?'<small>'+esc(m[1])+'</small>':'')+'<p>'+esc(hoofd(m?m[2]:o.role))+'</p></div></section>';}
-function rot(v){const P=ROT[rotN].players;if(!P[speler])speler='SV';
- zet(vak(v,'tk-kop',q(':scope>.nl-sys',v)),'<span class="v-bij">Rotatie</span><div class="tk-rot" role="group" aria-label="Rotatie">'+[1,2,3,4,5,6].map(r=>knop('rot',r,r===rotN,r,'Rotatie '+r+', spelverdeler op positie '+[1,6,5,4,3,2][r-1])).join('')+'</div>');
+function rot(v){const J=window.vvwJouwPos;v.classList.toggle('tk-ik',!!(J&&J.aan()));
+ const wijs=J?'<div class="tk-balk" role="group" aria-label="Wat wil je zien">'+knop('wie','team',!J.aan(),'Hele team')+knop('wie','ik',J.aan(),'Jouw positie')+'</div>':'';
+ if(J&&J.aan()){zet(vak(v,'tk-kop',q(':scope>.nl-sys',v)),wijs+J.kies());J.veld(vak(v,'tk-veld',q(':scope>.card',v)));zet(vak(v,'tk-voet'),J.taak());J.start();return;}
+ const P=ROT[rotN].players;if(!P[speler])speler='SV';
+ zet(vak(v,'tk-kop',q(':scope>.nl-sys',v)),wijs+'<span class="v-bij">Rotatie</span><div class="tk-rot" role="group" aria-label="Rotatie">'+[1,2,3,4,5,6].map(r=>knop('rot',r,r===rotN,r,'Rotatie '+r+', spelverdeler op positie '+[1,6,5,4,3,2][r-1])).join('')+'</div>');
  zet(vak(v,'tk-voet'),taak(P,speler,1)+'<div class="v-kaart">'+regel('uitleg','boek','Hele uitleg van rotatie '+rotN,'Alle spelers en afkortingen')+'</div>');}
 const DK={field_defense:[['left_attack','Buiten'],['middle_attack','Midden'],['right_attack','Diagonaal'],['all_three_cycle','Alle drie']],attack_coverage:[['cov_pos4','Buiten'],['cov_mid','Midden'],['cov_pos2','Diagonaal']]};
 function def(v){const P=getDef().sc.players,fd=dMode==='field_defense',S={};['SV','PL1','MID1','P1','PL2','LIB'].forEach(k=>{S[k]=P[k];});
@@ -53,11 +56,12 @@ function aanval(v){const A=window.__aanval,k=q('.av-uitleg',v);if(!A||!k)return;
 function gf(v){const t=q('.gf-beeld',v);if(t)zet(vak(v,'tk-voet',t),'<div class="v-kaart">'+regel('tips','boek','Zo leer je het aan','')+'</div>');}
 
 // ---------- tekenen ----------
-function ruim(){qa('.tk-kop,.tk-voet,.tk-code,.tk-3d').forEach(e=>e.remove());const a=$('v_aanval');if(a)a.classList.remove('tk-toon','tk-combi');toon=combi=null;}
+function ruim(){qa('.tk-ik').forEach(e=>e.classList.remove('tk-ik'));qa('.tk-kop,.tk-veld,.tk-voet,.tk-code,.tk-3d').forEach(e=>e.remove());const a=$('v_aanval');if(a)a.classList.remove('tk-toon','tk-combi');toon=combi=null;}
 let was=false;
 function teken(){if(!aan()){if(was)ruim();was=false;return;}was=true;const k=nu();if(!k||!window.vvwTrain2)return;({rot,def,aanval,gf})[k]($('v_'+k));}
 document.addEventListener('click',e=>{const b=aan()&&e.target.closest('[data-tk]');if(!b)return;const k=nu(),a=b.dataset.tk,w=b.dataset.k;if(!k)return;
  if(a==='rot'){rotN=+w;rotF=0;rotView();}
+ else if(/^(wie|plek|nr|ikrot|ikspeel|ikstap)$/.test(a))vvwJouwPos.doe(a,w);
  else if(a==='speler'){if(k==='rot')speler=w;else inspDef(w);}
  else if(a==='soort'){if(w!==dMode)setDefMode(w);}
  else if(a==='waar')pickDef(w);

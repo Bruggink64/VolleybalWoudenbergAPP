@@ -431,6 +431,7 @@ html.v2 :is(#v_rot,#v_def)>.card{display:grid;grid-template-columns:minmax(0,1fr
 html.v2 :is(#v_rot,#v_def)>.card>:is(.a3w,#rotSvg,#dSvg,.ffase){grid-column:1/-1}
 html.v2 :is(#rotSvg,#dSvg){margin:0!important}
 html.v2 :is(#rotSvg,#dSvg) svg.tac{display:block;width:100%;height:clamp(280px,42vh,420px);margin:0;border:0;border-radius:0;background:var(--k-veld)}
+html.v2 #rotSvg svg.tac{height:clamp(260px,38vh,420px)}
 html.v2 #dSvg svg.tac{height:clamp(260px,36vh,420px)}
 html.v2 .a3w>canvas.a3c{border-radius:0}
 html.v2 :is(#v_rot,#v_def,#v_aanval,#v_gf) .a3w>.a3b{top:var(--a-2);right:var(--a-2);gap:var(--a-2)}
@@ -448,6 +449,30 @@ html.v2 :is(#v_rot,#v_def) .fbed button{flex:none;position:relative;width:44px;h
 html.v2 :is(#v_rot,#v_def) .fbed button::before{content:"";position:absolute;inset:14px;background:var(--k-ink);clip-path:polygon(10% 0,36% 0,36% 100%,64% 100%,64% 0,90% 0,90% 100%,10% 100%)}
 html.v2 :is(#v_rot,#v_def) .fbed button.af::before{clip-path:polygon(14% 0,100% 50%,14% 100%)}
 html.v2 :is(#v_rot,#v_def) .fbed button:last-child::before{content:"\21BA"/"";inset:0;display:grid;place-items:center;background:none;clip-path:none;color:var(--k-ink);font:600 20px/24px var(--f-tekst)}
+/* jouw positie (jouwpositie.js): eigen veld, balk met zes rotaties en alleen de eigen taak */
+@media screen{html.v2 #v_rot.tk-ik>.card{display:none!important}}
+html.v2 .tk-veld{border-radius:20px;overflow:hidden;background:var(--k-kaart)}
+html.v2 #v_rot:not(.tk-ik)>.tk-veld{display:none}
+html.v2 .tk-veld>svg{display:block;width:100%;max-height:640px;background:var(--k-veld)}
+html.v2 .tk-zes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--a-1);padding:0 var(--a-4) var(--a-2)}
+html.v2 .tk-zes button{appearance:none;border:0;cursor:pointer;min-height:44px;padding:0;border-radius:var(--rond-s);background:transparent;color:var(--k-grijs);font:600 14px/20px var(--f-tekst)}
+html.v2 .tk-zes button[aria-current=true]{color:var(--k-ink)}
+html.v2 .tk-zes i{display:block;height:6px;margin-bottom:var(--a-1);border-radius:3px;background:var(--k-vlak);overflow:hidden}
+html.v2 .tk-zes i::after{content:"";display:block;height:100%;background:var(--k-geel);transform:scaleX(var(--w,0));transform-origin:left}
+html.v2[data-theme="light"] .tk-zes i::after{background:var(--k-ink)}
+html.v2 .tk-sp2{display:flex;align-items:center;gap:var(--a-3);padding:var(--a-2) var(--a-4)}
+html.v2 .tk-zin{flex:1;min-width:0;margin:0;min-height:64px;font:600 16px/22px var(--f-tekst)}html.v2 .tk-zin small{display:block;font:var(--t-14);color:var(--k-grijs)}
+html.v2 .tk-sp2 button{appearance:none;border:0;cursor:pointer;flex:none;position:relative;width:48px;height:48px;border-radius:var(--rond);background:var(--k-geel)}
+html.v2 .tk-sp2 button::before{content:"";position:absolute;inset:16px;background:var(--k-opgeel);clip-path:polygon(10% 0,36% 0,36% 100%,64% 100%,64% 0,90% 0,90% 100%,10% 100%)}
+html.v2 .tk-sp2 button.af::before{clip-path:polygon(14% 0,100% 50%,14% 100%)}
+html.v2 .tk-vijf button{padding:0 2px}
+html.v2 .tk-twee{display:flex;align-items:center;gap:var(--a-3)}html.v2 .tk-twee .tk-balk{flex:none}html.v2 .tk-twee .tk-balk button{min-width:44px}
+html.v2 .tk-stap{display:grid;gap:var(--a-1);padding:var(--a-4);border-radius:20px}
+html.v2 .tk-stap h2{margin:0 0 var(--a-2);font:var(--t-20)!important}
+html.v2 .tk-stap button{appearance:none;border:0;cursor:pointer;display:block;width:100%;min-height:44px;padding:var(--a-2) var(--a-3);border-radius:var(--rond-s);background:transparent;color:var(--k-ink);font:var(--t-16);text-align:left}
+html.v2 .tk-stap button small{display:block;font:var(--t-14);color:var(--k-grijs)}
+html.v2 .tk-stap button.nu{background:var(--k-vlak)}
+@media (max-width:350px){html.v2 .tk-zin{min-height:86px}}
 /* taak van één speler */
 html.v2 .tk-voet{display:grid;gap:var(--a-4)}
 html.v2 .tk-voet .v-regel>.h2-i{color:var(--k-grijs)}
@@ -496,7 +521,7 @@ html.v2 .gf-beeld h2{font:var(--t-28)!important}
  html.v2 :is(#v_rot,#v_def,#v_aanval,#v_gf){max-width:1320px;margin:0 auto;padding:0 var(--a-8) var(--a-8);gap:var(--a-4) var(--a-6)}
  html.v2 .nl-sys:not(.nl-trn,.nl-mijn){max-width:432px}
  html.v2 :is(#v_rot,#v_def,#v_aanval){grid-template-columns:minmax(0,1fr) minmax(360px,432px);grid-template-rows:auto auto 1fr;align-items:start}
- html.v2 :is(#v_rot,#v_def)>.card{grid-column:1;grid-row:2/4}
+ html.v2 :is(#v_rot,#v_def)>:is(.card,.tk-veld){grid-column:1;grid-row:2/4}
  html.v2 :is(#rotSvg,#dSvg) svg.tac{height:calc(100vh - 290px);min-height:360px;max-height:640px!important}
  html.v2 .tk-kop{grid-column:2;grid-row:2}
  html.v2 :is(#v_rot,#v_def)>.tk-voet{grid-column:2;grid-row:3}

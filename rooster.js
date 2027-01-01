@@ -679,7 +679,9 @@ function koppel(v,ctx){
   const S=SV(),s2=S.status(team),naam=(s2.naam||voornaam()||'Speler');await doe(()=>zetAanw(team,ev,uid,naam,stt,reden),stt==='ja'?'Fijn, je bent aangemeld':stt==='nee'?'Afgemeld':'');};
  on('ikja',b=>{ik(b.dataset.ev,'ja','');});
  on('iknee',b=>{if(ctx.team)opkOpen(teamId(ctx.team),b.dataset.ev,'nee');}); // venster met de reden: pas afgemeld als die er is
- on('rot',()=>{const team=ctx.team,S=SV(),r=team&&rolVanMij(team,(S.status(team).naam||voornaam()));if(r)window.vvwRotNamen={team:team+' · set 1',n:Object.assign({},r.opst)};if(typeof setView==='function')setView('rot');scrollTo(0,0);});
+ on('rot',()=>{const team=ctx.team,S=SV(),r=team&&rolVanMij(team,(S.status(team).naam||voornaam()));if(r)window.vvwRotNamen={team:team+' · set 1',n:Object.assign({},r.opst)};
+  const J=window.vvwJouwPos,i=S&&team&&S.info(team);if(J&&r)J.zet(r.k,+((i&&i.opstR||{})[1])||1); // meteen de eigen taak
+  if(typeof setView==='function')setView('rot');scrollTo(0,0);});
  // taken, ruilen
  on('ruil',b=>doe(()=>SV().hulpRuil(b.dataset.t,b.dataset.id,b.dataset.v==='1'),b.dataset.v==='1'?'Aangeboden aan het team':'Aanbod ingetrokken'));
  on('rwag',b=>{if(window.vvwRwAgenda)vvwRwAgenda(b.dataset.t,b.dataset.id);});
