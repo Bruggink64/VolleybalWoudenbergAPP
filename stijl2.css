@@ -282,6 +282,7 @@ html.v2 .m2-wie{list-style:none;margin:0;padding:0}
 html.v2 .m2-uit summary{min-height:44px;display:flex;align-items:center;gap:var(--a-2)}
 html.v2 .m2-wie button{appearance:none;border:0;border-top:1px solid var(--k-lijn);background:transparent;color:inherit;width:100%;min-height:44px;padding:var(--a-2) 0;display:flex;align-items:center;gap:var(--a-3);text-align:left;cursor:pointer}
 html.v2 .m2-wie b{flex:1;font:600 16px/22px var(--f-tekst)}html.v2 .m2-wie small{font:var(--t-14);color:var(--k-grijs)}
+html.v2 .m2-dub{margin-top:var(--a-3);padding-top:var(--a-3);border-top:1px solid var(--k-lijn)}html.v2 .m2-dub p{margin:0 0 var(--a-3);font:400 16px/22px var(--f-tekst)}
 html.v2 .m2-in>.v-kop{margin-bottom:var(--a-3)}
 @media (min-width:1000px){
  html.v2 .m2-kol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--a-6);align-items:start}

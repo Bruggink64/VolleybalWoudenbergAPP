@@ -147,6 +147,13 @@ async function zetNaam(n){
  await laadMijn();
  return uit.every(x=>x.status==='fulfilled');
 }
+// trainer: de naam van een speler met een account gelijk maken aan de voornaam in de spelerslijst ("Irisvanewijk" wordt "Iris").
+// 'was' werkt als bij zetNaam; het account en de antwoorden van de speler blijven zoals ze zijn
+async function zetNaamVan(a,n){
+ const f=F();if(!f)throw new Error('geen verbinding');const was=a.was?a.was+'|'+a.naam:a.naam;
+ await f.schrijf(AK,a.id,{naam:s(n),was:s(was)},['naam','was']);
+ Object.values(lijsten).forEach(x=>(x.l||[]).forEach(y=>{if(y.id===a.id){y.naam=n;y.was=was;}}));
+}
 async function zetNr(docId,nr){
  const f=F();if(!f)throw new Error('geen verbinding');nr=nrSchoon(nr);
  await f.schrijf(AK,docId,{nr:s(nr)},['nr']);
@@ -332,5 +339,5 @@ async function leesSpelerLink(code){
  const f=F();if(!f||!f.lees)throw new Error('geen verbinding');
  const d=await f.lees('spelerlinks',code);const x=d&&d.fields;if(!x)return null;return {team:v(x.team),teamid:v(x.teamid),tijd:v(x.tijd),rol:v(x.rol)==='ouder'?'ouder':'speler'};
 }
-window.vvwSpelers={laadNamen,nrSchoon,zetNr,zetNaam,dubbelNr,mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,hulpOver,hulpRuil,zetPlekken,zetVertrek,planRW,planSchrijf,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink,LINKDAGEN,linkTot,linkVerlopen};
+window.vvwSpelers={laadNamen,nrSchoon,zetNr,zetNaam,zetNaamVan,dubbelNr,mijnAanm,laadMijn,jeugd,rolIk,zetRol,toonNaam,wKey,hulp,laadHulp,schrijfIn,hulpWeg,hulpOver,hulpRuil,zetPlekken,zetVertrek,planRW,planSchrijf,teamId,teamgenoten,laadGenoten,status,vernieuw,aanmelden,afmelden,info,leesInfo,lijst,laadLijst,beslis,weg,deel,uitnodigingen,laadUit,nodigUit,trekIn,uitLink,uitTekst,spLink,spelerLinks,laadSpelerLinks,maakSpelerLink,trekSpelerLinkIn,leesSpelerLink,LINKDAGEN,linkTot,linkVerlopen};
 })();
