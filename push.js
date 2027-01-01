@@ -44,22 +44,25 @@ const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lsSe
 const json=(k,anders)=>{try{return JSON.parse(lsGet(k)||'null')||anders;}catch(e){return anders;}},vlag=k=>lsGet(k)==='1';
 
 // ---- wat er op dit toestel aan staat ----
-// vvw.push: {teams (id's), namen, keuze (wed, prik, rij, opk, cmp, wvo, duel; zonder keuze alleen wed), zonder (teams zonder wedstrijdmelding)}
+// vvw.push: {teams (id's), namen, keuze (wed, prik, rij, opk, cmp, wvo, duel; zonder keuze alleen wed), zonder (teams zonder wedstrijdmelding),
+// uitslag (teams die je volgt: bij de wedstrijdmelding ook een melding met de uitslag)}
 const AKK='vvw.pushakk',NWK='vvw.pushnieuws',KSK='vvw.pushkans',SK='vvw.pushsug',PK='vvw.pushspel',APP=['pushbeheer','pushtrainer'],ALLES=[LK,AKK,NWK,KSK,SK,PK].concat(APP.map(c=>'vvw.'+c));
 const uniek=a=>a.filter((n,i)=>teamId(n)&&a.findIndex(x=>teamId(x)===teamId(n))===i);
 const akkLees=()=>{const a=json(AKK,[]);return Array.isArray(a)?a:[];},akkZet=a=>lsSet(AKK,a.length?JSON.stringify(a):null);
 const akkId=x=>teamId(x.team)+(x.rol==='trainer'?'?t':'?');
 const sugLees=()=>json(SK,null),spelLees=()=>json(PK,null),vlagAan=c=>vlag('vvw.'+c);
 const namenVan=v=>(v&&(v.namen||v.teams))||[],keuzeVan=v=>v?(v.keuze||['wed']):[];
-function zetV(namen,keuze,zonder){
+function zetV(namen,keuze,zonder,uitsl){
  namen=uniek(namen).slice(-10);const ids=namen.map(teamId);zonder=(zonder||[]).filter((x,i,a)=>ids.includes(x)&&a.indexOf(x)===i);
- lsSet(LK,!namen.length&&keuze&&!keuze.length?null:JSON.stringify(Object.assign({teams:ids,namen,t:Date.now()},keuze?{keuze}:{},zonder.length?{zonder}:{})));
+ // de uitslag hoort bij de wedstrijdmelding: gaat die uit, dan de uitslag ook
+ const uitslag=!keuze||keuze.includes('wed')?(uitsl||(lees()||{}).uitslag||[]).filter((x,i,a)=>ids.includes(x)&&!zonder.includes(x)&&a.indexOf(x)===i):[];
+ lsSet(LK,!namen.length&&keuze&&!keuze.length?null:JSON.stringify(Object.assign({teams:ids,namen,t:Date.now()},keuze?{keuze}:{},zonder.length?{zonder}:{},uitslag.length?{uitslag}:{})));
 }
 // de hele stand, zoals de verzender hem wil hebben
 function stand(){
  const v=lees(),sp=spelLees(),akk=akkLees();
  return {soorten:keuzeVan(v).concat(vlag(NWK)?'nieuws':[],vlag(KSK)?'kans':[],vlagAan('pushbeheer')?'beheer':[],vlagAan('pushtrainer')?'trainer':[],(sugLees()||{}).aan?'sug':[],sp&&(sp.teams||[]).length?'spel':[],akk.length?'akk':[]),
-  teams:namenVan(v).map(teamId),uit:(v&&v.zonder)||[],akk,spel:(sp&&sp.teams)||[]};
+  teams:namenVan(v).map(teamId),uit:(v&&v.zonder)||[],uitslag:(v&&v.uitslag)||[],akk,spel:(sp&&sp.teams)||[]};
 }
 
 // ---- doorgeven aan de verzender ----
@@ -106,11 +109,14 @@ async function wijzig(f,nodig,o){
 const mag=()=>kan()==='ok'&&Notification.permission==='granted';
 
 // melding de dag vóór een wedstrijd aan voor deze teams; teams die al aan stonden blijven aan (bijv. een ouder met kinderen in twee teams)
-async function aan(teams){return wijzig(()=>{
+async function aan(teams,uitslag){return wijzig(()=>{
  const v=lees(),had=keuzeVan(v),nieuw=teams.map(teamId);
  // stond de wedstrijdmelding nog uit, dan alleen aan voor deze teams en niet voor de teams van de andere meldingen
  const zonder=(had.includes('wed')?(v&&v.zonder)||[]:namenVan(v).map(teamId).concat(json(LID,[]))).filter(x=>!nieuw.includes(x));
- zetV(namenVan(v).concat(teams),had.filter(x=>x!=='wed').concat('wed'),zonder);},'wed');}
+ zetV(namenVan(v).concat(teams),had.filter(x=>x!=='wed').concat('wed'),zonder,((v&&v.uitslag)||[]).concat(uitslag?nieuw:[]));},'wed');}
+// een team volgen (supporter.html en de ster op Home): de avond voor een wedstrijd en zodra de uitslag er is
+const volg=team=>aan([team],true);
+const volgtAan=team=>staatAan(team)&&((lees()||{}).uitslag||[]).includes(teamId(team));
 // uit(team): de wedstrijdmelding van alleen dat team uit; uit(): de wedstrijdmelding van alle teams uit. Andere meldingen blijven aan.
 async function uit(team){return wijzig(()=>{
  const v=lees();if(!v)return;const k=keuzeVan(v),anders=k.filter(x=>x!=='wed'),ids=namenVan(v).map(teamId),zonder=team?(v.zonder||[]).concat(teamId(team)):ids;
@@ -217,6 +223,6 @@ const wisInbox=()=>naarSw('vvw-meldingen-wis');
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='vvw-melding')laadInbox();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)laadInbox();});
 laadInbox();
-window.vvwPush={kan,aan,uit,staatAan,wedTeams,soortAan,zetSoort,nieuwsAan,zetNieuws,kansAan,zetKans,akkoordAan,akkoordWeg,akkoordStaatAan,wissel,ios,losseApp,abonnement,apparaatAan,apparaatUit,apparaatStaatAan,mag,bijhouden,bijwerk,status,test,adres:ADRES,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan,
+window.vvwPush={kan,aan,uit,volg,volgtAan,staatAan,wedTeams,soortAan,zetSoort,nieuwsAan,zetNieuws,kansAan,zetKans,akkoordAan,akkoordWeg,akkoordStaatAan,wissel,ios,losseApp,abonnement,apparaatAan,apparaatUit,apparaatStaatAan,mag,bijhouden,bijwerk,status,test,adres:ADRES,sugAan,sugErbij,sugUit,sugStaatAan,spelAan,spelUit,spelStaatAan,
  inbox:()=>inbox,ongelezen,gelezen,wisInbox};
 })();

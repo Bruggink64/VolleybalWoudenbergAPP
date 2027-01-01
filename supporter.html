@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 <!-- Supporterspagina (januari 2027): één team volgen zonder account, voor opa's, oma's en andere supporters.
      De link staat in de app bij "Deel met supporters" (supporters.js): supporter.html#mb-1.
-     Staat los van de app en laadt daarom snel: geen Firebase, geen service worker, niets om in te vullen. Alles komt uit de openbare gegevens van de Nevobo.
-     Geen namen van spelers: de link kan overal terechtkomen. -->
+     Staat los van de app en laadt daarom snel: geen Firebase, niets om in te vullen. Alles komt uit de openbare gegevens van de Nevobo.
+     Geen namen van spelers: de link kan overal terechtkomen.
+     "Volg dit team" zet het team bij de favorieten van de app (vvw.favteams), zodat Home het ook laat zien. Pas bij "Zet meldingen aan" laden
+     de service worker, push.js en anoniem.js. iPhone: meldingen kunnen alleen vanaf het beginscherm (supporter.webmanifest, zonder start_url:
+     dan opent het icoon deze pagina met het team erin). -->
 <html lang="nl"><head><meta charset="utf-8">
 <title>Volg ons team – Volleybal Woudenberg</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,6 +16,9 @@
 <meta property="og:image" content="https://bruggink64.github.io/VolleybalWoudenbergAPP/icon-512.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Woudenberg">
+<script>var IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(IOS)document.write('<link rel="manifest" href="supporter.webmanifest">');</script>
 <link rel="preconnect" href="https://api.nevobo.nl" crossorigin>
 <style>
 @font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(bieb/barlow-condensed-700-v13.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -70,7 +76,16 @@ li b{display:block}
 .sets .bezig{font-weight:700}
 .voet{padding:20px;background:#f2f3f5;color:var(--grijs);font-size:16px}
 
-
+.volg p+p{margin-top:10px}
+.volg ol{margin:12px 0 0;padding-left:26px}.volg ol li{list-style:decimal;display:list-item;padding:6px 0;border:0}
+.link{display:inline-flex;align-items:center;min-height:48px;margin:8px 20px 0 0;padding:0;border:0;background:none;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.knop:disabled{opacity:.6;cursor:default}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px;background:var(--zwart)}
+nav a{display:flex;align-items:center;min-height:48px;padding:6px 16px;border:2px solid #6b7280;border-radius:10px;color:#fff;font-weight:600;text-decoration:none}
+nav a[aria-current]{background:var(--geel);border-color:var(--geel);color:var(--zwart)}
+nav :focus-visible{outline-color:#fff}
+.teams a{display:flex;align-items:center;min-height:56px;font-weight:600;font-size:20px;text-decoration:none}
+.teams li{padding:0}
 .top h1{font:inherit}
 .groot.lang{font-size:46px}
 .leeg{padding:26px 20px;font-size:20px}
@@ -95,13 +110,14 @@ function dagen(t){return Math.round((Date.parse(ymd(t))-Date.parse(ymd(Date.now(
 // [map bij de Nevobo, naam voluit]
 var SOORT={ds:['dames','Dames'],hs:['heren','Heren'],ma:['meiden-a','Meisjes A'],mb:['meiden-b','Meisjes B'],mc:['meiden-c','Meisjes C'],ja:['jongens-a','Jongens A'],jb:['jongens-b','Jongens B'],jc:['jongens-c','Jongens C'],
  xa:['mix-a','Mix A'],xb:['mix-b','Mix B'],xc:['mix-c','Mix C']};
-function team(){
- var m=/^#([a-z]{2}|[nl][1-6])(?:-(\d{1,2}))?$/i.exec(location.hash);if(!m)return null;
+function team(h){
+ var m=/^#([a-z]{2}|[nl][1-6])(?:-(\d{1,2}))?$/i.exec(h);if(!m)return null;
  var k=m[1].toLowerCase(),n=m[2]||'',s=SOORT[k],mini=/^[nl]\d$/.test(k);if(!s&&!mini)return null;
  if(mini)s=k[0]==='l'?['volley-stars-level-'+k[1],'Mini’s level '+k[1]]:['cmv-niveau-'+k[1],'Mini’s niveau '+k[1]];
  return {code:k.toUpperCase()+(n?' '+n:''),pad:CLUB+'/'+s[0]+'/'+(n||0),naam:s[1]+(!n?'':k==='ds'||k==='hs'?' '+n:', team '+n),mini:mini,sl:'vvw.supp.'+k+'-'+(n||0)};
 }
-var T=null,D=null,LIVE=null,bij=0,uitval=false;
+function naarHash(t){return '#'+t.toLowerCase().replace(/\s+/g,'-');} // MB 1 -> #mb-1
+var T=null,D=null,LIVE=null,bij=0,uitval=false,KIES=false;
 
 // ---------- gegevens ----------
 function eigen(s){return /woudenberg/i.test(s)&&new RegExp('\\s'+T.code+'$','i').test(s.trim());}
@@ -181,9 +197,55 @@ function live(){
  }).catch(function(){}).then(function(){peilt=false;});
 }
 
+// ---------- volgen: het team staat op deze telefoon, samen met de favorieten van de app ----------
+var FAV='vvw.favteams',los=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)),bezigV=false,foutV='';
+function leesL(k){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v;}catch(e){return null;}}
+function volgt(){var L=leesL(FAV);return Array.isArray(L)?L.filter(function(x){return typeof x==='string'&&team(naarHash(x));}):[];}
+function zetVolg(aan){var L=leesL(FAV);L=(Array.isArray(L)?L:[]).filter(function(x){return x!==T.code;});if(aan)L.push(T.code);
+ if(L.length>10)L=L.slice(-10);try{localStorage.setItem(FAV,JSON.stringify(L));return true;}catch(e){return false;}}
+function meldingAan(){var v=leesL('vvw.push'),k=T.code.toLowerCase().replace(' ','');return 'Notification' in window&&Notification.permission==='granted'&&!!v&&(v.uitslag||[]).indexOf(k)>=0&&(v.zonder||[]).indexOf(k)<0;}
+var LIB=null;
+function lib(){ // push.js en anoniem.js van de app, pas als het nodig is
+ var een=function(f){return new Promise(function(ok,nee){var s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=function(){s.remove();nee(new Error('laden'));};document.head.appendChild(s);});};
+ return LIB=LIB||een('anoniem.js').then(function(){return een('push.js');}).then(function(){return window.vvwPush;}).catch(function(e){LIB=null;throw e;});
+}
+function klaarSw(){return Promise.race([navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(){return navigator.serviceWorker.ready;}),new Promise(function(_,nee){setTimeout(function(){nee(new Error('te lang'));},9e4);})]);}
+function doeV(p){var t=T;bezigV=true;foutV='';teken();return p.catch(function(e){var c=e&&e.code;
+  foutV=c==='geblokkeerd'?'':c==='account'?'Op deze telefoon ben je ingelogd in de app. Kies in de app op Home je team, tik op de ster en zet daar de meldingen aan.':'Dat lukt nu niet. Kijk of je internet hebt en probeer het nog eens.';
+ }).then(function(){bezigV=false;if(t===T)teken();});}
+function zetMelding(aan){var c=T.code;
+ if(!aan)return doeV(lib().then(function(P){return P.uit(c);}));
+ var q=Notification.requestPermission(); // meteen in de tik: anders vraagt een iPhone het niet
+ return doeV(Promise.resolve(q).then(function(a){if(a!=='granted')throw Object.assign(new Error('nee'),{code:'geblokkeerd'});return klaarSw();}).then(lib).then(function(P){return P.volg(c);}));
+}
+function volgBlok(){
+ var f=volgt().indexOf(T.code)>=0,kan='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,h='',stop='<button type="button" class="link" id="stop">Stop met volgen</button>',nog='<a class="link" href="#kies">Nog een team volgen</a>';
+ var fout='<p class="melding" role="status">'+(bezigV?'Even geduld, dit kan een minuutje duren.':esc(foutV))+'</p>';
+ if(!f)return '<section class="volg"><h3>Volg dit team</h3><p>Dan vind je '+esc(T.naam)+' snel terug op deze telefoon. Je kunt ook een berichtje krijgen over de wedstrijden.</p><button type="button" class="knop" id="volg">Volg dit team</button></section>';
+ if(meldingAan())h='<p>Je krijgt een berichtje op de avond voor een wedstrijd, en als de uitslag er is.</p>'+fout+'<button type="button" class="link" id="bel0"'+(bezigV?' disabled':'')+'>Zet meldingen uit</button>';
+ else if(kan&&Notification.permission==='denied')h='<p>Meldingen staan uit voor deze pagina. Je kunt ze aanzetten in de instellingen van je telefoon.</p>';
+ else if(kan)h='<p>Wil je een berichtje op de avond voor een wedstrijd, en als de uitslag er is?</p><button type="button" class="knop" id="bel"'+(bezigV?' disabled':'')+'>Zet meldingen aan</button>'+fout;
+ else if(IOS&&!los)h='<p>Wil je ook een berichtje bij een wedstrijd en de uitslag? Zet deze pagina dan op je beginscherm:</p><ol><li>Open deze pagina in Safari.</li><li>Tik op de knop Deel, het vierkantje met de pijl omhoog.</li><li>Kies “Zet op beginscherm”.</li><li>Open de pagina daarna met het nieuwe icoon en volg het team daar.</li></ol>';
+ return '<section class="volg"><h3>Je volgt dit team</h3>'+h+stop+nog+'</section>';
+}
+function balk(){var L=volgt();if(!L.length||(T&&L.length===1&&L[0]===T.code))return '';
+ return '<nav aria-label="Teams die je volgt">'+L.map(function(x){return '<a href="'+naarHash(x)+'"'+(T&&T.code===x?' aria-current="page"':'')+'>'+esc(team(naarHash(x)).naam)+'</a>';}).join('')+'</nav>';}
+// de keuzelijst: alle teams die nog wedstrijden hebben
+var TEAMS=leesL('vvw.supp.teams'),teamsFout=false;
+function laadTeams(){teamsFout=false;tekst('/export/vereniging/CKL8Z3K/programma.rss').then(function(x){
+  var L=[],m,re=/woudenberg\s+([A-Z][A-Z0-9](?: \d{1,2})?)(?=\s+-\s|\s*(?:,|\]\]|<))/gi;while((m=re.exec(x)))if(L.indexOf(m[1])<0&&team(naarHash(m[1])))L.push(m[1]);
+  if(!L.length)throw new Error('leeg');var O=Object.keys(SOORT),p=function(t){var k=t.slice(0,2).toLowerCase(),i=O.indexOf(k);return (i<0?100+ +k[1]:i)*100+(+t.slice(3)||0);};
+  // "MA" naast "MA 1" is hetzelfde team op de jeugdkampioenschappen: niet twee keer in de lijst
+  TEAMS=L.filter(function(t){return / /.test(t)||L.indexOf(t+' 1')<0;}).sort(function(a,b){return p(a)-p(b);});try{localStorage.setItem('vvw.supp.teams',JSON.stringify(TEAMS));}catch(e){}
+ }).catch(function(){teamsFout=true;}).then(function(){if(KIES)teken();});}
+function kiesBlad(){document.title='Kies een team – Volleybal Woudenberg';
+ return balk()+'<div class="top">'+BAL+'<div class="team"><img src="logo.svg" alt="" width="46" height="46"><p>Volleybal Woudenberg</p></div><h1 class="groot lang" style="font:800 46px/.95 var(--kop)">Welk team wil je volgen?</h1></div>'
+  +(Array.isArray(TEAMS)?'<section><ul class="teams">'+TEAMS.map(function(x){var t=team(naarHash(x));return t?'<li><a href="'+naarHash(x)+'">'+esc(t.naam)+'</a></li>':'';}).join('')+'</ul></section>'
+   :teamsFout?'<section><p>De teams laden lukt nu niet.</p><button type="button" class="knop vol" id="weerT">Probeer opnieuw</button></section>':'<p class="leeg">Teams laden…</p>');}
+
 // ---------- tekenen ----------
 function thuis(w){return /^woudenberg$/i.test(w.plaats||'');}
-function kop(zwart,h){return '<div class="top'+(zwart?' live':'')+'">'+BAL+'<div class="team"><img src="logo.svg" alt="" width="46" height="46"><h1>Volleybal Woudenberg<br>'+esc(T.naam)+'</h1></div>'+h+'</div>';}
+function kop(zwart,h){return balk()+'<div class="top'+(zwart?' live':'')+'">'+BAL+'<div class="team"><img src="logo.svg" alt="" width="46" height="46"><h1>Volleybal Woudenberg<br>'+esc(T.naam)+'</h1></div>'+h+'</div>';}
 function groep(L,w){return L.filter(function(x){return ymd(x.t)===ymd(w.t);});}
 function adres(w){return [w.zaal,w.straat,[w.pc,w.plaats].filter(Boolean).join(' ')].filter(Boolean).join(', ');}
 function hal(w,agenda){
@@ -211,25 +273,26 @@ var agendaW=null,vorig='';
 function zet(h){if(h===vorig)return;vorig=h;var f=document.activeElement,i=f&&f.id,l=f&&f.className;M.innerHTML=h;M.removeAttribute('aria-busy');
  var e=i?document.getElementById(i):l==='knop vol'?M.querySelector('.knop.vol'):null;if(e)e.focus({preventScroll:true});}
 function teken(){
- if(!T)return zet('<div class="top"><h1 class="groot" style="margin-top:0">Deze link klopt niet</h1></div><p class="leeg">Vraag degene die hem stuurde om een nieuwe link.</p>');
+ if(KIES)return zet(kiesBlad());
+ if(!T)return zet(balk()+'<div class="top"><h1 class="groot" style="margin-top:0">Deze link klopt niet</h1></div><p class="leeg">Vraag degene die hem stuurde om een nieuwe link, of <a href="#kies">kies zelf een team</a>.</p>');
  document.title=T.naam+' – Volleybal Woudenberg';
  if(!D)return zet(kop(0,'<p class="tegen">'+(uitval?'De wedstrijden laden lukt nu niet.':'Wedstrijden laden…')+'</p>')+(uitval?'<section><button type="button" class="knop vol" id="weer">Probeer opnieuw</button></section>':''));
  var n=Date.now(),P=D.p.filter(function(w){return w.t>n-3*UUR&&!D.u.some(function(u){return u.t===w.t;});}),w=P[0],vu=D.u[D.u.length-1],h='';agendaW=null;
  var nuW=nuBezig(),dag=T.mini&&w&&dagen(w.t)===0?groep(D.p,w):[];
  if(nuW&&LIVE&&LIVE.t===nuW.t){
   var s=LIVE.s,L=LIVE.sets,loopt=L.length>s[0]+s[1],c=loopt?L[L.length-1]:[0,0],nr=s[0]+s[1]+1;
-  h=kop(1,'<p class="nu"><i></i>Nu bezig, set '+nr+'</p>'+bord(c[0],c[1],nuW.teg,1)+'<p class="zin">'+zin(s)+'</p>')+setrij(L,loopt?L.length-1:-1)+hal(nuW);
+  h=kop(1,'<p class="nu"><i></i>Nu bezig, set '+nr+'</p>'+bord(c[0],c[1],nuW.teg,1)+'<p class="zin">'+zin(s)+'</p>')+setrij(L,loopt?L.length-1:-1)+hal(nuW)+volgBlok();
  }else if(nuW&&nuW.t<=n){
-  h=kop(1,'<p class="nu"><i></i>Nu bezig</p><h2 class="groot lang" style="margin-top:10px">Tegen<br>'+esc(nuW.teg)+'</h2><p class="zin">Van deze wedstrijd is nog geen live stand. De uitslag komt hier vanzelf te staan.</p>')+hal(nuW)+daarna(P.filter(function(x){return x.t>nuW.t;}),'Daarna')+stand();
+  h=kop(1,'<p class="nu"><i></i>Nu bezig</p><h2 class="groot lang" style="margin-top:10px">Tegen<br>'+esc(nuW.teg)+'</h2><p class="zin">Van deze wedstrijd is nog geen live stand. De uitslag komt hier vanzelf te staan.</p>')+hal(nuW)+volgBlok()+daarna(P.filter(function(x){return x.t>nuW.t;}),'Daarna')+stand();
  }else if(vu&&!T.mini&&dagen(vu.t)>=-1&&!(w&&dagen(w.t)===0)){ // de dag zelf en de dag erna: de uitslag bovenaan
-  h=kop(0,'<h2 class="groot">'+(vu.s[0]>vu.s[1]?'Gewonnen!':vu.s[0]<vu.s[1]?'Verloren':'Gelijkspel')+'</h2>'+bord(vu.s[0],vu.s[1],vu.teg)+'<p class="over" style="margin-top:12px">'+weekdag(vu.t)+' '+datum(vu.t)+(vu.plaats?', in '+esc(vu.plaats):'')+'</p>')+setrij(vu.sets,-1)+daarna(P,'Volgende wedstrijden')+stand();
+  h=kop(0,'<h2 class="groot">'+(vu.s[0]>vu.s[1]?'Gewonnen!':vu.s[0]<vu.s[1]?'Verloren':'Gelijkspel')+'</h2>'+bord(vu.s[0],vu.s[1],vu.teg)+'<p class="over" style="margin-top:12px">'+weekdag(vu.t)+' '+datum(vu.t)+(vu.plaats?', in '+esc(vu.plaats):'')+'</p>')+setrij(vu.sets,-1)+volgBlok()+daarna(P,'Volgende wedstrijden')+stand();
  }else if(w){
   var g=dag.length?dag:groep(P,w),d=dagen(w.t),meer=g.length>1;agendaW=g;
   h=kop(0,'<h2 class="groot">'+(d===0?'Vandaag':weekdag(w.t)+'<br>'+datum(w.t))+'</h2><p class="tijd">'+uur(g[0].t)+'</p><p class="tegen">'+(meer?g.length+' wedstrijden'+(w.plaats?' in '+esc(w.plaats):''):(thuis(w)?'Thuiswedstrijd':'Uitwedstrijd')+' tegen '+esc(w.teg))+'</p>'
    +(d>0?'<p class="over">'+(d===1?'Dat is morgen':'Nog '+d+' dagen')+'</p>':''))
-   +hal(w,1)+(meer?'<section><h3>Wedstrijden die dag</h3>'+dagL(g.map(function(x){return D.u.filter(function(u){return u.t===x.t;})[0]||x;}))+'</section>':'')
+   +hal(w,1)+volgBlok()+(meer?'<section><h3>Wedstrijden die dag</h3>'+dagL(g.map(function(x){return D.u.filter(function(u){return u.t===x.t;})[0]||x;}))+'</section>':'')
    +(vu&&dagen(vu.t)===0&&meer?'':vorige())+daarna(P.filter(function(x){return ymd(x.t)!==ymd(w.t);}),'Daarna')+stand();
- }else h=kop(0,'<h2 class="groot lang">Geen wedstrijden gepland</h2><p class="tegen">Kijk later nog eens. Nieuwe wedstrijden komen hier vanzelf te staan.</p>')+vorige()+stand();
+ }else h=kop(0,'<h2 class="groot lang">Geen wedstrijden gepland</h2><p class="tegen">Kijk later nog eens. Nieuwe wedstrijden komen hier vanzelf te staan.</p>')+volgBlok()+vorige()+stand();
  zet(h+voet());
 }
 
@@ -243,10 +306,16 @@ function agenda(){
  var u=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//VV Woudenberg//Supporters//NL','BEGIN:VEVENT','UID:'+w.t+'-'+T.code.replace(' ','').toLowerCase()+'@vvwoudenberg-supporters','DTSTAMP:'+f(Date.now()),'DTSTART:'+f(w.t),'DTEND:'+f(eind),'SUMMARY:'+ie(titel),'LOCATION:'+ie(plek),'END:VEVENT','END:VCALENDAR'].join('\r\n')],{type:'text/calendar'})),l=document.createElement('a');
  l.href=u;l.download='volleybal-'+ymd(w.t)+'.ics';document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u);},5000);
 }
-M.addEventListener('click',function(e){if(e.target.closest('#agenda'))agenda();if(e.target.closest('#weer')){uitval=false;teken();laad();}});
+M.addEventListener('click',function(e){var k=function(x){return e.target.closest(x);};if(k('#agenda'))agenda();
+ if(k('#volg')){foutV=zetVolg(true)?'':'Deze browser kan het team niet onthouden.';teken();var n=M.querySelector('.volg h3');if(n){n.tabIndex=-1;n.focus({preventScroll:true});}}
+ if(k('#stop')){var t=T,weg=function(){if(t===T&&!meldingAan()){zetVolg(false);teken();}};if(meldingAan())zetMelding(false).then(weg);else weg();}
+ if(k('#bel'))zetMelding(true);if(k('#bel0'))zetMelding(false);if(k('#weerT')){teamsFout=false;teken();laadTeams();}
+ if(e.target.closest('#weer')){uitval=false;teken();laad();}});
 
 function start(){
- T=team();D=null;LIVE=null;wed=null;uitval=false;
+ var h=location.hash,L=volgt();if(!h.slice(1)&&L.length){history.replaceState(null,'',naarHash(L[0]));h=location.hash;} // geopend zonder team: het eerste dat je volgt
+ KIES=!h.slice(1)||h==='#kies';T=KIES?null:team(h);foutV='';if(KIES){scrollTo(0,0);laadTeams();}
+ D=null;LIVE=null;wed=null;uitval=false;
  if(T)try{var x=JSON.parse(localStorage.getItem(T.sl)||'null');if(x&&Array.isArray(x.p)&&Array.isArray(x.u))D=x;}catch(e){}
  teken();laad();
 }
@@ -256,5 +325,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){if(
 // tijdens de wedstrijd elke 15 seconden, anders is er niets te doen; elk half uur alles opnieuw
 setInterval(function(){if(!T||document.hidden)return;if(Date.now()-bij>30*6e4&&!uitval)laad();if(D){teken();live();}},15000);
 start();
+// meldingen aan: push.js houdt ze bij (een browser mag het adres op elk moment vervangen)
+if(T&&meldingAan())setTimeout(function(){lib().catch(function(){});},3000);
 })();
 </script></body></html>

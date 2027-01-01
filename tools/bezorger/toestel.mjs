@@ -1,6 +1,6 @@
 // Eén model per toestel (v2.0, fase 2). Een toestel in Firestore: pushtoestel/<anoniem account van het toestel>, alleen geschreven door de
 // verzender (bezorger.mjs), want die controleert het inlogbewijs. Velden: sub (abonnement), acc (account, '' = niet ingelogd), soorten,
-// volg (openbare teams die iemand volgt zonder lid te zijn), uit (teams zonder wedstrijdmelding), akk (wacht op akkoord), sug (suggesties
+// volg (openbare teams die iemand volgt zonder lid te zijn; met een + erachter ook de uitslag), uit (teams zonder wedstrijdmelding), akk (wacht op akkoord), sug (suggesties
 // waarvan de inzender bericht wil), spel (teams voor het Net-duik-record), res (1 = tweede beheerder), tijd.
 // Teams van een lid staan er niet in: die komen bij het versturen uit rollen en teamspeler. Zo klopt het vanzelf na een wissel.
 // De vijf oude verzamelingen (pushabo, pushbeheer, pushtrainer, pushsug, pushspel) worden naar hetzelfde model omgezet zolang niet iedereen over is.
@@ -32,10 +32,10 @@ export function vanOud(verz, d) {
 
 export function vanNieuw(d) {
   const f = d.fields || {}, S = subs(tekst(f.sub));
-  return { bron: 'pushtoestel', id: naam(d), sub: S[0] || null, acc: tekst(f.acc), res: tekst(f.res) === '1', soorten: rij(f.soorten), teams: rij(f.volg), uit: rij(f.uit), akk: rij(f.akk), sug: rij(f.sug), spel: rij(f.spel) };
+  return { bron: 'pushtoestel', id: naam(d), sub: S[0] || null, acc: tekst(f.acc), res: tekst(f.res) === '1', soorten: rij(f.soorten), teams: rij(f.volg).map(x => x.replace('+', '')), uitslag: rij(f.volg).filter(x => x.endsWith('+')).map(x => x.slice(0, -1)), uit: rij(f.uit), akk: rij(f.akk), sug: rij(f.sug), spel: rij(f.spel) };
 }
 const st = s => ({ stringValue: String(s) }), lijst = L => ({ arrayValue: { values: (L || []).map(st) } });
-export const velden = (t, nu) => ({ sub: st(t.sub ? JSON.stringify(t.sub) : ''), acc: st(t.acc || ''), res: st(t.res ? '1' : ''), soorten: lijst(t.soorten), volg: lijst(t.teams), uit: lijst(t.uit), akk: lijst(t.akk),
+export const velden = (t, nu) => ({ sub: st(t.sub ? JSON.stringify(t.sub) : ''), acc: st(t.acc || ''), res: st(t.res ? '1' : ''), soorten: lijst(t.soorten), volg: lijst(t.teams.map(x => (t.uitslag || []).includes(x) ? x + '+' : x)), uit: lijst(t.uit), akk: lijst(t.akk),
   sug: lijst(t.sug), spel: lijst(t.spel), tijd: { timestampValue: new Date(nu).toISOString() } });
 
 // Alle toestellen door elkaar. Een toestel met een nieuw document telt alleen nog zo; zijn oude documenten (zelfde toestel of zelfde adres)
@@ -52,9 +52,9 @@ export function uitApp(o, { id, acc, res, beheer, R, was }) {
   const wil = new Set(team(o.soorten, 20, /^[a-z]{2,8}$/).filter(x => SOORTEN.includes(x)));
   if (!acc) ['prik', 'rij', 'opk', 'cmp', 'wvo', 'duel', 'beheer', 'trainer'].forEach(x => wil.delete(x)); // hoort bij een account
   if (!beheer) wil.delete('beheer');
-  const teams = team(o.teams, 10), sug = [...new Set([...(was?.sug || []), ...team([o.sug], 1, SID)])].slice(-10);
+  const teams = team(o.teams, 10), uitslag = wil.has('wed') ? team(o.uitslag, 10).filter(x => teams.includes(x)) : [], sug = [...new Set([...(was?.sug || []), ...team([o.sug], 1, SID)])].slice(-10);
   return { bron: 'pushtoestel', id, sub: o.sub ? { endpoint: o.sub.endpoint, keys: { p256dh: o.sub.keys.p256dh, auth: o.sub.keys.auth } } : null, acc, res: !!res,
-    soorten: SOORTEN.filter(x => wil.has(x)), teams: teams.filter(x => !R.has(x)), uit: team(o.uit, 10), akk: acc ? team(o.akk, 8, /^[a-z0-9]{1,30}\?t?$/) : [],
+    soorten: SOORTEN.filter(x => wil.has(x)), teams: teams.filter(x => !R.has(x) || uitslag.includes(x)), uitslag, uit: team(o.uit, 10), akk: acc ? team(o.akk, 8, /^[a-z0-9]{1,30}\?t?$/) : [],
     sug: wil.has('sug') ? sug : [], spel: team(o.spel, 5) };
 }
 

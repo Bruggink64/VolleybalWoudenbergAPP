@@ -192,6 +192,9 @@ export function programma(items) {
     const a = p[1].trim(), b = p[2].replace(/,\s*Uitslag:.*$/, '').trim(), loc = /Speellocatie:\s*(.+)$/m.exec(tag(it, 'description')), L = loc ? loc[1].split(',').map(x => x.trim()) : [], pc = /\d{4}\s?[A-Z]{2}\s+(.+)$/.exec(L[L.length - 1] || ''), ons = /woudenberg/i.test(a) ? a : b;
     return { t, a, b, team: teamVan(ons) || ons, zaal: L[0] || '', plaats: pc ? pc[1].trim() : '' }; }).filter(Boolean);
 }
+// wie een team volgt zonder erbij te horen (opa, oma), komt op de supporterspagina uit in plaats van bij Mijn
+const supporter = team => APP + 'supporter.html#' + team.toLowerCase().replace(/\s+/g, '-');
+const volgt = (t, k, leden) => (t.uitslag || []).includes(k) && !leden.get(t.acc)?.has(k);
 // de avond ervoor vanaf 17:30, en 's ochtends vanaf 8:00 wat gemist is. Eén keer per dagdeel het programma ophalen is genoeg
 async function wedstrijd(o) {
   const u = uurNu(o.nu), deel = u >= VANAF ? 'avond' : u >= 8 && u < 13 ? 'ochtend' : ''; if (!deel) return; const nu = datum(o.nu) + deel; if (o.gezien('wedstrijd-deel') === nu) return;
@@ -200,9 +203,25 @@ async function wedstrijd(o) {
     for (const t of T) { const mijn = teamsBij(t, 'wed', leden); for (const w of W) { if (!mijn.includes(teamId(w.team))) continue;
       const thuis = /woudenberg/i.test(w.plaats), teg = /woudenberg/i.test(w.a) ? w.b : w.a;
       o.meld(t, 'wed-' + w.t + teamId(w.team), { titel: (datum(w.t) === datum(o.nu) ? 'Vandaag: ' : 'Morgen: ') + w.team + ' tegen ' + (/woudenberg/i.test(teg) ? 'Woudenberg ' + teamVan(teg) : teg), tekst: klok(w.t) + ' · ' + (thuis ? 'thuis' : 'uit') + (w.zaal ? ' · ' + w.zaal + (w.plaats && !thuis ? ', ' + w.plaats : '') : ''),
-        url: APP + '#mijn', tag: 'wedstrijd-' + teamId(w.team) + '-' + w.t }, Math.min(16 * 3600, Math.round((w.t - o.nu) / 1000))); } }
+        url: volgt(t, teamId(w.team), leden) ? supporter(w.team) : APP + '#mijn', tag: 'wedstrijd-' + teamId(w.team) + '-' + w.t }, Math.min(16 * 3600, Math.round((w.t - o.nu) / 1000))); } }
     o.bewaar('wedstrijd', JSON.stringify([...new Set(oud.concat(W.map(w => wedSleutel(w, teamId))))].slice(-200))); }
   o.bewaar('wedstrijd-deel', nu);
+}
+// de uitslag, voor teams die iemand volgt. De Nevobo heeft hem meestal binnen een half uur
+export function uitslagen(items) {
+  return items.flatMap(it => { const p = /^(.+?)\s+-\s+(.+?),\s*Uitslag:\s*(\d+)-(\d+)/.exec(tag(it, 'title')), t = Date.parse(tag(it, 'pubDate')); if (!p || isNaN(t) || !(+p[3] + +p[4])) return [];
+    return [[p[1], p[2], +p[3], +p[4]], [p[2], p[1], +p[4], +p[3]]].filter(x => /woudenberg\s/i.test(x[0])).map(([a, b, wij, zij]) => ({ t, team: teamVan(a.trim()), teg: /woudenberg\s/i.test(b) ? 'Woudenberg ' + teamVan(b.trim()) : b.trim(), wij, zij })); });
+}
+async function uitslag(o) {
+  if (uurNu(o.nu) < 8) return; const T = (await o.toestellen()).filter(t => (t.uitslag || []).length && t.soorten.includes('wed')); if (!T.length) return o.bewaar('uitslag', '');
+  const oud = json(o.gezien('uitslag'), null), sl = u => u.t + ':' + teamId(u.team) + ':' + teamId(u.teg), L = uitslagen(await rss(o, 'resultaten')).filter(u => u.t > o.nu - 4 * 864e5);
+  // eerste keer: alles wat er al is, telt als gezien. Een uitslag die pas na dagen wordt ingevuld, is geen nieuws meer
+  const N = oud ? L.filter(u => !oud.includes(sl(u)) && u.t > o.nu - 36 * 36e5) : [], per = new Map(); N.forEach(u => { const k = teamId(u.team); per.set(k, (per.get(k) || []).concat(u)); });
+  if (per.size) { const leden = await o.leden();
+    for (const t of T) for (const k of teamsBij(t, 'wed', leden)) { const U = t.uitslag.includes(k) && per.get(k); if (!U) continue; const u = U[0], wat = x => x.wij > x.zij ? 'won' : x.wij < x.zij ? 'verloor' : 'speelde gelijk';
+      o.meld(t, 'uitslag-' + k + '-' + hash(U.map(sl).join()), { ...(U.length === 1 ? { titel: u.team + ' ' + wat(u) + ': ' + u.wij + '-' + u.zij, tekst: 'Tegen ' + u.teg + '. Tik voor de stand.' } : { titel: 'Uitslagen van ' + u.team, tekst: U.map(x => x.wij + '-' + x.zij + ' tegen ' + x.teg).join(' · ').slice(0, 200) }),
+        url: volgt(t, k, leden) ? supporter(u.team) : APP + '#mijn', tag: 'uitslag-' + k + '-' + datum(u.t) }, 12 * 3600); } }
+  o.bewaar('uitslag', JSON.stringify([...new Set([...(oud || []).filter(x => +x.split(':')[0] > o.nu - 4 * 864e5), ...L.map(sl)])]));
 }
 async function nieuws(o) {
   if (!nieuwsTijd(o.nu) || o.gezien('nieuws') === datum(o.nu)) return;
@@ -245,7 +264,7 @@ async function record(o) {
 export const BRONNEN = {
   live: { doe: live, elke: 15, bij: ['liveduel'] }, teams: { doe: teams, elke: 15, bij: ['spelersinfo', 'teamhulp'] }, akkoord: { doe: akkoord, elke: 15, bij: ['teamspeler', 'rollen'] },
   beheer: { doe: beheer, elke: 15, bij: ['teamspeler', 'rollen', 'aanmeldingen', 'suggesties', 'cluboefeningen'] }, compliment: { doe: compliment, elke: 15, bij: ['compliment'] }, duel: { doe: duel, elke: 15, bij: ['duel'] },
-  opkomst: { doe: opkomst, elke: 5, bij: ['spelersinfo'] }, inzenders: { doe: inzenders, elke: 15, bij: ['suggesties'] }, wedstrijd: { doe: wedstrijd, elke: 5 }, nieuws: { doe: nieuws, elke: 15 }, wvo: { doe: wvo, elke: 5 },
+  opkomst: { doe: opkomst, elke: 5, bij: ['spelersinfo'] }, inzenders: { doe: inzenders, elke: 15, bij: ['suggesties'] }, wedstrijd: { doe: wedstrijd, elke: 5 }, uitslag: { doe: uitslag, elke: 10 }, nieuws: { doe: nieuws, elke: 15 }, wvo: { doe: wvo, elke: 5 },
   kans: { doe: kans, elke: 15 }, record: { doe: record, elke: 60 }, namen: { doe: teamlijst, elke: 60, bij: ['teamspeler'], schrijft: true },
 };
 export const nacht = isNacht;

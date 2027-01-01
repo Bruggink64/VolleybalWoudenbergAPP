@@ -91,6 +91,19 @@ export default async function ({ t, sign, H, FS, ROOT, AU, EIG, str, adm2 }) {
   await prik('p3'); nu = Date.parse('2027-01-23T23:30:00+01:00'); await prik('p3'); await sein('spelersinfo'); t('bezorger: s nachts stil', wat(dev.nieuw), ''); nu = Date.parse('2027-01-24T07:01:00+01:00'); await klaar(); t('bezorger: s ochtends alsnog', dev.nieuw.post.filter(x => /Bericht/.test(x.titel)).length, 1); wis();
   rss = '<item><title>Woudenberg DS 1 - VC Test DS 2, Uitslag: 4-0</title><pubDate>Sat, 23 Jan 2027 14:00:00 +0100</pubDate></item>'; nu = Date.parse('2027-01-25T08:16:00+01:00'); await klaar(); t('bezorger: clubnieuws op maandag', [dev.oud, dev.gast, dev.nieuw].map(d => d.post.filter(x => /won 1 van de 1/.test(x.titel)).length).join(), '1,1,0'); wis();
 
+  // ---- een supporter zonder account volgt een team: wedstrijd en uitslag, met de supporterspagina achter de tik. Wie alleen de wedstrijdmelding heeft, krijgt geen uitslag
+  const item = (a, b, s, wanneer) => `<item><title><![CDATA[${a} - ${b}${s ? ', Uitslag: ' + s : ''}]]></title><pubDate>${wanneer}</pubDate></item>`, UU = d => d.post.filter(x => /^uitslag/.test(x.tag)).map(x => x.titel + ' | ' + x.tekst + ' | ' + x.url.split('/').pop()).join(' + ');
+  const opa = { ...await telefoon('opa'), an: await sign({ returnSecureToken: true }) }; tel.push(opa);
+  rss = item('Woudenberg MB 7', 'VC Test MB 2', '3-1', 'Sat, 30 Jan 2027 10:00:00 +0100'); nu = Date.parse('2027-01-30T12:31:00+01:00');
+  r = await app('/toestel', opa, { sub: opa.sub, soorten: ['wed', 'prik', 'rij', 'opk'], teams: ['mb7', 'l52'], uitslag: ['mb7', 'l52', 'hs9'] }); t('bezorger: supporter krijgt alleen de wedstrijdmelding, geen teamberichten', r[1].soorten?.join(), 'wed');
+  t('bezorger: uitslag staat bij het gevolgde team', (await lees('pushtoestel/' + opa.an.localId)).volg.arrayValue.values.map(x => x.stringValue).join(), 'mb7+,l52+');
+  await app('/toestel', dev.gast, { sub: dev.gast.sub, soorten: ['wed'], teams: ['mb7'] }); await klaar(); t('bezorger: een uitslag van voor het volgen telt als gezien', UU(opa), '');
+  rss += item('SV Test MB 1', 'Vallei Woudenberg MB 7', '3-1', 'Sat, 30 Jan 2027 12:00:00 +0100') + item('Woudenberg L5 2', 'Surf L5 1', '2-0', 'Sat, 30 Jan 2027 12:00:00 +0100') + item('Woudenberg L5 1', 'Woudenberg L5 2', '1-1', 'Sat, 30 Jan 2027 12:20:00 +0100') + item('Woudenberg DS 9', 'Surf DS 1', '4-0', 'Sat, 30 Jan 2027 12:00:00 +0100');
+  nu += 10 * 60e3; await klaar(); t('bezorger: uitslag voor de supporter', UU(opa), 'MB 7 verloor: 1-3 | Tegen SV Test MB 1. Tik voor de stand. | supporter.html#mb-7 + Uitslagen van L5 2 | 2-0 tegen Surf L5 1 · 1-1 tegen Woudenberg L5 1 | supporter.html#l5-2');
+  t('bezorger: alleen wedstrijdmelding is geen uitslag', UU(dev.gast), ''); wis(); b = maak(); nu += 30 * 60e3; await klaar(); t('bezorger: uitslag niet nog eens', UU(opa), '');
+  rss = item('5 feb 14:00: Woudenberg MB 7', 'VC Test MB 2', '', 'Sat, 06 Feb 2027 14:00:00 +0100'); nu = Date.parse('2027-02-05T17:31:00+01:00'); await klaar(); t('bezorger: wedstrijd morgen opent de supporterspagina', opa.post.map(x => x.titel + ' ' + x.url.split('/').pop()).join(), 'Morgen: MB 7 tegen VC Test MB 2 supporter.html#mb-7');
+  await app('/toestel', opa, { sub: opa.sub, soorten: [], teams: [] }); await app('/toestel', dev.gast, { sub: dev.gast.sub, soorten: ['nieuws'], teams: [] }); await klaar(); wis(); rss = '';
+
   // ---- wie weg is bij een team krijgt niets meer; nieuw team vanzelf wel
   await weg('teamspeler/bz1_' + sp.localId); await zet('teamspeler/bz3_' + sp.localId, { team: str('bz3'), teamnaam: str('BZ 3'), naam: str('Sam'), uid: str(sp.localId), status: str('ok'), rol: str('speler'), tijd: ts(nu) });
   await prik('p4'); await zet('spelersinfo/bz3', { naam: str('BZ 3'), prik: str(JSON.stringify([{ i: 'q1', x: 'Hoi', t: nu, m: 1 }])) }); await sein('spelersinfo'); t('bezorger: na een teamwissel', wat(dev.nieuw), 'Bericht voor BZ 3'); wis();
