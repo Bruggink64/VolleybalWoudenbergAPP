@@ -1,0 +1,2 @@
+klein
+Is er een nieuwe versie, dan krijg je die nu meteen bij het openen van de app. Staat de app al open, dan kies je zelf wanneer je vernieuwt.
