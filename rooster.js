@@ -65,7 +65,7 @@ function komend(team,dagen){
  dagen=dagen||14;const uit=[],nu=Date.now(),T=tijden(team),V=vervallen(team);
  for(let i=0;i<=dagen;i++){const d=new Date(nu+i*864e5);
   T.forEach(x=>{if(d.getDay()!==x.d)return;const [h,m]=x.u.split(':').map(Number);const w=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m);
-   if(w.getTime()+(x.m||90)*60e3<nu)return;uit.push({soort:'t',wanneer:w,team,zaal:x.z,veld:x.v,duur:x.m,ev:evKey('t',w),weg:V.find(p=>p.v===evKey('t',w))||null});});}
+   if(w.getTime()+(x.m||90)*60e3<nu)return;uit.push({soort:'t',wanneer:w,team,zaal:x.z,veld:x.v,duur:x.m,ev:evKey('t',w),weg:geldtVoor(V,evKey('t',w))});});}
  const D=HM()&&HM().D;
  if(D&&Array.isArray(D.p))D.p.filter(w=>w.team===team&&w.t>=nu-2*3600e3&&w.t<nu+(dagen+1)*864e5).forEach(w=>uit.push({soort:'w',wanneer:new Date(w.t),team,zaal:[w.zaal,w.plaats].filter(Boolean).join(', '),veld:'',w,ev:evKey('w',w.t)}));
  return uit.sort((a,b)=>a.wanneer-b.wanneer);
@@ -74,7 +74,7 @@ function komend(team,dagen){
 function geweest(team){
  const nu=Date.now(),V=vervallen(team),uit=[];
  for(let i=0;i<=2;i++){const d=new Date(nu-i*864e5);tijden(team).forEach(x=>{if(d.getDay()!==x.d)return;const [h,m]=x.u.split(':').map(Number),w=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m),ev=evKey('t',w);
-  if(w.getTime()+x.m*60e3<=nu&&w>nu-48*36e5&&!V.some(p=>p.v===ev))uit.push({ev,wanneer:w});});}
+  if(w.getTime()+x.m*60e3<=nu&&w>nu-48*36e5&&!geldtVoor(V,ev))uit.push({ev,wanneer:w});});}
  return uit.sort((a,b)=>b.wanneer-a.wanneer)[0]||null;
 }
 const isThuis=w=>{const H=HM();try{return !!(H&&H.isThuis(w));}catch(e){return false;}};
@@ -146,7 +146,7 @@ const prikL=team=>{const i=SV()&&SV().info(team);const a=i&&Array.isArray(i.prik
 async function prikZet(team,fn){
  const S=SV(),f=F(),id=teamId(team);if(!S||!f)throw new Error('geen verbinding');
  let i=null;try{i=await S.leesInfo(team);}catch(e){}
- const er=!!(i&&i.er),L=fn((i&&Array.isArray(i.prik)?i.prik:[]).slice()).slice(0,20);
+ const er=!!(i&&i.er),L=fn((i&&Array.isArray(i.prik)?i.prik:[]).slice()).filter((x,n)=>n<20||(x&&x.vm>=ymd(Date.now()))); // een lopende periode zonder training blijft staan
  const j=JSON.stringify(L);if(j.length>8000)throw Object.assign(new Error('te lang'),{status:413});
  await f.schrijf('spelersinfo',id,er?{prik:st(j)}:{naam:st(String(team).slice(0,40)),prik:st(j),tijd:nuTs()},er?['prik']:['naam','prik','tijd']);
  try{await S.leesInfo(team);}catch(e){}ververs();
@@ -218,9 +218,12 @@ const jeugd=team=>!!(SV()&&SV().jeugd(team));
 // ---------- training gaat niet door (december 2026) ----------
 // Een vervallen training is een prikbordbericht met v = ev: zo ziet het hele team het, gaat de gewone prikbordmelding uit en is er geen
 // nieuwe Firestore-regel nodig. Weghalen van dat bericht = de training gaat weer door. tools/push-opkomst.mjs slaat hem over.
+// Een hele periode (vakantie) is één bericht met vt en vm = eerste en laatste dag (jjjj-mm-dd); daar gaat geen mail over uit.
 // Bij jeugd en mini's mailt de Worker (tools/mail/worker.js, /vervalt) de ouders met akkoord; de trainer ziet hun adressen niet.
 const VERVALT=[['zaal','Zaal niet beschikbaar'],['trainer','Trainer verhinderd'],['weinig','Te weinig spelers'],['vakantie','Vakantie'],['','Andere reden (niet vermelden)']];
-const vervallen=team=>{const i=SV()&&SV().info(team);return (i&&Array.isArray(i.prik)?i.prik:[]).filter(x=>x&&x.v);};
+const vervallen=team=>{const i=SV()&&SV().info(team);return (i&&Array.isArray(i.prik)?i.prik:[]).filter(x=>x&&(x.v||(x.vt&&x.vm)));};
+const geldtVoor=(V,ev)=>{const d=ev.slice(1,5)+'-'+ev.slice(5,7)+'-'+ev.slice(7,9);return V.find(x=>x.vt&&x.vt<=d&&d<=x.vm)||V.find(x=>x.v===ev)||null;};
+const dagL=d=>new Date(d+'T12:00:00Z').toLocaleDateString('nl-NL',Object.assign({weekday:'long',day:'numeric',month:'long'},TZ));
 const redenTekst=r=>r?(VERVALT.find(x=>x[0]===r)||['',''])[1]:'';
 const lang=d=>new Date(d).toLocaleDateString('nl-NL',Object.assign({weekday:'long',day:'numeric',month:'long'},TZ))+' '+hhmm(d);
 let vvOpen='',vvBezig='',vvFout='';
@@ -252,23 +255,47 @@ async function tochDoor(team,ev){
  }catch(x){vvFout='Opslaan lukte niet, probeer het opnieuw.';}
  vvBezig='';ververs();
 }
+// vakantie in één keer (januari 2027): alle trainingen van vt t/m vm vervallen
+const PMAX=70;let vvP=null; // vvP: wat de trainer invult, zodat opnieuw tekenen het niet wist
+async function laatPeriode(team,van,tot,reden){
+ const nu=ymd(Date.now());vvFout=!van||!tot?'Kies de eerste en de laatste dag.':van<nu?'De eerste dag is al geweest.':tot<van?'De laatste dag ligt vóór de eerste dag.':Date.parse(tot)-Date.parse(van)>PMAX*864e5?'Een periode duurt hooguit tien weken.':'';
+ if(vvFout)return ververs();
+ vvBezig='p';ververs();
+ try{
+  await prikZet(team,L=>[{i:Date.now().toString(36)+Math.random().toString(36).slice(2,5),x:'Geen training van '+dagL(van)+' t/m '+dagL(tot)+'.'+(reden?' Reden: '+redenTekst(reden).toLowerCase()+'.':''),d:voornaam().slice(0,40)||'Trainer',t:Date.now(),p:0,m:1,vt:van,vm:tot,r:reden}].concat(L));
+  vvOpen='';vvP=null;melding('Staat op het prikbord');
+ }catch(x){vvFout=fout403(x)?'Dat kan alleen een trainer van dit team.':'Opslaan lukte niet, probeer het opnieuw.';}
+ vvBezig='';ververs();
+}
+async function stopPeriode(team,i){
+ const q=vervallen(team).find(x=>x.i===i);if(!q)return;vvBezig='p';vvFout='';ververs();
+ try{
+  const nog=q.vm>=ymd(Date.now());
+  await prikZet(team,L=>{const r=L.filter(x=>x.i!==i);return nog?[{i:Date.now().toString(36)+Math.random().toString(36).slice(2,5),x:'De trainingen t/m '+dagL(q.vm)+' gaan toch door.',d:voornaam().slice(0,40)||'Trainer',t:Date.now(),p:0,m:1}].concat(r):r;});
+  melding(nog?'De trainingen gaan weer door':'Bericht weggehaald');
+ }catch(x){vvFout='Opslaan lukte niet, probeer het opnieuw.';}
+ vvBezig='';ververs();
+}
 // regel(s) boven de kaarten: welke komende trainingen niet doorgaan
 function vervallenHtml(team,E,trainer){
- const W=E.filter(x=>x.weg);
- let h=W.map(e=>'<div class="rs-k rs-weg"><div class="rs-kop"><div><div class="rs-eb">Training '+esc(team)+'</div><h3 class="rs-groot">'+esc(dagTekst(e.wanneer))+' '+esc(hhmm(e.wanneer))+'</h3>'+(e.weg.r?'<p class="rs-mut">'+esc(redenTekst(e.weg.r))+'</p>':'')+'</div><span class="rs-bad rs-ro">Gaat niet door</span></div>'
+ const nu=ymd(Date.now()),W=E.filter(x=>x.weg&&!x.weg.vt),PD=vervallen(team).filter(x=>x.vt&&x.vm>=nu&&(trainer||x.vt<=ymd(Date.now()+14*864e5)));
+ let h=PD.map(x=>'<div class="rs-k rs-weg"><div class="rs-kop"><div><div class="rs-eb">Training '+esc(team)+'</div><h3 class="rs-groot">'+esc(hoofd(dagL(x.vt)))+' t/m '+esc(dagL(x.vm))+'</h3>'+(x.r?'<p class="rs-mut">'+esc(redenTekst(x.r))+'</p>':'')+'</div><span class="rs-bad rs-ro">Geen training</span></div>'
+  +(trainer?'<div class="rs-act"><button type="button" class="rs-2" data-r="vpweg" data-i="'+esc(x.i)+'"'+(vvBezig?' disabled':'')+'>'+(zeker==='vp'+x.i?'Zeker weten?':'Trainingen gaan toch door')+'</button></div>':'')+'</div>').join('')+W.map(e=>'<div class="rs-k rs-weg"><div class="rs-kop"><div><div class="rs-eb">Training '+esc(team)+'</div><h3 class="rs-groot">'+esc(dagTekst(e.wanneer))+' '+esc(hhmm(e.wanneer))+'</h3>'+(e.weg.r?'<p class="rs-mut">'+esc(redenTekst(e.weg.r))+'</p>':'')+'</div><span class="rs-bad rs-ro">Gaat niet door</span></div>'
   +(trainer?(e.weg.g>0?'<p class="rs-mut">'+e.weg.g+(e.weg.g===1?' ouder is':' ouders zijn')+' gemaild.</p>':'')+'<div class="rs-act">'+(jeugd(team)&&e.weg.g==null?'<button type="button" data-r="vvmail" data-ev="'+esc(e.ev)+'"'+(vvBezig?' disabled':'')+'>Mail de ouders</button>':'')
    +'<button type="button" class="rs-2" data-r="vvtoch" data-ev="'+esc(e.ev)+'"'+(vvBezig?' disabled':'')+'>'+(zeker==='vv'+e.ev?'Zeker weten?':'Gaat toch door')+'</button></div>':'')+'</div>').join('');
- if(trainer&&vvFout)h+='<p class="rs-mut rs-rood" role="alert">'+esc(vvFout)+'</p>';
+ if(trainer&&vvFout&&vvOpen!==team)h+='<p class="rs-mut rs-rood" role="alert">'+esc(vvFout)+'</p>';
  return h;
 }
 function vervalForm(team,E){
  const T=E.filter(x=>x.soort==='t'&&!x.weg&&x.wanneer>Date.now());if(!T.length)return '';
  if(vvOpen!==team)return '<div class="rs-act"><button type="button" class="rs-2" data-r="vvopen">Training gaat niet door&hellip;</button></div>';
- return '<form class="rs-focf rs-vvf" data-r="vvf" novalidate><label>Welke training gaat niet door?<select name="e">'+T.map(x=>'<option value="'+esc(x.ev)+'">'+esc(hoofd(lang(x.wanneer)))+'</option>').join('')+'</select></label>'
-  +'<label>Reden<select name="r">'+VERVALT.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select></label>'
-  +(jeugd(team)?'<label class="rs-sw"><input type="checkbox" name="m" checked> Ouders ook een mail sturen</label>':'')
-  +'<p class="rs-mut">Het komt op het prikbord. Wie Teamberichten aan heeft staan, krijgt een melding.'+(jeugd(team)?' De mail gaat naar ouders met toegang tot dit team.':'')+'</p>'
-  +'<div class="rs-act" style="margin:0"><button type="submit"'+(vvBezig?' disabled':'')+'>'+(vvBezig?'Bezig&hellip;':'Training laten vervallen')+'</button><button type="button" class="rs-2" data-r="vvdicht">Annuleren</button></div></form>';
+ const W=vvP||{},P=W.e==='P',nu=ymd(Date.now());
+ return '<form class="rs-focf rs-vvf" data-r="vvf" novalidate><label>Welke training gaat niet door?<select name="e">'+T.map(x=>'<option value="'+esc(x.ev)+'"'+(W.e===x.ev?' selected':'')+'>'+esc(hoofd(lang(x.wanneer)))+'</option>').join('')+'<option value="P"'+(P?' selected':'')+'>Een hele periode (vakantie)</option></select></label>'
+  +(P?'<div class="rs-per"><label>Eerste dag<input type="date" name="van" min="'+nu+'" value="'+esc(W.van)+'"></label><label>Laatste dag<input type="date" name="tot" min="'+nu+'" value="'+esc(W.tot)+'"></label></div>':'')
+  +'<label>Reden<select name="r">'+VERVALT.map(([k,n])=>'<option value="'+k+'"'+((W.r==null?P&&k==='vakantie':W.r===k)?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+  +(jeugd(team)&&!P?'<label class="rs-sw"><input type="checkbox" name="m" checked> Ouders ook een mail sturen</label>':'')
+  +'<p class="rs-mut">Het komt op het prikbord. Wie Teamberichten aan heeft staan, krijgt een melding.'+(P?' Alle trainingen in deze periode vervallen.':jeugd(team)?' De mail gaat naar ouders met toegang tot dit team.':'')+'</p>'
+  +(vvFout?'<p class="rs-mut rs-rood" role="alert">'+esc(vvFout)+'</p>':'')+'<div class="rs-act" style="margin:0"><button type="submit"'+(vvBezig?' disabled':'')+'>'+(vvBezig?'Bezig&hellip;':P?'Trainingen laten vervallen':'Training laten vervallen')+'</button><button type="button" class="rs-2" data-r="vvdicht">Annuleren</button></div></form>';
 }
 
 // ---------- getrainde thema's (teamdata log; ook op dit apparaat, vvw.rooster.log) ----------
@@ -621,11 +648,14 @@ function koppel(v,ctx){
   f.onsubmit=e=>{e.preventDefault();const W=weekS[t.team],k=((W.eigen||'').trim()||W.f||'').replace(/[.!]+$/,'');if(!k)return;
    doe(async()=>{await weekZet(t.team,WKKOP+k+'.'+(W.b?' '+W.b:''));weekS[t.team]={};},'Staat bij het team','.rs-wk [type=submit]');};});
  on('prikpin',b=>doe(()=>prikPin(t.team,b.dataset.i)));
- on('prikweg',b=>{const k='p'+b.dataset.i;if(zeker!==k){zeker=k;ververs();return;}zeker=null;const q=t&&vervallen(t.team).find(x=>x.i===b.dataset.i);if(q)return tochDoor(t.team,q.v);doe(()=>prikWeg(t.team,b.dataset.i),'Bericht weggehaald');});
+ on('prikweg',b=>{const k='p'+b.dataset.i;if(zeker!==k){zeker=k;ververs();return;}zeker=null;const q=t&&vervallen(t.team).find(x=>x.i===b.dataset.i);if(q)return q.vt?stopPeriode(t.team,q.i):tochDoor(t.team,q.v);doe(()=>prikWeg(t.team,b.dataset.i),'Bericht weggehaald');});
  // training gaat niet door
- on('vvopen',()=>{if(!t)return;vvOpen=t.team;vvFout='';ververs();});
- on('vvdicht',()=>{vvOpen='';ververs();});
- v.querySelectorAll('form[data-r="vvf"]').forEach(f=>f.onsubmit=x=>{x.preventDefault();if(!t||vvBezig)return;const e=komend(t.team).find(y=>y.ev===f.e.value);if(e)laatVervallen(t.team,e,f.r.value,!!(f.m&&f.m.checked));});
+ on('vvopen',()=>{if(!t)return;vvOpen=t.team;vvP=null;vvFout='';ververs();});
+ on('vvdicht',()=>{vvOpen='';vvP=null;vvFout='';ververs();});
+ on('vpweg',b=>{const k='vp'+b.dataset.i;if(zeker!==k){zeker=k;ververs();return;}zeker=null;if(t)stopPeriode(t.team,b.dataset.i);});
+ v.querySelectorAll('form[data-r="vvf"]').forEach(f=>f.onsubmit=x=>{x.preventDefault();if(!t||vvBezig)return;if(f.e.value==='P')return laatPeriode(t.team,f.van.value,f.tot.value,f.r.value);const e=komend(t.team).find(y=>y.ev===f.e.value);if(e)laatVervallen(t.team,e,f.r.value,!!(f.m&&f.m.checked));});
+ v.querySelectorAll('form[data-r="vvf"]').forEach(f=>f.onchange=x=>{const e=t&&komend(t.team).find(y=>y.soort==='t'&&!y.weg&&y.wanneer>Date.now());
+  vvP={e:f.e.value,r:x.target===f.e?null:f.r.value,van:f.van?f.van.value:e?ymd(e.wanneer):'',tot:f.tot?f.tot.value:''};if(x.target===f.e){vvFout='';ververs();}});
  on('vvtoch',b=>{const k='vv'+b.dataset.ev;if(zeker!==k){zeker=k;ververs();return;}zeker=null;if(t)tochDoor(t.team,b.dataset.ev);});
  on('vvmail',async b=>{if(!t||vvBezig)return;vvBezig=b.dataset.ev;vvFout='';ververs();
   try{melding(hoofd(gemaild(await mailOuders(t.team,b.dataset.ev))));}catch(x){vvFout='Mailen lukt nu niet. Probeer het later opnieuw.';}vvBezig='';ververs();});
@@ -716,7 +746,7 @@ async function opkOpen(id,ev,antw){
   if(!a)return opkStap(V,navigator.onLine===false?'fout':'geen');
   V.uid=u.uid;V.team=a.team;V.naam=a.naam||voornaam()||'Speler';
   try{await SV().leesInfo(a.team);}catch(e){}
-  if(vervallen(a.team).some(x=>x.v===ev))return opkStap(V,'vervalt');
+  if(geldtVoor(vervallen(a.team),ev))return opkStap(V,'vervalt');
  }catch(e){return opkStap(V,'fout');}
  if(opkV!==V)return;
  if(antw==='ja')opkBewaar(V,'ja','');else opkStap(V,antw==='nee'?'reden':'vraag');

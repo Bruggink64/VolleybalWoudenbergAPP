@@ -55,7 +55,7 @@ function rwTegels(t,X,wassen){
 const tegels=l=>'<div class="m2-tgs">'+l.filter(Boolean).join('')+'</div>';
 // het nieuwste bericht van de trainer; meer berichten staan bij Team > Van de trainer
 function bericht(t,extra){
- const L=R().prikL(t).filter(x=>!x.v),x=L[0],rg=(k,s)=>'<button type="button" class="v-regel m2-ber" data-tab="trn">'+ico('bel')+'<span><b>'+esc(k)+'</b><small>'+esc(s)+'</small></span>'+(L.length>1?ico('rechts'):'')+'</button>';
+ const L=R().prikL(t).filter(x=>!x.v&&!x.vt),x=L[0],rg=(k,s)=>'<button type="button" class="v-regel m2-ber" data-tab="trn">'+ico('bel')+'<span><b>'+esc(k)+'</b><small>'+esc(s)+'</small></span>'+(L.length>1?ico('rechts'):'')+'</button>';
  return kaart((x?rg(x.x,(x.d||'Trainer')+', '+R().geleden(x.t||0)):'')+(extra?rg(extra,'Focuspunt van je trainer'):''));
 }
 // eigen rij- of wasbeurt: één gewone regel, met de knoppen achter een tik. dag = alleen deze speeldag
@@ -138,7 +138,7 @@ function trainer(t,namen,X,B){
     +(r.vvOpen()===n?r.vervalForm(n,E):'<div class="h2-rij"><button type="button" class="v-knop geel" data-r="maak" data-n="'+(ja||P.length)+'">Training maken</button><button type="button" class="v-knop" data-r="vvopen">Gaat niet door</button></div>')+'</section>');
    if(breed()&&P.length)b+=B('wie','Wie komt er','<section class="v-kaart m2-in"><h2 class="v-kop">Wie komt er '+esc(r.dagTekst(e.wanneer).toLowerCase())+'</h2>'+wie()+'</section>');
   }else a+=B('training','Volgende training','<section class="m2-hoofd"><p class="m2-regel">'+ico('kal')+'<span><b>Geen training gepland</b><small>'+(r.tijden(n).length?'De komende twee weken':'Zet je trainingstijden erin')+'</small></span></p><div class="h2-rij"><button type="button" class="v-knop geel" data-a="training">Training maken</button><button type="button" class="v-knop" data-m2="tijden">Trainingstijden</button></div></section>');
-  const typ=r.prikTyp[n]||'',ber=r.prikL(n).filter(x=>!x.v),bf=r.prikFout();
+  const typ=r.prikTyp[n]||'',ber=r.prikL(n).filter(x=>!x.v&&!x.vt),bf=r.prikFout();
   a+=B('bericht','Bericht aan het team',kaart('<form class="m2-stuur" data-r="prikf" data-team="'+esc(n)+'" novalidate><input id="m2Ber" name="x" maxlength="280" autocomplete="off" placeholder="Bericht aan het team" aria-label="Bericht aan het team" value="'+esc(typ)+'"><button type="submit" class="v-knop">Plaats</button><label class="rs-sw"'+(typ?'':' hidden')+'><input type="checkbox" name="m" checked> Stuur ook een melding</label></form>'
    +(bf?'<p class="m2-fout" role="alert">'+esc(bf)+'</p>':'')+klap('berichten','',ber.length?mv(ber.length,'bericht','berichten')+' op het prikbord':'Doel van de week','',()=>r.weekHtml(n)+(ber.length?r.prikLijst(n):''))));
  }else a+=B('training','Volgende training','<section class="m2-hoofd"><button type="button" class="v-knop geel" data-a="training">Training maken</button></section>');

@@ -29,4 +29,13 @@ assert.equal(await kop('https://web.push.apple.com/xyz', 3600e3), k1); assert.no
   gelukt = false; await wissel({}); assert.equal(genomen.userVisibleOnly, true); assert.equal(b64(genomen.applicationServerKey), publiek);
   assert.equal(JSON.parse(kast.get(K)).auth, 'aeen'); // doorgeven mislukt: het oude bewijs blijft, zodat de volgende keer weer lukt
 }
+// opkomstmelding: geen melding voor een training in een periode zonder training (vakantie, rooster.js), wel erna
+{
+  const { trainingen } = await import('./bezorger/bronnen.mjs'), tv = s => ({ stringValue: s }), nu = Date.parse('2027-01-08T10:00:00+01:00');
+  const info = prik => [{ name: 'x/spelersinfo/ma1', fields: { naam: tv('MA 1'), tt: tv(JSON.stringify([{ d: 5, u: '19:00', m: 90, o: 720 }])), prik: tv(JSON.stringify(prik)) } }];
+  const per = (vt, vm) => trainingen(info([{ i: 'a', x: 'vakantie', vt, vm }]), nu).size;
+  assert.equal(trainingen(info([]), nu).size, 1);
+  assert.deepEqual([per('2027-01-08', '2027-01-17'), per('2027-01-01', '2027-01-08'), per('2027-01-09', '2027-01-17'), per('2026-12-20', '2027-01-07')], [0, 0, 1, 1]);
+  assert.equal(trainingen(info([{ i: 'a', x: 'x', v: 't202701081900' }]), nu).size, 0);
+}
 console.log('Bezorger in orde.');

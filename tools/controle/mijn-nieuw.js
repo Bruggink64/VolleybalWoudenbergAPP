@@ -59,6 +59,15 @@ module.exports=async({b,url,blok,stap})=>{
   await p.click('[data-m2k=instel] summary');await ziet(p,['Trainingstijden MA 1','Automatische opkomstmelding','Team wijzigen']);
   eis(await tab(p,'wis'),['Wissels set 1']);eis(await tab(p,'trg'),['Mijn trainingen','Mijn oefeningen','Trainingen van MA 1','Getrainde thema']);eis(await tab(p,'prog'),['Komende wedstrijden','Uitslagen','Stand']);eis(await tab(p,'kaar'),['Leerlijn','Spelers (11)']);
   await p.click('.mj-tabs [data-groep=over]');await p.click('.m2-tg[data-tab=opst]');if(await p.$eval('.mj-tabs [aria-selected=true]',e=>e.textContent)!=='Wedstrijd')throw new Error('vakje Opstelling');})),
+ stap('nieuwe Mijn: vakantie in één keer, en weer terug',()=>open(T,async p=>{
+  await p.click('[data-r=vvopen]');await p.selectOption('[data-r=vvf] [name=e]','P');await p.waitForSelector('[data-r=vvf] [name=tot]');if(await p.inputValue('[name=van]')!=='2027-01-08'||await p.inputValue('[data-r=vvf] [name=r]')!=='vakantie')throw new Error('niet vooraf ingevuld');
+  await p.click('[data-r=vvf] [type=submit]');await ziet(p,['Kies de eerste en de laatste dag.']);
+  await p.fill('[name=tot]','2027-01-17');await p.evaluate(()=>mijnVerversen());if(await p.inputValue('[name=tot]')!=='2027-01-17')throw new Error('datum kwijt na opnieuw tekenen');await foto(p,'vakantie-vraag');
+  await p.click('[data-r=vvf] [type=submit]');await p.waitForFunction(()=>__I.prik.some(x=>x.vt==='2027-01-08'&&x.vm==='2027-01-17'&&x.r==='vakantie'&&x.m===1));
+  await ziet(p,['Vrijdag 8 januari t/m zondag 17 januari','Geen training']);mag(await tekst(p),/Morgen 19:00/);await foto(p,'vakantie');
+  const E=await p.evaluate(()=>vvwRooster.deel.komend('MA 1',21).filter(x=>x.soort==='t').map(x=>x.ev.slice(5,9)+(x.weg?'-':'+')).join());if(E!=='0108-,0115-,0122+,0129+'.slice(0,E.length)||E.length<17)throw new Error(E);
+  await p.click('[data-r=vpweg]');await p.click('[data-r=vpweg]');await p.waitForFunction(()=>!__I.prik.some(x=>x.vt));await ziet(p,['Morgen 19:00']);})),
+ stap('nieuwe Mijn: speler en ouder zien de vakantie',async()=>{for(const o of [S,O])await open(Object.assign({prik:[{i:'v',x:'Geen training van vrijdag 8 januari t/m zondag 17 januari. Reden: vakantie.',d:'Mark',t:Date.now(),p:0,m:1,vt:'2027-01-08',vm:'2027-01-17',r:'vakantie'}]},o),async p=>{const t=await tekst(p);eis(t,['8 januari t/m zondag 17 januari','Vakantie']);mag(t,/Morgen 19:00|Trainingen gaan toch door/);});}),
  stap('nieuwe Mijn: wisselen van team en rol achter één knop',()=>open(Object.assign({},T,{aanm:[{id:'jc1',team:'JC 1',status:'ok',rol:'ouder',naam:'Mark',kind:'Tim'},{id:'hs1',team:'HS 1',status:'ok',rol:'speler',naam:'Mark'}]}),async p=>{
   await p.click('.m2-tk');await foto(p,'team');await ziet(p,['Trainer','Heren 1 Speler','Jongens C 1 Ouder van Tim','Mijn rollen']);await p.click('[data-m2t="JC 1"]');await ziet(p,['Ouder van Tim','uit tegen Keistad']);if(await p.$('.m2-kies'))throw new Error('keuze blijft open');
   await p.click('.m2-tk');await p.click('[data-m2t="MA 1"]');await ziet(p,['9 van 11 komen']);
