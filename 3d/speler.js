@@ -90,7 +90,7 @@ export class Figuur{
    const qy=q2.setFromAxisAngle(Y,F.yaw),enk=V(),teen=TEEN.clone().multiplyScalar(k);let hak=F.hak||0;
    const plek=hk=>{if(F.vrij)return enk.copy(F.p);const qq=Q().copy(qy).multiply(q1.setFromAxisAngle(X,hk));const tp=V(F.p.x,F.p.y+ENKEL*k,F.p.z).add(teen.clone().applyQuaternion(qy));return enk.copy(tp).sub(teen.clone().applyQuaternion(qq));};
    plek(hak);if(!F.vrij)for(let z=0;z<9&&enk.distanceTo(p[ul])>(r.c+r.d)*k*.992;z++){hak+=.11;plek(hak);}
-   const K=V(),A=V(),pool=V(sg*.16+(F.uit||0)*sg,0,1).applyQuaternion(qy);knik(p[ul],enk,r.c*k,r.d*k,pool,K,A);
+   const K=V(),A=V(),pool=F.pool||V(sg*.16+(F.uit||0)*sg,0,1).applyQuaternion(qy);knik(p[ul],enk,r.c*k,r.d*k,pool,K,A);
    basis(V().subVectors(K,p[ul]),pool,q[ul]).multiply(r.ul);p[ll].copy(K);basis(V().subVectors(A,K),pool,q[ll]).multiply(r.ll);p[ft].copy(A);
    q[ft].copy(qy).multiply(q1.setFromAxisAngle(X,F.vrij?F.pitch||0:hak));p[te].copy(A).add(off('foot'+s,'toe'+s,q[ft],t1));
    q[te].copy(F.vrij?q[ft]:qy);if(!F.vrij&&F.los)q[te].copy(q[ft]);}

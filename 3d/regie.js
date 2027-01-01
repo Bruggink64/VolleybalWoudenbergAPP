@@ -2,6 +2,7 @@
 // wie de bal wanneer vangt, vasthoudt, gooit, passt, bovenhands speelt, serveert of slaat. De tekst van de stap helpt bij het kiezen.
 // De plekken en tijden komen altijd uit de oefening zelf; alleen de hoogte en de laatste centimeters tot de handen worden hier bepaald.
 import {V} from './speler.js';
+import {RAAK,duikOp,springOp} from './stand.js';
 const kl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=b-a>1e-6?kl((x-a)/(b-a),0,1):x>=a?1:0;return x*x*(3-2*x);},lp=(a,b,t)=>a+(b-a)*t,hoekv=d=>Math.atan2(Math.sin(d),Math.cos(d));
 export const BR=.118;
 const R={serve:/serve|service|opslag|opsla/,set:/set-?up|\bset\b|\bsetje|\bzet\b.*\bop\b|\bopzet|zet hoog op|bovenhands|toets/,pass:/\bpass|onderarms|onderhands|verdedig|\bredt?\b|rally|speelt? (hem|de bal)/,
@@ -96,23 +97,30 @@ export function regie(model,S,tijd,T,naarF,net){
      if(spr&&/door|vang|pass/.test(w.k)&&!/spring|sprong/.test(w.txt))geenSprong(a,w.t);
     }else if(v==='smash'&&w.k==='gooi')w.k='slag';
     else if((v==='pass'||v==='set')&&w.k==='gooi'&&n&&n.t-w.t>1.2&&Math.hypot(n.x-w.x,n.z-w.z)<(mini?4:6))start.add([w,v]);
+    // bovenhands over grote afstand vanuit de handen: meteen wegzetten
+    else if(v==='set'&&w.k==='gooi')w.k='set';
    }else if(w.inn){const v=[...(w.txt.trim()?vo:[]),...vi].find(k=>/pass|set|blok|vang/.test(k)),x=w.txt.trim()&&!R.smash.test(xi)?w.txt+' '+xi:xi||w.txt;
     w.wil=p.inblok?'blok':v||(/vang|\bpakt?\b|klem/.test(x)?null:!mini&&over&&nd<1.9&&/blok/.test(x)?'blok':/verdedig|\bredt?\b/.test(x)?'pass':null);}});
+  // springen of duiken volgens de tekst: op het moment dat de speler de bal raakt
+  W.forEach(w=>{const a=S[w.wie];if(!a||!w.k)return;const in_=e=>!e.klaar&&w.t>e.t0-.12&&w.t<e.t1+(w.inn?.2:-.25);
+   const e=a.wens.find(in_);if(e&&(w.uitk==='slag'||w.k==='slag'&&!w.inn)){e.klaar=true;w.spring=true;}
+   else if(e&&!(!w.inn&&/gooi\w* [^.]*\bop\b/.test(e.z))&&(!/vang/.test(w.k)||/vang|grijpt/.test(e.z))){e.klaar=true;if(!a.spr.some(s=>Math.abs(s.top-w.t)<.6))springOp(a,w.t,tijd);}
+   const d=w.inn&&a.duik.find(in_);if(d){d.klaar=true;duikOp(a,d,w.t,tijd);geenSprong(a,w.t);if(/smash|slag|set|serve/.test(w.k))w.k='pass';}});
   // een smash tegen het blok is er meteen, niet pas bij de volgende stap van de tekening
   W.forEach((w,i)=>{const n=W[i+1];if(n&&/smash|slag/.test(w.k)&&w.uitg&&(n.k==='blok'||n.wil==='blok')&&Math.hypot(n.x-w.x,n.z-w.z)<2.6&&i+2<W.length){n.t=w.t+(w.inn?.14:.6);if(!w.inn)w.snel=true;if(n.k==='blok'){sprong(S[n.wie],n.t);const m=W[i+2];if(n.uitg&&m.wie<0)m.t=Math.min(m.t,n.t+.8);}}});
   // voor zichzelf spelen, of opgooien en vangen: de tekening laat de bal dan bij de speler liggen
   for(let i=0;i<W.length-1;i++){const w=W[i],n=W[i+1],a=S[w.wie],x=w.txt,D=Math.min(n.t,eindT)-w.t;if(!a||!rust(w)||w.uitg||w.uitk||n.wie!==w.wie||a.hoog||D<.95||Math.hypot(n.x-w.x,n.z-w.z)>1.6)continue;
    const v=doet(a,x),zelf=/(voor|naar|boven) (zich|je|jou)zelf|zelf omhoog|hoog ?houden|jongle/.test(x),op=/gooit?[^.]*\b(op|omhoog)\b[^.]*vang/.test(x);if(!zelf&&!op)continue;
-   const k=op?'door':v.find(k=>/set|pass/.test(k))||(R.set.test(x)?'set':/onderarms|\bpass/.test(x)?'pass':'door'),m=Math.max(1,Math.round(D/1.15)),t0=w.t;
+   const k=op?'door':v.find(k=>/set|pass/.test(k))||(R.set.test(x)?'set':/onderarms|\bpass/.test(x)?'pass':/speelt/.test(x)&&!/gooi|vang|stuit/.test(x)?(/bovenhands|\bzet\b/.test(n.txt+(W[i-1]||w).txt)?'set':'pass'):'door'),m=Math.max(1,Math.round(D/1.15)),t0=w.t;
    const na=W[i+1].uitg||(rust(n)&&/(voor|naar|boven) (zich|je|jou)zelf/.test(n.txt)),R2=[];
    for(let q=1;q<m;q++){const t=t0+q*D/m,j=ix(t);R2.push({t,x:a.x[j],z:a.z[j],y0:w.y0,s:'boog',wie:w.wie,txt:x,k,inn:true,uitg:true});}
    if(w.inn&&w.k==='vang')w.k=w.zelfspel?k:w.wil==='pass'||w.wil==='set'?w.wil:'door';else if(!w.inn){w.k='gooi';if(k!=='door'&&D/m>1.2)start.add([w,k]);}
-   w.s='boog';w.uitg=true;n.inn=true;n.zelfspel=true;if(!n.k)n.k='vang';else if(n.k==='gooi')n.k='door';else if(/serve|slag|onder/.test(n.k)){n.uitk=n.k;n.k='vang';}
+   w.s='boog';w.uitg=true;n.inn=true;n.zelfspel=true;if(!n.k)n.k='vang';else if(n.k==='gooi')n.k=([...start].find(v=>v[0]===n)||[0,'door'])[1];else if(/serve|slag|onder/.test(n.k)){n.uitk=n.k;n.k='vang';}
    W.splice(i+1,0,...R2);i+=R2.length;}
   // met de bal in de handen beginnen en dan passen of bovenhands spelen: eerst even voor zichzelf opgooien
   for(const [w,k] of start){const i=W.indexOf(w),n=W[i+1],a=S[w.wie],t=w.t+.42*(n.t-w.t)+.12,j=ix(t);if(w.k!=='gooi')continue;W.splice(i+1,0,{t,x:a.x[j],z:a.z[j],y0:w.y0,s:w.s,wie:w.wie,txt:w.txt,k,inn:true,uitg:true});w.s='boog';}
   // eerst vangen, dan pas serveren of slaan: twee contacten met de bal in de handen ertussen
-  for(let i=0;i<W.length-1;i++){const w=W[i];if(!w.uitk)continue;const t2=w.t+Math.min(.45,(W[i+1].t-w.t)*.12);W.splice(i+1,0,{t:t2,x:w.x,z:w.z,y0:w.y0,s:w.s,wie:w.wie,txt:w.txt,k:w.uitk,inn:false,uitg:true});w.s='houd';w.uitg=false;i++;}
+  for(let i=0;i<W.length-1;i++){const w=W[i];if(!w.uitk)continue;const t2=w.t+Math.min(.45,(W[i+1].t-w.t)*.12);W.splice(i+1,0,{t:t2,x:w.x,z:w.z,y0:w.y0,s:w.s,wie:w.wie,txt:w.txt,k:w.uitk,spring:w.spring,inn:false,uitg:true});w.s='houd';w.uitg=false;i++;}
   // het laatste contact in de tekening is altijd "bal blijft bij de speler". Zegt de zin verdedigen, passen, zetten of blokken, dan gebeurt dat:
   // een verdedigde bal gaat hoog voor de speler zelf en wordt dan gevangen, een geblokte bal valt terug bij de aanvaller.
   for(let i=1;i<W.length-1;i++){const w=W[i],p=W[i-1],a=S[w.wie],k=w.wil;if(w.k!=='vang'||w.uitk||w.uitg||!a||a.hoog||!vlieg(p.s)||!k||k==='vang'||!rust(w))continue;
@@ -130,16 +138,20 @@ export function regie(model,S,tijd,T,naarF,net){
    const lft=a.l[j],M={pass:[.66,.88],set:[.17,2.06],vang:[.44,1.18],door:[.44,1.18],gooi:[.44,1.3],serve:[.3,2.36],onder:[.5,.92],slag:[.33,2.34],smash:[.36,2.35],blok:[.3,2.32]}[w.k];
    if(w.k==='gooi'&&n&&Math.hypot(n.x-ax,n.z-az)>5.5*(k<.85?.6:1)&&w.s==='boog')w.ver=true;
    if(w.s==='rol'&&w.k==='gooi')w.rol=true;
-   w.voor=M[0]*k;w.hg=(w.ver?2.0:w.rol?.42:M[1])*k+lft;w.zij=/smash|slag|serve|onder/.test(w.k)?.19*k:0;});
+   w.voor=M[0]*k;w.hg=(w.ver?2.0:w.rol?.42:M[1])*k+lft;w.hd=1.18*k;
+   if(lft>.2&&/vang|door/.test(w.k)){w.voor=.28*k;w.hg=2.0*k+lft;w.hd=w.hg;}
+   for(const e of a.st){const g=e.w&&e.w[j],r=RAAK[e.k];if(!g||!r)continue;const c=w.k==='pass'||w.k==='onder'?r.pass:/set|slag|smash|serve|blok/.test(w.k)?r.set:r.vang,u=Math.min(1,g*1.15);w.voor=lp(w.voor,c[0]*k,u);w.hg=lp(w.hg,(c[1]+(e.zt||0))*k,u);w.hd=lp(w.hd,(r.vang[1]+(e.zt||0))*k,u);w.laag=Math.max(w.laag||0,u);}w.zij=/smash|slag|serve|onder/.test(w.k)?.19*k:0;});
   // ---- raakmomenten: gooien en serveren op een natuurlijk moment, zodat de bal niet in slow motion gaat ----
   W.forEach((w,i)=>{w.ta=w.tl=w.t;const n=W[i+1];if(!w.k||!n||!w.uitg)return;const d=Math.hypot(n.x-w.x,n.z-w.z),kan=!w.inn||w.k==='door';
-   if(kan){const wacht={serve:.55,onder:.45,slag:.5,gooi:.3,door:.28}[w.k]||0,vl=(nat[w.k]||nat.gooi)(d)*(w.s==='stuit'?1.3:w.s==='rol'?1.5:1);w.tl=kl(n.t-vl,Math.min(w.t+wacht,n.t-.8*vl),Math.max(w.t+.05,n.t-.3));w.tl=Math.max(w.tl,w.t+.02);}});
+   if(kan){const wacht={serve:.55,onder:.45,slag:.5,gooi:.3,door:.28}[w.k]||0,vl=(nat[w.k]||nat.gooi)(d)*(w.s==='stuit'?1.3:w.s==='rol'?1.5:1);w.tl=kl(n.t-vl,Math.min(w.t+wacht,n.t-.8*vl),Math.max(w.t+.05,n.t-.3));w.tl=Math.max(w.tl,w.t+.02);}
+   // in de sprong slaan: de sprong hoort bij het moment van de klap
+   if(w.spring&&w.k==='slag'){springOp(S[w.wie],w.tl,tijd);w.hg+=S[w.wie].l[ix(w.tl)];}});
   // ---- de baan per beeld ----
   const X=new Float32Array(N),Y=new Float32Array(N),Z=new Float32Array(N),zie=new Uint8Array(N),vast=new Int16Array(N).fill(-1);
-  const punt=(w,t,in_)=>{const a=S[w.wie],j=ix(t),y=in_?w.yawC:w.yaw,f=Math.sin(y),g=Math.cos(y);return [a.x[j]+f*w.voor-g*w.zij,(in_&&w.k==='door'?1.18*a.k:w.hg)+a.hoog,a.z[j]+g*w.voor+f*w.zij];};
+  const punt=(w,t,in_)=>{const a=S[w.wie],j=ix(t),y=in_?w.yawC:w.yaw,f=Math.sin(y),g=Math.cos(y);return [a.x[j]+f*w.voor-g*w.zij,(in_&&w.k==='door'?w.hd:w.hg)+a.hoog,a.z[j]+g*w.voor+f*w.zij];};
   const los=w=>{const t=w.t;return obj('korf',w.x,w.z,.55,t)?[w.x,1.72,w.z]:obj('muur',w.x,w.z,1.1,t)?[w.x,mini?1.3:2,w.z]:obj('kar',w.x,w.z,.6,t)?[w.x,.66,w.z]:[w.x,BR,w.z];};
   const P=(w,t)=>w.k?punt(w,t):los(w);
-  const houdt=(a,t,y)=>{const j=ix(t),f=Math.sin(y),g=Math.cos(y);return [a.x[j]+f*.34*a.k,1.1*a.k+a.hoog+a.l[j],a.z[j]+g*.34*a.k];};
+  const houdt=(a,t,y)=>{const j=ix(t),f=Math.sin(y),g=Math.cos(y);let v=.34,h=1.1;for(const e of a.st){const r=RAAK[e.k],u=e.w&&e.w[j];if(u&&r){v=lp(v,r.hou[0],u);h=lp(h,r.hou[1]+(e.zt||0),u);}}return [a.x[j]+f*v*a.k,h*a.k+a.hoog+a.l[j],a.z[j]+g*v*a.k];};
   for(let i=0;i<W.length-1;i++){const w=W[i],n=W[i+1];if(w.s==='weg')continue;const i0=ix(w.t),i1=ix(n.t);
    if(vlieg(w.s)){ // eerst nog in de handen (w.t..tl), dan de vlucht
     const a=S[w.wie],L=P(w,w.tl),A=n.k?punt(n,n.t,true):los(n),d=Math.hypot(A[0]-L[0],A[2]-L[2]),tau=Math.max(.1,n.t-w.tl);

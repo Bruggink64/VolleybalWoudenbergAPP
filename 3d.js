@@ -11,7 +11,7 @@
 const SRC=new URL('bieb/three-0.186.1.js',document.baseURI).href;
 // de stijl van de zaal en de spelers (3d/, gemaakt met node 3d/bouw.mjs). N = de geladen nieuwe stijl, null = de oude tekening hieronder.
 // Lukt het laden niet, of is een toestel te traag, dan valt 3D terug op de oude tekening en daarna pas op 2D.
-const STIJL='bieb/zaal3d-0aadea185a.js',TRAAG='vw3dtraag';
+const STIJL='bieb/zaal3d-6cf40dd316.js',TRAAG='vw3dtraag';
 let N=null,kleur=null;
 // Proef: de nieuwe stijl staat nog uit. Aan of uit op dit toestel: open de app met #3d=nieuw of #3d=oud achter het adres (util.js leest dat).
 const STANDAARD=false;

@@ -2,6 +2,7 @@
 // Alles is een vaste functie van de tijd: pauze, terugspringen en 0,25x geven altijd dezelfde houding.
 import {V,Q,THREE,HEUP,ARM} from './speler.js';
 import {regie} from './regie.js';
+import {standen,springOp,duikOp,aankomst,POSE} from './stand.js';
 const kl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=kl((x-a)/(b-a),0,1);return x*x*(3-2*x);},lp=(a,b,t)=>a+(b-a)*t;
 const env=(s,a,b,c,d)=>ss(a,b,s)*(1-ss(c,d,s)),hoekv=d=>Math.atan2(Math.sin(d),Math.cos(d));
 const DT=1/60;
@@ -33,6 +34,9 @@ export function plan(model){
   // trainer op een kast
   for(const o of kasten){const p=o.pos(0);if(p&&Math.hypot(p[0]-a.x[0],p[1]-a.z[0])<.35&&Math.max(...a.v0)<.1)a.hoog=.6;}
   return a;});
+ if(oef){standen(model,S,tijd,T,naarF);
+  for(const a of S)for(const e of a.st)if(e.k==='zit'&&e.bank&&model.items.some(o=>/bank|stoel|kast/.test(o.kind)&&o.pos(naarF(e.t0))&&Math.hypot(o.pos(naarF(e.t0))[0]-a.x[ix(e.t0+.5)],o.pos(naarF(e.t0))[1]-a.z[ix(e.t0+.5)])<1.7))e.zt=.3;}
+ else S.forEach(a=>{a.st=[];a.duik=[];a.wens=[];});
  // ---- ballen: waar, zichtbaar, en wat er op elk raakmoment gebeurt ----
  const ballen=oef?regie(model,S,tijd,T,naarF,net):model.balls.map((b,j)=>{const X=new Float32Array(N),Y=new Float32Array(N),Z=new Float32Array(N),zie=new Uint8Array(N);tijd.forEach((t,i)=>{const p=at(j,naarF(t));if(p){X[i]=p[0];Y[i]=p[1];Z[i]=p[2];zie[i]=1;}});return {X,Y,Z,zie,vast:new Int16Array(N).fill(-1),ev:[]};});
  const balOp=(t,j=0)=>{const b=ballen[j];if(!b)return V(0,1,0);const x=kl(t/DT,0,N-1.001),i=Math.floor(x),u=x-i,q=b.zie[i+1]?i+1:i;return V(lp(b.X[i],b.X[q],u),lp(b.Y[i],b.Y[q],u),lp(b.Z[i],b.Z[q],u));},zichtbaar=(t,j)=>!!ballen[j].zie[ix(t)];
@@ -56,12 +60,20 @@ export function plan(model){
    const soort=a.l[i]>.25&&e.p.y>2.3?'smash':e.p.y<1.55?'pass':'set';a.ev.push({...e,soort});e.soort=soort;e.wie=a.n;}
  }else ballen.forEach(b=>b.ev.forEach(e=>{ev.push(e);S[e.wie].ev.push({...e});}));
  if(oef){ev.sort((a,b)=>a.t-b.t);
+  // springen en duiken zonder bal: aan het eind van de loopweg, zo vaak als de tekst zegt
+  for(const a of S){for(const e of a.duik)if(!e.klaar&&!e.dubbel){const t=aankomst(a,e);if(!a.ev.some(q=>Math.abs(q.t-t)<.9)&&!a.houd)duikOp(a,e,t,tijd);}
+   for(const e of a.wens)if(!e.klaar&&!e.dubbel&&!a.spr.some(s=>s.top>e.t0-.3&&s.top<e.t1+.3)){const t0=a.st.some(q=>q.t0===e.t0)?e.t1-.1:e.samen?e.t0+.6:Math.max(e.t0+.5,aankomst(a,e));
+    for(let n=0;n<e.n;n++){const t=t0+n*.95;if(t>Math.max(e.t1,t0)+.1||t>T-.5||a.ev.some(q=>Math.abs(q.t-t)<.55)||a.st.some(s=>s.w&&s.w[ix(t)]>.1))continue;springOp(a,t,tijd).blok=e.blok;}}}
   // blok tegenover een aanvaller springt mee, ook als de oefening dat niet apart zegt
   if(!mini)for(const e of ev)if(e.soort==='smash')for(const a of S){const h=S[e.wie],i=ix(e.t);if(a===h||a.kant===h.kant||a.nd[i]>1.6||Math.abs(a.x[i]-e.p.x)>1.5||a.spr.some(s=>Math.abs(s.top-e.t)<.8)||a.ev.some(q=>Math.abs(q.t-e.t)<1)||e.t<.5)continue;
    const s={a:e.t-.24,b:e.t+.36,top:e.t+.06,h:.45};a.spr.push(s);a.spr.sort((p,q)=>p.a-q.a);for(let k=ix(s.a);k<=ix(s.b);k++){const u=(tijd[k]-s.a)/.6;a.l[k]=Math.max(a.l[k],1.8*u*(1-u));}}}
+ // de tekening laat soms iemand bij het net springen zonder dat de uitleg of een aanval daar reden voor geeft: dan blijft hij staan
+ if(oef&&(model.stapTekst||model.cap))for(const a of S)a.spr=a.spr.filter(s=>{const e=a.ev.find(e=>e.bal!=null&&Math.abs(e.t-s.top)<.45);if(e&&!/vang|gooi/.test(e.soort))return true;
+  const c=[-.5,0,.5].map(d=>(model.stapTekst||model.cap)(kl(naarF(Math.max(0,s.top+d)),0,.999))||'').join(' ');if(/spr[io]ng|\bblok|aanval|aanloop|loopt.* aan|smash|sla(at|an)|valt aan/i.test(c)||ev.some(q=>q.wie!=null&&Math.abs(q.t-s.top)<.6&&/smash|slag/.test(q.soort)&&S[q.wie].kant!==a.kant))return true;
+  for(let i=ix(s.a);i<=ix(s.b);i++)a.l[i]=0;return false;});
  // sprongen zonder bal: met aanloop = schijnaanval, anders blok; bij de mini's gewoon een sprong
  for(const a of S)for(const s of a.spr){if(a.ev.some(e=>e.t>s.a-.1&&e.t<s.b+.1&&/smash|blok|set/.test(e.soort)))continue;const i=ix(s.a-.5),j=ix(s.a),naar=(a.nd[i]-a.nd[j])/.5;
-  a.ev.push({t:s.top,soort:naar>1&&!mini?'schijn':a.nd[j]<1.6&&(!mini||/blokkeren/.test(model.leerlijn||''))?'blok':'hup',p:null,na:V(0,0,-a.kant*10),voor:V()});}
+  a.ev.push({t:s.top,soort:naar>1&&!mini?'schijn':a.nd[j]<1.6&&(!mini||s.blok||/blokkeren/.test(model.leerlijn||''))?'blok':'hup',p:null,na:V(0,0,-a.kant*10),voor:V()});}
  // is er een bal in het spel? (anders staan de spelers los)
  const spel=tijd.map((_,i)=>ballen.some(b=>b.zie[i]&&b.vast[i]<0&&b.Y[i]>.2)?1:0);
  const dood=oef?1e9:(()=>{const b=ballen[0];if(!b)return 1e9;let l=0;for(let i=0;i<N;i++)if(b.zie[i])l=i;for(let i=0;i<N;i++)if(b.zie[i]&&b.Y[i]<.2&&b.Y[Math.min(l,i+12)]<.2)return tijd[i];return 1e9;})();
@@ -113,7 +125,7 @@ export function plan(model){
    const i=ix(e.t),land=e.t+.02;if(a.nd[i]<1.35||a.nd[i]>9.5||Math.abs(a.x[i])>4.8)continue;
    if(oef&&!ev.some(q=>q.bal===e.bal&&q.t>e.t&&q.t<e.t+2&&q.wie!=null&&S[q.wie].kant===a.kant&&/pass|set/.test(q.soort)))continue;
    if(land>.25&&!a.spr.some(q=>land>q.a-.5&&land<q.b+.3)&&!a.split.some(q=>Math.abs(q.b-land)<.6)&&!a.ev.some(q=>Math.abs(q.t-land)<.35))a.split.push({a:land-.2,b:land,v:a.v[ix(land-.1)],bij:e.soort});}
-  a.split=a.split.filter(q=>q.v<1.6);
+  a.split=a.split.filter(q=>q.v<1.6&&!a.st.some(s=>s.w[ix(q.b)]>.1));
   // ---- kijkrichting van het lichaam ----
   let vorige=null;const w1=oef?[1,2.1,.92]:[1.2,2.8,.75];a.yaw=tijd.map((t,i)=>{const by=Math.atan2(a.kx[i]-a.x[i],a.kz[i]-a.z[i]);let y=oef?by:a.net+kl(hoekv(by-a.net),-1.15,1.15);
    if(Math.hypot(a.kx[i]-a.x[i],a.kz[i]-a.z[i])<.5&&vorige!=null)y=vorige;
@@ -197,6 +209,7 @@ export function houding(P,a,t,k){
  for(const s of a.spr){const d=t-s.a,l=t-s.b,diep=a.ev.some(e=>e.spr===s&&e.soort!=='blok')?.3:.24;
   zak=lp(zak,diep,env(d,-.34,-.15,-.12,.0));zak=lp(zak,-.015,env(d,-.03,.01,s.b-s.a-.02,s.b-s.a+.04));zak=lp(zak,.24,env(l,.0,.11,.14,.55));
   leunP+=.28*env(d,-.36,-.16,-.1,.02)+.2*env(l,0,.1,.15,.5);}
+ for(const e of a.st)if(e.k==='hurk'){const w=g(e.w);zak=lp(zak,.36,w);leunP=lp(leunP,.5,w);borstP=lp(borstP,.12,w);}
  // split step: even lichter worden, strekken in de lucht en veren bij de landing
  for(const q of a.split){const d=t-q.a,l=t-q.b;zak+=.06*env(d,-.16,-.05,-.03,.04);zak=lp(zak,-.01,env(d,-.02,.07,q.b-q.a-.07,q.b-q.a+.02));zak+=.14*env(l,-.02,.07,.1,.4);}
  // --- armen: basisstand ---
@@ -209,7 +222,7 @@ export function houding(P,a,t,k){
    [ren,[sg*(.24-.05*Math.abs(zw)),1.2+.16*sg*zw,.16+.55*sg*zw],[sg*.3,-.5,-1],[-sg*.15,.35+.3*sg*zw,1],[-sg*1,-.1,.1],.85]]; // rennen
   let w=0;const p=V(),po=V(),f=V(),pa=V();let kr=0;for(const [m,A,Bp,F,Pm,K] of st){w+=m;p.add(V(...A).multiplyScalar(m));po.add(V(...Bp).multiplyScalar(m));f.add(V(...F).multiplyScalar(m));pa.add(V(...Pm).multiplyScalar(m));kr+=K*m;}
   p.divideScalar(w);p.y+=.012*Math.sin(id*1.3+sg);H[s]={l:p,pool:po,f:f.normalize(),palm:pa.normalize(),krul:kr/w,W:null,w:0};}
- const zetL=(s,w,p,pool,f,palm,kr)=>{const h=H[s];if(w<=0)return;h.l.lerp(p,w);h.pool.normalize().lerp(pool.normalize(),w);h.f.lerp(f.normalize(),w).normalize();h.palm.lerp(palm.normalize(),w).normalize();h.krul=lp(h.krul,kr,w);};
+ const zetL=(s,w,p,pool,f,palm,kr)=>{const h=H[s];if(w<=0)return;h.vast=1-(1-(h.vast||0))*(1-Math.min(1,w));h.l.lerp(p,w);h.pool.normalize().lerp(pool.normalize(),w);h.f.lerp(f.normalize(),w).normalize();h.palm.lerp(palm.normalize(),w).normalize();h.krul=lp(h.krul,kr,w);};
  // doel in de zaal (meters) -> lokale maat van het lichaam
  const lok=p=>{const dx=p.x-rx,dz=p.z-rz;return V((c*dx-q*dz)/k,(p.y-hy-lift)/k+HEUP,(q*dx+c*dz)/k);};
  // twee handen om de bal
@@ -272,5 +285,11 @@ export function houding(P,a,t,k){
    const grond=V(o.x,lift+e0+.05*(1-ss(0,.08,d))*0,o.z),lu=W(sg*.12*k,lift+e0+bu*k*.75,-(aan?.34:.12)*k*(s==='R'||!aan?1:.6));const p=grond.lerp(lu,los);
    voeten[s]={p,yaw:lp(o.yaw,yaw,los),vrij:true,pitch:lp(.35*ss(0,.05,d)*ss(0,.1,r),.75,los)};}
   else voeten[s]={p:V(o.x,o.y+a.hoog,o.z),yaw:o.yaw,hak:o.hak+tenen*.35,los:o.los,uit:.6*Math.max(0,g(a.laag)-.07)*4};}
+ // --- knielen, zitten, liggen of duiken: het hele lichaam gaat vloeiend naar die stand; handen aan de bal blijven aan de bal ---
+ for(const e of a.st){const P0=POSE[e.k],w=g(e.w);if(!P0||w<.002)continue;const o=e.zt||0,h=a.hoog,ach=o>.25?-.36:0;
+  heup.lerp(W(0,(P0.h[0]+o)*k+h,(P0.h[1]+ach)*k),w);const qh=Q().setFromEuler(eu.set(P0.q[0],yaw,0,'YXZ'));qH.slerp(qh,w);qB.slerp(qh.clone().multiply(Q().setFromEuler(eu.set(P0.q[1],0,0))),w);
+  for(const s of ['L','R']){const sg=s==='L'?1:-1,v=P0.v[s==='L'?0:1],F=voeten[s],x=w*(1-(F.vast||0));
+   if(!F.vrij){F.p=F.p.clone();F.p.y+=.0786*k;F.pitch=F.hak;}F.vrij=true;const van=F.pool||D(sg*.16,0,1);F.p=F.p.clone().lerp(W(sg*v[0]*k,v[1]*k+h,(v[2]+ach+(o?-.1:0))*k),x);F.yaw+=hoekv(yaw-F.yaw)*x;F.pitch=lp(F.pitch||0,v[3],x);F.pool=van.clone().lerp(D(sg*.12+P0.p[0],P0.p[1],P0.p[2]),x);
+   const H1=handen[s],u=w*(1-(H[s].vast||0));H1.p.lerp(W(sg*P0.a[0]*k,(P0.a[1]+o)*k+h,(P0.a[2]+ach)*k),u);H1.pool.lerp(D(sg*.8,e.k==='rug'?-.1:.5,-.4),u);H1.f.lerp(D(sg*P0.f[0],P0.f[1],P0.f[2]),u);H1.palm.lerp(D(sg*P0.m[0],P0.m[1],P0.m[2]),u);}}
  return {lift:lift-a.hoog,yaw,heup,qHeup:qH,qBorst:qB,handen,voeten,kijk};
 }

@@ -22,3 +22,5 @@ De split step doet alleen wie gaat verdedigen, vlak voordat de tegenstander slaa
 ## Kijken en doen wat er staat
 - Kijken (`beweging.js`, "waar kijkt deze speler naar"): de eigen bal vanaf het moment dat een ander hem gaat spelen, anders vooruit bij het lopen of de bal van het eigen groepje. Nooit de bal van een ander. Blok en verdediging kijken vlak voor de slag naar de aanvaller.
 - Doen (`regie.js`, `doet()`): is een speler onderwerp van de zin ("A passt", "B, die vangt"), dan gaat die zin voor op wat uit de tekening volgt.
+- Houdingen (`stand.js`): knielen, zitten, liggen, opdrukhouding, diep zakken, duiken en springen komen uit de tekst van de stap. Alleen wie onderwerp van de zin is krijgt de houding, en lopen of springen heft hem op. Bij twijfel gebeurt er niets. `RAAK` zegt op welke hoogte de bal dan geraakt wordt, `POSE` hoe het lichaam ligt of zit.
+- Niet gemaakt: radslag, handstand, koprol, tikspelletjes en looproutes die de tekening zelf niet laat zien.
