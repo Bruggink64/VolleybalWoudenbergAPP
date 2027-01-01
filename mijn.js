@@ -1065,7 +1065,7 @@ function koppel(v){
   const n=r==='tr'?(TT[keuze]||TT[0]||{}).team:(per[r].includes(spTeam())?spTeam():per[r][0]);if(!n)return;
   if(r!=='tr'&&!alsTrainer()){try{localStorage.setItem(SPK,n);}catch(e){}const a=spAanm().find(x=>x.team===n&&(x.rol==='ouder')===(r==='ou'));if(SV())SV().zetRol(a?a.rol:r==='ou'?'ouder':'speler');spForm=false;tab='over';teken();scrollTo(0,0);return;}
   kiesTeamRol(TT,n,r);});
- try{if(window.vvwRooster)vvwRooster.koppel(v,{t:!spModus&&alsTrainer()?t:null,namen:P.map(p=>p.naam),team:spTeam(),ouders:spAanm(),
+ try{if(window.vvwRooster)vvwRooster.koppel(v,{naamNieuw:()=>{if(t){autoKlaar[t.team]=0;autoSpelers(t);}},t:!spModus&&alsTrainer()?t:null,namen:P.map(p=>p.naam),team:spTeam(),ouders:spAanm(),
   naarRw:n=>{try{localStorage.setItem(SPK,n);}catch(e){}const a=spAanm().find(x=>x.team===n);if(a&&SV())SV().zetRol(a.rol);if(alsTrainer())spModus=true;spForm=false;tab='rw';teken();scrollTo(0,0);}});}catch(e){}
  try{if(window.vvwClub)vvwClub.koppel(v);}catch(e){} // Club (1.59): knoppen van MVP, challenge en Toto (luistert één keer op v)
  on('[data-rl]',b=>kiesTeamRol(teamsL(),(!spModus&&teamsL().length?(teamsL()[keuze]||teamsL()[0]).team:spTeam()),b.dataset.rl));
