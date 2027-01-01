@@ -1,2 +1,0 @@
-klein
-Staat een speler twee keer in de lijst, met de getypte voornaam en met een naam uit het e-mailadres? Dan vraagt Mijn de trainer of het dezelfde speler is. Met één tik staat die er nog maar één keer in.
