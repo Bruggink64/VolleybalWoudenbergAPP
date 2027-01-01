@@ -68,14 +68,35 @@ export function plan(model){
  const actief=oef?vlak(tijd.map((_,i)=>{for(let q=Math.max(0,i-24);q<Math.min(N,i+72);q+=6)if(spel[q])return 1;return 0;}),.16):null;
  for(const a of S){a.ev.sort((p,q)=>p.t-q.t);
   for(const e of a.ev)if(/smash|schijn|blok|hup/.test(e.soort))e.spr=a.spr.find(s=>e.t>s.a-.15&&e.t<s.b+.15);
-  // ---- welke bal volgt deze speler: die van zijn eerstvolgende contact, anders de dichtstbijzijnde ----
-  const kx=new Float64Array(N),ky=new Float64Array(N),kz=new Float64Array(N);let hb=-1;
-  for(let i=0;i<N;i++){if(i%6===0){const t=tijd[i],e=a.ev.find(e=>e.bal!=null&&e.t>t-.15&&e.t<t+1.6);let j=e&&ballen[e.bal].zie[i]?e.bal:-1;
-    if(j<0){let d=1e9;ballen.forEach((b,q)=>{if(!b.zie[i])return;let g=Math.hypot(b.X[i]-a.x[i],b.Z[i]-a.z[i])*(q===hb?.55:1)+(b.Y[i]<.2?4:0);if(g<d){d=g;j=q;}});}hb=j;}
-   const b=ballen[hb];if(b&&b.zie[i]&&b.vast[i]===a.n){kx[i]=b.X[i]+(b.X[i]-a.x[i])*9;kz[i]=b.Z[i]+(b.Z[i]-a.z[i])*9;ky[i]=1.45*a.k+a.hoog;}
-   else if(b&&b.zie[i]){kx[i]=b.X[i];ky[i]=b.Y[i];kz[i]=b.Z[i];}
-   else if(oef&&S.length>1){let x=0,z=0;for(const o of S)if(o!==a){x+=o.x[i];z+=o.z[i];}kx[i]=x/(S.length-1);kz[i]=z/(S.length-1);ky[i]=1.3*a.k;}
-   else{kx[i]=a.x[i]+Math.sin(a.net)*6;kz[i]=a.z[i]+Math.cos(a.net)*6;ky[i]=1.6;}}
+  // ---- waar kijkt deze speler naar ----
+  // de bal in zijn handen; anders de bal die hij zo krijgt, vanaf het moment dat de ander hem gaat spelen; daarna de bal die hij net speelde
+  // tot die aankomt. Is er niets voor hem te doen, dan kijkt hij bij het lopen vooruit en volgt hij staand de bal van zijn eigen groepje,
+  // nooit zomaar de bal van een ander. Blok en verdediging kijken vlak voor de slag naar de aanvaller, niet naar de bal in de lucht.
+  const kx=new Float64Array(N),ky=new Float64Array(N),kz=new Float64Array(N),doel=new Int16Array(N).fill(-1),eigen=new Set(a.ev.filter(e=>e.bal!=null).map(e=>e.bal)),beurt=[];
+  ballen.forEach((b,q)=>{for(let i=0;i<N;i+=6)if(b.vast[i]===a.n)eigen.add(q);const L=ev.filter(e=>e.bal===q&&e.wie!=null);
+   L.forEach((e,z)=>{if(e.wie!==a.n)return;const v=L[z-1],n=L[z+1];beurt.push({t0:e.zelf?e.t-.6:Math.max(v?v.t-.7:e.t-1.6,e.t-3.2),t1:n&&n.wie!==a.n?Math.min(n.t+.35,e.t+2.2):e.t+1.1,t:e.t,bal:q});});});
+  let groep=-1;if(eigen.size===1)groep=[...eigen][0];else if(ballen.length===1)groep=0;
+  else{let d=mini?3.6:5.5;ballen.forEach((b,q)=>{if(eigen.size&&!eigen.has(q))return;let g=0,n=0;for(let i=0;i<N;i+=12)if(b.zie[i]){g+=Math.hypot(b.X[i]-a.x[i],b.Z[i]-a.z[i]);n++;}if(n&&g/n<d){d=g/n;groep=q;}});}
+  const slag=oef&&mini?[]:ev.filter(e=>e.soort==='smash'&&e.wie!=null&&S[e.wie].kant!==a.kant).map(e=>{const v=ev.filter(q=>q.bal===e.bal&&q.t<e.t-.1).pop(),net=a.nd[ix(e.t)]<1.6;return {e,t0:Math.max(v?v.t+.4:0,e.t-(net?1.3:.6)),t1:e.t-.06};});
+  let soort='',of=[0,0,0],og=0;
+  for(let i=0;i<N;i++){const t=tijd[i];let q=ballen.findIndex(b=>b.zie[i]&&b.vast[i]===a.n),nu,p=null;
+   // een bal die hij alleen vasthoudt is niet belangrijker dan de bal die hij nu speelt
+   if(q>=0&&beurt.some(b=>b.bal!==q&&t>b.t0&&t<b.t1&&ballen[b.bal].zie[i]))q=-1;
+   if(q>=0)nu='hand'+q;
+   else{const k=beurt.filter(b=>t>b.t0&&t<b.t1&&ballen[b.bal].zie[i]).sort((u,v)=>(u.t<t)-(v.t<t)||Math.abs(u.t-t)-Math.abs(v.t-t))[0],h=slag.find(h=>t>h.t0&&t<h.t1);
+    if(h&&!(k&&k.t<t&&t-k.t<.4)){const o=S[h.e.wie];nu='man'+o.n;p=[o.x[i],2*o.k+o.l[i],o.z[i]];}
+    else if(k){q=k.bal;nu='bal'+q;}
+    else{const loopt=oef&&a.v0[i]>1.1,b=ballen[groep];let weg=false;
+     if(b&&b.zie[i]){const r=Math.atan2(b.X[i]-a.x[i],b.Z[i]-a.z[i]);weg=loopt&&Math.abs(hoekv(r-Math.atan2(a.vx[i],a.vz[i])))>1.05;if(!weg&&!(oef&&b.Y[i]<.2&&b.vast[i]<0&&a.ev.length)){q=groep;nu='bal'+q;}}
+     if(q<0&&loopt){nu='vooruit';const v=a.v0[i]||1;p=[a.x[i]+a.vx[i]/v*5,1.35*a.k,a.z[i]+a.vz[i]/v*5];}}}
+   if(q>=0){const b=ballen[q];if(nu[0]==='h')p=[b.X[i]+(b.X[i]-a.x[i])*9,1.45*a.k+a.hoog,b.Z[i]+(b.Z[i]-a.z[i])*9];else p=[b.X[i],b.Y[i],b.Z[i]];doel[i]=q;}
+   if(!p){nu='rust';if(oef&&S.length>1){ // niemand speelt hem aan: kijk naar wie er het dichtst bij bezig is
+     let o=null,d=1e9;for(const c of S)if(c!==a){const g=Math.hypot(c.x[i]-a.x[i],c.z[i]-a.z[i])*(c.ev.length?1:1.7)+(c.n===og?-.8:0);if(g<d){d=g;o=c;}}og=o.n;nu+=og;p=[o.x[i],1.4*o.k,o.z[i]];}
+    else p=[a.x[i]+Math.sin(a.net)*6,1.6,a.z[i]+Math.cos(a.net)*6];}
+   // ander doel: het hoofd draait er in een derde tel naartoe
+   if(nu!==soort){if(i)of=[kx[i-1]-p[0],ky[i-1]-p[1],kz[i-1]-p[2]];soort=nu;og=og||0;a._w=t;}
+   const u=i?1-ss(0,.34,t-a._w):0;kx[i]=p[0]+of[0]*u;ky[i]=p[1]+of[1]*u;kz[i]=p[2]+of[2]*u;}
+  a.doel=doel;a.eigen=eigen;
   const meer=ballen.length!==1||oef;a.kx=meer?vlak(kx,.07):kx;a.ky=meer?vlak(ky,.07):ky;a.kz=meer?vlak(kz,.07):kz;
   const BZ=i=>(a.kz[i]-(a.nz||0))*a.kant;
   // ---- blokpas: hoe sluit iemand langs het net aan voor de sprong ----

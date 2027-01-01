@@ -18,3 +18,7 @@ Klopt een contact niet (gooien waar geserveerd wordt)? Kijk eerst of de stappent
 - Lukt het laden niet, is het toestel te traag of raakt WebGL steeds kwijt, dan komt de oude 3D-tekening terug (twee weken, `vw3dtraag`) en daarna pas 2D.
 
 De split step doet alleen wie gaat verdedigen, vlak voordat de tegenstander slaat (wens van Yannick): niet bij de service, de set of het blok.
+
+## Kijken en doen wat er staat
+- Kijken (`beweging.js`, "waar kijkt deze speler naar"): de eigen bal vanaf het moment dat een ander hem gaat spelen, anders vooruit bij het lopen of de bal van het eigen groepje. Nooit de bal van een ander. Blok en verdediging kijken vlak voor de slag naar de aanvaller.
+- Doen (`regie.js`, `doet()`): is een speler onderwerp van de zin ("A passt", "B, die vangt"), dan gaat die zin voor op wat uit de tekening volgt.
