@@ -92,7 +92,7 @@ export default async function ({ t, sign, H, FS, ROOT, AU, EIG, str, adm2 }) {
   rss = '<item><title>Woudenberg DS 1 - VC Test DS 2, Uitslag: 4-0</title><pubDate>Sat, 23 Jan 2027 14:00:00 +0100</pubDate></item>'; nu = Date.parse('2027-01-25T08:16:00+01:00'); await klaar(); t('bezorger: clubnieuws op maandag', [dev.oud, dev.gast, dev.nieuw].map(d => d.post.filter(x => /won 1 van de 1/.test(x.titel)).length).join(), '1,1,0'); wis();
 
   // ---- een supporter zonder account volgt een team: wedstrijd en uitslag, met de supporterspagina achter de tik. Wie alleen de wedstrijdmelding heeft, krijgt geen uitslag
-  const item = (a, b, s, wanneer) => `<item><title><![CDATA[${a} - ${b}${s ? ', Uitslag: ' + s : ''}]]></title><pubDate>${wanneer}</pubDate></item>`, UU = d => d.post.filter(x => /^uitslag/.test(x.tag)).map(x => x.titel + ' | ' + x.tekst + ' | ' + x.url.split('/').pop()).join(' + ');
+  const item = (a, b, s, wanneer) => `<item><title><![CDATA[${a} - ${b}${s ? ', Uitslag: ' + s : ''}]]></title><pubDate>${wanneer}</pubDate></item>`, UU = d => d.post.filter(x => /^uitslag/.test(x.tag)).map(x => x.titel + ' | ' + x.tekst + ' | ' + x.url.split('/').pop()).sort().join(' + '); // gesorteerd: de bezorger verstuurt zes berichten tegelijk, de volgorde ligt niet vast
   const opa = { ...await telefoon('opa'), an: await sign({ returnSecureToken: true }) }; tel.push(opa);
   rss = item('Woudenberg MB 7', 'VC Test MB 2', '3-1', 'Sat, 30 Jan 2027 10:00:00 +0100'); nu = Date.parse('2027-01-30T12:31:00+01:00');
   r = await app('/toestel', opa, { sub: opa.sub, soorten: ['wed', 'prik', 'rij', 'opk'], teams: ['mb7', 'l52'], uitslag: ['mb7', 'l52', 'hs9'] }); t('bezorger: supporter krijgt alleen de wedstrijdmelding, geen teamberichten', r[1].soorten?.join(), 'wed');
