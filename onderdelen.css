@@ -825,6 +825,7 @@ body.ll-print .ll-kaartprint{display:block!important;color:#000;background:#fff}
 .rs-k{border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--card);min-width:0}
 .rs-hero{border-color:rgba(255,209,0,.55);background:linear-gradient(180deg,rgba(255,209,0,.07),transparent 70%),var(--card)}
 .rs-weg{border-color:rgba(239,68,68,.5)}
+.rs-per{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.rs-per input{width:100%;min-width:0}
 .rs-vvf{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .rs .rs-focf .rs-sw{display:flex}
 .rs h3{margin:0;font:800 18px/1.2 var(--disp);text-transform:none}

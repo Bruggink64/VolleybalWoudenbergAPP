@@ -163,11 +163,12 @@ const wand = (j, m, d, u, mi) => { const doel = Date.UTC(j, m - 1, d, u, mi); le
 const klok = t => new Date(t).toLocaleTimeString('nl-NL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 export function trainingen(info, nu) {
   const M = new Map(), dag = Array.from({ length: 5 }, (_, i) => delen(nu + i * 864e5));
-  for (const d of info) { const team = id(d), T = json(v(d.fields?.tt), []), P = json(v(d.fields?.prik), []); if (!Array.isArray(T)) continue;
-    const vervalt = new Set((Array.isArray(P) ? P : []).map(x => x && x.v).filter(Boolean)); // staat op het prikbord als "gaat niet door"
+  for (const d of info) { const team = id(d), T = json(v(d.fields?.tt), []), P0 = json(v(d.fields?.prik), []), P = Array.isArray(P0) ? P0 : []; if (!Array.isArray(T)) continue;
+    const vervalt = new Set(P.map(x => x && x.v).filter(Boolean)); // staat op het prikbord als "gaat niet door"
+    const vrij = d => P.some(x => x && x.vt && x.vt <= d && d <= x.vm); // een hele periode zonder training (vakantie)
     for (const x of T) { const w = +x?.o; if (!(Number.isInteger(w) && w >= 60 && w <= 4320) || !/^\d\d:\d\d$/.test(x.u || '') || !(x.d >= 0 && x.d <= 6)) continue;
       for (const p of dag) { if (WD[p.weekday] !== x.d) continue; const ev = 't' + p.year + p.month + p.day + x.u.replace(':', ''), start = wand(+p.year, +p.month, +p.day, ...x.u.split(':').map(Number));
-        if (nu < start - w * 60e3 || nu >= start || vervalt.has(ev)) continue;
+        if (nu < start - w * 60e3 || nu >= start || vervalt.has(ev) || vrij(p.year + '-' + p.month + '-' + p.day)) continue;
         M.set(team + ':' + ev + ':' + w, { team, ev, start, naam: v(d.fields?.naam) || team.toUpperCase(), plek: [x.z, x.v].filter(Boolean).join(' · '), dag: datum(start) === datum(nu) ? 'Vandaag' : DAGEN[x.d] }); } } }
   return M;
 }
