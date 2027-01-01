@@ -85,11 +85,13 @@ export function plan(model){
    const kruis=l>.9,t1=e.spr.a-.03,voor=-dx*Math.cos(a.net)>0?'R':'L',dr=Math.sign(hoekv(Math.atan2(dx,0)-a.net));
    a.loop={t0:Math.max(0,Math.min(tijd[i0]-.02,t1-.45)),t1,kruis,voor,dr,dx:Math.sign(dx),spr:e.spr,top:e.spr.top,n:kruis?(l>2?5:3):(l>.45?4:2)};}
   a.v=vlak(a.v0,.06);
-  // ---- split step: klein sprongetje, landen op het moment dat de tegenstander de bal raakt ----
-  // passers bij de service, het blok bij de set, de verdediging bij de aanval
-  a.split=[];if(!mini)for(const e of ev){const i=ix(e.t),over=e.wie!=null?S[e.wie].kant!==a.kant:e.t===0&&ballen[0].Z[0]*a.kant<0;if(!over||e.soort==='vang')continue;
-   const nt=a.nd[i]<1.35,mag=e.soort==='serve'||e.t===0?a.nd[i]>2.2:e.soort==='set'?nt:/smash|slag/.test(e.soort)?!nt:false,land=e.t===0?.32:e.t+.02;
-   if(mag&&land>.25&&!a.spr.some(q=>land>q.a-.5&&land<q.b+.3)&&!a.split.some(q=>Math.abs(q.b-land)<.6)&&!a.ev.some(q=>Math.abs(q.t-land)<.35))a.split.push({a:land-.2,b:land,v:a.v[ix(land-.1)]});}
+  // ---- split step: klein sprongetje, landen op het moment dat de tegenstander aanvalt ----
+  // alleen vlak voor het verdedigen: niet bij de service, niet bij de set en niet bij het blok. In een oefening alleen als de aanval
+  // ook echt verdedigd wordt (niet als hij gevangen wordt of niemand hem speelt), en alleen wie in het veld staat; trainers niet.
+  a.split=[];if(!mini&&String(a.it.color).toLowerCase()!=='#2dd4bf')for(const e of ev){if(e.wie==null||S[e.wie].kant===a.kant||!/smash|slag/.test(e.soort))continue;
+   const i=ix(e.t),land=e.t+.02;if(a.nd[i]<1.35||a.nd[i]>9.5||Math.abs(a.x[i])>4.8)continue;
+   if(oef&&!ev.some(q=>q.bal===e.bal&&q.t>e.t&&q.t<e.t+2&&q.wie!=null&&S[q.wie].kant===a.kant&&/pass|set/.test(q.soort)))continue;
+   if(land>.25&&!a.spr.some(q=>land>q.a-.5&&land<q.b+.3)&&!a.split.some(q=>Math.abs(q.b-land)<.6)&&!a.ev.some(q=>Math.abs(q.t-land)<.35))a.split.push({a:land-.2,b:land,v:a.v[ix(land-.1)],bij:e.soort});}
   a.split=a.split.filter(q=>q.v<1.6);
   // ---- kijkrichting van het lichaam ----
   let vorige=null;const w1=oef?[1,2.1,.92]:[1.2,2.8,.75];a.yaw=tijd.map((t,i)=>{const by=Math.atan2(a.kx[i]-a.x[i],a.kz[i]-a.z[i]);let y=oef?by:a.net+kl(hoekv(by-a.net),-1.15,1.15);
