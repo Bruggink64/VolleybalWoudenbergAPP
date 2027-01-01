@@ -1,7 +1,9 @@
 {
-  "versie": "2.1.1",
+  "versie": "2.2.0",
   "datum": "2027-01",
   "nieuw": [
+    "Vakantie in één keer: trainers kiezen bij Mijn > Gaat niet door voor Een hele periode, met een eerste en een laatste dag. Alle trainingen daartussen vervallen, het team ziet het en er gaat geen opkomstmelding uit.",
+    "Gaat het toch door, dan zet je de hele periode met één knop terug.",
     "Tactiek > Aanval > Combinaties: het veld staat nu boven de keuzes en blijft in beeld, zodat je meteen ziet wat een andere aanvaller of code doet.",
     "Wedstrijdposters in een nieuwe stijl, met een nieuwe, trotse haan. Er zijn twaalf nieuwe ontwerpen en elke wedstrijd krijgt een eigen poster.",
     "Met de knop Andere poster blader je door de ontwerpen.",
