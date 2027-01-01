@@ -122,7 +122,7 @@ const PROEVEN=[
  await p.goto(P.url);await P.klaar(p);await p.waitForTimeout(2000);eis(!await p.evaluate(()=>window.__zag),'laadscherm zonder nieuwe versie');}],
 ['bij het openen al iets aangeraakt of via een link: niet vanzelf wisselen, wel de melding',async P=>{
  let p=await P.eerste();await p.close();P.S.map=V2;
- p=await P.c.newPage();await p.goto(P.url);await P.raak(p);await P.klaar(p);
+ p=await P.c.newPage();await p.addInitScript(()=>document.addEventListener('readystatechange',()=>{if(document.readyState==='interactive')dispatchEvent(new Event('pointerdown'));}));await p.goto(P.url);await P.klaar(p);
  await p.waitForSelector(knop,{timeout:20000});await p.waitForTimeout(800);eis(await P.ver(p)===id(V1)&&!await p.$('#vvwLaden'),'wisselde terwijl je bezig was');
  await p.close();await new Promise(r=>setTimeout(r,500));P.S.map=V3;
  p=await P.open('#opkomst=ds1.t202701012000');await p.waitForSelector(knop,{timeout:20000});await p.waitForTimeout(800);eis(await P.ver(p)===id(V2),'wisselde tijdens een link');}],
