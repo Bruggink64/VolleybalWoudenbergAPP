@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path'),ROOT=path.join(__dirname,'..','..');
 module.exports=async({b,url,blok,stap,alsTrainer})=>{
  const open=async(f,stijl,mist)=>{const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
-  try{await c.route(blok,r=>r.abort());if(mist)await c.route(/zaal3d-/,r=>r.abort());await c.addInitScript(alsTrainer);await c.addInitScript(s=>{try{localStorage.setItem('vw3dstijl',s);sessionStorage.setItem('vvw.spl','1');}catch(e){}},stijl);
+  try{await c.route(blok,r=>r.abort());if(mist)await c.route(/zaal3d-/,r=>r.abort());await c.addInitScript(alsTrainer);await c.addInitScript(s=>{try{if(s)localStorage.setItem('vw3dstijl',s);sessionStorage.setItem('vvw.spl','1');}catch(e){}},stijl);
    const p=await c.newPage(),F=[];p.on('pageerror',e=>F.push(e.message));await p.goto(url);await p.waitForFunction(()=>window.__appKlaar,null,{timeout:30000});await f(p);if(F.length)throw new Error('fout in de pagina: '+F[0]);}finally{await c.close();}};
  await stap('nieuwe 3D-stijl: één bestand, en 3d.js wijst ernaar',async()=>{
   const l=fs.readdirSync(path.join(ROOT,'bieb')).filter(f=>f.startsWith('zaal3d-')),t=fs.readFileSync(path.join(ROOT,'3d.js'),'utf8');
@@ -17,6 +17,8 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>{
    st('s20',SN('s20'),'duik','LIB');st('n607',SN('n607'),'zit','A1,A2,A3');st('n420',SN('n420'),'rug','A');st('m91',MI(91),'kniel','B');st('m101',MI(101),'buik','A,B');
    h.remove();if(vreemd)uit.push('spelers kijken naar de bal van een ander in '+vreemd+' oefeningen');return uit;});
   if(r.length)throw new Error(r.slice(0,4).join('; '));},'nieuw'));
+ await stap('nieuwe 3D-stijl: staat standaard aan, en is per toestel uit te zetten',async()=>{for(const [k,w] of [['','nieuw'],['oud','oud']])await open(async p=>{
+  const r=await p.evaluate(async()=>{await VVW.laad(['tactiek']);await vvwLaadThree();return __a3.stijl();});if(r!==w)throw new Error((k||'zonder keuze')+': '+r);},k);});
  await stap('nieuwe 3D-stijl: ontbreekt het bestand, dan de oude 3D',()=>open(async p=>{
   const r=await p.evaluate(async()=>{await VVW.laad(['tactiek']);await vvwLaadThree();return __a3.stijl();});if(r!=='oud')throw new Error(r);},'nieuw',true));
 };
