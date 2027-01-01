@@ -43,7 +43,7 @@ async function staatKlaar(w){
  // dezelfde versie als deze pagina (kwam al binnen via de service worker van voor v2.0): stil overnemen
  if(a&&a.id&&a.id===MIJN){geenLaden();w.postMessage({type:'vvw-wissel'});return;}
  wacht=w;
- if((scherm||netOpen())&&a&&a.id&&magVanzelf(a.id)){toonLaden();clearTimeout(schermKlok);herlaad(window.vvwStartTab);return;}
+ if((scherm||netOpen())&&a&&a.id&&magVanzelf(a.id)){toonLaden();clearTimeout(schermKlok);herlaad(window.vvwStartTab,true);return;}
  geenLaden();melding();
 }
 function volg(r){
@@ -72,10 +72,15 @@ if(swOk){
 let bezigHerlaad=false;
 const waar=()=>{const e=[...document.querySelectorAll('[id^="v_"]')].find(x=>x.style.display!=='none');return e&&e.id!=='v_home'?{v:e.id.slice(2)}:{};};
 // wisselen naar de versie die klaarstaat en herladen, op hetzelfde tabblad. tab: waar je naartoe opende (#mijn uit een melding)
-async function herlaad(tab){
+// Pas herladen als de nieuwe service worker echt aan de beurt is: de browser wacht tot de oude klaar is met zijn werk. Eerder herladen kan
+// blijven hangen of toch de oude versie geven. Duurt dat te lang: vanzelf (bij het openen) gaat niet door, na een tik op de melding wel.
+async function herlaad(tab,vanzelf){
  if(bezigHerlaad)return;bezigHerlaad=true;
- const w=wacht||(reg&&reg.waiting);
- if(w)await new Promise(ok=>{const t=setTimeout(ok,4000);navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(t);ok();},{once:true});w.postMessage({type:'vvw-wissel'});});
+ const w=wacht||(reg&&reg.waiting),om=()=>!w||w.state==='activating'||w.state==='activated';
+ if(!om())await new Promise(ok=>{const t=setTimeout(ok,vanzelf?3000:8000);navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(t);ok();},{once:true});w.postMessage({type:'vvw-wissel'});});
+ if(vanzelf&&!om()){bezigHerlaad=false;openTot=0;geenLaden();melding();return;}
+ // staat deze pagina er na het herladen nog steeds, dan hangt het: nog eens
+ setTimeout(()=>location.reload(),5000);
  if(VVW.herstart)VVW.herstart(tab?{v:tab}:waar());else location.reload();
 }
 
@@ -105,7 +110,7 @@ window.vvwVersie={controleer};
 let laatst=Date.now(),weg=0;
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){weg=Date.now();return;}
- if(weg&&Date.now()-weg>30*60e3&&!bezig()){if(wacht){herlaad();return;}window.vvwAangeraakt=false;window.vvwStartTab='';opent();}
+ if(weg&&Date.now()-weg>30*60e3&&!bezig()){if(wacht){herlaad('',true);return;}window.vvwAangeraakt=false;window.vvwStartTab='';opent();}
  if(Date.now()-laatst>5*60e3){laatst=Date.now();controleer();}});
 setInterval(()=>{if(!document.hidden){laatst=Date.now();controleer();}},30*60e3);
 

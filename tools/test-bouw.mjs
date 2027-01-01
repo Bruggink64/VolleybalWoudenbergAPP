@@ -15,7 +15,8 @@ const bouw=(naam,wijzig,...extra)=>{const b=path.join(T,'bron-'+naam),u=path.joi
  if(wijzig)for(const f in wijzig)fs.writeFileSync(path.join(b,f),wijzig[f](fs.readFileSync(path.join(b,f),'utf8')));
  execFileSync(process.execPath,[path.join(R,'tools/bouw.mjs'),'--bron',b,'--uit',u,...extra],{stdio:['ignore','ignore','inherit']});return u;};
 const id=u=>JSON.parse(fs.readFileSync(path.join(u,'bouw.json'))).id;
-const V1=bouw('9.1.0'),V2=bouw('9.2.0',{'app.js':t=>t+'\nwindow.__nieuwer=2;\n'}),V3=bouw('9.3.0'),STUK=bouw('9.2.5',{'app.js':t=>'nietBestaand();\n'+t}),MET=bouw('9.4.0',{'app.js':t=>t+'\n;window.__vier=4;'},'--vorige',V1);
+// versie 1 kan doen alsof zijn service worker nog ergens mee bezig is (proef-bezet)
+const V1=bouw('9.1.0',{'sw.js':t=>t+"\nself.addEventListener('message',e=>{if((e.data||{}).type==='proef-bezet')e.waitUntil(new Promise(r=>setTimeout(r,10000)));});\n"}),V2=bouw('9.2.0',{'app.js':t=>t+'\nwindow.__nieuwer=2;\n'}),V3=bouw('9.3.0'),STUK=bouw('9.2.5',{'app.js':t=>'nietBestaand();\n'+t}),MET=bouw('9.4.0',{'app.js':t=>t+'\n;window.__vier=4;'},'--vorige',V1);
 
 // ---- gewicht: wat elke telefoon bij het starten ophaalt, ingepakt (v2.0) ----
 {const kb=re=>fs.readdirSync(V1).filter(f=>re.test(f)).reduce((n,f)=>n+zlib.gzipSync(fs.readFileSync(path.join(V1,f))).length,0)/1024,app=kb(/^(start|kern)\.[0-9a-f]{10}\.js$/),stijl=kb(/^stijl\.[0-9a-f]{10}\.css$/);
@@ -110,7 +111,10 @@ const PROEVEN=[
 ['bij het openen meteen de nieuwe versie, zonder tik, op hetzelfde tabblad',async P=>{
  let p=await P.eerste();await P.data(p);await p.close();P.S.map=V2;const t=Date.now();
  p=await P.c.newPage();p.on('pageerror',e=>P.err.push(e.message));await p.goto(P.url+'#mijn');
- await p.waitForFunction(v=>window.VVW_BOUW&&VVW_BOUW.id===v&&window.__appKlaar,id(V2),{timeout:15000});console.log('  nieuwe versie na openen: '+(Date.now()-t)+' ms');
+ // heel soms (ca. 1%) laat de browser de oude service worker niet op tijd los: dan hoort de melding er te staan, en werkt een tik
+ const al=await p.waitForFunction(v=>window.VVW_BOUW&&VVW_BOUW.id===v&&window.__appKlaar||(document.getElementById('vvwNieuw')&&!document.getElementById('vvwLaden')&&'knop'),id(V2),{timeout:15000}).then(h=>h.jsonValue());
+ if(al==='knop'){console.log('  oude service worker liet niet los: via de melding');await p.click(knop);await p.waitForFunction(v=>window.VVW_BOUW&&VVW_BOUW.id===v&&window.__appKlaar,id(V2),{timeout:25000});return;}
+ console.log('  nieuwe versie na openen: '+(Date.now()-t)+' ms');
  eis(await p.evaluate(()=>document.getElementById('v_mijn').style.display!=='none'),'niet terug op Mijn');await P.dataOk(p);
  await p.waitForTimeout(1500);eis(!await p.$(knop)&&!await p.$('#vvwLaden'),'melding of laadscherm bleef staan');
  // geen nieuwe versie: geen laadscherm
@@ -126,6 +130,10 @@ const PROEVEN=[
  let p=await P.eerste();await p.close();P.S.map=V2;P.S.traag=/\/kern\./;p=await P.open();
  await p.waitForSelector('#vvwLaden',{timeout:5000});const t=Date.now();await p.waitForSelector('#vvwLaden',{state:'detached',timeout:9000});eis(Date.now()-t<7500,'laadscherm te lang');
  eis(await P.ver(p)===id(V1),'halve versie');P.S.traag=null;P.S.door();await p.waitForSelector(knop,{timeout:20000});await p.waitForTimeout(800);eis(await P.ver(p)===id(V1),'wisselde terwijl de app al open stond');}],
+['de oude service worker is nog bezig: niet blijven hangen, de melding werkt daarna',async P=>{
+ let p=await P.eerste();await p.close();P.S.map=V2;p=await P.c.newPage();await p.goto(P.url);await p.evaluate(()=>navigator.serviceWorker.controller.postMessage({type:'proef-bezet'}));await P.klaar(p);
+ await p.waitForSelector(knop,{timeout:12000});eis(await P.ver(p)===id(V1)&&!await p.$('#vvwLaden'),'laadscherm bleef staan');
+ await p.click(knop);await p.waitForFunction(v=>window.VVW_BOUW&&VVW_BOUW.id===v&&window.__appKlaar,id(V2),{timeout:25000});}],
 ['bij het openen een versie die niet start: één keer terug, niet blijven wisselen',async P=>{
  let p=await P.eerste();await P.data(p);await p.close();P.S.map=STUK;p=await P.c.newPage();let n=0;p.on('load',()=>n++);await p.goto(P.url);
  await wacht(()=>p.evaluate(()=>performance.getEntriesByType('navigation')[0].type==='reload'&&sessionStorage.getItem('vvw.autowissel')&&window.__appKlaar),'terug op de vorige',25000);
