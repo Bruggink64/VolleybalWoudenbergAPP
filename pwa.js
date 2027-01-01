@@ -1,7 +1,7 @@
 // De app als echte app op de telefoon (december 2026, versie 1.0):
 // - meldt de service worker aan (sw.js): offline werken in de zaal
 // - blokje "Zet de app op je beginscherm" onderaan Home (Android/Chrome: met één tik; iPhone: korte uitleg)
-// - melding "Nieuwe versie staat klaar" zodra een nieuwe versie compleet is binnengehaald (sw.js)
+// - nieuwe versie: bij het openen meteen; staat de app al open, dan een melding "Nieuwe versie staat klaar"
 // - onderaan Home: versienummer met "Wat is nieuw"
 (function(){
 'use strict';
@@ -12,25 +12,55 @@ const LS={get:k=>VVW.lsGet(k,null),set:(k,v)=>VVW.lsSet(k,v)};
 
 // ---------- service worker ----------
 // Een nieuwe versie wordt op de achtergrond compleet binnengehaald (sw.js) en wacht dan. Wisselen gebeurt nooit terwijl je bezig bent:
-// alleen als de app dicht is geweest, na een tik op de melding, of als je na een half uur weg weer terugkomt.
+// alleen bij het openen (of als je na een half uur weg weer terugkomt), na een tik op de melding, of als de app dicht is geweest.
 const swOk='serviceWorker' in navigator&&location.protocol!=='file:';
 const MIJN=window.VVW_BOUW?VVW_BOUW.id:'';
 let reg=null,wacht=null; // wacht = de nieuwe versie die compleet klaarstaat
 const vraagSw=(w,type,ms)=>new Promise(ok=>{const t=setTimeout(()=>ok(null),ms||3000),k=new MessageChannel();k.port1.onmessage=e=>{clearTimeout(t);ok(e.data||null);};
  try{w.postMessage({type},[k.port2]);}catch(e){clearTimeout(t);ok(null);}});
+// Openen: de app start altijd meteen uit de opslag en zoekt ondertussen. Alleen als er echt een nieuwe versie is, komt er kort een scherm
+// "Nieuwe versie laden" en wisselt hij vanzelf. Heb je al iets aangeraakt, kwam je binnen via een link, of duurt het te lang (slecht
+// bereik), dan werk je gewoon door en komt de melding.
+const OPENEN=10000,MAXWACHT=6000,AUTO='vvw.autowissel';
+const bezig=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('dialog[open]')
+ ||(document.getElementById('hall')||{style:{}}).style.display==='block'||!!document.getElementById('clubtv');};
+let openTot=0,scherm=null,schermKlok=0;
+function opent(){openTot=Date.now()+OPENEN;}
+const netOpen=()=>Date.now()<openTot&&!window.vvwAangeraakt&&!bezig();
+function toonLaden(){
+ if(scherm)return;
+ scherm=document.createElement('div');scherm.id='vvwLaden';scherm.className='noprint';scherm.setAttribute('role','status');
+ scherm.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b0e14;color:#fff;font:600 17px Inter,system-ui,sans-serif';
+ scherm.innerHTML='<img src="icon-192.png" alt="" width="84" height="84" style="border-radius:20px"><span>Nieuwe versie laden&hellip;</span>';
+ document.body.appendChild(scherm);
+ schermKlok=setTimeout(()=>{openTot=0;geenLaden();},MAXWACHT);
+}
+function geenLaden(){clearTimeout(schermKlok);if(scherm)scherm.remove();scherm=null;}
+// vanzelf wisselen hoogstens één keer per versie: start die niet, dan valt de app terug en mag hij niet blijven wisselen
+function magVanzelf(id){try{if(sessionStorage.getItem(AUTO)===id)return false;sessionStorage.setItem(AUTO,id);return sessionStorage.getItem(AUTO)===id;}catch(e){return false;}}
 async function staatKlaar(w){
  const a=await vraagSw(w,'vvw-wie');
  // dezelfde versie als deze pagina (kwam al binnen via de service worker van voor v2.0): stil overnemen
- if(a&&a.id&&a.id===MIJN){w.postMessage({type:'vvw-wissel'});return;}
- wacht=w;melding();
+ if(a&&a.id&&a.id===MIJN){geenLaden();w.postMessage({type:'vvw-wissel'});return;}
+ wacht=w;
+ if((scherm||netOpen())&&a&&a.id&&magVanzelf(a.id)){toonLaden();clearTimeout(schermKlok);herlaad(window.vvwStartTab);return;}
+ geenLaden();melding();
 }
 function volg(r){
+ if(reg===r)return; // al bezig sinds het openen
  reg=r;if(r.waiting&&r.active)staatKlaar(r.waiting);
- const kijk=()=>{const w=r.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&r.active&&r.active!==w)staatKlaar(w);});};
+ const kijk=()=>{const w=r.installing;if(!w)return;
+  // met heel traag internet niet laten wachten: dan komt straks de melding
+  if(r.active&&netOpen()&&!/2g/.test((navigator.connection||{}).effectiveType||''))toonLaden();
+  w.addEventListener('statechange',()=>{if(w.state==='installed'&&r.active&&r.active!==w)staatKlaar(w);else if(w.state==='redundant')geenLaden();});};
  r.addEventListener('updatefound',kijk);kijk();
 }
 const zoek=()=>reg?reg.update().catch(()=>{}):Promise.resolve();
 if(swOk){
+ // de eerste keer (nog geen service worker) is de pagina al de nieuwste; een link (training, uitnodiging, opkomst) eerst laten afmaken
+ if(navigator.serviceWorker.controller&&!window.vvwStartLink){opent();
+  // meteen zoeken: uit zichzelf wacht de browser daar een seconde of langer mee
+  navigator.serviceWorker.getRegistration().then(r=>{if(r&&r.active){volg(r);return r.update();}}).catch(()=>{});}
  const meld=()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(volg).catch(()=>{});
   // 3D en foto's voor in de zaal, als het rustig is (niet met databesparing aan)
   setTimeout(()=>{const c=navigator.serviceWorker.controller;if(c&&!(navigator.connection&&navigator.connection.saveData))c.postMessage({type:'vvw-extra'});},15000);};
@@ -41,12 +71,12 @@ if(swOk){
 }
 let bezigHerlaad=false;
 const waar=()=>{const e=[...document.querySelectorAll('[id^="v_"]')].find(x=>x.style.display!=='none');return e&&e.id!=='v_home'?{v:e.id.slice(2)}:{};};
-// wisselen naar de versie die klaarstaat en herladen, op hetzelfde tabblad
-async function herlaad(){
+// wisselen naar de versie die klaarstaat en herladen, op hetzelfde tabblad. tab: waar je naartoe opende (#mijn uit een melding)
+async function herlaad(tab){
  if(bezigHerlaad)return;bezigHerlaad=true;
  const w=wacht||(reg&&reg.waiting);
  if(w)await new Promise(ok=>{const t=setTimeout(ok,4000);navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(t);ok();},{once:true});w.postMessage({type:'vvw-wissel'});});
- if(VVW.herstart)VVW.herstart(waar());else location.reload();
+ if(VVW.herstart)VVW.herstart(tab?{v:tab}:waar());else location.reload();
 }
 
 // ---------- versie en "Nieuwe versie beschikbaar" ----------
@@ -70,14 +100,12 @@ async function controleer(){
 }
 controleer();
 window.vvwVersie={controleer};
-// terug in de app (telefoon uit de zak, ander tabblad) of elk half uur: even kijken. Was je een half uur weg en staat er een nieuwe
-// versie klaar, dan telt dat als opnieuw openen (behalve als je nog iets aan het invullen was of een venster open had).
+// terug in de app (telefoon uit de zak, ander tabblad) of elk half uur: even kijken. Was je een half uur weg, dan telt dat als opnieuw
+// openen (behalve als je nog iets aan het invullen was of een venster open had).
 let laatst=Date.now(),weg=0;
-const bezig=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('dialog[open]')
- ||(document.getElementById('hall')||{style:{}}).style.display==='block'||!!document.getElementById('clubtv');};
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){weg=Date.now();return;}
- if(wacht&&weg&&Date.now()-weg>30*60e3&&!bezig()){herlaad();return;}
+ if(weg&&Date.now()-weg>30*60e3&&!bezig()){if(wacht){herlaad();return;}window.vvwAangeraakt=false;window.vvwStartTab='';opent();}
  if(Date.now()-laatst>5*60e3){laatst=Date.now();controleer();}});
 setInterval(()=>{if(!document.hidden){laatst=Date.now();controleer();}},30*60e3);
 

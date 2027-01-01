@@ -27,9 +27,10 @@ const TYPE={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
 const b=await chromium.launch(),blok=/nevobo|googleapis|gstatic|web3forms|github|firestore|firebasedatabase|identitytoolkit|cdnjs|openstreetmap|workers\.dev/;
 async function proef(naam,fn){
  if(alleen&&!naam.includes(alleen))return;
- const S={map:V1,stuk:null,dicht:false,log:[]};
+ const S={map:V1,stuk:null,traag:null,dicht:false,log:[]},wachtrij=[];S.door=()=>wachtrij.splice(0).forEach(f=>f());
  const srv=http.createServer((q,r)=>{if(S.dicht)return q.socket.destroy();const u=decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/,'/index.html'),f=path.join(S.map,u);S.log.push(u.slice(1));
   if(S.stuk&&S.stuk.test(u)){r.writeHead(200,{'Content-Type':'text/html'});return r.end('<html>Log in op het wifi-netwerk van de sporthal</html>');}
+  if(S.traag&&S.traag.test(u)){wachtrij.push(()=>fs.createReadStream(f).pipe(r));r.writeHead(200,{'Content-Type':'text/javascript'});return;}
   if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}
   r.writeHead(200,{'Content-Type':TYPE[path.extname(f)]||'application/octet-stream','Cache-Control':'max-age=600'});fs.createReadStream(f).pipe(r);});
  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
@@ -37,6 +38,7 @@ async function proef(naam,fn){
  const err=[],P={S,c,url,err,
   open:async(h='')=>{const p=await c.newPage();p.on('pageerror',e=>err.push(e.message));await p.goto(url+h);await P.klaar(p);return p;},
   klaar:p=>p.waitForFunction(()=>window.__appKlaar,null,{timeout:20000}),
+  raak:p=>p.evaluate(()=>{dispatchEvent(new Event('pointerdown'));}), // iemand is bezig in de app: dan wisselt hij niet vanzelf
   ver:p=>p.evaluate(()=>window.VVW_BOUW?VVW_BOUW.id:'oud'),
   // welke versie heeft de actieve service worker, en staat er een te wachten?
   sw:p=>p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration(),wie=w=>!w?null:new Promise(ok=>{const k=new MessageChannel(),t=setTimeout(()=>ok('oud'),1500);k.port1.onmessage=e=>{clearTimeout(t);ok(e.data.id||'oud');};w.postMessage({type:'vvw-wie'},[k.port2]);});return {actief:await wie(r&&r.active),wacht:await wie(r&&r.waiting),baas:!!navigator.serviceWorker.controller};}),
@@ -105,14 +107,37 @@ const PROEVEN=[
 ['app dicht geweest: de volgende keer openen is de nieuwe versie',async P=>{
  let p=await P.eerste();P.S.map=V2;await P.zoek(p);await p.waitForSelector(knop,{timeout:20000});await p.close();await new Promise(r=>setTimeout(r,500));
  p=await P.open();eis(await P.ver(p)===id(V2),'nog de oude versie');}],
+['bij het openen meteen de nieuwe versie, zonder tik, op hetzelfde tabblad',async P=>{
+ let p=await P.eerste();await P.data(p);await p.close();P.S.map=V2;const t=Date.now();
+ p=await P.c.newPage();p.on('pageerror',e=>P.err.push(e.message));await p.goto(P.url+'#mijn');
+ await p.waitForFunction(v=>window.VVW_BOUW&&VVW_BOUW.id===v&&window.__appKlaar,id(V2),{timeout:15000});console.log('  nieuwe versie na openen: '+(Date.now()-t)+' ms');
+ eis(await p.evaluate(()=>document.getElementById('v_mijn').style.display!=='none'),'niet terug op Mijn');await P.dataOk(p);
+ await p.waitForTimeout(1500);eis(!await p.$(knop)&&!await p.$('#vvwLaden'),'melding of laadscherm bleef staan');
+ // geen nieuwe versie: geen laadscherm
+ await p.close();p=await P.c.newPage();await p.addInitScript(()=>{new MutationObserver(()=>{if(document.getElementById('vvwLaden'))window.__zag=1;}).observe(document,{childList:true,subtree:true});});
+ await p.goto(P.url);await P.klaar(p);await p.waitForTimeout(2000);eis(!await p.evaluate(()=>window.__zag),'laadscherm zonder nieuwe versie');}],
+['bij het openen al iets aangeraakt of via een link: niet vanzelf wisselen, wel de melding',async P=>{
+ let p=await P.eerste();await p.close();P.S.map=V2;
+ p=await P.c.newPage();await p.goto(P.url);await P.raak(p);await P.klaar(p);
+ await p.waitForSelector(knop,{timeout:20000});await p.waitForTimeout(800);eis(await P.ver(p)===id(V1)&&!await p.$('#vvwLaden'),'wisselde terwijl je bezig was');
+ await p.close();await new Promise(r=>setTimeout(r,500));P.S.map=V3;
+ p=await P.open('#opkomst=ds1.t202701012000');await p.waitForSelector(knop,{timeout:20000});await p.waitForTimeout(800);eis(await P.ver(p)===id(V2),'wisselde tijdens een link');}],
+['bij het openen met traag internet: na hooguit zes seconden gewoon verder, daarna de melding',async P=>{
+ let p=await P.eerste();await p.close();P.S.map=V2;P.S.traag=/\/kern\./;p=await P.open();
+ await p.waitForSelector('#vvwLaden',{timeout:5000});const t=Date.now();await p.waitForSelector('#vvwLaden',{state:'detached',timeout:9000});eis(Date.now()-t<7500,'laadscherm te lang');
+ eis(await P.ver(p)===id(V1),'halve versie');P.S.traag=null;P.S.door();await p.waitForSelector(knop,{timeout:20000});await p.waitForTimeout(800);eis(await P.ver(p)===id(V1),'wisselde terwijl de app al open stond');}],
+['bij het openen een versie die niet start: één keer terug, niet blijven wisselen',async P=>{
+ let p=await P.eerste();await P.data(p);await p.close();P.S.map=STUK;p=await P.c.newPage();let n=0;p.on('load',()=>n++);await p.goto(P.url);
+ await wacht(()=>p.evaluate(()=>performance.getEntriesByType('navigation')[0].type==='reload'&&sessionStorage.getItem('vvw.autowissel')&&window.__appKlaar),'terug op de vorige',25000);
+ await p.waitForTimeout(3000);eis(await P.ver(p)===id(V1),'niet terug op de vorige');eis(n<=4,'bleef herladen: '+n);eis(!await p.$('#vvwLaden'),'laadscherm bleef staan');await P.dataOk(p);}],
 ['afgebroken download en wifi-inlogpagina: de oude versie blijft heel, daarna lukt het alsnog',async P=>{
  let p=await P.eerste();P.S.map=V2;P.S.stuk=/\/kern\./;await P.zoek(p);await p.waitForTimeout(3000);
  let s=await P.sw(p);eis(s.actief===id(V1)&&!s.wacht&&!await p.$(knop),'halve versie werd klaargezet');
- P.S.dicht=true;await p.reload();await P.klaar(p);eis(await P.ver(p)===id(V1),'oude versie opent niet meer');await p.evaluate(()=>VVW.laad(['sen','mini']));
+ P.S.dicht=true;await p.reload();await P.klaar(p);await P.raak(p);eis(await P.ver(p)===id(V1),'oude versie opent niet meer');await p.evaluate(()=>VVW.laad(['sen','mini']));
  P.S.dicht=false;P.S.stuk=null;P.S.log.length=0;await P.zoek(p);await p.waitForSelector(knop,{timeout:20000});eis(!P.S.log.some(f=>f.startsWith('start.')),'wat al goed binnen was, werd opnieuw gedownload');
  await p.click(knop);await p.waitForFunction(v=>window.VVW_BOUW&&VVW_BOUW.id===v&&window.__appKlaar,id(V2),{timeout:15000});}],
 ['twee tabbladen: het andere tabblad werkt door op de oude versie en krijgt een melding',async P=>{
- const p=await P.eerste(),q=await P.open();P.S.map=V2;await P.zoek(p);await p.waitForSelector(knop,{timeout:20000});
+ const p=await P.eerste(),q=await P.open();await P.raak(q);P.S.map=V2;await P.zoek(p);await p.waitForSelector(knop,{timeout:20000});
  await p.click(knop);await p.waitForFunction(v=>window.VVW_BOUW&&VVW_BOUW.id===v&&window.__appKlaar,id(V2),{timeout:15000});
  eis(await P.ver(q)===id(V1),'ander tabblad herlaadde vanzelf');await q.evaluate(()=>VVW.laad(['sen','mini','tactiek']));eis(await q.evaluate(()=>SEN.length>100),'oude bundel weg');
  await q.waitForSelector(knop,{timeout:8000});await q.click(knop);await q.waitForFunction(v=>window.VVW_BOUW&&VVW_BOUW.id===v&&window.__appKlaar,id(V2),{timeout:15000});}],
@@ -120,7 +145,7 @@ const PROEVEN=[
  let p=await P.eerste();await P.data(p);P.S.map=STUK;await P.zoek(p);await p.waitForSelector(knop,{timeout:20000});await p.click(knop);
  await wacht(()=>P.err.some(e=>/nietBestaand/.test(e)),'de kapotte versie start'); // eerst dit: tot het herladen staat versie 1 er nog
  await p.waitForFunction(v=>window.VVW_BOUW&&VVW_BOUW.id===v&&window.__appKlaar,id(V1),{timeout:20000});await P.dataOk(p);P.err.length=0;
- await p.reload();await P.klaar(p);eis(await P.ver(p)===id(V1),'na herladen weer de kapotte versie');
+ await p.reload();await P.klaar(p);eis(await P.ver(p)===id(V1),'na herladen weer de kapotte versie');await P.raak(p);
  P.S.map=V3;await P.zoek(p);await wacht(async()=>(await P.sw(p)).wacht===id(V3),'volgende versie binnen');await p.close();await new Promise(r=>setTimeout(r,500));
  p=await P.open();eis(await P.ver(p)===id(V3),'volgende versie start niet');await P.dataOk(p);}],
 ['kapotte opslag zonder vorige versie: alles één keer opnieuw, gegevens blijven',async P=>{

@@ -202,6 +202,9 @@ addEventListener('resize',kopPas);addEventListener('load',kopPas);setTimeout(kop
 (function(){if(location.hash.slice(1))return;var g=function(i){return document.getElementById(i);};
  g('v_home').style.display='';g('v_gen').style.display='none';g('t_gen').className='';g('t_home').className='on';
  kopNaam(true);})();
+// voor pwa.js: pas vanzelf naar een nieuwe versie als je nog niets hebt aangeraakt en niet via een link binnenkwam
+window.vvwStartTab=location.hash.slice(1);window.vvwStartLink=!/^(mijn|meer)?$/.test(window.vvwStartTab);
+['pointerdown','keydown'].forEach(function(t){addEventListener(t,function(){window.vvwAangeraakt=true;},{capture:true,passive:true});});
 // tot de app geladen is: een gekozen tabblad onthouden en daarna openen
 window.setView=function(v){window.__wilView=v;if(v==='home')return;var t=document.getElementById('toast');if(t){t.textContent='Even laden...';t.className='show';}};
 window.__tijdelijkView=window.setView;
