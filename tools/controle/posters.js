@@ -1,5 +1,5 @@
 // Wedstrijdposters (poster.js + poster-ontwerpen.js): elk ontwerp tekent zonder fout, in beide formaten, zonder doorzichtige plekken,
-// en "Andere poster" geeft eerst alle ontwerpen voordat er een terugkomt (december 2026).
+// en "Andere poster" geeft eerst alle twaalf ontwerpen voordat er een terugkomt; daarna met een andere uitwerking (januari 2027).
 module.exports=async({b,url,blok,stap,alsTrainer})=>stap('alle posterontwerpen tekenen en zijn verschillend',async()=>{
  const c=await b.newContext({viewport:{width:390,height:844}});
  try{

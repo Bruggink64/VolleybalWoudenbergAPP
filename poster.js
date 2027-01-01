@@ -42,7 +42,7 @@ function regels(g,tekst,maxW,maxL){
  return out;
 }
 
-// ---- Wedstrijdposters: een vaste stijl (linosnede in geel en zwart, een haan, grote cursieve letters), maar elke wedstrijd een eigen compositie.
+// ---- Wedstrijdposters: één stijl (zeefdruk in geel en zwart, een trotse haan, rustige letters), maar elke wedstrijd een eigen beeld.
 // Een berekening op datum en teams bepaalt alles, dus geen AI en geen internet: dezelfde wedstrijd geeft dezelfde poster, "Andere poster" telt schud op. ----
 function hash(str){let h=2166136261;str=String(str);for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
@@ -56,46 +56,36 @@ const PATROON={
  ringen(g,r,cx,cy,h){const st=tus(r,46,100),k=tus(r,.35,.6),qx=tus(r,0,W),qy=tus(r,0,h);g.lineWidth=st*k;for(let i=0;i<34;i++){g.beginPath();g.arc(qx,qy,(i+.5)*st,0,Math.PI*2);g.stroke();}},
  banen(g,r,cx,cy,h){const a=tus(r,-1,1)*.75+(r()<.5?.3:-.3);g.translate(W/2,h/2);g.rotate(a);let x=-1500;while(x<1500){const b=tus(r,14,150);g.fillRect(x,-1800,b,3600);x+=b+tus(r,30,170);}},
  net(g,r,cx,cy,h){const m=tus(r,54,96);g.translate(W/2,h/2);g.transform(1,tus(r,-.3,.3),tus(r,-.25,.25),1,0,0);g.lineWidth=tus(r,6,11);g.beginPath();for(let i=-1600;i<1600;i+=m){g.moveTo(i,-1600);g.lineTo(i,1600);g.moveTo(-1600,i);g.lineTo(1600,i);}g.stroke();},
- zon(g,r,cx,cy,h){const R=tus(r,390,520),n=5+Math.floor(r()*7);g.save();g.beginPath();g.arc(cx+tus(r,-60,120),cy+tus(r,-60,60),R,0,Math.PI*2);g.clip();const y0=cy-R-60,st=(2*R+120)/n,op=r()<.5;for(let i=0;i<n;i++){const b=st*(op?(.95-i/n*.75):(.2+i/n*.75));g.fillRect(-500,y0+i*st,2200,b);}g.restore();},
- snippers(g,r,cx,cy,h){for(let i=0;i<120;i++){g.save();g.translate(r()*W,r()*h);g.rotate(r()*7);const b=tus(r,14,46),k=tus(r,8,20);vlak(g,[-b/2,-k/2,b/2,-k*.3,b*.4,k/2,-b*.45,k*.4]);g.restore();}}
+ zon(g,r,cx,cy,h){const R=tus(r,390,520),n=5+Math.floor(r()*7);g.save();g.beginPath();g.arc(cx+tus(r,-60,120),cy+tus(r,-60,60),R,0,Math.PI*2);g.clip();const y0=cy-R-60,st=(2*R+120)/n,op=r()<.5;for(let i=0;i<n;i++){const b=st*(op?(.95-i/n*.75):(.2+i/n*.75));g.fillRect(-500,y0+i*st,2200,b);}g.restore();}
 };
-const PATRONEN=Object.keys(PATROON).filter(k=>k!=='snippers');
-// foto's van de club: personen blijven precies zoals ze zijn, alleen bijgesneden. f = middelpunt van de uitsnede
-const FOTO={feest:{src:'img/club-feest.webp',f:[.47,.5],z:[1,1.06]}};
+const PATRONEN=Object.keys(PATROON);
+// foto's van de club: personen blijven precies zoals ze zijn, alleen bijgesneden
+const FOTO={feest:{src:'img/club-feest.webp'}};
 const fotoP={};
 function laadFoto(k){return fotoP[k]||(fotoP[k]=new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>{delete fotoP[k];ok(null);};im.src=FOTO[k].src;}));}
 // een foto alleen bij het team dat erop staat (Yannick, 27-12-2026), en de juichfoto alleen bij winst. Nieuwe teamfoto? Zet hem in FOTO en hier bij dat team
 function fotosVoor(team,ctx){return String(team||'').toUpperCase()==='DS 1'&&ctx==='win'?['feest']:[];}
-function ontwerp(sleutel,ctx,team,schud){
- const zaad=hash(sleutel+'#'+schud),r=rng(zaad),f=fotosVoor(team,ctx),beurt=(hash(sleutel)+schud)%4;
- // om en om geel, zwart en (als die er is) foto, zodat opeenvolgende posters altijd duidelijk verschillen
- const basis=beurt===3&&f.length?'foto':beurt%2?'zwart':'geel';
- return {zaad,basis,foto:basis==='foto'?f[(hash(sleutel)+(schud>>2))%f.length]:null,patroon:ctx==='win'&&r()<.45?'snippers':PATRONEN[(hash(sleutel+'p')+schud)%PATRONEN.length],
-  strook:basis==='geel'?'zwart':r()<.6?'geel':'zwart',dichtbij:basis!=='foto'&&(hash(sleutel+'k')+schud)%3===2,helling:tus(r,34,84)*(r()<.5?-1:1),r};
-}
-// elk ontwerp heeft een eigen beeld en indeling (poster-ontwerpen.js); 'strook' en 'foto' staan hieronder in dit bestand.
+// patroon achter de opstellingsposter
+function ontwerp(sleutel,schud){return {patroon:PATRONEN[(hash(sleutel+'p')+schud)%PATRONEN.length],r:rng(hash(sleutel+'#'+schud))};}
+// elk ontwerp heeft een eigen beeld en indeling (poster-ontwerpen.js).
 // De volgorde is per wedstrijd geschud: met "Andere poster" zie je eerst alle ontwerpen voordat er een terugkomt.
-const ONTWERPEN=['stad','klauw','oog','kaart','arcade','affiche','cijfers','bord','popart','duik','lijnen','strip','roedel','strook','foto'];
-const NIET_BIJ_VERLIES=['klauw','duik','affiche','arcade']; // de haan staat nooit als de zwakste op de poster
+const ONTWERPEN=['zon','goud','rust','weerhaan','cijfers','duo','kraai','druk','bal','reus','retro','veld','foto'];
+const NIET_BIJ_VERLIES=['kraai','reus'],ALLEEN_WOUDENBERG=['weerhaan','kraai','reus','bal'];
 let ontwerpen=null;
-// lange zaalnaam: zaal en plaats onder elkaar
-const splits=L=>L.length===2&&L[1].length>24&&L[1].includes(', ')?[L[0]].concat(L[1].split(/, (.*)/,2)):L;
-const GEREED={splits,get H(){return H;},get STORY(){return STORY;},get PATROON(){return PATROON;},tus,vlak,stip,rr,regels,get guts(){return guts;},get pas(){return pas;},get VET(){return VET;},get tekenHaan(){return tekenHaan;},get tekenBeeld(){return tekenBeeld;}};
-function kiesOntwerp(sleutel,ctx,team,schud){
- const f=fotosVoor(team,ctx).length,L=ONTWERPEN.filter(n=>(n!=='foto'||f)&&!(ctx==='verlies'&&NIET_BIJ_VERLIES.includes(n))),r=rng(hash(sleutel+'volgorde'));
+const GEREED={get H(){return H;},get STORY(){return STORY;},tus,stip,get tekenBeeld(){return tekenBeeld;}};
+function kiesOntwerp(sleutel,ctx,team,schud,wb){
+ const f=fotosVoor(team,ctx).length,L=ONTWERPEN.filter(n=>(n!=='foto'||f)&&(wb||!ALLEEN_WOUDENBERG.includes(n))&&!(ctx==='verlies'&&NIET_BIJ_VERLIES.includes(n))),r=rng(hash(sleutel+'volgorde'));
  for(let i=L.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[L[i],L[j]]=[L[j],L[i]];}
  return L[schud%L.length];
 }
-// cursief extra vet laden; lukt dat niet, dan gebruikt het canvas de gewone vette Barlow Condensed
+// de letters van de posters laden; lukt dat niet, dan gebruikt het canvas een gewone letter
 let vetP=null;
 function laadVet(){
  return vetP||(vetP=new Promise(ok=>{const t=setTimeout(()=>{vetP=null;ok();},2500);
-  document.fonts.load('italic 900 80px "Barlow Condensed"').then(()=>{clearTimeout(t);ok();},()=>{clearTimeout(t);vetP=null;ok();});}));
+  Promise.all(['800 80px "Barlow Condensed"','700 80px "Barlow Condensed"','600 30px Inter','700 30px Inter'].map(f=>document.fonts.load(f))).then(()=>{clearTimeout(t);ok();},()=>{clearTimeout(t);vetP=null;ok();});}));
 }
-const VET=n=>'italic 900 '+n+'px "Barlow Condensed",Poppins,sans-serif',TXT=n=>'600 '+n+'px Inter,system-ui,sans-serif';
-function pas(g,t,maxW,max,min){let n=max;g.font=VET(n);const w=g.measureText(t).width;if(w>maxW)n=Math.max(min||10,Math.floor(n*maxW/w));g.font=VET(n);return n;}
 
-// ---- Illustraties in linosnede-stijl, zelf getekend op een raster van 1000x1000. kl = inkt, bg = uitsparing ----
+// ---- Beelden van de tegenstanders, zelf getekend op een raster van 1000x1000. kl = inkt, bg = uitsparing ----
 const P=s=>new Path2D(s);
 // snede die breed begint en spits uitloopt, zoals een guts in linoleum: M x y C x1 y1 x2 y2 x y
 function guts(g,d,b,kl){
@@ -104,33 +94,6 @@ function guts(g,d,b,kl){
   const x=f(0),y=f(1),dx=e(0),dy=e(1),l=Math.hypot(dx,dy)||1,w=b*Math.pow(Math.sin(Math.PI*Math.pow(t,.62)),.8)/2;L.push([x-dy/l*w,y+dx/l*w]);R.unshift([x+dy/l*w,y-dx/l*w]);}
  g.fillStyle=kl;g.beginPath();L.concat(R).forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();
 }
-function tekenHaan(g,kl,bg,r){
- const lijn=(d,b)=>{g.strokeStyle=bg;g.lineWidth=b;g.stroke(P(d));},s=(d,b)=>guts(g,d,b,bg);
- g.save();g.lineJoin='round';g.lineCap='round';
- const veer=(x,y,a,l,b)=>{g.save();g.translate(x,y);g.rotate(a);
-  const p=P(`M${-l*.1} 0 C${l*.1} ${-b} ${l*.6} ${-b} ${l} 0 C${l*.6} ${b} ${l*.1} ${b} ${-l*.1} 0 Z`);
-  g.strokeStyle=bg;g.lineWidth=12;g.stroke(p);g.fillStyle=kl;g.fill(p);
-  guts(g,`M${l*.28} 0 C${l*.5} ${-b*.1} ${l*.7} ${-b*.1} ${l*.92} 0`,9,bg);
-  guts(g,`M${l*.36} ${-b*.42} C${l*.5} ${-b*.5} ${l*.6} ${-b*.46} ${l*.74} ${-b*.3}`,6,bg);g.restore();};
- g.fillStyle=kl;g.fill(P('M440 380 C350 520 270 700 210 1010 L735 1010 C748 820 720 640 650 500 Z'));
- const rij=7;
- for(let i=0;i<rij;i++){const t=i/(rij-1),y=930-t*545,x0=185+Math.pow(t,.9)*262,x1=738-t*150,n=Math.round(7-t*3.2);
-  for(let j=0;j<n;j++){const k=j%2?n-1-(j>>1):(j>>1),u=k/(n-1),a=Math.PI*(.68-.21*u)+t*.08+(r()-.5)*.09;
-   veer(x0+(x1-x0)*u+(r()-.5)*12,y+Math.sin(u*Math.PI)*30,a,(300-t*120)*(.88+r()*.26),44-t*11);}}
- [['M596 520 C628 556 636 618 616 668 C602 700 570 694 558 660 C542 612 552 556 572 524 Z',22],['M652 496 C708 520 738 590 726 672 C718 722 680 738 652 706 C614 660 604 578 618 506 Z',24]].forEach(([d,b])=>{lijn(d,b);g.fillStyle=kl;g.fill(P(d));});
- s('M688 540 C708 588 710 640 694 690',13);s('M660 552 C672 596 674 640 664 684',8);
- const kop='M706 322 C742 280 758 226 748 158 C716 178 690 204 674 236 C682 164 670 92 628 26 C584 74 560 134 556 204 C532 136 492 84 430 52 C430 114 442 172 468 224 C424 184 372 164 308 168 C332 214 362 252 402 284 C364 284 326 296 292 322 C340 340 396 356 434 392 C446 440 470 492 522 520 C584 546 654 530 700 486 C756 512 806 512 842 484 C812 456 770 440 726 436 C776 420 830 416 890 432 C860 366 790 318 706 322 Z';
- lijn(kop,22);g.fillStyle=kl;g.fill(P(kop));
- s('M704 330 C640 288 520 286 436 392',15);s('M706 326 C688 362 690 402 728 440',14);s('M724 434 C706 454 700 470 700 492',12);
- s('M768 354 C786 354 802 362 818 380',11);s('M744 470 C772 474 796 480 816 488',7);
- ['M722 192 C700 230 692 262 690 294','M628 74 C614 150 610 220 620 284','M452 84 C490 150 522 214 544 288','M344 188 C400 214 448 256 484 310','M326 318 C376 312 416 326 444 350'].forEach(d=>s(d,15));
- ['M654 128 C648 180 648 230 658 282','M596 136 C584 184 580 230 586 276','M508 178 C526 212 542 246 560 284','M404 214 C444 244 478 274 504 304'].forEach(d=>s(d,8));
- ['M480 408 C492 462 534 498 596 502','M508 400 C522 444 556 470 610 474','M538 396 C550 424 576 442 616 446'].forEach(d=>s(d,11));
- g.fillStyle=bg;g.beginPath();g.arc(632,378,33,0,7);g.fill();g.fillStyle=kl;g.beginPath();g.arc(640,380,19,0,7);g.fill();g.fillStyle=bg;g.beginPath();g.arc(647,373,6,0,7);g.fill();
- g.fillStyle=kl;g.fill(P('M556 326 C610 326 664 344 706 380 C664 368 610 356 550 362 Z'));s('M560 322 C612 320 662 336 700 366',10);
- g.restore();
-}
-// beelden van de plaats van de tegenstander, onderkant op y=1000
 const BEELD={
  dom:g=>[['M330 1000 V600 H670 V1000 Z','M360 590 V330 H640 V590 Z','M405 320 V130 L440 100 H560 L595 130 V320 Z','M430 95 L500 0 L570 95 Z','M318 612 H682 V590 H318 Z','M348 345 H652 V322 H348 Z','M330 590 V555 H350 V590 Z','M650 590 V555 H670 V590 Z','M360 325 V292 H378 V325 Z','M622 325 V292 H640 V325 Z'],
   ['M375 960 V690 C375 650 435 650 435 690 V960 Z','M470 1000 V700 C470 655 530 655 530 700 V1000 Z','M565 960 V690 C565 650 625 650 625 690 V960 Z','M395 565 V410 C395 370 445 370 445 410 V565 Z','M475 565 V410 C475 370 525 370 525 410 V565 Z','M555 565 V410 C555 370 605 370 605 410 V565 Z','M432 310 V175 C432 145 468 145 468 175 V310 Z','M483 310 V175 C483 145 517 145 517 175 V310 Z','M532 310 V175 C532 145 568 145 568 175 V310 Z']],
@@ -199,18 +162,15 @@ async function maakWedstrijdCanvas(opts){
  // wij = Woudenberg, of een gevolgd team van een andere club
  const wijA=wbA||(!wbB&&(HM?HM.isW(w.a):true)),wij=wijA?w.a:w.b,zij=wijA?w.b:w.a,wb=wbA||wbB;
  const thuis=HM?(w.plaats==null?wijA:HM.isThuis(w)):true; // uitslag heeft geen plaats: eerstgenoemde speelt thuis
- const beker=!!(HM&&HM.isBeker&&HM.isBeker(w));
  let s1=live?live.stand[0]:w.sa,s2=live?live.stand[1]:w.sb;if(!wijA)[s1,s2]=[s2,s1];
  const uitk=stand&&typeof s1==='number'?(s1>s2?'win':s1<s2?'verlies':'gelijk'):null;
  const sleutel=(w.t||'')+'|'+(w.a||'')+'|'+(w.b||''),team=HM?HM.teamVan(wij):String(w.team||'');
- const o=ontwerp(sleutel,live?null:uitk,wb?team:'',opts.schud||0),r=o.r;
- const vorm=opts.ontwerp||(wb&&window.vvwPosterOntwerpen?kiesOntwerp(sleutel,live?null:uitk,team,opts.schud||0):'strook');
- if(vorm==='foto'){o.foto=fotosVoor(team,uitk)[0]||null;o.basis=o.foto?'foto':'geel';}else if(o.basis==='foto'){o.basis='geel';o.foto=null;}
- const [,logo,foto]=await Promise.all([Promise.all([wachtFonts(),laadVet()]),laadLogo(),o.foto?laadFoto(o.foto):null]);
- if(o.basis==='foto'&&!foto)o.basis='geel';
- if(STORY)o.dichtbij=false; // op de story is de haan al bijna beeldvullend
+ const schud=opts.schud||0,ctx=live?null:uitk,r=rng(hash(sleutel+'#'+schud));
+ let vorm=opts.ontwerp||kiesOntwerp(sleutel,ctx,wb?team:'',schud,wb);const fk=vorm==='foto'?fotosVoor(team,uitk)[0]:null;
+ const [,logo,foto]=await Promise.all([Promise.all([wachtFonts(),laadVet()]),laadLogo(),fk?laadFoto(fk):null]);
+ if(vorm==='foto'&&!foto)vorm='zon';
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
- if(!ontwerpen&&window.vvwPosterOntwerpen)ontwerpen=window.vvwPosterOntwerpen(GEREED);
+ if(!ontwerpen)ontwerpen=window.vvwPosterOntwerpen(GEREED);
 
  // de gegevens die op elke poster staan
  const ww=live?'tegen':uitk==='win'?'wint van':uitk==='verlies'?'verliest van':'tegen';
@@ -226,65 +186,7 @@ async function maakWedstrijdCanvas(opts){
  const pl=p=>(/^#(\d+)/.exec(p||'')||[])[1],pw=pl(wijA?opts.plekA:opts.plekB),pz=pl(wijA?opts.plekB:opts.plekA);
  if(pw&&pz)info.push('Nummer '+pw+' tegen nummer '+pz);
  const mvp=STORY&&opts.mvp?'Speler van de wedstrijd: '+String(opts.mvp).slice(0,24):'';
- if(ontwerpen&&ontwerpen[vorm]){
-  const zijKaal=kortTeam(zij);
-  ontwerpen[vorm](g,{naam:'WOUDENBERG',team,ww,zij:zijN,club:zijKaal.replace(/\s+(?:[A-Z]{1,2}\s*)?\d+$/,'')||zijKaal,groot,s1,s2,stand,info,mvp,logo,links:wijA,soort:symboolVoor(zij,thuis?'':w.plaats)},r);
-  return cv;
- }
-
- // tekst eerst opmeten: de strook onderin wordt precies zo hoog als nodig
- const M=64,B=W-2*M,naam=wb?'WOUDENBERG':kortTeam(wij).toUpperCase(),opSchuin=Math.abs(o.helling);
- const n1=pas(g,naam,B,330,90),h1=n1*.7;
- const r2=(wb?team+' ':'')+ww+' '+zijN;let n2=pas(g,r2,B,88,60),l2=regels(g,r2,B,2);
- const onder=STORY?270:0,tekstH=h1+26+l2.length*n2*.92+40+150+(mvp?66:0);
- const top=H-onder-84-tekstH-44-opSchuin/2; // midden van de schuine rand
- const rand=x=>top+o.helling*(x/W-.5);
-
- // beeldvlak
- const GEELD='#f0b800',ZW='#0a0a0a',opGeel=o.basis!=='zwart',inkt=opGeel?ZW:GEEL,grond=opGeel?GEEL:ZW,links=wijA;
- const beeldH=top+opSchuin,sch=Math.min(STORY?.96:1.12,(beeldH-TOP*.55)/860)*(o.basis==='foto'?(STORY?.64:.8):1)*tus(r,.97,1.06);
- g.fillStyle=grond;g.fillRect(0,0,W,H);
- g.save();g.fillStyle=g.strokeStyle=opGeel?GEELD:'#2b250b';PATROON[o.patroon](g,r,links?480*sch:W-480*sch,beeldH*.45,beeldH);g.restore();
- if(o.basis==='foto'){
-  // foto aan de kant van de tegenstander, schuin afgesneden; de haan kraait eroverheen
-  const f=FOTO[o.foto],x1=tus(r,400,450),x2=x1-tus(r,90,170),e=x=>links?x:W-x;
-  g.save();g.beginPath();g.moveTo(e(x1),0);g.lineTo(e(W),0);g.lineTo(e(W),beeldH);g.lineTo(e(x2),beeldH);g.closePath();g.clip();
-  const bw=W-x2,bx=links?x2:0,k=Math.max(bw/foto.naturalWidth,beeldH/foto.naturalHeight)*tus(r,f.z[0],f.z[1]),fw=foto.naturalWidth*k,fh=foto.naturalHeight*k;
-  const px=Math.min(bx,Math.max(bx+bw-fw,bx+bw*.56-fw*f.f[0])),py=Math.min(0,Math.max(beeldH-fh,beeldH*.45-fh*f.f[1]));
-  g.drawImage(foto,px,py,fw,fh);g.restore();
-  g.fillStyle=ZW;vlak(g,[e(x1-9),0,e(x1+9),0,e(x2+9),beeldH,e(x2-9),beeldH]);
- }else{
-  // beeld van de tegenstander: klein, op de rand van de strook, aan de overkant
-  const soort=wb?symboolVoor(zij,thuis?'':w.plaats):'bal',bh=(soort==='dom'||soort==='cunera'?330:soort==='poort'||soort==='slot'?265:235)*tus(r,.94,1.06),x=links?W-M-bh*.5-(bh>300?40:0):M+bh*.5+(bh>300?40:0);
-  g.save();g.translate(x-bh/2,rand(x)-bh+ (soort==='bal'?-6:Math.abs(o.helling)*bh/W+4));g.scale(bh/1000,bh/1000);if(!links){g.translate(1000,0);}else if(soort==='kip'){g.translate(1000,0);g.scale(-1,1);}
-  if(!links)g.translate(-1000,0);tekenBeeld(g,soort,inkt,grond);g.restore();
- }
- // de haan: groot, vooraan, kijkt de tegenstander aan; soms van heel dichtbij, dan valt de kam deels buiten beeld
- g.save();if(o.dichtbij&&wb)g.translate(links?-215*sch:215*sch,beeldH*.16);const hs=o.dichtbij&&wb?sch*1.32:sch;
- g.translate(links?tus(r,-120,-70)*sch-(o.basis==='foto'?70:0):W+tus(r,70,120)*sch+(o.basis==='foto'?70:0),(o.dichtbij&&wb?beeldH-1000*hs+tus(r,150,190)*hs-beeldH*.16+60:beeldH-1000*sch+tus(r,110,150)*sch));g.scale((links?1:-1)*hs,hs);
- if(wb)tekenHaan(g,o.basis==='foto'?ZW:inkt,grond,r);else{g.translate(180,60);g.scale(.8,.8);tekenBeeld(g,'bal',inkt,grond);}
- g.restore();
-
- // strook met tekst
- const sg=o.strook==='geel',st=sg?GEEL:ZW,t1=sg?ZW:GEEL,t2=sg?ZW:'#fff';
- g.fillStyle=o.basis==='zwart'&&!sg?GEEL:ZW;vlak(g,[0,rand(0)-14,W,rand(W)-14,W,H,0,H]);
- if(o.basis==='geel'&&!sg){g.fillStyle='#fff';vlak(g,[0,rand(0)-14,W,rand(W)-14,W,rand(W)+2,0,rand(0)+2]);}
- g.fillStyle=st;vlak(g,[0,rand(0),W,rand(W),W,H,0,H]);
- g.textAlign='left';g.textBaseline='alphabetic';
- let y=top+opSchuin/2+44+h1;
- g.fillStyle=t1;g.font=VET(n1);g.fillText(naam,M-n1*.02,y);y+=26;
- g.fillStyle=t2;g.font=VET(n2);l2.forEach(l=>{y+=n2*.86;g.fillText(l,M,y);y+=n2*.06;});y+=40;
- // tijd of stand groot, daarnaast de gegevens
- g.fillStyle=t1;g.font=VET(200);let gx=M;if(groot){g.fillText(groot,M-4,y+140);gx+=g.measureText(groot).width+34;}
- const L=splits(info),ih=L.length>2?48:56;g.fillStyle=t2;
- L.forEach((t,i)=>{let n=i?34:40;const f=()=>{g.font=(i?'600 ':'700 ')+n+'px Inter,system-ui,sans-serif';};f();while(n>22&&g.measureText(t).width>W-M-gx-(i===L.length-1?170:0)){n--;f();}g.fillText(t,gx,y+140-(L.length-1-i)*ih-(L.length>2?0:14));});
- y+=150;
- if(mvp){y+=58;g.fillStyle=t1;pas(g,mvp,B,54,34);g.fillText(mvp,M,y);}
- // onderregel
- g.fillStyle=sg?'rgba(0,0,0,.72)':'rgba(255,255,255,.7)';g.font=TXT(24);const vy=H-onder-40;
- g.fillText('volleybalwoudenberg.nl',M,vy);
- if(logo&&logo.naturalWidth){const lh=100,lw=lh*logo.naturalWidth/logo.naturalHeight;g.drawImage(logo,W-M-lw,vy+8-lh,lw,lh);}
-
+ ontwerpen[vorm](g,{naam:wb?'WOUDENBERG':kortTeam(wij).toUpperCase(),kop:(wb?team+' ':'')+ww,zij:zijN,groot,info,stand,mvp,logo,foto,wb,links:wijA,soort:wb?symboolVoor(zij,thuis?'':w.plaats):'bal'},r);
  return cv;
 }
 
@@ -301,7 +203,7 @@ async function maakOpstellingCanvas(t,setNr,schud){
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
  const O=window.vvwMijnOpst,n=setNr||1,o=O?O.opVan(t,n):(t.opst||{}),r=O?O.opRot(t,n):1;
  const svPos=[1,6,5,4,3,2][r-1]||1;
- const ont=ontwerp((t.team||'')+'|'+n+'|'+r,null,'',schud||0);
+ const ont=ontwerp((t.team||'')+'|'+n+'|'+r,schud||0);
  const y0=achtergrond(g,logo,'OPSTELLING · '+String(t.team||'TEAM').toUpperCase(),'Set '+n+'  ·  Start in rotatie '+r+' (SV op positie '+svPos+')',ont);
 
  // volleybalveld
