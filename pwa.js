@@ -38,7 +38,9 @@ function toonLaden(){
 function geenLaden(){clearTimeout(schermKlok);if(scherm)scherm.remove();scherm=null;}
 // vanzelf wisselen hoogstens één keer per versie: start die niet, dan valt de app terug en mag hij niet blijven wisselen
 function magVanzelf(id){try{if(sessionStorage.getItem(AUTO)===id)return false;sessionStorage.setItem(AUTO,id);return sessionStorage.getItem(AUTO)===id;}catch(e){return false;}}
+let gezien=null,bezigHerlaad=false;
 async function staatKlaar(w){
+ if(w===gezien||bezigHerlaad)return;gezien=w; // hoogstens één keer per versie
  const a=await vraagSw(w,'vvw-wie');
  // dezelfde versie als deze pagina (kwam al binnen via de service worker van voor v2.0): stil overnemen
  if(a&&a.id&&a.id===MIJN){geenLaden();w.postMessage({type:'vvw-wissel'});return;}
@@ -55,13 +57,16 @@ function volg(r){
   w.addEventListener('statechange',()=>{if(w.state==='installed'&&r.active&&r.active!==w)staatKlaar(w);else if(w.state==='redundant')geenLaden();});};
  r.addEventListener('updatefound',kijk);kijk();
 }
-const zoek=()=>reg?reg.update().catch(()=>{}):Promise.resolve();
+// één zoekactie tegelijk: twee vlak na elkaar halen dezelfde versie dubbel binnen, en dan loopt het wisselen in de war
+let zoekt=null;
+const zoek=()=>{if(zoekt)return zoekt;if(!reg||reg.installing||bezigHerlaad)return Promise.resolve();
+ return zoekt=reg.update().catch(()=>{}).then(()=>{zoekt=null;});};
 if(swOk){
  // de eerste keer (nog geen service worker) is de pagina al de nieuwste; een link (training, uitnodiging, opkomst) eerst laten afmaken
  if(navigator.serviceWorker.controller&&!window.vvwStartLink){opent();
   // meteen zoeken: uit zichzelf wacht de browser daar een seconde of langer mee
-  navigator.serviceWorker.getRegistration().then(r=>{if(r&&r.active){volg(r);return r.update();}}).catch(()=>{});}
- const meld=()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(volg).catch(()=>{});
+  navigator.serviceWorker.getRegistration().then(r=>{if(r&&r.active){volg(r);zoek();}}).catch(()=>{});}
+ const meld=()=>{if(!reg)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(volg).catch(()=>{});
   // 3D en foto's voor in de zaal, als het rustig is (niet met databesparing aan)
   setTimeout(()=>{const c=navigator.serviceWorker.controller;if(c&&!(navigator.connection&&navigator.connection.saveData))c.postMessage({type:'vvw-extra'});},15000);};
  if(document.readyState==='complete')meld();else window.addEventListener('load',meld);
@@ -69,7 +74,6 @@ if(swOk){
  navigator.serviceWorker.addEventListener('controllerchange',async()=>{const c=navigator.serviceWorker.controller;if(bezigHerlaad||!c||!MIJN)return;
   const a=await vraagSw(c,'vvw-wie');if(a&&a.id&&a.id!==MIJN)melding();});
 }
-let bezigHerlaad=false;
 const waar=()=>{const e=[...document.querySelectorAll('[id^="v_"]')].find(x=>x.style.display!=='none');return e&&e.id!=='v_home'?{v:e.id.slice(2)}:{};};
 // wisselen naar de versie die klaarstaat en herladen, op hetzelfde tabblad. tab: waar je naartoe opende (#mijn uit een melding)
 // Pas herladen als de nieuwe service worker echt aan de beurt is: de browser wacht tot de oude klaar is met zijn werk. Eerder herladen kan
@@ -77,7 +81,8 @@ const waar=()=>{const e=[...document.querySelectorAll('[id^="v_"]')].find(x=>x.s
 async function herlaad(tab,vanzelf){
  if(bezigHerlaad)return;bezigHerlaad=true;
  const w=wacht||(reg&&reg.waiting),om=()=>!w||w.state==='activating'||w.state==='activated';
- if(!om())await new Promise(ok=>{const t=setTimeout(ok,vanzelf?3000:8000);navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(t);ok();},{once:true});w.postMessage({type:'vvw-wissel'});});
+ if(!om())await new Promise(ok=>{const vraag=()=>w.postMessage({type:'vvw-wissel'}),i=setInterval(vraag,500),klaar=()=>{clearTimeout(t);clearInterval(i);ok();},t=setTimeout(klaar,vanzelf?3000:8000);
+  navigator.serviceWorker.addEventListener('controllerchange',klaar,{once:true});vraag();});
  if(vanzelf&&!om()){bezigHerlaad=false;openTot=0;geenLaden();melding();return;}
  // staat deze pagina er na het herladen nog steeds, dan hangt het: nog eens
  setTimeout(()=>location.reload(),5000);
