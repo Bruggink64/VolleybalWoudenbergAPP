@@ -27,8 +27,8 @@ module.exports=async({b,url,blok,stap})=>{
     eis(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),n+' schuift opzij');};
    const ls=k=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)||'null'),k);
    await f({p,V,t,c,foto,ls});eis(!err.length,err.join('; '));}finally{await c.close();}};
- await Promise.all([
- stap('Volg dit team: onthouden, meldingen aan en uit, en stoppen',()=>open({},async({p,V,t,foto,ls})=>{
+ // na elkaar: veel vensters tegelijk maken de controles ernaast traag (het live duel meet echte tijd)
+ await stap('Volg dit team: onthouden, meldingen aan en uit, en stoppen',()=>open({},async({p,V,t,foto,ls})=>{
   await t('Volg dit team');eis(!await p.$('nav'),'balk zonder gevolgd team');eis(!await p.evaluate(()=>window.vvwPush),'push.js te vroeg geladen');await foto('knop');
   await p.click('#volg');await t('Je volgt dit team','Wil je een berichtje');eis(JSON.stringify(await ls('vvw.favteams'))==='["MB 1"]','niet bij de favorieten');eis(!V.n,'verzender gevraagd zonder dat de meldingen aan gingen');await foto('gevolgd');
   await p.click('#bel');await t('Je krijgt een berichtje op de avond voor een wedstrijd, en als de uitslag er is.','Zet meldingen uit');
@@ -36,20 +36,20 @@ module.exports=async({b,url,blok,stap})=>{
   await p.reload();await t('Zet meldingen uit');
   // storing bij stoppen: het team blijft staan, anders komen er meldingen die je nergens meer uit kunt zetten
   V.stuk=true;await p.click('#stop');for(let i=0;i<12;i++){await p.clock.runFor(1000);await p.waitForTimeout(30);}await t('Dat lukt nu niet','Je volgt dit team');eis((await ls('vvw.favteams')).length===1,'team weg terwijl de meldingen nog aan staan');
-  V.stuk=false;await p.click('#stop');await t('Volg dit team');eis(JSON.stringify(V.doc.soorten)==='[]','meldingen niet uit');eis(JSON.stringify(await ls('vvw.favteams'))==='[]','nog favoriet');})),
- stap('Volg dit team: twee teams, kiezen uit de lijst en wisselen bovenaan',()=>open({breed:320},async({p,V,t,foto,ls})=>{
+  V.stuk=false;await p.click('#stop');await t('Volg dit team');eis(JSON.stringify(V.doc.soorten)==='[]','meldingen niet uit');eis(JSON.stringify(await ls('vvw.favteams'))==='[]','nog favoriet');}));
+ await stap('Volg dit team: twee teams, kiezen uit de lijst en wisselen bovenaan',()=>open({breed:320},async({p,V,t,foto,ls})=>{
   await p.click('#volg');await p.click('a[href="#kies"]');await t('Welk team wil je volgen?','Heren 2','Mini’s level 5, team 2');
   eis((await p.$$eval('.teams a',L=>L.map(a=>a.getAttribute('href')))).join()==='#ds-1,#hs-2,#ma,#mb-1,#ja-1,#l5-2','lijst');await foto('kies');
   await p.click('.teams a[href="#hs-2"]');await t('Heren 2','tegen Surf HS 2'.slice(0,10));await p.click('#volg');await t('Je volgt dit team');eis(await p.getAttribute('nav a[href="#hs-2"]','aria-current')==='page','gekozen team');await foto('twee');
   await p.click('nav a[href="#mb-1"]');await p.waitForFunction(()=>document.querySelector('h1').innerText.includes('Meisjes B, team 1'));await t('Je volgt dit team');
-  await p.goto('about:blank');await p.goto(basis+'supporter.html');await t('Meisjes B, team 1');eis(p.url().endsWith('#mb-1'),'zonder team in de link: het eerste gevolgde team');})),
- stap('Volg dit team: zonder team in de link de keuzelijst, geweigerd en ingelogd krijgen uitleg',async()=>{
+  await p.goto('about:blank');await p.goto(basis+'supporter.html');await t('Meisjes B, team 1');eis(p.url().endsWith('#mb-1'),'zonder team in de link: het eerste gevolgde team');}));
+ await stap('Volg dit team: zonder team in de link de keuzelijst, geweigerd en ingelogd krijgen uitleg',async()=>{
   await open({hash:''},async({t})=>t('Welk team wil je volgen?','Dames 1'));
   await open({weiger:1},async({p,V,t,foto})=>{await p.click('#volg');await p.click('#bel');await t('Meldingen staan uit voor deze pagina');eis(!V.n,'toch aangemeld');await foto('geweigerd');});
-  await open({ls:{'vvw.account':'1'}},async({p,t,ls})=>{await p.click('#volg');await p.click('#bel');await t('ben je ingelogd in de app');eis(!((await ls('vvw.push'))||{}).uitslag,'half aan');});}),
- stap('Volg dit team: iPhone legt uit hoe de pagina op het beginscherm komt',()=>open({geenPush:1,ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'},async({p,t,foto})=>{
-  eis(await p.$('link[rel=manifest][href="supporter.webmanifest"]'),'manifest');await p.click('#volg');await t('Je volgt dit team','Zet op beginscherm');eis(!await p.$('#bel'),'knop die niets kan');await foto('iphone');})),
- stap('Volg dit team: de app toont het gevolgde team op Home, met de meldingen bij de ster',()=>open({app:1,ls:{'vvw.favteams':'["MB 1"]'}},async({p,V,ls})=>{
+  await open({ls:{'vvw.account':'1'}},async({p,t,ls})=>{await p.click('#volg');await p.click('#bel');await t('ben je ingelogd in de app');eis(!((await ls('vvw.push'))||{}).uitslag,'half aan');});});
+ await stap('Volg dit team: iPhone legt uit hoe de pagina op het beginscherm komt',()=>open({geenPush:1,ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'},async({p,t,foto})=>{
+  eis(await p.$('link[rel=manifest][href="supporter.webmanifest"]'),'manifest');await p.click('#volg');await t('Je volgt dit team','Zet op beginscherm');eis(!await p.$('#bel'),'knop die niets kan');await foto('iphone');}));
+ await stap('Volg dit team: de app toont het gevolgde team op Home, met de meldingen bij de ster',()=>open({app:1,ls:{'vvw.favteams':'["MB 1"]'}},async({p,V,ls})=>{
   await p.evaluate(()=>{const w=(d,t)=>({t:Date.now()+d*864e5,team:t,a:'Woudenberg '+t,b:'Surf '+t,zaal:'De Camp',plaats:'Woudenberg',url:'https://x.nl/'});localStorage.setItem('vvw_home_v2',JSON.stringify({p:[w(2,'DS 1'),w(3,'MB 1')],u:[],bij:Date.now()}));});await p.reload();
   await p.waitForFunction(()=>window.__appKlaar&&window.vvwSupporters&&window.HM&&window.vvwPush,null,{timeout:30000});await p.evaluate(()=>vvwHomeTeken());
   eis(/Surf MB 1/.test(await p.innerText('.h2-kaart')),'kaart: '+await p.innerText('.h2-kaart'));eis(await p.inputValue('#hm_team')==='MB 1','team niet gekozen');
@@ -57,5 +57,5 @@ module.exports=async({b,url,blok,stap})=>{
   if(F){await p.locator(k).scrollIntoViewIfNeeded();await p.screenshot({path:F+'/volg-home.png'});}
   await p.evaluate(()=>vvwPush.aan(['DS 1']));eis(JSON.stringify([V.doc.teams,V.doc.uitslag])==='[["mb1","ds1"],["mb1"]]','ander team kreeg ongevraagd uitslagen: '+JSON.stringify(V.doc));
   await p.click('#hm_fav');eis(await p.$(k),'schakelaar weg terwijl de meldingen nog aan staan');await p.click(k);await p.waitForSelector(k,{state:'detached'});eis(JSON.stringify(V.doc.uitslag)==='[]','uitzetten');
-  await p.evaluate(()=>HM.kiesTeam('DS 1'));eis(!await p.$('#v_home [data-volg]'),'staat er ook zonder ster');}))]);
+  await p.evaluate(()=>HM.kiesTeam('DS 1'));eis(!await p.$('#v_home [data-volg]'),'staat er ook zonder ster');}));
 };
