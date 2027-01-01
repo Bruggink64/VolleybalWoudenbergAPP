@@ -182,7 +182,7 @@ function Blok(el,titel){
   else if(b.dataset.s){B.spd=+b.dataset.s;marks(B);}
   else if(b.dataset.c==='groot'&&B.P&&window.open3D)window.open3D(model3d(B.P,B.titel()),B.t);});
  marks(B);blokken.push(B);
- if(window.IntersectionObserver)new IntersectionObserver(es=>{B.vis=es[0].isIntersecting;kick();},{rootMargin:'60px'}).observe(el);else B.vis=true;
+ if(window.IntersectionObserver)new IntersectionObserver(es=>{B.vis=es[0].isIntersecting;kick();},{rootMargin:'60px'}).observe(B.stage);else B.vis=true;
  return B;
 }
 function marks(B){
@@ -314,10 +314,10 @@ function bouw(){
   +'<p>Kies per aanvaller een code. De spelers lopen tegelijk aan; bij "Om de beurt" krijgt elke aanvaller een keer de bal, de anderen lopen mee als lokker.</p>'
   +'<label class="t">Voorbeelden</label><div class="row av-vb">'+VOORBEELD.map((x,i)=>'<button type="button" data-vb="'+i+'">'+esc(x.naam)+'</button>').join('')+'</div>'
   +'<p class="note" id="avVbUit"></p>'
+  +'<div id="avAnim2"></div>' // boven de keuzes: het veld blijft in beeld terwijl je kiest (stijl2.css)
   +'<div id="avRijen"></div>'
   +'<div class="row"><button type="button" id="avPlus">+ Aanvaller</button></div>'
   +'<label class="t" for="avDoel">Bal gaat naar</label><select id="avDoel"></select>'
-  +'<div id="avAnim2"></div>'
   +'<hr><label class="t" for="avNaam">Deze combinatie bewaren</label>'
   +'<div class="row"><input type="text" id="avNaam" maxlength="40" placeholder="Naam, bijv. snelle midden"><button type="button" id="avBewaar">Bewaar</button></div>'
   +'<div id="avLijst"></div><div id="avOnline"></div>'
@@ -383,6 +383,7 @@ function lijstUI(){
 const ONL='vvw.aanval.online';
 const vlag={get(){try{return localStorage.getItem(ONL)==='1';}catch(e){return false;}},set(v){try{if(v)localStorage.setItem(ONL,'1');else localStorage.removeItem(ONL);}catch(e){}}};
 let online=null,onlineFout='',bezig=false;
+const isBeheerder=()=>{try{return localStorage.getItem('sgAdmin')==='1'||localStorage.getItem('vvw.rol')==='beheerder';}catch(e){return false;}}; // zelfde als meer.js
 async function onlineStart(inloggen){
  const F=window.vvwFire;if(!F||bezig)return;bezig=true;onlineFout='';onlineUI();
  try{
@@ -413,6 +414,7 @@ async function onlineSchrijf(){
 function onlineUI(){
  const el=$('avOnline');if(!el)return;
  if(!window.vvwFire){el.innerHTML='';return;}
+ if(!online&&!isBeheerder()){el.innerHTML='';return;} // online bewaren kan alleen de beheerder
  if(bezig){el.innerHTML='<p class="note">Online lijst ophalen&hellip;</p>';return;}
  el.innerHTML=(online
   ?'<p class="note av-on">&#9729; Online bewaard ('+esc(online.email)+'): je ziet deze combinaties op elk apparaat waar je als beheerder inlogt.</p><div class="row"><button type="button" data-o="uit">Uitloggen</button></div>'

@@ -474,6 +474,9 @@ html.v2 .av-snel button{flex:1 1 auto;min-width:0;min-height:44px;padding:0 var(
 html.v2 .av-snel button.on{background:var(--k-ink)!important;color:var(--k-bg)!important}
 html.v2 .av-snel button svg{display:none}
 html.v2 .tk-3d[hidden]{display:none}
+/* combinaties: het veld blijft boven in beeld staan terwijl je eronder per aanvaller kiest */
+html.v2 .av-combi{overflow:visible}html.v2 #avAnim2{display:contents}
+@media (min-height:700px){html.v2 #avAnim2 .av-stage{position:sticky;top:env(safe-area-inset-top,0px);z-index:3}}
 html.v2 .v-regel[aria-expanded=true]>.h2-i:last-child{transform:rotate(180deg)}
 /* goed en fout */
 html.v2 #v_gf>.card{margin:0;border:0!important;border-radius:20px;padding:var(--a-4)}

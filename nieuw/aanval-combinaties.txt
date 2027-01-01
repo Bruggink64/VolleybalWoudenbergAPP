@@ -1,0 +1,2 @@
+klein
+Tactiek > Aanval > Combinaties: het veld staat nu boven de keuzes en blijft in beeld, zodat je meteen ziet wat een andere aanvaller of code doet.
