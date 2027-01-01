@@ -37,7 +37,7 @@ module.exports=async({b,url,blok,stap})=>{
  await Promise.all([
  stap('nieuwe Mijn: zonder de nieuwe stijl blijft de oude staan',()=>open(Object.assign({oud:1},T),async p=>{if(await p.$('#v_mijn .m2')||!await p.$('#v_mijn .mj-held'))throw new Error('niet de oude Mijn');await ziet(p,['Aanwezigheid MA 1','Prikbord MA 1','Speeltijd']);})),
  stap('nieuwe Mijn: ouder ziet de wedstrijd, met een rijbeurt als één gewone regel',()=>open(O,async p=>{
-  const t=await tekst(p);await foto(p,'ouder');eis(t,['Meiden A 1','Ouder van Noor','Zaterdag 9 januari, uit tegen Zovoc','08:55','09:45','Jij rijdt, 3 plekken','Neem zaterdag je witte shirt mee','Auto’s','Nog 2 nodig'.slice(0,3),'Wassen','Niemand']);mag(t,/Aanwezig|Afwezig|Bied aan/);kort(t,75);
+  const t=await tekst(p);await foto(p,'ouder');eis(t,['Meiden A 1','Ouder van Noor','Zaterdag 9 januari, uit tegen Zovoc','08:55','09:45','Jij rijdt, 3 plekken','Neem zaterdag je witte shirt mee','Auto’s','Nog 2 nodig'.slice(0,3),'Wassen','Niemand']);mag(t,/Aanwezig|Afwezig|Bied aan/);kort(t,78);
   // de rijbeurt staat er niet groot
   const px=await p.$eval('.m2-beurt summary span',e=>parseFloat(getComputedStyle(e).fontSize));if(px>16)throw new Error('rijbeurt '+px+'px');
   await p.click('.m2-beurt summary');await p.click('.m2-beurt [data-r=ruil]');await p.waitForFunction(()=>__ZET.includes('ruil r1 true'));
@@ -75,6 +75,7 @@ module.exports=async({b,url,blok,stap})=>{
  stap('nieuwe Mijn op de pc: twee kolommen met wie er komt',()=>open(Object.assign({pc:1},T),async p=>{await foto(p,'pc');await ziet(p,['Wie komt er morgen','Jet Werk']);
   const [l,r]=await p.$$eval('.m2-kol>div',L=>L.map(e=>e.getBoundingClientRect()).map(x=>[x.left,x.right]));if(!r||r[0]<l[1])throw new Error('geen twee kolommen');await p.setViewportSize({width:800,height:800});await p.waitForSelector('[data-m2k=wie]');})),
  ...[['speler',S],['ouder',O],['trainer',T],['speler, licht',Object.assign({licht:1},S)],['ouder, licht',Object.assign({licht:1},O)],['trainer, licht',Object.assign({licht:1},T)],['trainer, pc',Object.assign({pc:1},T)],['trainer, pc licht',Object.assign({pc:1,licht:1},T)],['trainer, smal',Object.assign({smal:320},T)],['speler, smal',Object.assign({smal:320},S)],['ouder, smal',Object.assign({smal:320},O)]].map(([n,o])=>stap('nieuwe Mijn leesbaar ('+n+')',()=>open(o,async p=>{
+  if(await p.locator('#v_mijn [data-supp="MA 1"]').count()!==1)throw new Error('Deel met supporters ontbreekt');
   if(/licht|smal/.test(n))await foto(p,n.replace(', ','-'));await p.click('.m2-tk');for(const k of await p.$$eval('details[data-m2k]',l=>l.map(e=>e.dataset.m2k)))await p.click('[data-m2k="'+k+'"]>summary');if(o.tr&&!o.licht)await foto(p,'open-'+n.replace(', ','-'));
   let axe='';try{axe=require('fs').readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');}catch(e){}
   if(axe){await p.evaluate(axe);const r=await p.evaluate(async()=>(await axe.run('#v_mijn',{runOnly:['wcag2a','wcag2aa']})).violations.map(x=>x.id+' '+x.nodes.slice(0,3).map(n=>n.target.join(' ')+' '+((n.any[0]||{}).message||'').slice(0,140)).join(' ; ')));if(r.length)throw new Error(r.join(' | '));}

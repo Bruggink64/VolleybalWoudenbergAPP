@@ -1,0 +1,14 @@
+// supporters.js – "Deel met supporters" (januari 2027): een link per team naar supporter.html, voor opa's, oma's en anderen zonder account.
+// De link bevat alleen de teamcode (#mb-1). Op Home bij een gekozen team en op Mijn (home2.js en mijn2.js zetten de regel neer).
+(function(){
+'use strict';
+const esc=VVW.esc,SITE='https://bruggink64.github.io/VolleybalWoudenbergAPP/supporter.html#';
+// dezelfde teams die supporter.html kent; teams van andere clubs en eigen teamnamen niet
+const code=t=>{const m=/^([DH]S|[MJX][ABC]|[NL][1-6])(?: (\d{1,2}))?$/.exec(String(t||'').trim());return m?m[1].toLowerCase()+(m[2]?'-'+m[2]:''):'';};
+const link=t=>code(t)?SITE+code(t):'';
+const tekst=t=>'Hoi! Hier zie je wanneer '+t+' van Volleybal Woudenberg speelt, waar het is en hoe het gaat. Je hoeft niets in te vullen, tik op de link:\n'+link(t);
+// kort: zonder uitleg eronder, voor Mijn (daar staat zo min mogelijk tekst)
+const regel=(t,kort)=>code(t)?'<button type="button" class="v-regel" data-supp="'+esc(t)+'"><svg class="h2-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.500L12 3.500l4 4M6 11H5v9.500h14V11h-1"/></svg><span><b>Deel met supporters</b>'+(kort?'':'<small>'+esc(t)+' volgen zonder account</small>')+'</span><svg class="h2-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>':'';
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-supp]');if(b&&window.vvwWhatsApp)vvwWhatsApp(tekst(b.dataset.supp));});
+window.vvwSupporters={link,tekst,regel};
+})();

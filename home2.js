@@ -78,6 +78,8 @@ function stand(o){
  const kort=breed()&&L.length>8;
  return L.length?(kort&&!meerS?L.slice(0,8):L).map(x=>'<button type="button" class="h2-w" data-kt="'+esc(x.t)+'"><span class="h2-voor">'+esc(x.t)+'</span><span class="h2-wie">'+esc(x.r[3]??0)+' punten<small>'+esc(x.r[2]??0)+' gespeeld</small></span><strong'+(+x.r[0]===1?' class="v-goed"':'')+'>'+esc(x.r[0])+'e<small> van '+x.n+'</small></strong></button>').join('')+(kort?'<button type="button" class="hm-meer h2-alles" data-ms>'+(meerS?'Minder tonen':'Alles tonen')+'</button>':''):'<p class="h2-leeg">De stand is er nog niet.</p>';
 }
+// een team gekozen: de link voor supporters zonder account (supporters.js)
+const supp=t=>{const r=t&&window.vvwSupporters?vvwSupporters.regel(t):'';return r?'<div class="v-kaart h2-supp">'+r+'</div>':'';};
 function wedstrijden(o){
  const {tab,team,fav}=o,opt=t=>'<option value="'+esc(t)+'"'+(t===team?' selected':'')+'>'+esc(t)+'</option>',rest=o.teams.filter(t=>!fav.includes(t)),ex=rest.filter(H().extraTeam);
  const isF=fav.includes(team);
@@ -87,8 +89,8 @@ function wedstrijden(o){
   +(team?'<button type="button" id="hm_fav" class="h2-ik'+(isF?' aan':'')+'" aria-pressed="'+isF+'" aria-label="Favoriet"><svg class="h2-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300 6.400 20.200l1.100-6.200L3 9.600l6.200-.9z"/></svg></button>':'')
   +'<button type="button" id="hm_ver" class="h2-ik" aria-label="Vernieuwen"><svg class="h2-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.700M21 4v5h-5"/></svg></button></div>';
  const wat=t=>!o.D?'<p class="h2-leeg">'+(o.fout?'Nog geen wedstrijden op dit toestel.':'Wedstrijden laden…')+'</p>':t==='s'?stand(o):t==='u'?uitslagen(o):programma(o);
- if(breed())return '<div class="v-kaart h2-balk">'+kies+'</div><div class="h2-drie">'+[['p','Programma'],['u','Uitslagen'],['s','Stand']].map(([k,n])=>'<section class="v-kaart h2-lijst"><h3 class="v-kop">'+n+'</h3>'+wat(k)+'</section>').join('')+'</div>';
- return seg+'<div class="v-kaart h2-lijst">'+kies+wat(tab)+'</div>';
+ if(breed())return '<div class="v-kaart h2-balk">'+kies+'</div><div class="h2-drie">'+[['p','Programma'],['u','Uitslagen'],['s','Stand']].map(([k,n])=>'<section class="v-kaart h2-lijst"><h3 class="v-kop">'+n+'</h3>'+wat(k)+'</section>').join('')+'</div>'+supp(team);
+ return seg+'<div class="v-kaart h2-lijst">'+kies+wat(tab)+'</div>'+supp(team);
 }
 
 // ---------- clubnieuws en spel: één regel, de rest achter een tik ----------
