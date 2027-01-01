@@ -556,6 +556,29 @@ body.ll-print .ll-kaartprint{display:block!important;color:#000;background:#fff}
 .sp-ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(6,10,16,.72);text-align:center;padding:16px;color:#fff}
 .sp-ov b{font:700 22px var(--disp,inherit)}
 .sp-ov p{margin:0;font-size:14px;opacity:.85}
+/* "Je bent af!": elke keer groter en gekker (spel.js afTekst). Alleen transform en opacity, en alles stopt vanzelf */
+.sp-ov:has(.sp-af){overflow:hidden;container-type:size} /* letters schalen mee met het speelveld; de px-maat is voor oude telefoons */
+.sp-ov>*{position:relative}
+.sp-af{display:block;max-width:100%;font:800 34px/1.02 var(--disp,inherit);font-size:34px;font-size:min(10.6cqw,8.5cqh,64px);color:#FFD100;text-shadow:0 3px 0 rgba(0,0,0,.55);animation:spaf1 .45s cubic-bezier(.2,1.6,.4,1) both}
+.sp-af em{font-style:normal;color:#fff}
+.sp-af[data-trap="2"]{font-size:40px;font-size:min(12.5cqw,10.0cqh,75px);animation:spaf2 .5s cubic-bezier(.2,1.5,.4,1) both}
+.sp-af[data-trap="3"]{font-size:42px;font-size:min(13.1cqw,10.5cqh,79px);animation:spaf3 .8s ease-out both}
+.sp-af[data-trap="4"]{font-size:44px;font-size:min(13.8cqw,11.0cqh,83px);animation:spaf4 1s ease-out both}
+.sp-af[data-trap="5"]{font-size:46px;font-size:min(14.4cqw,11.5cqh,86px);animation:spaf5 1.2s ease-out both}
+.sp-af[data-trap="6"]{font-size:46px;font-size:min(14.4cqw,11.5cqh,86px);animation:spaf6 1.5s ease-out both}
+.sp-af[data-trap="3"] em{display:block;font-size:1.5em}
+.sp-af[data-trap="4"] em{display:block;font-size:1.8em;color:#ff5a3c}
+.sp-af[data-trap="5"] em,.sp-af[data-trap="6"] em{color:#ff5a3c}
+.sp-afn{font-size:14px;font-weight:700}
+.sp-ov>.sp-afstraal{position:absolute;left:50%;top:50%;width:1200px;height:1200px;margin:-600px;border-radius:50%;background:repeating-conic-gradient(rgba(255,209,0,.2) 0 10deg,transparent 10deg 20deg);animation:spstraal 2.4s ease-out both}
+@keyframes spaf1{from{transform:scale(.2);opacity:0}}
+@keyframes spaf2{from{transform:scale(3);opacity:0}to{transform:rotate(-3deg)}}
+@keyframes spaf3{0%{transform:scale(4) rotate(20deg);opacity:0}40%{transform:scale(.9) rotate(-8deg);opacity:1}60%{transform:scale(1.1) rotate(5deg)}80%{transform:rotate(-6deg)}to{transform:rotate(-4deg)}}
+@keyframes spaf4{0%{transform:scale(0) rotate(-360deg);opacity:0}50%{transform:scale(1.25) rotate(8deg);opacity:1}65%{transform:scale(.92) rotate(-8deg)}80%{transform:scale(1.06) rotate(5deg)}to{transform:rotate(-4deg)}}
+@keyframes spaf5{0%{transform:scale(6) rotate(-30deg);opacity:0}35%{transform:scale(.85);opacity:1}45%{transform:translateX(-14px) rotate(-4deg)}55%{transform:translateX(14px) rotate(4deg)}65%{transform:translateX(-10px) rotate(-3deg)}75%{transform:translateX(10px) rotate(3deg)}to{transform:rotate(-3deg)}}
+@keyframes spaf6{0%{transform:scale(0) rotate(720deg);opacity:0}40%{transform:scale(1.4) rotate(0);opacity:1}50%{transform:scale(.85) rotate(-10deg)}60%{transform:scale(1.15) rotate(8deg)}70%{transform:scale(.95) translateX(-12px)}80%{transform:scale(1.05) translateX(12px)}to{transform:rotate(-4deg)}}
+@keyframes spstraal{from{transform:scale(0) rotate(-180deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sp-af[data-trap],.sp-ov>.sp-afstraal{animation:none}}
 .sp-ov button,.sp-kaart button{border:0;border-radius:10px;padding:11px 20px;font:700 16px var(--disp,inherit);background:var(--acc,#f5c518);color:#111;cursor:pointer}
 .sp-top{contain:layout paint;display:flex;justify-content:space-between;align-items:baseline;max-width:440px;margin:4px 0}
 .sp-top b{font:700 28px var(--disp,inherit)}
