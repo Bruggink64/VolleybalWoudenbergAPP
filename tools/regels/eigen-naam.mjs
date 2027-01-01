@@ -15,6 +15,17 @@ export default async function({t,sign,H,FS,ROOT,AU,EIG,str,iv,now}){
  t('eigen naam: streep in de naam',await zet(a.idToken,ts,{naam:str('Iris|Sam'),was:str('Irisvanewijk')}),403);
  t('eigen naam: goed',await zet(a.idToken,ts,{naam:str('Irsi'),was:str('Irisvanewijk')}),200);
  t('eigen naam: tweede keer',await zet(a.idToken,ts,{naam:str('Iris'),was:str('Irisvanewijk|Irsi')}),200);
+ // een trainer van het team maakt de naam gelijk aan de spelerslijst; een trainer van een ander team, een verkeerde 'was' of een ouder mag niet
+ const c=await acc('entr@test.nl'),rc='rollen/'+c.localId,trainer=x=>eig(rc,{officieel:{booleanValue:true},naam:str('Mark'),teams:{arrayValue:{values:[str(x)]}},tijd:now()});
+ await eig(ts,{...lid,naam:str('Alinebeukens'),status:str('ok')});await trainer('mb9');
+ t('naam door trainer: ander team',await zet(c.idToken,ts,{naam:str('Aline'),was:str('Alinebeukens')}),403);
+ await trainer('mb8');
+ t('naam door trainer: valse vorige naam',await zet(c.idToken,ts,{naam:str('Aline'),was:str('Sam')}),403);
+ t('naam door trainer: status erbij',await zet(c.idToken,ts,{naam:str('Aline'),was:str('Alinebeukens'),status:str('nee')}),403);
+ t('naam door trainer: goed',await zet(c.idToken,ts,{naam:str('Aline'),was:str('Alinebeukens')}),200);
+ await eig(ts,{...lid,rol:str('ouder'),kind:str('Anna'),naam:str('Oud'),status:str('ok')});
+ t('naam door trainer: niet van een ouder',await zet(c.idToken,ts,{naam:str('Olga'),was:str('Oud')}),403);
+ await fetch(B+rc,{method:'DELETE',headers:EIG});
  await eig(ts,{...lid,rol:str('ouder'),kind:str('Anna'),naam:str('Oud'),status:str('nieuw')});
  t('eigen naam: ouder die nog wacht',await zet(a.idToken,ts,{naam:str('Olga'),was:str('Oud')}),200);
  for(const c of ['spelscores','ouderscores']){const p=c+'/mb8_'+a.localId;

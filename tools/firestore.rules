@@ -454,7 +454,9 @@ service cloud.firestore {
         && request.resource.data.get('nr', '') is string && request.resource.data.get('nr', '').matches('^[0-9]{0,2}$');
       // je eigen voornaam verbeteren (december 2026, spelers.js zetNaam): alleen naam, en in 'was' de vorige namen (door | gescheiden), zodat de
       // app van de trainer de oude naam in de spelerslijst en de opstelling kan vervangen. 'was' moet kloppen: niemand kan er een andere speler in zetten.
-      allow update: if request.auth != null && resource.data.uid == request.auth.uid
+      // Een trainer van het team mag dit ook bij een speler (januari 2027): een naam uit het e-mailadres gelijk maken aan de voornaam in de spelerslijst.
+      allow update: if request.auth != null
+        && (resource.data.uid == request.auth.uid || (teamlid(resource.data.team) && resource.data.get('rol', 'speler') == 'speler'))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam','was'])
         && request.resource.data.naam is string && request.resource.data.naam.matches('^[^|]{1,40}$')
         && request.resource.data.naam != resource.data.naam
