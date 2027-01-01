@@ -127,6 +127,8 @@ self.addEventListener('fetch',e=>{
  const req=e.request;if(!BOUW||req.method!=='GET')return;
  const u=new URL(req.url),k=sleutelVan(req);
  if(u.origin===self.location.origin){
+  // de supporterspagina staat los van de app: altijd de nieuwste, zonder internet de laatst bewaarde
+  if(u.pathname.endsWith('/supporter.html')){e.respondWith(eerstNetwerk(req,4000,true));return;}
   if(req.mode==='navigate'){e.respondWith(pagina(req));return;}
   // versie.json?bewaard = de versie van de code die nu draait; gewoon versie.json = de nieuwste online
   if(/\/versie\.json$/.test(u.pathname)){e.respondWith(u.search.includes('bewaard')?appBestand(req,k):u.search?fetch(req):eerstNetwerk(req,3500));return;}

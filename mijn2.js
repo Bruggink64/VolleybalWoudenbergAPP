@@ -66,6 +66,7 @@ function beurten(t,dag){
   return '<details class="h2-klap m2-beurt" data-m2k="b'+esc(x.id)+'"'+(open['b'+x.id]?' open':'')+'><summary>'+ico(x.soort==='rij'?'auto':'shirt')+'<span>'+(x.soort==='rij'?'Jij rijdt'+wanneer+(x.plek?', '+mv(+x.plek,'plek','plekken'):''):'Jij wast de shirts'+wanneer)+(x.ruil?'<small>Aangeboden aan het team</small>':'')+'</span>'+ico('neer','h2-pijl')+'</summary>'
    +'<div class="h2-rij"><button type="button" class="v-knop" data-r="rwag" '+a+'>Zet in agenda</button><button type="button" class="v-knop" data-r="ruil" '+a+' data-v="'+(x.ruil?0:1)+'">'+(x.ruil?'Ik kan toch':'Ik kan niet')+'</button></div></details>';}).join('');
 }
+const supp=(t,B)=>{const r=window.vvwSupporters?vvwSupporters.regel(t,1):'';return r?B('supp','Deel met supporters',kaart(r)):'';};
 const totoRegel=()=>{const n=window.vvwToto&&vvwToto.nog?vvwToto.nog():0;return n?kaart('<button type="button" class="v-regel" data-cl="naartoto">'+ico('beker')+'<span><b>Club-Toto</b><small>Nog '+mv(n,'wedstrijd','wedstrijden')+' te voorspellen</small></span>'+ico('rechts')+'</button>'):'';};
 const kopT=e=>'<div class="m2-kop"><span><span>Volgende training</span><span>'+esc([e.zaal,e.veld].filter(Boolean).join(', '))+'</span></span><h2>'+esc(R().dagTekst(e.wanneer).replace(/ (\d+ \S+)$/,''))+' '+esc(R().hhmm(e.wanneer))+'</h2>'+(/\d/.test(R().dagTekst(e.wanneer))?'<span>'+esc(new Date(e.wanneer).toLocaleDateString('nl-NL',{day:'numeric',month:'long'}))+'</span>':'')+'</div>';
 const trainingVan=t=>R().komend(t).find(x=>x.soort==='t'&&!x.weg);
@@ -103,7 +104,7 @@ function speler(t,st,X,B){
  if(ok&&window.vvwSpel){const du=window.vvwDuel&&vvwDuel.lijst(t),q=du&&du.L[0],rl=vvwSpel.spelers(t)||[],ik=du?rl.findIndex(x=>x.uid===du.uid):-1,zet=q&&q.zet&&!q.x.telaat;
   T.push(tegel('spel','spel','Net-duik',ik>=0?(ik+1)+'e':'Speel',zet?(q.x.n===1?esc(q.naam)+' daagt je uit':'Jij bent aan zet'):ik>=0?'In je team':'Haal de hoogste score',zet?'let':''));}
  const D=X.doelen();T.push(tegel('oefen','doel','Mijn doelen',D.length?D.filter(d=>d.k).length+' van '+D.length:'Kies',esc(X.positie()||'Positie en doelen')));
- return kolommen(a,B('tegels','Stand, programma en meer',tegels(T))+b);
+ return kolommen(a,B('tegels','Stand, programma en meer',tegels(T))+b+supp(t,B));
 }
 
 // ---------- ouder ----------
@@ -122,7 +123,7 @@ function ouder(t,st,X,B){
  a+=X.melding;
  b+=B('tegels','Rijden, wassen, stand en programma',tegels((st.status==='ok'?rwTegels(t,X,true):[]).concat(standTegel(t),progTegel(t,X))));
  if(st.status==='ok')b+=B('toto','Club-Toto',totoRegel());
- return kolommen(a,b);
+ return kolommen(a,b+supp(t,B));
 }
 
 // ---------- trainer ----------
@@ -148,6 +149,7 @@ function trainer(t,namen,X,B){
  a+=B('tegels','Rijden, opstelling en spelers',tegels(T));
  const k=kansTekst(n);if(k)b+=B('kans','Kans van je team',kaart(klap('kans','beker',esc(k[0].toUpperCase()+k.slice(1)),'',()=>vvwKans.html(n,'trainer'))));
  b+=B('toto','Club-Toto',totoRegel());
+ b+=supp(n,B);
  b+=B('instellen','Team instellen',kaart(klap('instel','wiel','Team instellen',r.online(t)?'Trainingstijden en meldingen':'',()=>X.instel(r.online(t)?r.ttHtml(n)+r.opkHtml(n,r.komend(n)):''))));
  return kolommen(a,b);
 }

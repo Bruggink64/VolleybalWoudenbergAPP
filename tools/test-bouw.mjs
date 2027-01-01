@@ -132,6 +132,10 @@ const PROEVEN=[
  const p=await P.eerste();await p.evaluate(async()=>{const n=(await caches.keys()).find(k=>k.startsWith('vvw-app-')),c=await caches.open(n);for(const q of await c.keys())if(/\/kern\./.test(q.url))await c.put(q.url,new Response('kapot(',{headers:{'content-type':'text/javascript'}}));});
  P.S.dicht=true;await p.reload();await p.waitForSelector('#laadfout',{timeout:15000});P.err.length=0;
  P.S.dicht=false;await p.click('#laadfout button');await wacht(()=>p.evaluate(()=>window.__appKlaar),'herstel zodra er weer internet is',25000);P.err.length=0;}],
+['de supporterspagina opent ook met de app op dit toestel, met en zonder internet',async P=>{
+ const p=await P.eerste(),q=await P.c.newPage();q.on('pageerror',e=>P.err.push(e.message));const ziet=()=>q.waitForFunction(()=>/Meisjes B, team 1/.test((document.getElementById('m')||{}).innerText||''),null,{timeout:10000});
+ await q.goto(P.url+'supporter.html#mb-1');await ziet();await wacht(()=>p.evaluate(()=>caches.open('vvw-extra-1').then(c=>c.match('supporter.html')).then(r=>!!r)),'supporterspagina bewaard');
+ P.S.dicht=true;await q.reload();await ziet();await p.reload();await P.klaar(p);}],
 ['gedeelde links openen meteen de goede training of aanval',async P=>{
  const link=async h=>{const c2=await b.newContext();await c2.route(blok,r=>r.abort());await c2.addInitScript(()=>localStorage.setItem('vvw.rol','trainer'));const p=await c2.newPage();p.on('pageerror',e=>P.err.push(e.message));await p.goto(P.url+h);await P.klaar(p);return p;};
  let p=await link('');const mini=await p.evaluate(async()=>{await VVW.laad('mini');setView('gen');gen();return encode();}),aanval=await p.evaluate(async()=>{await VVW.laad('tactiek');return 'aanval=Proef~MA1.PL4~b';});
