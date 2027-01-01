@@ -9,10 +9,19 @@
 // three.js: nieuwe versie (r186, 2026) als module (bieb/). Om de app er hetzelfde uit te laten zien als met r128
 // zetten we het oude kleurbeheer en de oude lichtsterkte terug: lampen x PI, geen sRGB-omzetting (zie compat hieronder).
 const SRC=new URL('bieb/three-0.186.1.js',document.baseURI).href;
+// de stijl van de zaal en de spelers (3d/, gemaakt met node 3d/bouw.mjs). N = de geladen nieuwe stijl, null = de oude tekening hieronder.
+// Lukt het laden niet, of is een toestel te traag, dan valt 3D terug op de oude tekening en daarna pas op 2D.
+const STIJL='bieb/zaal3d-f1389bd697.js',TRAAG='vw3dtraag';
+let N=null,kleur=null;
+// Proef: de nieuwe stijl staat nog uit. Aan of uit op dit toestel: open de app met #3d=nieuw of #3d=oud achter het adres (util.js leest dat).
+const STANDAARD=false;
+function wilNieuw(){try{const t=+localStorage.getItem(TRAAG);if(t&&Date.now()-t<14*864e5)return false;const k=localStorage.getItem('vw3dstijl');return k?k==='nieuw':STANDAARD;}catch(e){return STANDAARD;}}
+// kleurbeheer hoort bij de stijl: de nieuwe rekent met echte kleuren, de oude met de kleuren zoals ze zijn
+function zetStijl(m){N=m;if(kleur)kleur.enabled=!!m;}
 let loading=null;
 function compat(m){
  const T=Object.assign({},m);
- try{m.ColorManagement.enabled=false;}catch(e){}
+ kleur=m.ColorManagement;try{kleur.enabled=false;}catch(e){}
  // checkShaderErrors uit: anders wacht de browser bij elke nieuwe shader tot het compileren klaar is (getProgramInfoLog),
  // wat op telefoons het openen van een 3D-beeld honderden milliseconden laat haperen; onze shaders zijn de vaste van three.js
  class WebGLRenderer extends m.WebGLRenderer{constructor(o){super(o);this.outputColorSpace=m.LinearSRGBColorSpace;this.debug.checkShaderErrors=false;}}
@@ -24,7 +33,7 @@ function compat(m){
 function loadThree(){
  if(window.THREE)return Promise.resolve();
  if(loading)return loading;
- loading=import(SRC).then(m=>{window.THREE=compat(m);}).catch(e=>{loading=null;throw new Error('three.js niet geladen');});
+ loading=import(SRC).then(m=>wilNieuw()?import(new URL(STIJL,document.baseURI).href).catch(()=>null).then(n=>[m,n]):[m,null]).then(([m,n])=>{window.THREE=compat(m);zetStijl(n);}).catch(e=>{loading=null;throw new Error('three.js niet geladen');});
  return loading;
 }
 window.vvwLaadThree=loadThree;
@@ -76,12 +85,12 @@ function senModel(d){
    if(off<10&&al>0&&al<L*L&&!people.some((p,j)=>{const q=kfAt(rt[j].v,rt[j].t,bt[i]);return Math.hypot(q[0]-c[0],q[1]-c[1])<45;}))drop=true;}
   if(!drop)keep.push(i);}
   bp=keep.map(i=>bp[i]);bt=keep.map(i=>bt[i]);}
- const balls=bp?[{at:f=>(!six&&f>=.96)?null:ballAt(bp,bt,f)}]:[];
+ const balls=bp?[{punten:{v:bp,t:bt,weg:six?null:.96},at:f=>(!six&&f>=.96)?null:ballAt(bp,bt,f)}]:[];
  // extra ballen (d.eb): 7 plekken op de spelertijden; een punt met een derde waarde 1 is een worp (boog), anders in de hand
  (d.eb||[]).forEach(t=>{const tr=[...t,t[t.length-1]];
   // een extra bal die blijft liggen zonder speler erbij ligt op de vloer (en zweeft niet op handhoogte)
   const ligt=tr.map((q,i)=>{const z=[tr[i-1],tr[i+1]].some(v=>v&&Math.hypot(v[0]-q[0],v[1]-q[1])<4);return z&&!people.some((p,j)=>{const r=kfAt(rt[j].v,rt[j].t,kt[i]);return Math.hypot(r[0]-q[0],r[1]-q[1])<60;});}),hg=i=>ligt[i]?.14:1.15;
-  balls.push({at:f=>{let i=0;while(i<kt.length-2&&f>=kt[i+1])i++;const a=tr[i],c=tr[i+1],u=Math.max(0,Math.min(1,(f-kt[i])/((kt[i+1]-kt[i])||1)));const w=c[2]===1,e=w?u:ease(u),L=Math.hypot(MX(c[0])-MX(a[0]),MZ(c[1])-MZ(a[1])),h=w?Math.min(1.8,.4+L*.22)*4*u*(1-u):0;return [MX(a[0]+(c[0]-a[0])*e),hg(i)+(hg(i+1)-hg(i))*u+h,MZ(a[1]+(c[1]-a[1])*e)];}});});
+  balls.push({punten:{v:tr.map((q,i)=>[MX(q[0]),hg(i),MZ(q[1])]),t:kt,hand:true,worp:tr.map(q=>q[2]===1)},at:f=>{let i=0;while(i<kt.length-2&&f>=kt[i+1])i++;const a=tr[i],c=tr[i+1],u=Math.max(0,Math.min(1,(f-kt[i])/((kt[i+1]-kt[i])||1)));const w=c[2]===1,e=w?u:ease(u),L=Math.hypot(MX(c[0])-MX(a[0]),MZ(c[1])-MZ(a[1])),h=w?Math.min(1.8,.4+L*.22)*4*u*(1-u):0;return [MX(a[0]+(c[0]-a[0])*e),hg(i)+(hg(i+1)-hg(i))*u+h,MZ(a[1]+(c[1]-a[1])*e)];}});});
  // hulplijnen voor de stap die nu speelt: de boog van de bal met een landingsring, en de looproutes op de vloer
  const guides=[];
  if(bp)for(let i=0;i<bp.length-1;i++){const t0=bt[i],t1=bt[i+1];if(t0>=STB[STB.length-1]-1e-6)break;
@@ -145,6 +154,8 @@ function defModel(){
  const caps=fd?['Fase 1: pass onderweg naar hun setter (team wacht in 1e uitgangspositie)','Fase 2: setter speelt naar aanvaller; verplaatsen van 1e naar 2e uitgangspositie','Fase 3: slagmoment; blok sluiten en stilzitten uit de blokschaduw']:['Fase 1: pass naar onze spelverdeler (aanloop start)','Fase 2: set onderweg; 2-3 cup blokdekking sluit onder de aanvaller','Fase 3: slag en afgeketste blokbal oprapen in de 1e of 2e ring'];
  return {title:sc.title,dur:3/.48,items,balls,polys,cap:f=>caps[Math.min(2,Math.floor(f*3))],sig:key+dMode+dInsp+dAll};
 }
+// de mini-oefening bij een tekening (voor level en leerlijn: die zeggen of er gevangen, gepasst of bovenhands gespeeld wordt)
+const miniOef=(a,b)=>typeof D==='undefined'?null:D.find(x=>x[1]===a)||D.find(x=>x[1]===b)||null;
 // Mini's: de animatie komt uit scenes.js (SVG met SMIL). Het 3D-beeld leest elk beeldje de posities uit
 // die SVG (spelers, bal, materiaal), dus het loopt altijd gelijk met 2D. Hoogte van de bal = grootte in 2D.
 const MOBJ={'#2563eb':'mat','#1d4ed8':'dikkemat','#92400e':'kast','#a16207':'bank','#64748b':'kar','#78350f':'stoel','#475569':'muur'};
@@ -165,25 +176,25 @@ function miniModel(svg){
   const kind=MOBJ[fl]||((r.getAttribute('stroke')||'').toLowerCase()==='#e2e8f0'&&fl==='none'?'doel':null);
   if(!kind)return;
   if(kind==='muur'){const c=toM(x+w/2,y+h/2);items.push({kind,pos:()=>c,len:h*S});return;}
-  items.push({kind,pos:()=>{const p=loc(r,x+w/2,y+h/2);return p?toM(p.x,p.y):null;}});});
+  items.push({kind,svg:{el:r,x:x+w/2,y:y+h/2},pos:()=>{const p=loc(r,x+w/2,y+h/2);return p?toM(p.x,p.y):null;}});});
  svg.querySelectorAll('line').forEach(l=>{const s=(l.getAttribute('stroke')||'').toLowerCase(),x1=A(l,'x1'),y1=A(l,'y1'),x2=A(l,'x2'),y2=A(l,'y2');
   if(s==='#ffcc00'){const a=toM(x1,y1),b=toM(x2,y2);nets.push({z:a[1],x0:Math.min(a[0],b[0]),x1:Math.max(a[0],b[0])});}
-  else if(s==='#e11d48')items.push({kind:'koord',pos:()=>{const p=loc(l,(x1+x2)/2,(y1+y2)/2);return p?toM(p.x,p.y):null;},len:Math.abs(x2-x1)*S});
+  else if(s==='#e11d48')items.push({kind:'koord',svg:{el:l,x:(x1+x2)/2,y:(y1+y2)/2},pos:()=>{const p=loc(l,(x1+x2)/2,(y1+y2)/2);return p?toM(p.x,p.y):null;},len:Math.abs(x2-x1)*S});
   else if(l.getAttribute('stroke-dasharray')==='4 3')lines.push([toM(x1,y1),toM(x2,y2)]);});
  svg.querySelectorAll('polyline').forEach(pl=>{const pts=(pl.getAttribute('points')||'').trim().split(/\s+/).map(q=>{const a=q.split(',');return toM(+a[0],+a[1]);});for(let i=0;i<pts.length-1;i++)lines.push([pts[i],pts[i+1]]);});
  svg.querySelectorAll('path').forEach(p=>{if((p.getAttribute('fill')||'').toLowerCase()!=='#f97316')return;const m=(p.getAttribute('d')||'').match(/M\s*([-\d.]+)[ ,]+([-\d.]+)/);if(!m)return;const x=+m[1],y=+m[2]+4;
-  items.push({kind:'pylon',pos:()=>{const q=loc(p,x,y);return q?toM(q.x,q.y):null;}});});
+  items.push({kind:'pylon',svg:{el:p,x,y},pos:()=>{const q=loc(p,x,y);return q?toM(q.x,q.y):null;}});});
  svg.querySelectorAll('circle').forEach(c=>{const fl=(c.getAttribute('fill')||'').toLowerCase(),st=(c.getAttribute('stroke')||'').toLowerCase(),x=A(c,'cx'),y=A(c,'cy');
-  if(fl==='none'&&st==='#f8fafc'){items.push({kind:'hoepel',pos:()=>{const q=loc(c,x,y);return q?toM(q.x,q.y):null;}});return;}
-  if(fl==='#f8fafc'&&c.r.baseVal.value>=5){items.push({kind:'grootbal',pos:()=>{const q=loc(c,x,y);return q?toM(q.x,q.y):null;}});return;}
-  if(st==='#fb923c'){items.push({kind:'korf',pos:()=>{const q=loc(c,x,y);return q?toM(q.x,q.y):null;}});return;}
+  if(fl==='none'&&st==='#f8fafc'){items.push({kind:'hoepel',svg:{el:c,x,y},pos:()=>{const q=loc(c,x,y);return q?toM(q.x,q.y):null;}});return;}
+  if(fl==='#f8fafc'&&c.r.baseVal.value>=5){items.push({kind:'grootbal',svg:{el:c,x,y},pos:()=>{const q=loc(c,x,y);return q?toM(q.x,q.y):null;}});return;}
+  if(st==='#fb923c'){items.push({kind:'korf',svg:{el:c,x,y},pos:()=>{const q=loc(c,x,y);return q?toM(q.x,q.y):null;}});return;}
   if(fl==='#fde047'&&c.r.baseVal.value>=2.4){const par=c.parentNode;
-   balls.push({at:()=>{const q=loc(c,x,y);if(!q)return null;
+   balls.push({svg:{el:c,x,y},at:()=>{const q=loc(c,x,y);if(!q)return null;
     const op=+getComputedStyle(c).opacity*(par&&par.nodeName==='g'?+getComputedStyle(par).opacity:1);if(op<.5)return null;
     const r=c.r.animVal.value,h=r<2.8?.12+Math.max(0,r-1.5)/1.3*.78:.9+(r-2.8)/1.8*2.1;const m=toM(q.x,q.y);return [m[0],h,m[1]];}});}});
  svg.querySelectorAll('ellipse').forEach(e=>{if(e.getAttribute('rx')!=='5.6')return;const g=e.parentNode,col=e.getAttribute('fill');
   let last=null;const tx=g.querySelector(':scope>text'),tag=tx?tx.textContent.trim():'';
-  items.push({kind:'player',color:col,kid:true,tag,
+  items.push({kind:'player',color:col,kid:true,tag,svg:{el:g,x:0,y:0},
    pos:()=>{const q=loc(g,0,0);last=q;return q?toM(q.x,q.y):null;},
    lift:()=>last?Math.max(0,last.s-1)/.35*.5:0,
    tilt:()=>last&&Math.abs(last.r)>.5?last.r:0});});
@@ -194,10 +205,13 @@ function miniModel(svg){
  // stapzin van een eigen mini-animatie (minis-script.js) ook onder de 3D-weergave
  const caps=[...svg.querySelectorAll('text.mcap')];
  const cap=()=>{const t=caps.find(e=>+getComputedStyle(e).opacity>.5);return t?t.textContent:'';};
- return {title,dur:1e9,view:'zij',fit:asp=>D*Math.max(1.05,1.45*asp)+Math.max(0,W-4.5)*.6,items,balls,cap,mini:{courts,nets,lines,vakken},tick,k:Math.max(.45,D/20,W/14),
+ const m={title,dur:1e9,view:'zij',fit:asp=>D*Math.max(1.05,1.45*asp)+Math.max(0,W-4.5)*.6,items,balls,cap,mini:{courts,nets,lines,vakken},tick,k:Math.max(.45,D/20,W/14),
   seek:t=>{try{svg.pauseAnimations();svg.setCurrentTime(t);}catch(e){}},
   release:()=>{try{svg.unpauseAnimations();}catch(e){}},
   now:()=>{try{return svg.getCurrentTime();}catch(e){return 0;}}};
+ if(!N)return m;
+ const d=miniOef(svg.getAttribute('aria-label'),title),x=d&&window.VWX&&VWX[d[3]];
+ return N.miniVast(Object.assign(m,{leerlijn:x?x.c:'',level:d?+d[0]:3}),svg,toM);
 }
 const VBW=320; // breedte van de mini-SVG (scenes.js)
 
@@ -240,7 +254,10 @@ function mergeCol(THREE,parts){
   for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));col.push(c.r,c.g,c.b);}g.dispose();});
  const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));out.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));out.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return out;
 }
-function build(model){
+function tekenaar(o){if(!N)return new window.THREE.WebGLRenderer(Object.assign({antialias:true},o));const r=N.maakRenderer(o&&o.canvas);r.info.autoReset=true;r.debug.checkShaderErrors=false;return r;}
+// Kan de nieuwe stijl een animatie niet opbouwen, dan gaat de app tot de volgende keer openen verder met de oude tekening; e.nieuw: probeer het opnieuw.
+function build(model,renderer,mooi){if(!N)return bouwOud(model);try{return N.build(model,renderer,{mooi:!!mooi});}catch(e){if(window.console)console.warn('3D',e);if(window.vvwFout)vvwFout(e);naarOud(true);throw Object.assign(new Error('nieuwe 3D-stijl lukt niet'),{nieuw:true});}}
+function bouwOud(model){
  const THREE=window.THREE;
  const scene=new THREE.Scene();
  scene.background=new THREE.Color(C.bg);
@@ -548,7 +565,7 @@ function oogStand(B,E,camera,dt,speelt){
 }
 // de speler zelf niet tekenen (je zit in zijn hoofd), labels vlakbij kleiner en een bal tegen je neus weglaten
 function oogBeeld(B,E,camera){
- B.spelers.forEach(a=>{const zelf=!!E&&a===E.a;a.body.visible=!zelf;if(!a.lab)return;
+ B.spelers.forEach(a=>{const zelf=!!E&&a===E.a;a.body.visible=!zelf;if(!a.lab)return;if(B.nieuw){if(zelf){a.lab.visible=false;a.ring.visible=false;}return;}
   const s=E?klem(a.g.position.distanceTo(camera.position)/7,.3,1):1;a.lab.visible=!zelf;a.lab.scale.set(1.15*s,.575*s,1);});
  if(E)B.balls.forEach(o=>{if(o.m.position.distanceTo(camera.position)<.45){o.m.visible=o.trail.visible=false;if(o.ring)o.ring.visible=false;}});
 }
@@ -621,12 +638,12 @@ function start(model,box,t0,oog){
  stop();
  box.innerHTML='';
  let renderer;
- try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){box.innerHTML='<div class="d3msg">Dit toestel kan geen 3D tonen. De 2D-animatie werkt gewoon.</div>';return;}
+ try{renderer=tekenaar();}catch(e){box.innerHTML='<div class="d3msg">Dit toestel kan geen 3D tonen. De 2D-animatie werkt gewoon.</div>';return;}
  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
  box.appendChild(renderer.domElement);
  box.insertAdjacentHTML('beforeend','<div class="d3oog" role="status" hidden></div>');
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>{if(V&&V.renderer===renderer)herstelVenster();},300);},false);
- const B=build(model);
+ let B;try{B=build(model,renderer,vMooi);}catch(e){if(!e.nieuw)throw e;try{renderer.forceContextLoss();renderer.dispose();}catch(x){}start(model,box,t0,oog);return;}
  const camera=new THREE.PerspectiveCamera(45,1,.1,200);
  const O={r:20,th:0,ph:1.05,tg:new THREE.Vector3(0,.8,0)};
  V={renderer,B,camera,model,O,t:t0,play:true,spd:1,view:'achter',asp:1,raf:0,last:0,ro:null,E:null,vlucht:null,frames:0,slow:0};
@@ -661,18 +678,26 @@ function start(model,box,t0,oog){
   B.update(f,camera);camera3(dt);
   const c=model.cap(f);if(capEl._c!==c){capEl._c=c;capEl.textContent=c;}
   renderer.render(B.scene,camera);
-  if(dt){V.frames++;if(dt>.07)V.slow++;if(V.frames===90&&V.slow>45)capEl.insertAdjacentHTML('afterend','<p class="d3n">Deze telefoon heeft moeite met 3D. Tik op Sluiten en daarna op 2D voor de gewone animatie.</p>');}
+  if(dt){V.frames++;if(dt>.045)V.stroef=(V.stroef||0)+1;if(dt>.07)V.slow++;
+   // hapert het? dan eerst zonder spiegelvloer verder, daarna met de oude tekening
+   if(N&&V.frames===75&&V.stroef>35){if(vMooi)vMooi=false;else if(V.slow>35)naarOud();else return void(V.raf=requestAnimationFrame(loop));herstelVenster(true);return;}
+   if(V.frames===90&&V.slow>45)capEl.insertAdjacentHTML('afterend','<p class="d3n">Deze telefoon heeft moeite met 3D. Tik op Sluiten en daarna op 2D voor de gewone animatie.</p>');}
   V.raf=requestAnimationFrame(loop);};
- V.raf=requestAnimationFrame(loop);
+ if(N){const v=V;B.update(0,camera);klaarzetten(renderer,B,camera).then(()=>{if(V===v)v.raf=requestAnimationFrame(loop);});}
+ else V.raf=requestAnimationFrame(loop);
 }
 // groot venster: WebGL kwijt? Opnieuw beginnen op dezelfde plek in de animatie (max. 3 keer, daarna een melding)
 let vLoss=0;
-function herstelVenster(){
+let vMooi=true;
+function herstelVenster(rustig){
  if(!V)return;const m=V.model,t=V.t,oog=V.E?V.B.spelers.indexOf(V.E.a):null,box=V.renderer.domElement.parentNode;stop();
  if(!box)return;
- if(++vLoss>3){box.innerHTML='<div class="d3msg">3D lukt nu niet op dit toestel. Sluit het venster; de 2D-animatie werkt gewoon.</div>';return;}
+ if(!rustig&&++vLoss>3){box.innerHTML='<div class="d3msg">3D lukt nu niet op dit toestel. Sluit het venster; de 2D-animatie werkt gewoon.</div>';return;}
  start(m,box,t,oog);
 }
+// de nieuwe stijl is te zwaar voor dit toestel: verder met de oude tekening (twee weken onthouden)
+function naarOud(even){if(!N)return;hosts.forEach(h=>{if(h.B)h.B.dispose();h.B=null;h.sig='';h.w=0;});if(R){const r=R;R=null;try{r.forceContextLoss();r.dispose();}catch(e){}}
+ zetStijl(null);cost=0;costN=0;losses=0;if(!even)try{localStorage.setItem(TRAAG,Date.now());}catch(e){}window.dispatchEvent(new Event('vvw3dstijl'));setTimeout(ensure,50);}
 function stop(){
  if(!V)return;cancelAnimationFrame(V.raf);if(V.ro)V.ro.disconnect();
  if(V.model.release)V.model.release();
@@ -685,6 +710,7 @@ const KEY='vw3d';
 const store={get(){try{return localStorage.getItem(KEY);}catch(e){return null;}},set(v){try{localStorage.setItem(KEY,v);}catch(e){}}};
 let want3d=store.get()!=='2d',broken=false; // broken: geen WebGL/three.js of te traag toestel
 const hosts=[],bySvg=new WeakMap();
+let bezig=false;
 let R=null,io=null,ro=null,raf=0,lastTs=0,cost=0,costN=0;
 const on=()=>want3d&&!broken;
 function btns(h){const live=on()&&!!h.B&&!h.err,show=!broken&&(live||!want3d);
@@ -706,6 +732,7 @@ function modelOf(h){
  if(h.kind==='def')return typeof getDef==='function'?defModel():null;
 }
 function frameOf(h){
+ if(h.kind==='mini'){const T=h.model&&h.model.dur;if(!N||!(T<1e6))return 0;try{return (h.svg.getCurrentTime()%T)/T;}catch(e){return 0;}}
  if(h.kind==='eig'){const D=+h.svg.dataset.d||9;try{return (h.svg.getCurrentTime()%D)/D;}catch(e){return 0;}}
  if(h.kind==='sen'){let D=9;try{const t=JSON.parse(h.svg.getAttribute('data-tm')||'null');if(t&&t.d>0)D=t.d;}catch(e){}try{return (h.svg.getCurrentTime()%D)/D;}catch(e){return 0;}}
  if(h.kind==='gf')return window.vvwGf?window.vvwGf.tijd():0;
@@ -753,13 +780,16 @@ function scan(){
 let scanQ=0;
 function queueScan(){if(scanQ)return;scanQ=requestAnimationFrame(()=>{scanQ=0;scan();});}
 function ensure(){
- if(R||broken)return;
+ if(R||broken||bezig)return;
  loadThree().then(()=>{
-  if(R)return;
-  try{const c=document.createElement('canvas');R=new THREE.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:false});R.setPixelRatio(1);R.setScissorTest(true);
+  if(R||bezig)return;
+  try{const c=document.createElement('canvas'),r=tekenaar({canvas:c});r.setPixelRatio(1);r.setScissorTest(true);
+   if(N&&!stuk(r)){bezig=true;N.voorbereid(r).catch(()=>{}).then(()=>{bezig=false;if(R){r.dispose();return;}if(!N){r.dispose();ensure();return;}R=r;if(stuk(r)){lost();return;}cost=0;costN=0;kick();});}
+   else R=r;
    // WebGL kwijt (bijv. door de videokaart): opnieuw beginnen in plaats van een stilstaand beeld te laten staan
-   c.addEventListener('webglcontextlost',e=>{e.preventDefault();lost();},false);}
+   c.addEventListener('webglcontextlost',e=>{e.preventDefault();if(R&&R.domElement===c)lost();},false);}
   catch(e){broken=true;refresh();return;}
+  if(bezig)return;
   if(stuk(R)){R=null;broken=true;refresh();return;} // nieuwe WebGL meteen al kwijt: dan 2D
   cost=0;costN=0;kick();
  }).catch(()=>{/* geen internet: 2D blijft */});
@@ -767,8 +797,11 @@ function ensure(){
 function stuk(r){try{const g=r.getContext();return !g||g.isContextLost();}catch(e){return true;}}
 function lost(){const r=R;if(!r)return;R=null;cost=0;costN=0;
  hosts.forEach(h=>{h.B=null;h.sig='';h.w=0;h.wrap.classList.remove('a3on');try{h.ctx.clearRect(0,0,h.cv.width,h.cv.height);}catch(e){}btns(h);});try{r.dispose();}catch(e){}
- if(++losses<=3)setTimeout(ensure,500);else{broken=true;refresh();}}
+ if(++losses<=3){if(losses===3&&N){naarOud();return;}setTimeout(ensure,500);}else{broken=true;refresh();}}
 let losses=0;
+// telefoon of klein scherm: in de pagina zonder spiegelvloer en met lichtere figuren; het grote venster mag mooier
+const krap=()=>innerWidth<900||(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+function klaarzetten(r,B,cam){return Promise.race([r.compileAsync(B.scene,cam).catch(()=>{}),new Promise(k=>setTimeout(k,4000))]);}
 function kick(){if(!raf&&on()&&hosts.some(h=>h.vis&&!h.small))raf=requestAnimationFrame(loop);}
 function loop(ts){
  raf=0;
@@ -785,16 +818,22 @@ function loop(ts){
  const act=[];
  for(const h of hosts){if(!h.vis||h.small)continue;const s=svgOf(h);if(!s)continue;const r=s.getBoundingClientRect();if(r.width<20||r.height<20)continue;
   const wr=h.wrap.getBoundingClientRect();act.push({h,r,wr,s});}
+ // alleen wat in beeld is (en de laatste twee) blijft opgebouwd: elke zaal kost geheugen op de videokaart
+ if(N){act.forEach(a=>{a.h.gezien=ts;});hosts.filter(h=>h.B&&!h.vis).sort((a,b)=>b.gezien-a.gezien).slice(2).forEach(h=>{h.B.dispose();h.B=null;h.sig='';});}
  let need=[1,1];act.forEach(a=>{need[0]=Math.max(need[0],Math.round(a.r.width*dpr));need[1]=Math.max(need[1],Math.round(a.r.height*dpr));});
  const cur=R.getSize(new THREE.Vector2());if(need[0]>cur.x||need[1]>cur.y)R.setSize(Math.max(need[0],cur.x),Math.max(need[1],cur.y),false);
  const H=R.domElement.height;
- let bouw=false; // in dit beeld een animatie (opnieuw) opgebouwd: telt niet mee voor "te traag"
+ let wacht=false,bouw=false; // in dit beeld een animatie (opnieuw) opgebouwd: telt niet mee voor "te traag"
  for(const a of act){const h=a.h;
   try{
   if(h.err)continue;
   const sig=sigOf(h);
-  if(!h.B||h.sig!==sig){if(h.B)h.B.dispose();h.B=null;h.model=modelOf(h);if(!h.model){h.wrap.classList.remove('a3on');btns(h);continue;}h.B=build(h.model);h.sig=sig;bouw=true;
-   h.cam=new THREE.PerspectiveCamera(45,1,.1,200);h.O={r:20,th:0,ph:1.05,tg:new THREE.Vector3(0,.8,0)};h.w=0;h.wrap.classList.add('a3on');btns(h);}
+  if(!h.B||h.sig!==sig){if(h.B)h.B.dispose();h.B=null;h.model=modelOf(h);if(!h.model){h.wrap.classList.remove('a3on');btns(h);continue;}h.B=build(h.model,R,!krap());h.sig=sig;bouw=true;
+   h.cam=new THREE.PerspectiveCamera(45,1,.1,200);h.O={r:20,th:0,ph:1.05,tg:new THREE.Vector3(0,.8,0)};h.w=0;
+   // nieuwe stijl: de videokaart bereidt zich op de achtergrond voor; tot die tijd blijft de 2D-animatie gewoon lopen
+   if(N){const B=h.B;B.update(frameOf(h),h.cam);B.klaar=false;klaarzetten(R,B,h.cam).then(()=>{B.klaar=true;if(h.B===B){h.wrap.classList.add('a3on');btns(h);}kick();});}
+   else{h.wrap.classList.add('a3on');btns(h);}}
+  if(h.B.klaar===false){wacht=true;continue;}
   const w=Math.round(a.r.width*dpr),hh=Math.round(a.r.height*dpr);
   if(h.w!==w||h.hgt!==hh){h.w=w;h.hgt=hh;h.cv.width=w;h.cv.height=hh;h.cam.aspect=w/hh;h.cam.updateProjectionMatrix();aim(h.O,h.model.view||'achter',hh/w,h.model);place(h.O,h.cam);}
   const st=h.cv.style,L=(a.r.left-a.wr.left)+'px',T=(a.r.top-a.wr.top)+'px';
@@ -803,15 +842,16 @@ function loop(ts){
   R.setViewport(0,0,w,hh);R.setScissor(0,0,w,hh);R.render(h.B.scene,h.cam);
   h.ctx.drawImage(R.domElement,0,H-hh,w,hh,0,0,w,hh);
   // eigen mini-animatie: de stapzin onderin over het 3D-beeld (de 2D-tekening met de zin is in 3D verborgen)
-  if(h.kind==='mini'&&h.model.cap){const c=h.model.cap();if(c){const g=h.ctx,fs=Math.max(11,Math.round(hh*.05));g.font='800 '+fs+'px Poppins,system-ui,sans-serif';
+  if(h.kind==='mini'&&h.model.cap){const c=h.model.cap(frameOf(h));if(c){const g=h.ctx,fs=Math.max(11,Math.round(hh*.05));g.font='800 '+fs+'px Poppins,system-ui,sans-serif';
    const tw=Math.min(w-16,g.measureText(c).width+fs*1.2);g.fillStyle='rgba(10,12,18,.78)';g.fillRect((w-tw)/2,hh-fs*2.1,tw,fs*1.7);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(c,w/2,hh-fs*1.25,w-24);}}
   }catch(e){ // deze animatie lukt niet in 3D: toon 2D en ga door met de rest
+   if(e&&e.nieuw)return;
    h.err=true;h.B=null;h.wrap.classList.remove('a3on');btns(h);if(window.console)console.warn('3D',e);if(window.vvwFout)vvwFout(e);}
  }
  // te traag? dan terug naar 2D voor deze sessie
  // (opbouwen na openen, wisselen of herstel duurt eenmalig lang en telde eerst mee: daardoor viel 3D na herstel weg)
- if(act.length&&!bouw){cost=cost*.9+(performance.now()-t0)*.1;costN++;
-  if(costN>60&&cost>40){broken=true;refresh();return;}}
+ if(act.length&&!bouw&&!wacht){cost=cost*.9+(performance.now()-t0)*.1;costN++;
+  if(costN>60&&cost>40){if(N){naarOud();return;}broken=true;refresh();return;}}
  if(act.length&&R)raf=requestAnimationFrame(loop);
 }
 function init(){
@@ -831,6 +871,6 @@ window.open3D=open;
 window.d3Sen=id=>{const d=(window.SEN||[]).find(x=>x.id===id);if(!d)return;const h=hosts.find(x=>x.kind==='sen'&&x.wrap.closest('.stp')&&x.wrap.closest('.stp').dataset.senid===id);{const m=senModel(d);open(m,h?frameOf(h)*m.dur:0);}};
 window.d3Rot=()=>{if(typeof ROT!=='undefined'&&typeof rotN!=='undefined')open(rotModel(rotN),rotF/4*(4/.48));};
 window.d3Def=()=>{if(typeof getDef==='function')open(defModel(),dF/3*(3/.48));};
-window.__a3={hosts,state:()=>({want3d,broken,ready:!!R}),gl:()=>R,senModel,miniModel,rotModel,defModel,build};
+window.__a3={hosts,state:()=>({want3d,broken,ready:!!R}),gl:()=>R,senModel,miniModel,rotModel,defModel,build:(m,r)=>build(m,r,false),tekenaar,stijl:()=>N?'nieuw':'oud'};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

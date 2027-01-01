@@ -1,0 +1,18 @@
+# De nieuwe 3D-stijl
+
+Zaal, spelers en bewegingen van de 3D-animaties. `node 3d/bouw.mjs` maakt hier één bestand van, `bieb/zaal3d-<code>.js`, en zet die naam in `3d.js`.
+Na elke wijziging in deze map dus opnieuw draaien en het nieuwe bestand mee opslaan. De code in de naam verandert mee, want de app bewaart `bieb/` voor altijd.
+
+- `nieuw.js`: bouwt een animatie op (spelers, ballen, materiaal, hulplijnen) en werkt elk beeld bij. Ingang: `build(model, renderer, {mooi})`.
+- `beweging.js`: `plan(model)` rekent vooraf uit wie wat wanneer doet; `houding()` geeft de stand van één speler op een tijdstip.
+- `regie.js`: maakt van de balpunten en de stappentekst van een oefening een kloppende balbaan met contacten: vangen, gooien, passen, bovenhands, serveren, slaan, blokken.
+- `mini.js`: leest de animatie van een mini-oefening in één keer uit de tekening.
+- `speler.js`, `figuur.json`: het figuur met 29 botten. `figuur.mjs` maakt dat uit de vrije MakeHuman-basis (CC0, zie `licenties/`).
+- `zaal.js`, `spullen.js`: zaal, velden, netten, publiek en materiaal.
+
+Klopt een contact niet (gooien waar geserveerd wordt)? Kijk eerst of de stappentekst het woord noemt; de woorden staan bovenin `regie.js` bij `R`.
+
+## Aan, uit en terugval
+- `STANDAARD` in `3d.js`: staat de nieuwe stijl voor iedereen aan?
+- Per toestel: Meer > Nieuwe 3D-animaties (alleen voor beheerders), of open de app met `#3d=nieuw` of `#3d=oud` achter het adres (bewaard in `vw3dstijl`, gelezen door `util.js`).
+- Lukt het laden niet, is het toestel te traag of raakt WebGL steeds kwijt, dan komt de oude 3D-tekening terug (twee weken, `vw3dtraag`) en daarna pas 2D.
