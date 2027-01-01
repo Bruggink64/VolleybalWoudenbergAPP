@@ -1,7 +1,8 @@
 {
-  "versie": "2.6.1",
+  "versie": "2.6.2",
   "datum": "2027-01",
   "nieuw": [
+    "Is er een nieuwe versie, dan krijg je die nu meteen bij het openen van de app. Staat de app al open, dan kies je zelf wanneer je vernieuwt.",
     "Staat een speler twee keer in de lijst, met de getypte voornaam en met een naam uit het e-mailadres? Dan vraagt Mijn de trainer of het dezelfde speler is. Met één tik staat die er nog maar één keer in.",
     "Net-duik: ben je af, dan zie je dat nu groot in beeld. En elke keer dat je weer af gaat, wordt het overdrevener.",
     "Op de supporterspagina staat nu \"Volg dit team\". Je telefoon onthoudt het team, zonder account.",
