@@ -13,9 +13,17 @@ const SRC=new URL('bieb/three-0.186.1.js',document.baseURI).href;
 // Lukt het laden niet, of is een toestel te traag, dan valt 3D terug op de oude tekening en daarna pas op 2D.
 const STIJL='bieb/zaal3d-6cf40dd316.js',TRAAG='vw3dtraag';
 let N=null,kleur=null;
-// Proef: de nieuwe stijl staat nog uit. Aan of uit op dit toestel: open de app met #3d=nieuw of #3d=oud achter het adres (util.js leest dat).
-const STANDAARD=false;
-function wilNieuw(){try{const t=+localStorage.getItem(TRAAG);if(t&&Date.now()-t<14*864e5)return false;const k=localStorage.getItem('vw3dstijl');return k?k==='nieuw':STANDAARD;}catch(e){return STANDAARD;}}
+// De nieuwe stijl staat voor iedereen aan. Aan of uit op dit toestel: open de app met #3d=nieuw of #3d=oud achter het adres (util.js leest dat).
+const STANDAARD=true;
+function wilNieuw(){try{const t=+localStorage.getItem(TRAAG);if(t&&Date.now()-t<14*864e5)return false;const k=localStorage.getItem('vw3dstijl');return k?k==='nieuw':STANDAARD&&!zonderKaart();}catch(e){return STANDAARD;}}
+// geen videokaart (de processor tekent alles zelf): de nieuwe stijl hapert daar altijd, dus begin meteen met de oude
+function zonderKaart(){try{const g=document.createElement('canvas').getContext('webgl2');if(!g)return false;const e=g.getExtension('WEBGL_debug_renderer_info'),n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));
+ const w=g.getExtension('WEBGL_lose_context');if(w)w.loseContext();return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n);}catch(e){return false;}}
+// Haalt het toestel de nieuwe stijl niet? Telt de echte tijd tussen twee beelden: een zwakke videochip zie je niet aan de rekentijd.
+// Waar = na 2,5 seconde tekenen kwam meer dan 60% van de beelden later dan 70 ms. Eén hapering of een pauze telt dus niet.
+const tempo={l:0,t:0,n:0,s:0};
+function teTraag(ts,tel){const d=ts-tempo.l;tempo.l=ts;if(!N||!tel||d>1000){tempo.t=tempo.n=tempo.s=0;return false;}
+ tempo.t+=d;tempo.n++;if(d>70)tempo.s++;if(tempo.t<2500)return false;const r=tempo.n>=8&&tempo.s>tempo.n*.6;tempo.t=tempo.n=tempo.s=0;return r;}
 // kleurbeheer hoort bij de stijl: de nieuwe rekent met echte kleuren, de oude met de kleuren zoals ze zijn
 function zetStijl(m){N=m;if(kleur)kleur.enabled=!!m;}
 let loading=null;
@@ -680,7 +688,10 @@ function start(model,box,t0,oog){
   renderer.render(B.scene,camera);
   if(dt){V.frames++;if(dt>.045)V.stroef=(V.stroef||0)+1;if(dt>.07)V.slow++;
    // hapert het? dan eerst zonder spiegelvloer verder, daarna met de oude tekening
-   if(N&&V.frames===75&&V.stroef>35){if(vMooi)vMooi=false;else if(V.slow>35)naarOud();else return void(V.raf=requestAnimationFrame(loop));herstelVenster(true);return;}
+   V.duur=(V.duur||0)+dt;
+   if(N&&!V.gemeten&&V.duur>2.5){V.gemeten=true;const zwaar=V.slow>V.frames*.6;
+    if(zwaar&&(!vMooi||V.duur/V.frames>.095)){naarOud();herstelVenster(true);return;}
+    if(vMooi&&V.stroef>V.frames*.47){vMooi=false;try{localStorage.setItem(SPIEGEL,Date.now());}catch(e){}herstelVenster(true);return;}}
    if(V.frames===90&&V.slow>45)capEl.insertAdjacentHTML('afterend','<p class="d3n">Deze telefoon heeft moeite met 3D. Tik op Sluiten en daarna op 2D voor de gewone animatie.</p>');}
   V.raf=requestAnimationFrame(loop);};
  if(N){const v=V;B.update(0,camera);klaarzetten(renderer,B,camera).then(()=>{if(V===v)v.raf=requestAnimationFrame(loop);});}
@@ -688,7 +699,8 @@ function start(model,box,t0,oog){
 }
 // groot venster: WebGL kwijt? Opnieuw beginnen op dezelfde plek in de animatie (max. 3 keer, daarna een melding)
 let vLoss=0;
-let vMooi=true;
+const SPIEGEL='vw3dspiegel';
+let vMooi=true;try{vMooi=Date.now()-(+localStorage.getItem(SPIEGEL)||0)>14*864e5;}catch(e){} // onthoudt twee weken dat de spiegelvloer te zwaar is
 function herstelVenster(rustig){
  if(!V)return;const m=V.model,t=V.t,oog=V.E?V.B.spelers.indexOf(V.E.a):null,box=V.renderer.domElement.parentNode;stop();
  if(!box)return;
@@ -850,6 +862,7 @@ function loop(ts){
  }
  // te traag? dan terug naar 2D voor deze sessie
  // (opbouwen na openen, wisselen of herstel duurt eenmalig lang en telde eerst mee: daardoor viel 3D na herstel weg)
+ if(teTraag(ts,act.length&&!bouw&&!wacht)){naarOud();return;}
  if(act.length&&!bouw&&!wacht){cost=cost*.9+(performance.now()-t0)*.1;costN++;
   if(costN>60&&cost>40){if(N){naarOud();return;}broken=true;refresh();return;}}
  if(act.length&&R)raf=requestAnimationFrame(loop);
@@ -871,6 +884,6 @@ window.open3D=open;
 window.d3Sen=id=>{const d=(window.SEN||[]).find(x=>x.id===id);if(!d)return;const h=hosts.find(x=>x.kind==='sen'&&x.wrap.closest('.stp')&&x.wrap.closest('.stp').dataset.senid===id);{const m=senModel(d);open(m,h?frameOf(h)*m.dur:0);}};
 window.d3Rot=()=>{if(typeof ROT!=='undefined'&&typeof rotN!=='undefined')open(rotModel(rotN),rotF/4*(4/.48));};
 window.d3Def=()=>{if(typeof getDef==='function')open(defModel(),dF/3*(3/.48));};
-window.__a3={hosts,state:()=>({want3d,broken,ready:!!R}),gl:()=>R,senModel,miniModel,rotModel,defModel,build:(m,r)=>build(m,r,false),tekenaar,stijl:()=>N?'nieuw':'oud'};
+window.__a3={hosts,state:()=>({want3d,broken,ready:!!R}),gl:()=>R,senModel,miniModel,rotModel,defModel,build:(m,r)=>build(m,r,false),tekenaar,stijl:()=>N?'nieuw':'oud',zonderKaart,tempo:(ts,tel)=>{if(teTraag(ts,tel))naarOud();}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

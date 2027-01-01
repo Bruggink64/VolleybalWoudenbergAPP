@@ -87,6 +87,6 @@ if(typeof addEventListener==='function'){addEventListener('storage',check);addEv
 // verandert de rol of het team tijdens het gebruik, dan roept schermen.js VVW.rolCheck aan
 })();
 // Proef met de nieuwe 3D-stijl: #3d=nieuw of #3d=oud achter het adres onthoudt de keuze op dit toestel (3d.js). Hier, omdat 3d.js pas later laadt.
-VVW.stijl3d=k=>{try{localStorage.setItem('vw3dstijl',k);localStorage.removeItem('vw3dtraag');}catch(e){}};
+VVW.stijl3d=k=>{try{localStorage.setItem('vw3dstijl',k);localStorage.removeItem('vw3dtraag');localStorage.removeItem('vw3dspiegel');}catch(e){}};
 {const lees=()=>{const k=/^#3d=(nieuw|oud)$/.exec(location.hash);if(!k)return false;VVW.stijl3d(k[1]);history.replaceState(null,'',location.pathname+location.search);return true;};
  if(typeof addEventListener==='function'){lees();addEventListener('hashchange',()=>{if(lees())location.reload();});}}

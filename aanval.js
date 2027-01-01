@@ -262,7 +262,8 @@ const actief=()=>zichtbaar&&!document.hidden&&blokken.some(b=>b.vis&&b.P);
 function loop(ts){
  rafId=0;if(!actief()){last=0;return;}
  const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;
- blokken.forEach(B=>{if(!B.vis||!B.P)return;if(B.play)B.t+=dt*B.spd;draw(B);});
+ let drie=false;blokken.forEach(B=>{if(!B.vis||!B.P)return;if(B.play)B.t+=dt*B.spd;const s=B.sig;draw(B);if(B.r3&&B.sig===s)drie=true;});
+ if(drie&&window.__a3)window.__a3.tempo(ts,true);
  rafId=requestAnimationFrame(loop);
 }
 document.addEventListener('visibilitychange',()=>{last=0;kick();});

@@ -15,6 +15,8 @@ Klopt een contact niet (gooien waar geserveerd wordt)? Kijk eerst of de stappent
 ## Aan, uit en terugval
 - `STANDAARD` in `3d.js`: staat de nieuwe stijl voor iedereen aan?
 - Per toestel: Meer > Nieuwe 3D-animaties (alleen voor beheerders), of open de app met `#3d=nieuw` of `#3d=oud` achter het adres (bewaard in `vw3dstijl`, gelezen door `util.js`).
+- Zonder videokaart (`zonderKaart()`, zoals de controles op GitHub) begint de app meteen met de oude 3D, tenzij iemand de nieuwe zelf kiest.
+- Te traag is: 2,5 seconde lang meer dan 60% van de beelden later dan 70 ms (`teTraag()` in `3d.js`). In het grote venster gaat eerst de spiegelvloer uit (`vw3dspiegel`).
 - Lukt het laden niet, is het toestel te traag of raakt WebGL steeds kwijt, dan komt de oude 3D-tekening terug (twee weken, `vw3dtraag`) en daarna pas 2D.
 
 De split step doet alleen wie gaat verdedigen, vlak voordat de tegenstander slaat (wens van Yannick): niet bij de service, de set of het blok.
