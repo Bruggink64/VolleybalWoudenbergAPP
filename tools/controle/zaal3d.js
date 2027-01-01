@@ -17,8 +17,8 @@ module.exports=async({b,url,blok,stap,alsTrainer})=>{
    st('s20',SN('s20'),'duik','LIB');st('n607',SN('n607'),'zit','A1,A2,A3');st('n420',SN('n420'),'rug','A');st('m91',MI(91),'kniel','B');st('m101',MI(101),'buik','A,B');
    h.remove();if(vreemd)uit.push('spelers kijken naar de bal van een ander in '+vreemd+' oefeningen');return uit;});
   if(r.length)throw new Error(r.slice(0,4).join('; '));},'nieuw'));
- await stap('nieuwe 3D-stijl: staat standaard aan, en is per toestel uit te zetten',async()=>{for(const [k,w] of [['','nieuw'],['oud','oud']])await open(async p=>{
-  const r=await p.evaluate(async()=>{await VVW.laad(['tactiek']);await vvwLaadThree();return __a3.stijl();});if(r!==w)throw new Error((k||'zonder keuze')+': '+r);},k);});
+ await stap('nieuwe 3D-stijl: staat standaard aan (zonder videokaart de oude), en is per toestel uit te zetten',async()=>{for(const [k,w] of [['','nieuw'],['oud','oud']])await open(async p=>{
+  const r=await p.evaluate(async()=>{await VVW.laad(['tactiek']);await vvwLaadThree();return [__a3.stijl(),__a3.zonderKaart()];}),hoort=w==='nieuw'&&r[1]?'oud':w;if(r[0]!==hoort)throw new Error((k||'zonder keuze')+': '+r);},k);});
  await stap('nieuwe 3D-stijl: ontbreekt het bestand, dan de oude 3D',()=>open(async p=>{
   const r=await p.evaluate(async()=>{await VVW.laad(['tactiek']);await vvwLaadThree();return __a3.stijl();});if(r!=='oud')throw new Error(r);},'nieuw',true));
 };
