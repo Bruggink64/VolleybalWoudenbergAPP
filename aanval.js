@@ -205,7 +205,7 @@ function weg3d(r3){try{r3.B.dispose();r3.lijnen.forEach(o=>{o.l.geometry.dispose
 function stop3d(B){if(B.oud3){weg3d(B.oud3);B.oud3=null;}if(!B.r3)return;weg3d(B.r3);if(B.r3.cv)B.r3.cv.remove();B.r3=null;}
 function gl3d(B){
  if(B.gl){let weg=true;try{weg=B.gl.getContext().isContextLost();}catch(e){}if(!weg)return B.gl;try{B.gl.dispose();}catch(e){}B.gl=null;}
- const THREE=window.THREE;let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){return null;}
+ const THREE=window.THREE;let renderer;try{renderer=window.__a3.tekenaar();}catch(e){return null;}
  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
  const cv=renderer.domElement;cv.className='av-cv';
  // zelf een beetje draaien met slepen
@@ -222,7 +222,7 @@ function bouw3d(B){
  // en hoeft three.js ze niet opnieuw te bouwen
  if(B.oud3)weg3d(B.oud3);B.oud3=B.r3;B.r3=null;
  const renderer=gl3d(B);if(!renderer){B.view='hoogte';marks(B);return null;}
- const m=model3d(P,'');const b3=window.__a3.build(m);
+ const m=model3d(P,'');const b3=window.__a3.build(m,renderer);
  // de baan van elke set als stippellijn in de lucht
  const lijnen=P.R.map(r=>{const pts=[];for(let i=0;i<=48;i++){const q=r.setAt(r.setT*i/48);pts.push(new THREE.Vector3(q[0],q[1],q[2]));}
   const g=new THREE.BufferGeometry().setFromPoints(pts);const l=new THREE.Line(g,new THREE.LineDashedMaterial({color:ROL[r.doel.rol].c,dashSize:.25,gapSize:.18,transparent:true,opacity:.85}));l.computeLineDistances();b3.scene.add(l);return {r,l};});
@@ -266,6 +266,8 @@ function loop(ts){
  rafId=requestAnimationFrame(loop);
 }
 document.addEventListener('visibilitychange',()=>{last=0;kick();});
+// 3d.js gaat op een traag toestel terug naar de oude tekening: hier dan ook opnieuw opbouwen
+window.addEventListener('vvw3dstijl',()=>{blokken.forEach(B=>{stop3d(B);if(B.gl){try{B.gl.forceContextLoss();B.gl.dispose();}catch(e){}B.gl=null;}B.sig='';});kick();});
 
 // ---------- pagina ----------
 let gekozen='52',uitleg=null,combo=null;

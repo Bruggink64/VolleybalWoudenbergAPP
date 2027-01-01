@@ -154,6 +154,7 @@ const HULP=[
  ['Werkt de app zonder internet?','Ja, nadat je hem één keer hebt geopend. Zet hem op je beginscherm, dan opent hij als een gewone app.'],
  ['Iets werkt niet of je hebt een idee?','Stuur het in met de knop Idee. We kijken er altijd naar.']];
 // ---------- nieuwe stijl (html.v2, v2.0 fase 5): groepen met korte regels, zonder uitleg onder elke knop ----------
+const stijl3d=()=>{try{return localStorage.getItem('vw3dstijl')==='nieuw';}catch(e){return false;}};
 const v2=()=>document.documentElement.classList.contains('v2');
 const PAD={vink:'M5 12.5l4.5 4.5L19 7.5',groep:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19a6 6 0 0 1 12 0M16 5.500a3 3 0 0 1 0 5M18 14a6 6 0 0 1 3 5',bel:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',maan:'M20 14.500A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.500z',kwast:'M4 20c3 0 5-1 5-4a2.5 2.5 0 0 0-5 0c0 2-1 3 0 4zM9 14L19 4l1 1-9 11',
  wiel:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',tel:'M7 3h10v18H7zM11 18h2',boek:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',tv:'M3 5h18v12H3zM8 21h8',lamp:'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.500c.7.7 1 1.5 1 2.500h6c0-1 .3-1.8 1-2.500A6 6 0 0 0 12 3z',ster:'M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.500L4 9.7 9.6 9z',
@@ -177,7 +178,7 @@ function nieuw(lijst){
  return '<div class="nl-meer m3">'+wieBen()+(A?A.plakKaart()+A.kaart(true):'')+inboxHtml()
   +G2('Beheer',isBeheerder()&&R2('beheer','vink','Clubbeheer',n>0?'<em class="m3-n">'+n+' open</em>':''),isTrainer()&&R2('team','groep','Teambeheer'))
   +G2('Meldingen en weergave',lijst.length&&D2('nl-msoort','bel','Meldingen',!nKan?'Kan hier niet':nAan===lijst.length?'Aan':nAan?nAan+' van '+lijst.length+' aan':'Uit',statusHtml()+soorten,soortenOpen),
-   Z2('thema','maan','Donker',isDonker()),isBeheerder()&&Z2('stijl2','kwast','Nieuwe stijl',true),H2&&R2('indelen','wiel','Home indelen'),H2&&R2('indelenm','wiel','Mijn indelen'),
+   Z2('thema','maan','Donker',isDonker()),isBeheerder()&&Z2('stijl2','kwast','Nieuwe stijl',true),isBeheerder()&&Z2('stijl3d','kwast','Nieuwe 3D-animaties (proef)',stijl3d()),H2&&R2('indelen','wiel','Home indelen'),H2&&R2('indelenm','wiel','Mijn indelen'),
    I&&!I.los()&&D2('','tel','Zet de app op je beginscherm','','<p>'+I.uitleg()+'</p>'+(I.kan()?'<p>'+knop('installeer','Installeer',true)+'</p>':'')))
   +G2('Club',R2('historie','boek','Clubhistorie'),inl&&R2('toto','ster','Club-Toto'),R2('clubtv','tv','Clubscherm voor de tv'),R2('idee','lamp','Idee doorgeven'))
   +G2('Over de app',A&&window.vvwTrain2&&R2('allesapp','alles','Alles in de app'),R2('tour','vlag','Rondleiding'),D2('','info','Hulp','',HULP.map(([q,a])=>'<p><b>'+esc(q)+'</b><br>'+esc(a)+'</p>').join('')),
@@ -192,7 +193,8 @@ function teken(){
  // kaart 1: weergave en meldingen
  h+='<section class="nl-mkaart" aria-labelledby="nlMeerW"><h2 id="nlMeerW">Weergave &amp; meldingen</h2>'
   +rij('Donker','Zaalvriendelijk. Uit is licht. Rechtsboven kun je ook Automatisch kiezen.',schakel('thema','Donker',isDonker()));
- if(isBeheerder())h+=rij('Nieuwe stijl','Alleen voor beheerders, op dit toestel.',schakel('stijl2','Nieuwe stijl',v2()));
+ if(isBeheerder())h+=rij('Nieuwe stijl','Alleen voor beheerders, op dit toestel.',schakel('stijl2','Nieuwe stijl',v2()))
+  +rij('Nieuwe 3D-animaties (proef)','Alleen voor beheerders, op dit toestel. De app opent daarna opnieuw.',schakel('stijl3d','Nieuwe 3D-animaties',stijl3d()));
  // stond eerst op Home; de nieuwe Home (home2.js) is daar te vol voor
  if(window.vvwHome2&&vvwHome2.aan()){const I=window.vvwInstall;h+=rij('Home indelen','Zet onderdelen uit of op een andere plek.',knop('indelen','Open'))+rij('Mijn indelen','Hetzelfde, voor de rol die daar open staat.',knop('indelenm','Open'));
   if(I&&!I.los())h+='<details class="nl-mr nl-hulp"><summary><span class="nl-mt"><b>Zet de app op je beginscherm</b><small>Dan werkt hij ook zonder internet.</small></span></summary><p>'+I.uitleg()+'</p>'+(I.kan()?'<p>'+knop('installeer','Installeer',true)+'</p>':'')+'</details>';}
@@ -225,6 +227,7 @@ function klik(e){
  if(s){if(s.disabled)return;const id=s.dataset.sw,nu=s.getAttribute('aria-checked')!=='true';
   if(id==='thema'){const t=nu?'dark':'light',f=()=>{if(window.vvwMenu&&vvwMenu.zetThema)vvwMenu.zetThema(t);teken();};
    if(window.vvwWissel)vvwWissel(f,e.clientX,e.clientY);else f();return;}
+  if(id==='stijl3d'){VVW.stijl3d(nu?'nieuw':'oud');location.reload();return;}
   if(id==='stijl2'){try{localStorage.setItem('vvw.stijl2',nu?'1':'0');}catch(e){}document.documentElement.classList.toggle('v2',nu);if(window.vvwHomeTeken)vvwHomeTeken();teken();return;}
   const m=M.meldingen.find(x=>x&&x.id===id);if(!m||typeof m.zet!=='function')return;
   bezig.add(id);s.setAttribute('aria-checked',String(nu));s.disabled=true;
