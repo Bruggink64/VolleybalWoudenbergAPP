@@ -1,7 +1,8 @@
 {
-  "versie": "2.7.0",
+  "versie": "2.7.1",
   "datum": "2027-01",
   "nieuw": [
+    "Het menu met de drie puntjes bij een oefening valt op de telefoon niet meer buiten het scherm.",
     "Alle 3D-animaties zien er mooier uit: echte spelers in een sporthal, met bewegingen die beter passen bij de uitleg van de oefening.",
     "Is er een nieuwe versie, dan krijg je die nu meteen bij het openen van de app. Staat de app al open, dan kies je zelf wanneer je vernieuwt.",
     "Staat een speler twee keer in de lijst, met de getypte voornaam en met een naam uit het e-mailadres? Dan vraagt Mijn de trainer of het dezelfde speler is. Met één tik staat die er nog maar één keer in.",
