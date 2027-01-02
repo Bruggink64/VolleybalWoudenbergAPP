@@ -61,9 +61,9 @@ addMiniScripts({
 // ---------- warming-up ----------
 // Aanvallen op de mat
 'm44':{bk:'throw',o:[['mat',.8,.5]],
- p:[['T','t',[.45,.35]],['A','a',[[.2,.5],[.2,.5],[.38,.42],[.38,.42],[.8,.5]]],['M','b',[[.82,.56],[.82,.56],[.82,.56],[.82,.56],[.06,.62]]],['B','a',[.08,.5]]],
- b:['A','T',[.42,.38],[.8,.5],'M'],
- cap:['A gooit de bal naar de trainer','De trainer biedt hem hoog langs het net aan','A slaat de bal over het net op de mat','Raak: A gaat op de mat staan; M sluit met de bal aan','De volgende in de rij is aan de beurt']}
+ p:[['T','t',[.46,.2]],['A','a',[[.2,.5],[.2,.5],[.37,.5],[.37,.5],[.8,.5]]],['M','b',[[.82,.56],[.82,.56],[.82,.56],[.82,.56],[.06,.62]]],['B','a',[.08,.5]]],
+ b:['A','T',[.42,.5],[.8,.5],'M'],
+ cap:['A gooit de bal naar de trainer','De trainer gooit de bal hoog op langs het net; A loopt in','A springt en slaat de bal zelf over het net op de mat','Raak: A gaat op de mat staan; M sluit met de bal aan','De volgende in de rij is aan de beurt']}
 });
 
 // ===== Nagelopen tegen de tekst op 24-12-2026 =====
